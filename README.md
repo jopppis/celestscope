@@ -1,50 +1,55 @@
 # Skyglass
 
-Satellite-imagery-powered monitoring platform for consumers.
+Spyglass in the sky: satellite-imagery powered monitoring for everyone.
 
 ## Overview
-Skyglass lets users define an Area of Interest (AOI) and specify what they want to monitor. The platform automatically fetches the newest satellite imagery (initially Sentinel-2, with optional commercial high-resolution sources in the future), processes it, and notifies the user whenever the defined event is detected.
+
+Skyglass lets users monitor small areas using satellite imagery. Users can define an Area of Interest (AOI) and specify a thing to be monitored. The platform automatically fetches the newest satellite imagery (initially Sentinel-2, possibly commercial high-resolution sources in the future), processes it, and notifies the user whenever the defined event is detected.
 
 Key objectives:
+
 * Democratise access to Earth-observation insights.
 * Hide the complexity of remote-sensing processing pipelines behind a simple user experience.
 * Provide timely, reliable notifications about user-defined changes on the ground.
+* Help preserve the environment by detecting harmful activities and notify people who keep watch on our planet.
+
 
 ## Core Features (MVP)
-1. AOI management via web UI and API.
-2. High-level or natural-language monitoring definitions ("alert me when new construction appears").
-3. Automatic image acquisition and normalisation (cloud masking, super-resolution).
-4. Foundation-model / LLM-based scene interpretation with structured JSON output.
-5. Event detection & user notifications via e-mail.
 
-Planned extensions: multi-channel notifications, tasking of commercial constellations, marketplace for third-party detectors, open-source SDK.
+1. Monitoring management (AOI, monitoring definition, etc.) via web UI.
+2. High-level or natural-language monitoring definitions ("alert me when new construction appears" / list of possible events to monitor).
+3. Automatic image acquisition and pre-processing (cloud masking).
+4. Foundation-model / LLM-based scene interpretation with structured JSON output.
+5. Event detection.
+6. User notifications via e-mail.
+
+## Planned Extensions
+
+* Super-resolution processing for the imagery.
+* Multi-channel notifications.
+* Fetching data from commercial constellations.
 
 ## How It Works
+
 See `docs/architecture.md` for a deep dive. At a glance:
+
 1. A scheduler polls for fresh imagery intersecting existing AOIs.
-2. New scenes are pre-processed and passed to an LLM that follows a strict schema to describe scene contents.
-3. Detection rules compare the LLM output against user monitoring definitions.
-4. Matches trigger the notification service.
+2. New images are pre-processed.
+3. The pre-processed images are passed to an LLM that follows a strict schema to check if the monitored thing has happened.
+4. Analyse the LLM output and if no LLM-based detection observed, stop.
+5. Notify the user.
 
 ## Getting Started (development)
+
 ```bash
 # Clone repository
-$ git clone https://github.com/<your-org>/skyglass.git
-$ cd skyglass
-
-# (Optional) create virtual environment
-$ python -m venv .venv && source .venv/bin/activate
-
-# Install core dependencies
-$ pip install -r requirements.txt
+git clone https://github.com/jopppis/skyglass.git
+cd skyglass
 ```
 
 The full implementation plan lives in `docs/implementation_plan.md`.
 
 ## Documentation
-* Architecture – `docs/architecture.md`
-* Implementation plan – `docs/implementation_plan.md`
-* Contribution guide – `docs/CONTRIBUTING.md` (coming soon)
-
-## License
-Skyglass is released under the MIT License.
+* Architecture: `docs/architecture.md`
+* Implementation plan: `docs/implementation_plan.md`
+* Contribution guide: `docs/CONTRIBUTING.md` (coming soon)
