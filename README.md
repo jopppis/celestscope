@@ -13,6 +13,13 @@ Key objectives:
 * Provide timely, reliable notifications about user-defined changes on the ground.
 * Help preserve the environment by detecting harmful activities and notify people who keep watch on our planet.
 
+## Architecture Highlights
+
+* **Cost-Optimized**: Complete platform for €17/month using European providers
+* **Privacy-First**: No US cloud dependencies, full European data residency
+* **Simple Deployment**: Docker Compose on single Hetzner Cloud server
+* **Event-Driven**: Microservices communicating via Redis message queues
+* **Scalable**: Clear migration path from single server to multi-VM to Kubernetes
 
 ## Core Features (MVP)
 
@@ -34,10 +41,10 @@ Key objectives:
 See `docs/architecture.md` for a deep dive. At a glance:
 
 1. A scheduler polls for fresh imagery intersecting existing AOIs.
-2. New images are pre-processed.
+2. New images are pre-processed and stored in European object storage.
 3. The pre-processed images are passed to an LLM that follows a strict schema to check if the monitored thing has happened.
 4. Analyse the LLM output and if no LLM-based detection observed, stop.
-5. Notify the user.
+5. Notify the user via Resend email service.
 
 ## Getting Started (development)
 
@@ -45,7 +52,18 @@ See `docs/architecture.md` for a deep dive. At a glance:
 # Clone repository
 git clone https://github.com/jopppis/skyglass.git
 cd skyglass
+
+# Start development environment
+docker compose up -d
 ```
+
+## Infrastructure
+
+**Production deployment on Hetzner Cloud:**
+- VM: CX22 (2 vCPU, 4GB RAM) - €10.00/month
+- Object Storage: 1TB - €6.00/month
+- Domain: €1.00/month
+- **Total: €17.00/month**
 
 The full implementation plan lives in `docs/implementation_plan.md`.
 
