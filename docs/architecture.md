@@ -1,6 +1,6 @@
 # Skyglass Architecture
 
-## 1. High-Level View
+## High-Level View
 
 The platform follows a classic event-driven microservice architecture deployed via Docker Compose. Each component focuses on a single responsibility and communicates via asynchronous queues (e.g. Redis Streams) and shared storage (object store + relational DB).
 
@@ -27,7 +27,7 @@ flowchart TD
     Notifier --> RC(Email / Webhooks / …)
 ```
 
-## 2. Component Summary
+## Component Summary
 
 1. **Backend API & Auth**
    - CRUD for AOIs and monitoring jobs.
@@ -52,7 +52,7 @@ flowchart TD
    - Checks the interpreter output.
    - Sends emails (SMTP / SendGrid) if LLM-based detection is observed.
 
-## 3. Data Model (simplified)
+## Data Model (simplified)
 
 ```text
 users(id, email, …)
@@ -65,7 +65,7 @@ notifications(id, interpretation_id FK, sent_at, created_at)
 
 Geometries use SRID = 4326 for consistency.
 
-## 4. Technology Stack
+## Technology Stack
 
 | Concern | Technology |
 |---------|------------|
@@ -80,7 +80,7 @@ Geometries use SRID = 4326 for consistency.
 | **Email** | Resend |
 | **CI/CD** | GitHub Actions |
 
-## 5. Deployment Architecture
+## Deployment Architecture
 
 ### Infrastructure Setup
 
@@ -193,7 +193,7 @@ volumes:
   redis_data:
 ```
 
-## 6. Security & Privacy
+## Security & Privacy
 
 - **No US cloud ties**: Servers and storage in Europe by European providers
 - **GDPR Compliance**: All user AOIs and results are private by default
@@ -201,7 +201,7 @@ volumes:
 - **Minimal PII**: Only email addresses stored
 - **Encrypted Storage**: SSL/TLS for all communications
 
-## 7. Scaling Strategy
+## Scaling Strategy
 
 ### Phase 1: MVP (Current Architecture)
 - Single server deployment
@@ -218,7 +218,7 @@ volumes:
 - Multi-region deployment for global users
 - Advanced monitoring and alerting
 
-## 8. Cost Structure
+## Cost Structure
 
 ```
 Monthly Costs:
@@ -229,7 +229,7 @@ Monthly Costs:
 └── Total:                                €17.00/month
 ```
 
-## 9. Operational Procedures
+## Operational Procedures
 
 ### Deployment
 ```bash
@@ -261,4 +261,206 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 
 # Configuration backup
 tar -czf config-backup.tar.gz docker-compose.yml .env nginx.conf
+```
+
+## Authentication & Authorization
+
+Following the [FastAPI OAuth2 with JWT tutorial](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/), we implement secure authentication with password hashing and Bearer tokens.
+
+
+### Authorization Model
+
+#### **Role-Based Access Control (RBAC)**
+
+```python
+# User roles for Skyglass
+class UserRole(str, Enum):
+    FREE = "free" # Limited monitorings
+    PRO = "pro" # More monitorings
+    ENTERPRISE = "enterprise" # Somethings maybe someday
+    ADMIN = "admin" # Platform administration
+
+class Permission(str, Enum):
+    CREATE_MONITORING = "monitoring:create"
+    VIEW_MONITORING = "monitoring:view"
+    DELETE_MONITORING = "monitoring:delete"
+    ACCESS_API = "api:access"
+    ADMIN_USERS = "admin:users"
+
+# Role permissions mapping
+ROLE_PERMISSIONS = {
+    UserRole.FREE: [
+        Permission.CREATE_MONITORING,
+        Permission.VIEW_MONITORING,
+        Permission.DELETE_MONITORING,
+    ],
+    UserRole.PRO: [
+        Permission.CREATE_MONITORING,
+        Permission.VIEW_MONITORING,
+        Permission.DELETE_MONITORING,
+        Permission.ACCESS_API,
+    ],
+    UserRole.ENTERPRISE: [
+        Permission.CREATE_MONITORING,
+        Permission.VIEW_MONITORING,
+        Permission.DELETE_MONITORING,
+        Permission.ACCESS_API,
+    ],
+    UserRole.ADMIN: [
+        Permission.CREATE_MONITORING,
+        Permission.VIEW_MONITORING,
+        Permission.DELETE_MONITORING,
+        Permission.ACCESS_API,
+        Permission.ADMIN_USERS,
+    ]
+}
+
+# Authorization decorator
+def require_permission(permission: Permission):
+    def decorator(func):
+        @wraps(func)
+        async def wrapper(*args, current_user=Depends(get_current_user), **kwargs):
+            user_permissions = ROLE_PERMISSIONS.get(current_user.role, [])
+            if permission not in user_permissions:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Permission {permission} required"
+                )
+            return await func(*args, current_user=current_user, **kwargs)
+        return wrapper
+    return decorator
+
+# Usage in endpoints
+@app.post("/monitorings")
+@require_permission(Permission.CREATE_MONITORING)
+async def create_monitoring(
+    monitoring: MonitoringCreate,
+    current_user: User = Depends(get_current_user)
+):
+    return await create_user_monitoring(monitoring, current_user.id)
+```
+
+#### **Resource-Level Authorization**
+
+```python
+# Ensure users can only access their own resources
+async def get_user_monitoring(
+    monitoring_id: int,
+    current_user: User = Depends(get_current_user)
+):
+    monitoring = await fetch_monitoring(monitoring_id)
+    if not monitoring:
+        raise HTTPException(status_code=404, detail="Monitoring not found")
+
+    if monitoring.user_id != current_user.id and current_user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Access denied")
+
+    return monitoring
+```
+
+### Security Best Practices
+
+#### **Password Security**
+```python
+import re
+
+def validate_password(password: str) -> bool:
+    """
+    Password requirements:
+    - At least 12 characters
+    """
+    if len(password) < 12:
+        return False
+
+    return True
+```
+
+#### **Rate Limiting**
+```python
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+@app.post("/auth/login")
+@limiter.limit("5/minute")  # 5 login attempts per minute
+async def login(request: Request, credentials: UserCredentials):
+    # Login logic
+    pass
+```
+
+#### **Security Headers**
+```python
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+
+# CORS for frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://yourdomain.com"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["*"],
+)
+
+# Security headers
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
+```
+
+### Database Schema for Auth
+
+```sql
+-- Users table
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    hashed_password VARCHAR(255) NOT NULL,
+    role VARCHAR(50) NOT NULL DEFAULT 'free',
+    is_active BOOLEAN DEFAULT true,
+    email_verified BOOLEAN DEFAULT false,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    last_login TIMESTAMP
+);
+
+-- Password reset tokens
+CREATE TABLE password_reset_tokens (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    token VARCHAR(255) NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    used BOOLEAN DEFAULT false,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Email verification tokens
+CREATE TABLE email_verification_tokens (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    token VARCHAR(255) NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    used BOOLEAN DEFAULT false,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Audit trail
+CREATE TABLE auth_events (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    event_type VARCHAR(50) NOT NULL, -- 'login', 'logout', 'password_change', etc.
+    ip_address INET,
+    user_agent TEXT,
+    success BOOLEAN NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 ```
