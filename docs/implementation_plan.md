@@ -11,6 +11,7 @@
 1. Set up PostgreSQL + PostGIS schema with updated data model:
     - `users`, `monitorings`, `images`, `scenes`, `interpretations`, `notifications` tables
     - All geometries using SRID = 4326
+    - **Database migrations using Alembic** for version-controlled schema changes
 1. FastAPI service exposing:
     - Auth (JWT) with signed URL generation for secure imagery access
     - CRUD for Users, AOIs, Monitoring Jobs
@@ -72,6 +73,11 @@
 ## Deployment & Observability
 
 1. Docker Compose deployment on Hetzner Cloud.
+1. **Database migration strategy**:
+    - Alembic integration for automated schema updates
+    - Migration versioning and rollback capabilities
+    - PostGIS-aware spatial migrations
+    - Production-safe deployment procedures
 1. Basic observability stack:
     - Application logging via Docker logs
     - Basic monitoring setup

@@ -65,6 +65,42 @@ notifications(id, interpretation_id FK, sent_at, created_at)
 
 Geometries use SRID = 4326 for consistency.
 
+## Database Migration Strategy
+
+The project uses **Alembic** for database schema versioning and migrations, providing:
+
+- **Version Control**: All schema changes tracked with migration files
+- **Team Collaboration**: Merge-safe database evolution
+- **Production Safety**: Tested rollback capabilities and transactional migrations
+- **PostGIS Support**: Spatial-aware migrations for geometry columns and indices
+
+### Migration Structure
+```
+backend-api/
+├── alembic/
+│   ├── versions/           # Migration files (001_initial.py, 002_add_monitoring.py, ...)
+│   ├── env.py             # Alembic environment configuration
+│   └── alembic.ini        # Migration settings
+└── app/
+    ├── models/            # SQLAlchemy models
+    └── database.py        # Database connection
+```
+
+### Migration Workflow
+```bash
+# Development: Create new migration
+alembic revision --autogenerate -m "Add new feature"
+
+# Apply migrations
+alembic upgrade head
+
+# Rollback if needed
+alembic downgrade -1
+```
+
+### Production Deployment
+Migrations run automatically on application startup via Docker health checks ensuring database readiness before service initialization.
+
 ## Technology Stack
 
 | Concern | Technology |
@@ -74,6 +110,7 @@ Geometries use SRID = 4326 for consistency.
 | **Object Storage** | Hetzner Could S3-compatible |
 | **API / Business Logic** | FastAPI |
 | **Database** | PostgreSQL + PostGIS |
+| **Database Migrations** | Alembic |
 | **Message Queue** | Redis Streams |
 | **Web Server** | Nginx |
 | **LLM Access** | OpenAI API / Alternatives |
@@ -106,8 +143,10 @@ services:
       - REDIS_URL=redis://redis:6379
       - ENVIRONMENT=production
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
     restart: unless-stopped
 
   fetcher:
@@ -160,9 +199,13 @@ services:
       - POSTGRES_PASSWORD=secure_password
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skyglass -d skyglass"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
   redis:
@@ -298,19 +341,19 @@ ROLE_PERMISSIONS = {
         Permission.CREATE_MONITORING,
         Permission.VIEW_MONITORING,
         Permission.DELETE_MONITORING,
-        Permission.ACCESS_API,
+        # Permission.ACCESS_API,
     ],
     UserRole.ENTERPRISE: [
         Permission.CREATE_MONITORING,
         Permission.VIEW_MONITORING,
         Permission.DELETE_MONITORING,
-        Permission.ACCESS_API,
+        # Permission.ACCESS_API,
     ],
     UserRole.ADMIN: [
         Permission.CREATE_MONITORING,
         Permission.VIEW_MONITORING,
         Permission.DELETE_MONITORING,
-        Permission.ACCESS_API,
+        # Permission.ACCESS_API,
         Permission.ADMIN_USERS,
     ]
 }
@@ -362,8 +405,6 @@ async def get_user_monitoring(
 
 #### **Password Security**
 ```python
-import re
-
 def validate_password(password: str) -> bool:
     """
     Password requirements:
