@@ -35,7 +35,7 @@ docker compose -f docker/docker-compose.prod.yml up -d
 - **image_fetcher**: Satellite imagery acquisition
 - **scene_interpreter**: LLM-based analysis
 - **notification_service**: Alert delivery
-- **frontend**: React/Next.js web app
+- **frontend**: React/Vite web app
 - **Nginx**: Reverse proxy and static file serving (production)
 
 ## Environment Variables

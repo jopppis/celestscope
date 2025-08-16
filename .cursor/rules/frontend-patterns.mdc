@@ -1,0 +1,68 @@
+---
+description:
+globs:
+alwaysApply: false
+---
+# Frontend Architecture & Patterns
+
+## Technology Stack ([src/services/frontend/](mdc:src/services/frontend/))
+
+The frontend is built with modern React tooling:
+
+- **React**: Component-based UI library
+- **Vite**: Fast build tool and development server
+- **React Router**: Client-side routing for single-page application
+- **TypeScript**: Type safety throughout the frontend codebase
+
+## Development Setup
+
+```bash
+# Development server with hot reload
+cd src/services/frontend
+npm run dev
+
+# Build for production
+npm run build
+
+# Testing with Vitest
+npm run test
+```
+
+## Core Features
+
+### Interactive Mapping
+- AOI drawing and editing capabilities
+- Satellite imagery visualization
+- Geographic coordinate handling (SRID 4326)
+
+### Monitoring Dashboard
+- Natural language monitoring rule creation
+- Alert history and notification preferences
+- Real-time status updates
+
+### Authentication & User Management
+- JWT token handling
+- Secure API communication
+- User session management
+
+## Frontend Patterns
+
+### Component Structure
+- Reusable UI components
+- Custom hooks for API integration
+- Context providers for global state
+
+### API Integration
+- GraphQL client integration (preferred)
+- REST API fallback
+- Signed URL handling for imagery access
+
+### Testing Strategy
+- **Vitest**: Unit and integration testing
+- **React Testing Library**: Component testing
+- **Mock Service Worker**: API mocking for tests
+
+## Progressive Web App (PWA)
+- Mobile-responsive design
+- Offline capability planning
+- Push notification support for alerts

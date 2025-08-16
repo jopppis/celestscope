@@ -59,7 +59,7 @@
 
 ## Frontend MVP
 
-1. React/Next.js web application:
+1. React/Vite web application:
     - User signup/authentication
     - Interactive AOI drawing with maps
     - Natural-language monitoring wizard and pre-generated monitorings

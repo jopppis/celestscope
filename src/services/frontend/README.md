@@ -26,7 +26,7 @@ React/Vite web application providing the user interface for the Skyglass platfor
 frontend/
 ├── src/
 │   ├── components/   # Reusable UI components
-│   ├── pages/        # Next.js pages and routes
+│   ├── pages/        # React/Vite pages and routes
 │   ├── hooks/        # Custom React hooks
 │   ├── utils/        # Frontend utilities
 │   ├── graphql/      # GraphQL queries and mutations

@@ -1,0 +1,58 @@
+---
+description:
+globs:
+alwaysApply: false
+---
+# API Patterns & Authentication
+
+## Backend API ([src/services/backend_api/](mdc:src/services/backend_api))
+
+The main FastAPI service provides:
+
+### Authentication
+- JWT token-based authentication
+- Signed URL generation for secure imagery access
+- User session management
+
+### API Endpoints
+- **GraphQL**: Primary API interface (preferred)
+- **REST**: Fallback for simple operations
+- **CRUD Operations**: Users, AOIs, Monitoring Jobs
+
+### Core API Patterns
+
+```python
+# JWT Authentication
+from fastapi.security import HTTPBearer
+security = HTTPBearer()
+
+# GraphQL with Strawberry
+import strawberry
+from strawberry.fastapi import GraphQLRouter
+
+# Database integration with SQLAlchemy
+from sqlalchemy.ext.asyncio import AsyncSession
+```
+
+## Shared Components
+
+### Database Models ([src/shared/database/](mdc:src/shared/database))
+- SQLAlchemy models with PostGIS extensions
+- Alembic migrations for schema versioning
+- Connection pooling via asyncpg
+
+### Validation Schemas ([src/shared/schemas/](mdc:src/shared/schemas))
+- Pydantic models for request/response validation
+- JSON schemas for LLM output validation
+- Event schemas for message queue communication
+
+### Common Utilities ([src/shared/utils/](mdc:src/shared/utils))
+- Spatial data transformations
+- Image processing helpers
+- Configuration management
+
+## Security Considerations
+- Signed URLs with expiration for imagery access
+- Input validation and sanitization
+- Rate limiting implementation
+- Privacy-by-default for user data

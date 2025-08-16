@@ -1,0 +1,47 @@
+---
+description:
+globs:
+alwaysApply: false
+---
+# Data Flow & Event Processing
+
+## Core Data Pipeline
+
+The Skyglass platform processes satellite imagery through an event-driven pipeline:
+
+### 1. Image Acquisition ([src/services/image_fetcher/](mdc:src/services/image_fetcher))
+- Scheduler polls Sentinel-2 STAC API (Copernicus Data Space Ecosystem)
+- Downloads and processes raw satellite scenes
+- Applies cloud masking using SCL (Scene Classification Layer)
+- Clips images to user-defined AOI bounding boxes
+- Stores processed images in object storage
+- Emits `NEW_IMAGE_AVAILABLE` event
+
+### 2. Scene Interpretation ([src/services/scene_interpreter/](mdc:src/services/scene_interpreter))
+- Consumes `NEW_IMAGE_AVAILABLE` events
+- Processes images through LLM (GPT-4o/Claude) with structured JSON output
+- Validates results using Pydantic schemas
+- Stores interpretation results in database
+- Emits `NEW_IMAGE_INTERPRETED` event
+
+### 3. Notification ([src/services/notification_service/](mdc:src/services/notification_service))
+- Consumes `NEW_IMAGE_INTERPRETED` events
+- Applies rate limiting and user preferences
+- Sends notifications via Resend email service
+
+## Key Event Types
+
+- `NEW_IMAGE_AVAILABLE`: New processed imagery ready for analysis
+- `NEW_IMAGE_INTERPRETED`: LLM analysis completed
+
+## Database Schema
+
+Core tables in [src/shared/database/](mdc:src/shared/database):
+- `users`: User accounts and preferences
+- `monitorings`: User-defined monitoring jobs with AOIs
+- `images`: Satellite imagery metadata
+- `scenes`: Processed image scenes
+- `interpretations`: LLM analysis results
+- `notifications`: Notification history
+
+All spatial data uses SRID 4326 (WGS84) coordinate system.

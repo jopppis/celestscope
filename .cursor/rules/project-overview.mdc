@@ -1,0 +1,31 @@
+---
+description:
+globs:
+alwaysApply: false
+---
+# Skyglass: Project Overview
+
+Skyglass is a satellite imagery monitoring platform that democratizes access to Earth observation insights. Users can define Areas of Interest (AOI) and monitor them for specific events using natural language descriptions.
+
+## Core Architecture
+
+The system follows an event-driven microservice architecture deployed via Docker Compose:
+
+- **Backend API** ([src/services/backend_api/](mdc:src/services/backend_api)): FastAPI service providing CRUD operations, authentication with JWT tokens, and GraphQL/REST endpoints
+- **Image Fetcher** ([src/services/image_fetcher/](mdc:src/services/image_fetcher)): Polls Sentinel-2 STAC API, processes imagery with cloud masking, and stores in object storage
+- **Scene Interpreter** ([src/services/scene_interpreter/](mdc:src/services/scene_interpreter)): LLM-powered service using GPT-4o/Claude for natural language monitoring rule interpretation
+- **Notification Service** ([src/services/notification_service/](mdc:src/services/notification_service)): Email notifications via Resend with rate limiting and user preferences
+- **Frontend** ([src/services/frontend/](mdc:src/services/frontend)): React + Vite + React Router web application with interactive mapping and monitoring dashboard
+
+## Key Components
+
+- **Database**: PostgreSQL + PostGIS for spatial data ([src/shared/database/](mdc:src/shared/database))
+- **Message Queue**: Redis Streams for event-driven communication
+- **Object Storage**: Hetzner Cloud for processed satellite imagery
+- **Infrastructure**: Docker Compose setup ([docker/](mdc:docker))
+
+## Documentation
+
+- Architecture details: [docs/architecture.md](mdc:docs/architecture.md)
+- Implementation roadmap: [docs/implementation_plan.md](mdc:docs/implementation_plan.md)
+- Main README: [README.md](mdc:README.md)

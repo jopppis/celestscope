@@ -1,0 +1,51 @@
+---
+description:
+globs:
+alwaysApply: false
+---
+# Infrastructure & Deployment
+
+## Docker Compose Architecture ([docker/](mdc:docker))
+
+The platform runs entirely via Docker Compose for simplified deployment:
+
+### Core Services
+- **PostgreSQL + PostGIS**: Spatial database with geometric operations
+- **Redis**: Message queues and caching
+- **Backend API**: FastAPI service container
+- **Frontend**: React + Vite application
+- **Worker Services**: Image fetcher, scene interpreter, notifications
+
+### Configuration Files
+- Main compose file: [docker/docker-compose.yml](mdc:docker/docker-compose.yml)
+- Environment configs: [docker/.env](mdc:docker/.env)
+- Init scripts: [docker/init-scripts/](mdc:docker/init-scripts)
+
+## Production Deployment
+
+**Target Infrastructure (Hetzner Cloud):**
+- VM: CX22 (2 vCPU, 4GB RAM) - €10/month
+- Object Storage: 1TB - €6/month
+- Total cost: €17/month
+
+### Scaling Strategy
+1. **Phase 1**: Single-server Docker Compose (MVP)
+2. **Phase 2**: Multi-VM architecture with separate database
+3. **Phase 3**: Kubernetes for advanced scaling
+
+## European Data Residency
+- No US cloud dependencies
+- Hetzner Cloud (German provider) for compute and storage
+- Full GDPR compliance with European data residency
+
+## Development Environment
+```bash
+# Start all services
+docker compose -f docker/docker-compose.yml up -d
+
+# View logs
+docker compose logs -f [service-name]
+
+# Reset database
+docker compose down -v && docker compose up -d
+```
