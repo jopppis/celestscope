@@ -44,13 +44,15 @@ flowchart TD
 
 3. **Scene Interpreter (LLM)**
    - Prompt-engineering around a vision-language model (e.g. GPT-4o, Claude 4) to tell if a monitored thing has happened in JSON strictly following a schema.
+   - Supports natural-language monitoring definitions and converts them to structured monitoring rules.
    - Can optionally receive the SCL layer to augment the understanding of the image surroundings.
    - Stores the results in the database.
    - Emits `NEW_IMAGE_INTERPRETED` events.
 
 4. **Notification Service**
    - Checks the interpreter output.
-   - Sends emails (SMTP / SendGrid) if LLM-based detection is observed.
+   - Sends templated emails via Resend integration if LLM-based detection is observed.
+   - Includes rate-limit safeguards and user notification preferences.
 
 ## Data Model (simplified)
 
@@ -107,7 +109,7 @@ Migrations run automatically on application startup via Docker health checks ens
 |---------|------------|
 | **Deployment** | Docker Compose |
 | **Compute Platform** | Hetzner Cloud |
-| **Object Storage** | Hetzner Could S3-compatible |
+| **Object Storage** | Hetzner Cloud S3-compatible |
 | **API / Business Logic** | FastAPI |
 | **Database** | PostgreSQL + PostGIS |
 | **Database Migrations** | Alembic |
@@ -116,6 +118,7 @@ Migrations run automatically on application startup via Docker health checks ens
 | **LLM Access** | OpenAI API / Alternatives |
 | **Email** | Resend |
 | **CI/CD** | GitHub Actions |
+| **Frontend** | Vite + React + React Router |
 
 ## Deployment Architecture
 
@@ -157,7 +160,7 @@ services:
       - REDIS_URL=redis://redis:6379
       - COPERNICUS_USER=${COPERNICUS_USER}
       - COPERNICUS_PASSWORD=${COPERNICUS_PASSWORD}
-      - S3_ENDPOINT=https://s3.eu-central-003.cloud.ovh.net
+      - S3_ENDPOINT=${HETZNER_S3_ENDPOINT}
       - S3_BUCKET=skyglass-imagery
     depends_on:
       - db
