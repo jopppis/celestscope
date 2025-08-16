@@ -5,6 +5,7 @@
 ## Project Bootstrap
 
 1. Repository created with initial documentation (this file, architecture, README).
+1. Repository structure organized with `src/` for code and `docker/` for infrastructure.
 1. CI pipeline skeleton (lint, tests).
 1. Docker Compose setup with PostgreSQL + PostGIS and Redis.
 

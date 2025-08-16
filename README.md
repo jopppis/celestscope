@@ -54,7 +54,7 @@ git clone https://github.com/jopppis/skyglass.git
 cd skyglass
 
 # Start development environment
-docker compose up -d
+docker compose -f docker/docker-compose.yml up -d
 ```
 
 ## Infrastructure
