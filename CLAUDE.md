@@ -121,7 +121,7 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 
 ## Cost Structure
 - Hetzner Cloud VM (CX22): €10/month
-- Object Storage (1TB): €6/month  
+- Object Storage (1TB): €6/month
 - Domain: €1/month
 - **Total: €17/month**
 
@@ -141,3 +141,4 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 ## Coding Guidelines
 - Do not disable tests if they fail
 - Create tests before for new features
+- Work by completing tasks from implementation_plan.md one task at a time
