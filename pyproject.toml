@@ -75,7 +75,7 @@ exclude = [
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**/*.py" = [
-    "ANN",
+    "ANN",  # no typing for tests
     "S101", # use of assert
 ]
 
