@@ -29,6 +29,7 @@ dev = [
 [tool.ruff]
 target-version = "py313"
 
+[tool.ruff.lint]
 select = [
     "E",    # pycodestyle errors
     "W",    # pycodestyle warnings
@@ -58,12 +59,10 @@ select = [
     "NPY",  # numpy
 
 ]
-
 ignore = [
     "E501", # line too long, formatter makes best effort to avoid long lines
     "D301", # use r""" for regex docstrings (not compatible with click)
 ]
-
 exclude = [
     ".git",
     ".ruff_cache",
@@ -74,8 +73,11 @@ exclude = [
     "src/shared/database/migrations",
 ]
 
-[tool.ruff.per-file-ignores]
+[tool.ruff.lint.per-file-ignores]
 "**/tests/**/*.py" = []
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.pyright]
 include = ["src"]
