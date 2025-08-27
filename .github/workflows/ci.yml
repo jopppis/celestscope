@@ -59,7 +59,7 @@ jobs:
       run: uv sync --locked --all-extras --dev
     - name: Run tests
       run: |
-        uv run pytest tests
+        uv run pytest
       env:
         DATABASE_URL: postgresql://postgres:postgres@localhost:5432/skyglass_test
         REDIS_URL: redis://localhost:6379
