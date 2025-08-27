@@ -1,5 +1,8 @@
 # Skyglass
 
+[![CI](https://github.com/jopppis/skyglass/workflows/CI/badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/jopppis/skyglass/branch/main/graph/badge.svg)](https://codecov.io/gh/jopppis/skyglass)
+
 Spyglass in the sky: satellite-imagery powered monitoring for everyone.
 
 ## Overview

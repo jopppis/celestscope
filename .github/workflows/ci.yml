@@ -57,9 +57,14 @@ jobs:
         python-version-file: "pyproject.toml"
     - name: Install the project
       run: uv sync --locked --all-extras --dev
-    - name: Run tests
+    - name: Run tests with coverage
       run: |
-        uv run pytest
+        uv run coverage run -m pytest
+        uv run coverage xml
       env:
         DATABASE_URL: postgresql://postgres:postgres@localhost:5432/skyglass_test
         REDIS_URL: redis://localhost:6379
+    - name: Upload coverage reports to Codecov
+      uses: codecov/codecov-action@v5
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
