@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "skyglass_notification_service"
+version = "0.0.1"
+description = "Notification service for Skyglass - satellite-imagery powered monitoring platform"
+readme = "README.md"
+requires-python = ">=3.13"
+authors = [
+    {name = "Skyglass Team"}
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+]
