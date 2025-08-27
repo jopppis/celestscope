@@ -17,7 +17,8 @@ help:
 
 # Install development dependencies
 install:
-	uv pip install -e .[dev]
+	uv venv
+	uv sync --all-packages
 	@echo "✅ Development dependencies installed"
 
 # Install pre-commit hooks
