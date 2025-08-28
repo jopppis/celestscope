@@ -10,7 +10,7 @@ Skyglass lets users monitor small areas using satellite imagery. Users can defin
 
 Key objectives:
 
-* Democratise access to Earth-observation insights.
+* Makes it easy to obtain insights from Earth-observation data.
 * Hide the complexity of remote-sensing processing pipelines behind a simple user experience.
 * Provide timely, reliable notifications about user-defined changes on the ground.
 * Help preserve the environment by detecting harmful activities and notify people who keep watch on our planet.
