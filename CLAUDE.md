@@ -11,29 +11,20 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 
 ## Core Services
 
-### Backend API (`src/services/backend_api/`)
+### Backend API (`src/services/skyglass_core/`)
 - **Tech**: FastAPI with JWT authentication
 - **Purpose**: User management, AOI CRUD, monitoring jobs
 - **Auth**: Role-based access control (FREE/PRO/ENTERPRISE/ADMIN)
 - **Endpoints**: GraphQL primary, REST fallback
+- **Scene Interpretation**: OpenAI Vision API (GPT-4o) integration for analyzing imagery using natural language monitoring definitions
+- **Notification System**: Resend email integration with rate limiting and user preferences
 
-### Image Fetcher (`src/services/image_fetcher/`)
+### Image Fetcher (`src/services/skyglass_image_fetcher/`)
 - **Purpose**: Poll Sentinel-2 STAC API, download & preprocess imagery
 - **Processing**: Cloud masking (SCL), AOI clipping, object storage
 - **Events**: Emits `NEW_IMAGE_AVAILABLE`
 
-### Scene Interpreter (`src/services/scene_interpreter/`)
-- **Tech**: OpenAI Vision API (GPT-4o) or alternatives
-- **Purpose**: Analyze imagery using natural language monitoring definitions
-- **Output**: Structured JSON following strict schema
-- **Events**: Emits `NEW_IMAGE_INTERPRETED`
-
-### Notification Service (`src/services/notification_service/`)
-- **Tech**: Resend email integration
-- **Purpose**: Send templated alerts with rate limiting
-- **Features**: User preferences, quiet hours
-
-### Frontend (`src/services/frontend/`)
+### Frontend (`src/services/skyglass_frontend/`)
 - **Tech**: React + Vite + React Router
 - **Features**: Interactive AOI drawing, monitoring wizard, alert history
 - **PWA**: Mobile compatibility planned
@@ -115,8 +106,8 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 ⏳ Core infrastructure (Docker, DB, Redis)
 ⏳ FastAPI service with auth
 ⏳ Image acquisition pipeline
-⏳ Scene interpretation service
-⏳ Notification system
+⏳ Scene interpretation in the backend
+⏳ Notification system in the backend
 ⏳ Frontend application
 
 ## Cost Structure

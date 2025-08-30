@@ -9,10 +9,8 @@ This directory contains all the source code for the Skyglass platform.
 
 ## Services
 
-- **`backend_api/`** - FastAPI service for user management, AOIs, and monitoring jobs
+- **`backend_api/`** - FastAPI service for user management, AOIs, monitoring jobs, notifications and scene interpretation
 - **`image_fetcher/`** - Service for acquiring and processing satellite imagery
-- **`scene_interpreter/`** - LLM-powered service for analyzing satellite scenes
-- **`notification_service/`** - Service for sending alerts and notifications
 - **`frontend/`** - React/Vite web application
 
 ## Shared Components

@@ -13,18 +13,16 @@ flowchart TD
     UI -->|GraphQL / REST| API[Backend API]
 
     API <--> DB[(PostGIS)]
+    API -->|background tasks| MQ((Message Queue))
+    API -->|scene interpretation| LLM[LLM API]
+    API -->|notifications| Email[Email Service]
 
-    Fetcher[Image Fetcher] --> MQ((Message Queue))
+    Fetcher[Image Fetcher] --> MQ
     Fetcher -->|pre-processed image| Store[(Object Storage)]
     Fetcher <--> DB
 
-    MQ <--> LLM[Scene Interpreter LLM]
-    DB <--> LLM
-    Store -->|pre-processed image| LLM
-
-    MQ --> Notifier[Notification Service]
-    DB <--> Notifier
-    Notifier --> RC(Email / Webhooks / …)
+    MQ --> API
+    Store -->|pre-processed image| API
 ```
 
 ## Component Summary
@@ -32,8 +30,10 @@ flowchart TD
 1. **Backend API & Auth**
    - CRUD for AOIs and monitoring jobs.
    - Issues JWT tokens for downstream services.
+   - **Scene Interpretation**: Integrates vision-language model (GPT-4o, Claude 4) to analyze imagery using natural-language monitoring definitions and convert them to structured monitoring rules.
+   - **Notification System**: Sends templated emails via Resend integration when detections occur, with rate-limiting and user preferences.
 
-2. **Image Fetcher**
+2. **Image Fetcher** (Separate Service)
    - Polls imagery catalogues (Copernicus Data Space Ecosystem, Planet API, etc.) on a rolling basis for AOIs required by users.
    - Fetches images from the provider.
    - Does cloud masking using SCL.
@@ -41,18 +41,6 @@ flowchart TD
    - Stores the processed images in the object store.
    - Stores the metadata in the database.
    - Emits `NEW_IMAGE_AVAILABLE` events.
-
-3. **Scene Interpreter (LLM)**
-   - Prompt-engineering around a vision-language model (e.g. GPT-4o, Claude 4) to tell if a monitored thing has happened in JSON strictly following a schema.
-   - Supports natural-language monitoring definitions and converts them to structured monitoring rules.
-   - Can optionally receive the SCL layer to augment the understanding of the image surroundings.
-   - Stores the results in the database.
-   - Emits `NEW_IMAGE_INTERPRETED` events.
-
-4. **Notification Service**
-   - Checks the interpreter output.
-   - Sends templated emails via Resend integration if LLM-based detection is observed.
-   - Includes rate-limit safeguards and user notification preferences.
 
 ## Data Model (simplified)
 
@@ -131,113 +119,6 @@ Migrations run automatically on application startup via Docker health checks ens
 **Object Storage: Hetzner Cloud**
 - S3-compatible storage for satellite imagery
 - European data residency
-
-### Docker Compose Configuration
-
-```yaml
-services:
-  api:
-    build: ./backend-api
-    container_name: skyglass-api
-    ports:
-      - "8000:8000"
-    environment:
-      - DATABASE_URL=postgresql://skyglass:secure_password@db:5432/skyglass
-      - REDIS_URL=redis://redis:6379
-      - ENVIRONMENT=production
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_started
-    restart: unless-stopped
-
-  fetcher:
-    build: ./image-fetcher
-    container_name: skyglass-fetcher
-    environment:
-      - DATABASE_URL=postgresql://skyglass:secure_password@db:5432/skyglass
-      - REDIS_URL=redis://redis:6379
-      - COPERNICUS_USER=${COPERNICUS_USER}
-      - COPERNICUS_PASSWORD=${COPERNICUS_PASSWORD}
-      - S3_ENDPOINT=${HETZNER_S3_ENDPOINT}
-      - S3_BUCKET=skyglass-imagery
-    depends_on:
-      - db
-      - redis
-    restart: unless-stopped
-
-  interpreter:
-    build: ./scene-interpreter
-    container_name: skyglass-interpreter
-    environment:
-      - DATABASE_URL=postgresql://skyglass:secure_password@db:5432/skyglass
-      - REDIS_URL=redis://redis:6379
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-    depends_on:
-      - db
-      - redis
-    restart: unless-stopped
-
-  notifier:
-    build: ./notification-service
-    container_name: skyglass-notifier
-    environment:
-      - DATABASE_URL=postgresql://skyglass:secure_password@db:5432/skyglass
-      - REDIS_URL=redis://redis:6379
-      - SMTP_SERVER=smtp.resend.com
-      - SMTP_USER=${RESEND_USER}
-      - SMTP_PASSWORD=${RESEND_PASSWORD}
-    depends_on:
-      - db
-      - redis
-    restart: unless-stopped
-
-  db:
-    image: postgis/postgis:17.5
-    container_name: skyglass-db
-    environment:
-      - POSTGRES_DB=skyglass
-      - POSTGRES_USER=skyglass
-      - POSTGRES_PASSWORD=secure_password
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U skyglass -d skyglass"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
-  redis:
-    image: redis:8-alpine
-    container_name: skyglass-redis
-    command: redis-server --appendonly yes
-    volumes:
-      - redis_data:/data
-    ports:
-      - "6379:6379"
-    restart: unless-stopped
-
-  nginx:
-    image: nginx:alpine
-    container_name: skyglass-nginx
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./ssl:/etc/nginx/ssl:ro
-    depends_on:
-      - api
-    restart: unless-stopped
-
-volumes:
-  postgres_data:
-  redis_data:
-```
 
 ## Security & Privacy
 
