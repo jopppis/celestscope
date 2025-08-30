@@ -24,3 +24,5 @@ repos:
     rev: v1.1.404
     hooks:
       - id: pyright
+        additional_dependencies:
+          - "fastapi[standard]==0.116.1"

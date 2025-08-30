@@ -1,0 +1,60 @@
+services:
+  # Core API service
+  core:
+    build:
+      context: ../src/services/skyglass_core
+      dockerfile: Dockerfile
+    container_name: skyglass-core
+    environment:
+      - ENVIRONMENT=development
+    ports:
+      - "8000:8000"
+    networks:
+      - skyglass-network
+    volumes:
+      - ../src/services/skyglass_core:/app
+    # Development: mount source code for hot reload
+    command: fastapi dev skyglass_core/main.py --host 0.0.0.0 --port 8000
+
+  # Placeholder services (to be implemented)
+  image-fetcher:
+    build:
+      context: ../src/services/skyglass_image_fetcher
+      dockerfile: Dockerfile
+    container_name: skyglass-image-fetcher
+    networks:
+      - skyglass-network
+    command: python -c "print('Image Fetcher service placeholder'); import time; time.sleep(3600)"
+
+  scene-interpreter:
+    build:
+      context: ../src/services/skyglass_scene_interpreter
+      dockerfile: Dockerfile
+    container_name: skyglass-scene-interpreter
+    networks:
+      - skyglass-network
+    command: python -c "print('Scene Interpreter service placeholder'); import time; time.sleep(3600)"
+
+  notification-service:
+    build:
+      context: ../src/services/skyglass_notification_service
+      dockerfile: Dockerfile
+    container_name: skyglass-notification-service
+    networks:
+      - skyglass-network
+    command: python -c "print('Notification service placeholder'); import time; time.sleep(3600)"
+
+  frontend:
+    build:
+      context: ../src/services/skyglass_frontend
+      dockerfile: Dockerfile
+    container_name: skyglass-frontend
+    ports:
+      - "3000:3000"
+    networks:
+      - skyglass-network
+    command: npm run dev
+
+networks:
+  skyglass-network:
+    driver: bridge
