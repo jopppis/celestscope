@@ -26,3 +26,7 @@ repos:
       - id: pyright
         additional_dependencies:
           - "fastapi[standard]==0.116.1"
+
+ci:
+  autofix_commit_msg: 🎨 [pre-commit.ci] Auto format from pre-commit.com hooks
+  autoupdate_commit_msg: ⬆ [pre-commit.ci] pre-commit autoupdate
