@@ -11,7 +11,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 
 ## Core Services
 
-### Backend API (`src/services/skyglass_core/`)
+### Backend API (`src/services/skyglass_backend/`)
 - **Tech**: FastAPI with JWT authentication
 - **Purpose**: User management, AOI CRUD, monitoring jobs
 - **Auth**: Role-based access control (FREE/PRO/ENTERPRISE/ADMIN)

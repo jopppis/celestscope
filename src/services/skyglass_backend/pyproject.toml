@@ -1,0 +1,32 @@
+[project]
+name = "skyglass_backend"
+version = "0.0.1"
+description = "Backend for Skyglass - satellite-imagery powered monitoring platform"
+readme = "README.md"
+requires-python = ">=3.13"
+authors = [
+    {name = "Skyglass Team"}
+]
+dependencies = [
+    "fastapi[standard]",
+    "python-multipart",
+    "email-validator",
+    "passlib[bcrypt]",
+    "tenacity",
+    "pydantic",
+    "emails",
+    "jinja2",
+    "alembic",
+    "httpx",
+    "psycopg[binary]",
+    "sqlmodel",
+    # Pin bcrypt until passlib supports the latest
+    "bcrypt==4.3.0",
+    "pydantic-settings",
+    "sentry-sdk[fastapi]",
+    "pyjwt",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
