@@ -217,3 +217,9 @@ lerna-debug.log*
 # OS files
 .DS_Store
 Thumbs.db
+
+# fastapi-fullstack-template
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
