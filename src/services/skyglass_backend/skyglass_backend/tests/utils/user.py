@@ -1,10 +1,9 @@
-from fastapi.testclient import TestClient
-from sqlmodel import Session
-
 from app import crud
 from app.core.config import settings
 from app.models import User, UserCreate, UserUpdate
 from app.tests.utils.utils import random_email, random_lower_string
+from fastapi.testclient import TestClient
+from sqlmodel import Session
 
 
 def user_authentication_headers(
@@ -30,8 +29,7 @@ def create_random_user(db: Session) -> User:
 def authentication_token_from_email(
     *, client: TestClient, email: str, db: Session
 ) -> dict[str, str]:
-    """
-    Return a valid token for the user with given email.
+    """Return a valid token for the user with given email.
 
     If the user doesn't exist it is created first.
     """
