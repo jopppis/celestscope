@@ -9,14 +9,13 @@ authors = [
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
 ]
 
 [tool.uv.workspace]
-members = ["src/services/*"]
-exclude = ["src/services/skyglass_frontend"]
+members = ["src/*"]
+exclude = ["src/skyglass_frontend"]
 
 [dependency-groups]
 dev = [
@@ -71,7 +70,6 @@ exclude = [
     "__pycache__",
     "build",
     "dist",
-    "src/shared/database/migrations",
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -94,7 +92,7 @@ typeCheckingMode = "strict"
 source = ["src"]
 omit = [
     "*/tests/*",
-    "*/migrations/*",
+    "*/alembic/*",
     "*/__pycache__/*",
 ]
 

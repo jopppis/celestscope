@@ -2,7 +2,7 @@ services:
   # Core API service
   backend:
     build:
-      context: ../src/services/skyglass_backend
+      context: ../src/skyglass_backend
       dockerfile: Dockerfile
     container_name: backend
     environment:
@@ -12,14 +12,14 @@ services:
     networks:
       - skyglass-network
     volumes:
-      - ../src/services/skyglass_backend:/app
+      - ../src/skyglass_backend:/app
     # Development: mount source code for hot reload
     command: fastapi dev skyglass_backend/main.py --host 0.0.0.0 --port 8000
 
   # Placeholder services (to be implemented)
   image-fetcher:
     build:
-      context: ../src/services/skyglass_image_fetcher
+      context: ../src/skyglass_image_fetcher
       dockerfile: Dockerfile
     container_name: skyglass-image-fetcher
     networks:
@@ -28,7 +28,7 @@ services:
 
   frontend:
     build:
-      context: ../src/services/skyglass_frontend
+      context: ../src/skyglass_frontend
       dockerfile: Dockerfile
     container_name: skyglass-frontend
     ports:

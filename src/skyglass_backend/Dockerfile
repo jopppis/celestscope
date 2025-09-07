@@ -1,4 +1,4 @@
-FROM python:3.10
+FROM python:3.13
 
 ENV PYTHONUNBUFFERED=1
 
@@ -6,10 +6,6 @@ WORKDIR /app/
 
 # Install UV package manager
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
-
-# Place executables in the environment at the front of the path
-# Ref: https://docs.astral.sh/uv/guides/integration/docker/#using-the-environment
-ENV PATH="/app/.venv/bin:$PATH"
 
 # Compile bytecode
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#compiling-bytecode
@@ -30,13 +26,13 @@ ENV PYTHONPATH=/app
 
 COPY ./scripts /app/scripts
 
-COPY ./pyproject.toml ./uv.lock ./alembic.ini /app/
+COPY ./pyproject.toml ../../uv.lock ./alembic.ini /app/
 
-COPY ./app /app/app
+COPY ./skyglass_backend /app/skyglass_backend
 
 # Sync the project
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#intermediate-layers
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync
+    uv sync --locked
 
-CMD ["fastapi", "run", "--workers", "4", "app/main.py"]
+CMD ["fastapi", "run", "--workers", "4", "skyglass_backend/main.py"]

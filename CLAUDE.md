@@ -11,7 +11,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 
 ## Core Services
 
-### Backend API (`src/services/skyglass_backend/`)
+### Backend API (`src/skyglass_backend/`)
 - **Tech**: FastAPI with JWT authentication
 - **Purpose**: User management, AOI CRUD, monitoring jobs
 - **Auth**: Role-based access control (FREE/PRO/ENTERPRISE/ADMIN)
@@ -19,12 +19,12 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - **Scene Interpretation**: OpenAI Vision API (GPT-4o) integration for analyzing imagery using natural language monitoring definitions
 - **Notification System**: Resend email integration with rate limiting and user preferences
 
-### Image Fetcher (`src/services/skyglass_image_fetcher/`)
+### Image Fetcher (`src/skyglass_image_fetcher/`)
 - **Purpose**: Poll Sentinel-2 STAC API, download & preprocess imagery
 - **Processing**: Cloud masking (SCL), AOI clipping, object storage
 - **Events**: Emits `NEW_IMAGE_AVAILABLE`
 
-### Frontend (`src/services/skyglass_frontend/`)
+### Frontend (`src/skyglass_frontend/`)
 - **Tech**: React + Vite + React Router
 - **Features**: Interactive AOI drawing, monitoring wizard, alert history
 - **PWA**: Mobile compatibility planned
