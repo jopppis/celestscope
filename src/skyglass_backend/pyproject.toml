@@ -7,6 +7,12 @@ requires-python = ">=3.13"
 authors = [
     {name = "Skyglass Team"}
 ]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Private :: Do Not Upload"
+]
 dependencies = [
     "fastapi[standard]>=0.116.1",
     "python-multipart>=0.0.20",

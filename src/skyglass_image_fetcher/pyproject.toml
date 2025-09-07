@@ -13,9 +13,9 @@ authors = [
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
+    "Private :: Do Not Upload"
 ]
 dependencies = [
 ]
