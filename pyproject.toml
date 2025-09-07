@@ -14,7 +14,6 @@ classifiers = [
     "Private :: Do Not Upload"
 ]
 dependencies = [
-    "skyglass_backend",
 ]
 
 [tool.uv.workspace]
@@ -22,7 +21,8 @@ members = ["src/*"]
 exclude = ["src/skyglass_frontend"]
 
 [tool.uv.sources]
-skyglass_backend = { workspace = true }
+skyglass-backend = { workspace = true }
+skyglass-image-fetcher = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -31,6 +31,8 @@ dev = [
     "pytest>=8.4.1",
     "pytest-cov>=6.2.1",
     "ruff>=0.12.10",
+    "skyglass-backend",
+    "skyglass-image-fetcher",
 ]
 
 [tool.ruff]
