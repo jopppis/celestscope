@@ -12,10 +12,16 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
 ]
+dependencies = [
+    "skyglass_backend",
+]
 
 [tool.uv.workspace]
 members = ["src/*"]
 exclude = ["src/skyglass_frontend"]
+
+[tool.uv.sources]
+skyglass_backend = { workspace = true }
 
 [dependency-groups]
 dev = [
