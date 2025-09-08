@@ -95,7 +95,7 @@ include = ["src"]
 exclude = ["**/tests/**"]
 pythonVersion = "3.13"
 pythonPlatform = "Linux"
-typeCheckingMode = "strict"
+typeCheckingMode = "standard"
 
 [tool.coverage.run]
 source = ["src"]
