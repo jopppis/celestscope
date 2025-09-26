@@ -1,4 +1,4 @@
-from typing import Any
+"""Private module for local API."""
 
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -14,6 +14,8 @@ router = APIRouter(tags=["private"], prefix="/private")
 
 
 class PrivateUserCreate(BaseModel):
+    """New user to be added."""
+
     email: str
     password: str
     full_name: str
@@ -21,7 +23,7 @@ class PrivateUserCreate(BaseModel):
 
 
 @router.post("/users/", response_model=UserPublic)
-def create_user(user_in: PrivateUserCreate, session: SessionDep) -> Any:
+def create_user(user_in: PrivateUserCreate, session: SessionDep) -> User:
     """Create a new user."""
     user = User(
         email=user_in.email,

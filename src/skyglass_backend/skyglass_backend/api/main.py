@@ -1,3 +1,5 @@
+"""Routing definitions for the API."""
+
 from fastapi import APIRouter
 
 from skyglass_backend.api.routes import items, login, private, users, utils

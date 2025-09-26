@@ -1,5 +1,7 @@
+"""Login handling module."""
+
 from datetime import timedelta
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
@@ -29,7 +31,10 @@ router = APIRouter(tags=["login"])
 def login_access_token(
     session: SessionDep, form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
 ) -> Token:
-    """OAuth2 compatible token login, get an access token for future requests"""
+    """OAuth2 compatible token login.
+
+    Get an access token for future requests.
+    """
     user = crud.authenticate(
         session=session, email=form_data.username, password=form_data.password
     )
@@ -46,14 +51,14 @@ def login_access_token(
 
 
 @router.post("/login/test-token", response_model=UserPublic)
-def test_token(current_user: CurrentUser) -> Any:
-    """Test access token"""
+def test_token(current_user: CurrentUser) -> CurrentUser:
+    """Test access token."""
     return current_user
 
 
 @router.post("/password-recovery/{email}")
 def recover_password(email: str, session: SessionDep) -> Message:
-    """Password Recovery"""
+    """Handle password recovery."""
     user = crud.get_user_by_email(session=session, email=email)
 
     if not user:
@@ -75,7 +80,7 @@ def recover_password(email: str, session: SessionDep) -> Message:
 
 @router.post("/reset-password/")
 def reset_password(session: SessionDep, body: NewPassword) -> Message:
-    """Reset password"""
+    """Reset password."""
     email = verify_password_reset_token(token=body.token)
     if not email:
         raise HTTPException(status_code=400, detail="Invalid token")
@@ -99,8 +104,8 @@ def reset_password(session: SessionDep, body: NewPassword) -> Message:
     dependencies=[Depends(get_current_active_superuser)],
     response_class=HTMLResponse,
 )
-def recover_password_html_content(email: str, session: SessionDep) -> Any:
-    """HTML Content for Password Recovery"""
+def recover_password_html_content(email: str, session: SessionDep) -> HTMLResponse:
+    """HTML Content for Password Recovery."""
     user = crud.get_user_by_email(session=session, email=email)
 
     if not user:

@@ -71,6 +71,7 @@ select = [
 ignore = [
     "E501", # line too long, formatter makes best effort to avoid long lines
     "D301", # use r""" for regex docstrings (not compatible with click)
+    "TRY003",  # exception with a message
 ]
 exclude = [
     ".git",
@@ -86,13 +87,18 @@ exclude = [
     "ANN",  # no typing for tests
     "S101", # use of assert
 ]
+"**/alembic/versions/*.py" = [
+    "ANN",  # no typing for alembic migrations
+    "D103",  # missing docstring in function
+]
+
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
 [tool.pyright]
 include = ["src"]
-exclude = ["**/tests/**"]
+exclude = ["**/tests/**", "**/alembic/**", "**/__pycache__/**"]
 pythonVersion = "3.13"
 pythonPlatform = "Linux"
 typeCheckingMode = "standard"

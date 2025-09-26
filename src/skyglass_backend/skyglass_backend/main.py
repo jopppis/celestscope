@@ -1,4 +1,5 @@
-import sentry_sdk
+"""Main entry point for the application."""
+
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from starlette.middleware.cors import CORSMiddleware
@@ -8,11 +9,9 @@ from skyglass_backend.core.config import settings
 
 
 def custom_generate_unique_id(route: APIRoute) -> str:
+    """Generate a unique ID for a route."""
     return f"{route.tags[0]}-{route.name}"
 
-
-if settings.SENTRY_DSN and settings.ENVIRONMENT != "local":
-    sentry_sdk.init(dsn=str(settings.SENTRY_DSN), enable_tracing=True)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,

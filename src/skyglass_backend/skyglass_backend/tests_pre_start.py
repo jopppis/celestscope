@@ -1,3 +1,5 @@
+"""Pre-start script for the tests."""
+
 import logging
 
 from sqlalchemy import Engine
@@ -20,16 +22,18 @@ wait_seconds = 1
     after=after_log(logger, logging.WARN),
 )
 def init(db_engine: Engine) -> None:
+    """Wait for the database to be ready."""
     try:
         # Try to create session to check if DB is awake
         with Session(db_engine) as session:
             session.exec(select(1))
-    except Exception as e:
-        logger.error(e)
-        raise e
+    except Exception:
+        logger.exception("Error occurred while initializing database")
+        raise
 
 
 def main() -> None:
+    """Main entry point for the pre-start script."""
     logger.info("Initializing service")
     init(engine)
     logger.info("Service finished initializing")
