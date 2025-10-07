@@ -56,11 +56,11 @@ class Settings(BaseSettings):
 
     PROJECT_NAME: str = "Skyglass"
 
-    POSTGRES_SERVER: str | None = None
-    POSTGRES_PORT: int | None = None
-    POSTGRES_USER: str | None = None
-    POSTGRES_PASSWORD: str | None = None
-    POSTGRES_DB: str | None = None
+    POSTGRES_SERVER: str = "localhost"
+    POSTGRES_PORT: int = 543
+    POSTGRES_USER: str = "user"
+    POSTGRES_PASSWORD: str = "changethis"  # noqa: S105
+    POSTGRES_DB: str = "database"
 
     @computed_field  # type: ignore[prop-decorator]
     @property
