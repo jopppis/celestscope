@@ -1,7 +1,10 @@
+"""Tests for backend pre-start script."""
+
 from unittest.mock import MagicMock, patch
 
-from app.backend_pre_start import init, logger
 from sqlmodel import select
+
+from skyglass_backend.backend_pre_start import init, logger
 
 
 def test_init_successful_connection() -> None:

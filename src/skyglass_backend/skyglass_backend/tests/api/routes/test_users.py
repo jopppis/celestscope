@@ -1,13 +1,16 @@
+"""Tests for user API routes."""
+
 import uuid
 from unittest.mock import patch
 
-from app import crud
-from app.core.config import settings
-from app.core.security import verify_password
-from app.models import User, UserCreate
-from app.tests.utils.utils import random_email, random_lower_string
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
+
+from skyglass_backend import crud
+from skyglass_backend.core.config import settings
+from skyglass_backend.core.security import verify_password
+from skyglass_backend.models import User, UserCreate
+from skyglass_backend.tests.utils.utils import random_email, random_lower_string
 
 
 def test_get_users_superuser_me(
@@ -36,9 +39,9 @@ def test_create_user_new_email(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     with (
-        patch("app.utils.send_email", return_value=None),
-        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
-        patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
+        patch("skyglass_backend.utils.send_email", return_value=None),
+        patch("skyglass_backend.core.config.settings.SMTP_HOST", "smtp.example.com"),
+        patch("skyglass_backend.core.config.settings.SMTP_USER", "admin@example.com"),
     ):
         username = random_email()
         password = random_lower_string()
@@ -116,7 +119,6 @@ def test_create_user_existing_username(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     username = random_email()
-    # username = email
     password = random_lower_string()
     user_in = UserCreate(email=username, password=password)
     crud.create_user(session=db, user_create=user_in)

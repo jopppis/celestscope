@@ -1,3 +1,5 @@
+"""Tests for item API routes."""
+
 import uuid
 
 from fastapi.testclient import TestClient

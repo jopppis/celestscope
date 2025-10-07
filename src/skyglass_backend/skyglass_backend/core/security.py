@@ -3,8 +3,8 @@
 Initial version from https://github.com/fastapi/full-stack-fastapi-template
 """
 
+import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import jwt
 from passlib.context import CryptContext
@@ -17,7 +17,7 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 ALGORITHM = "HS256"
 
 
-def create_access_token(subject: str | Any, expires_delta: timedelta) -> str:
+def create_access_token(subject: uuid.UUID, expires_delta: timedelta) -> str:
     """Create a new access token."""
     expire = datetime.now(UTC) + expires_delta
     to_encode = {"exp": expire, "sub": str(subject)}

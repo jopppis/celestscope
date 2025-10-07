@@ -1,14 +1,17 @@
+"""Tests for login API routes."""
+
 from unittest.mock import patch
 
-from app.core.config import settings
-from app.core.security import verify_password
-from app.crud import create_user
-from app.models import UserCreate
-from app.tests.utils.user import user_authentication_headers
-from app.tests.utils.utils import random_email, random_lower_string
-from app.utils import generate_password_reset_token
 from fastapi.testclient import TestClient
 from sqlmodel import Session
+
+from skyglass_backend.core.config import settings
+from skyglass_backend.core.security import verify_password
+from skyglass_backend.crud import create_user
+from skyglass_backend.models import UserCreate
+from skyglass_backend.tests.utils.user import user_authentication_headers
+from skyglass_backend.tests.utils.utils import random_email, random_lower_string
+from skyglass_backend.utils import generate_password_reset_token
 
 
 def test_get_access_token(client: TestClient) -> None:
@@ -48,8 +51,8 @@ def test_recovery_password(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     with (
-        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
-        patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
+        patch("skyglass_backend.core.config.settings.SMTP_HOST", "smtp.example.com"),
+        patch("skyglass_backend.core.config.settings.SMTP_USER", "admin@example.com"),
     ):
         email = "test@example.com"
         r = client.post(

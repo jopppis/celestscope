@@ -26,13 +26,14 @@ skyglass-image-fetcher = { workspace = true }
 
 [dependency-groups]
 dev = [
+    "mypy>=1.18.2",
     "pre-commit>=4.3.0",
-    "pyright>=1.1.404",
     "pytest>=8.4.1",
     "pytest-cov>=6.2.1",
     "ruff>=0.12.10",
     "skyglass-backend",
     "skyglass-image-fetcher",
+    "types-passlib>=1.7.7.20250602",
 ]
 
 [tool.ruff]
@@ -96,12 +97,17 @@ exclude = [
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
-[tool.pyright]
-include = ["src"]
-exclude = ["**/tests/**", "**/alembic/**", "**/__pycache__/**"]
-pythonVersion = "3.13"
-pythonPlatform = "Linux"
-typeCheckingMode = "standard"
+[tool.mypy]
+exclude = [
+        "tests/",
+        "alembic/",
+        "__pycache__/",
+]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["emails.*"]
+ignore_missing_imports = true
 
 [tool.coverage.run]
 source = ["src"]

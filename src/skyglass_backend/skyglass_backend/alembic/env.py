@@ -20,7 +20,8 @@ from skyglass_backend.core.config import settings  # noqa
 target_metadata = SQLModel.metadata
 
 
-def get_url():
+def get_url() -> str:
+    """Get database URL from settings."""
     return str(settings.sqlalchemy_database_uri)
 
 

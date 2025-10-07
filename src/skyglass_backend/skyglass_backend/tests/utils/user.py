@@ -1,29 +1,32 @@
-from app import crud
-from app.core.config import settings
-from app.models import User, UserCreate, UserUpdate
-from app.tests.utils.utils import random_email, random_lower_string
+"""User test utilities."""
+
 from fastapi.testclient import TestClient
 from sqlmodel import Session
+
+from skyglass_backend import crud
+from skyglass_backend.core.config import settings
+from skyglass_backend.models import User, UserCreate, UserUpdate
+from skyglass_backend.tests.utils.utils import random_email, random_lower_string
 
 
 def user_authentication_headers(
     *, client: TestClient, email: str, password: str
 ) -> dict[str, str]:
+    """Get authentication headers for user."""
     data = {"username": email, "password": password}
 
     r = client.post(f"{settings.API_V1_STR}/login/access-token", data=data)
     response = r.json()
     auth_token = response["access_token"]
-    headers = {"Authorization": f"Bearer {auth_token}"}
-    return headers
+    return {"Authorization": f"Bearer {auth_token}"}
 
 
 def create_random_user(db: Session) -> User:
+    """Create random user for testing."""
     email = random_email()
     password = random_lower_string()
     user_in = UserCreate(email=email, password=password)
-    user = crud.create_user(session=db, user_create=user_in)
-    return user
+    return crud.create_user(session=db, user_create=user_in)
 
 
 def authentication_token_from_email(

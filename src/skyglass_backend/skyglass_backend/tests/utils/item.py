@@ -1,11 +1,15 @@
-from app import crud
-from app.models import Item, ItemCreate
-from app.tests.utils.user import create_random_user
-from app.tests.utils.utils import random_lower_string
+"""Item test utilities."""
+
 from sqlmodel import Session
+
+from skyglass_backend import crud
+from skyglass_backend.models import Item, ItemCreate
+from skyglass_backend.tests.utils.user import create_random_user
+from skyglass_backend.tests.utils.utils import random_lower_string
 
 
 def create_random_item(db: Session) -> Item:
+    """Create random item for testing."""
     user = create_random_user(db)
     owner_id = user.id
     assert owner_id is not None

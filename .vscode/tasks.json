@@ -44,6 +44,34 @@
         "clear": false,
         "close": false
       }
+    },
+    {
+      "label": "mypy",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/mypy . || true",
+      "problemMatcher": {
+        "owner": "python",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": {
+          "regexp": "^(.*?):(\\d+): (\\w+): (.*?)\\s+\\[(.*)\\]$",
+          "file": 1,
+          "line": 2,
+          "severity": 3,
+          "message": 4,
+          "code": 5
+        }
+      },
+      "group": "test",
+      "presentation": {
+        "echo": true,
+        "reveal": "silent",
+        "revealProblems": "onProblem",
+        "focus": false,
+        "panel": "dedicated",
+        "showReuseMessage": true,
+        "clear": false,
+        "close": false
+      }
     }
   ]
 }

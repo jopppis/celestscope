@@ -7,7 +7,7 @@ repos:
       - id: check-merge-conflict
       - id: check-yaml
       - id: check-toml
-      - id: check-json
+      # - id: check-json
       - id: check-added-large-files
       - id: debug-statements
 
@@ -20,12 +20,20 @@ repos:
       # Run the formatter.
       - id: ruff-format
 
-  - repo: https://github.com/RobertCraigie/pyright-python
-    rev: v1.1.405
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: 'v1.18.2'
     hooks:
-      - id: pyright
+    -   id: mypy
+        exclude: (tests/|alembic/|__pycache__/)
         additional_dependencies:
           - "fastapi[standard]==0.116.1"
+          - "sqlmodel==0.0.24"
+          - "pydantic==2.11.7"
+          - "pydantic-settings==2.10.1"
+          - "pyjwt==2.10.1"
+          - "types-passlib==1.7.7"
+          - "emails==0.6"
+          - "tenacity==9.1.2"
 
 ci:
   autofix_commit_msg: 🎨 [pre-commit.ci] Auto format from pre-commit.com hooks

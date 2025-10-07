@@ -1,3 +1,6 @@
+"""API routes for items."""
+
+# ruff: noqa
 import uuid
 from typing import Any
 

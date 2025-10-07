@@ -10,6 +10,7 @@ engine = create_engine(str(settings.sqlalchemy_database_uri))
 
 
 def init_db(session: Session) -> None:
+    """Initialize database with superuser."""
     user = session.exec(
         select(User).where(User.email == settings.FIRST_SUPERUSER)
     ).first()
