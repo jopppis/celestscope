@@ -1,11 +1,9 @@
-FROM python:3.13
-
-ENV PYTHONUNBUFFERED=1
+FROM python:3.13-slim
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 WORKDIR /app/
 
-# Install UV package manager
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+ENV PYTHONUNBUFFERED=1
 
 # Compile bytecode
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#compiling-bytecode
@@ -15,24 +13,22 @@ ENV UV_COMPILE_BYTECODE=1
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#caching
 ENV UV_LINK_MODE=copy
 
+ENV PATH="/app/.venv/bin:$PATH"
+
+COPY pyproject.toml uv.lock /app/
+COPY src/skyglass_image_fetcher/pyproject.toml /app/src/skyglass_image_fetcher/
+
 # Install dependencies
-# Ref: https://docs.astral.sh/uv/guides/integration/docker/#intermediate-layers
+# Ref: https://docs.astral.sh/uv/guides/integration/docker/#non-editable-installs
 RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=uv.lock,target=uv.lock \
-    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    uv sync --frozen --no-install-project
+    --mount=type=bind,source=src/skyglass_backend/pyproject.toml,target=src/skyglass_backend/pyproject.toml \
+    uv sync --locked --no-install-workspace --no-dev
 
-ENV PYTHONPATH=/app
-
-COPY ./scripts /app/scripts
-
-COPY ./pyproject.toml ../../uv.lock ./alembic.ini /app/
-
-COPY ./skyglass_backend /app/skyglass_backend
+COPY src/skyglass_backend /app/src/skyglass_backend
 
 # Sync the project
-# Ref: https://docs.astral.sh/uv/guides/integration/docker/#intermediate-layers
+# Ref: https://docs.astral.sh/uv/guides/integration/docker/#non-editable-installs
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked
+    uv sync --locked --package skyglass-backend --no-dev
 
-CMD ["fastapi", "run", "--workers", "4", "skyglass_backend/main.py"]
+CMD ["fastapi", "run", "--workers", "4", "/app/src/skyglass_backend/skyglass_backend/main.py"]

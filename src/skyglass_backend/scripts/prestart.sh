@@ -3,6 +3,8 @@
 set -e
 set -x
 
+cd /app/src/skyglass_backend
+
 # Let the DB start
 python skyglass_backend/backend_pre_start.py
 
