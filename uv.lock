@@ -1065,9 +1065,11 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
+    { name = "types-passlib" },
+]
+local = [
     { name = "skyglass-backend" },
     { name = "skyglass-image-fetcher" },
-    { name = "types-passlib" },
 ]
 
 [package.metadata]
@@ -1079,9 +1081,11 @@ dev = [
     { name = "pytest", specifier = ">=8.4.1" },
     { name = "pytest-cov", specifier = ">=6.2.1" },
     { name = "ruff", specifier = ">=0.12.10" },
+    { name = "types-passlib", specifier = ">=1.7.7.20250602" },
+]
+local = [
     { name = "skyglass-backend", editable = "src/skyglass_backend" },
     { name = "skyglass-image-fetcher", editable = "src/skyglass_image_fetcher" },
-    { name = "types-passlib", specifier = ">=1.7.7.20250602" },
 ]
 
 [[package]]

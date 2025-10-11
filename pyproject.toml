@@ -31,9 +31,11 @@ dev = [
     "pytest>=8.4.1",
     "pytest-cov>=6.2.1",
     "ruff>=0.12.10",
+    "types-passlib>=1.7.7.20250602",
+]
+local = [
     "skyglass-backend",
     "skyglass-image-fetcher",
-    "types-passlib>=1.7.7.20250602",
 ]
 
 [tool.ruff]
