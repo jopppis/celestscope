@@ -12,6 +12,7 @@ jobs:
       POSTGRES_USER: skyglass
       POSTGRES_DB: skyglass
       POSTGRES_PASSWORD: changethis123
+      DOMAIN: localhost
     steps:
       - name: Checkout
         uses: actions/checkout@v5
