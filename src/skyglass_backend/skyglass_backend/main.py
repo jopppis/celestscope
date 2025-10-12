@@ -6,7 +6,6 @@ from starlette.middleware.cors import CORSMiddleware
 
 from skyglass_backend.api.main import api_router
 from skyglass_backend.core.config import settings
-import logging
 
 
 def custom_generate_unique_id(route: APIRoute) -> str:
