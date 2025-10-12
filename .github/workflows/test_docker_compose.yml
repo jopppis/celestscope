@@ -9,6 +9,10 @@ jobs:
 
   test-docker-compose:
     runs-on: ubuntu-latest
+    env:
+      POSTGRES_USER: skyglass
+      POSTGRES_DB: skyglass
+      POSTGRES_PASSWORD: changethis123
     steps:
       - name: Checkout
         uses: actions/checkout@v5
