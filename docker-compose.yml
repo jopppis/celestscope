@@ -54,7 +54,8 @@ services:
       db:
         condition: service_healthy
         restart: true
-    command: bash /app/src/skyglass_backend/scripts/prestart.sh
+    working_dir: /app/src/skyglass_backend
+    command: bash scripts/prestart.sh
     env_file:
       - .env
 

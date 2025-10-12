@@ -2,6 +2,6 @@
 set -e
 set -x
 
-python src/skyglass_backend/skyglass_backend/tests_pre_start.py
+python skyglass_backend/tests_pre_start.py
 
-bash src/skyglass_backend/scripts/test.sh "$@"
+bash scripts/test.sh "$@"
