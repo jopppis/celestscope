@@ -5,7 +5,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 
 ## Architecture
 - **Deployment**: Docker Compose on Hetzner Cloud (€17/month)
-- **Event-driven**: Microservices communicating via Redis message queues
+- **Monolithic Backend**: Single FastAPI service with background tasks for image fetching
 - **Privacy-first**: European data residency, no US cloud dependencies
 - **Database**: PostgreSQL + PostGIS with Alembic migrations
 
@@ -16,13 +16,11 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - **Purpose**: User management, AOI CRUD, monitoring jobs
 - **Auth**: Role-based access control (FREE/PRO/ENTERPRISE/ADMIN)
 - **Endpoints**: GraphQL primary, REST fallback
+- **Image Fetching**: Background tasks for polling Sentinel-2 STAC API, downloading & preprocessing imagery
+- **Processing**: Cloud masking (SCL), AOI clipping, object storage
 - **Scene Interpretation**: OpenAI Vision API (GPT-4o) integration for analyzing imagery using natural language monitoring definitions
 - **Notification System**: Resend email integration with rate limiting and user preferences
-
-### Image Fetcher (`src/skyglass_image_fetcher/`)
-- **Purpose**: Poll Sentinel-2 STAC API, download & preprocess imagery
-- **Processing**: Cloud masking (SCL), AOI clipping, object storage
-- **Events**: Emits `NEW_IMAGE_AVAILABLE`
+- **Scheduling**: APScheduler for periodic image fetching tasks
 
 ### Frontend (`src/skyglass_frontend/`)
 - **Tech**: React + Vite + React Router
@@ -79,7 +77,7 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 - **API**: FastAPI
 - **Database**: PostgreSQL + PostGIS
 - **Migrations**: Alembic
-- **Queue**: Redis Streams
+- **Background Tasks**: APScheduler
 - **Storage**: Hetzner S3-compatible
 - **LLM**: OpenAI API
 - **Email**: Resend

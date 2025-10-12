@@ -15,20 +15,22 @@ ENV UV_LINK_MODE=copy
 
 ENV PATH="/app/.venv/bin:$PATH"
 
-COPY pyproject.toml uv.lock /app/
-COPY src/skyglass_image_fetcher/pyproject.toml /app/src/skyglass_image_fetcher/
-
 # Install dependencies
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#non-editable-installs
 RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=src/skyglass_backend/pyproject.toml,target=src/skyglass_backend/pyproject.toml \
-    uv sync --locked --no-install-workspace --package skyglass-backend
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=README.md,target=README.md \
+    uv sync --locked --no-install-project
 
 COPY src/skyglass_backend /app/src/skyglass_backend
 
 # Sync the project
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#non-editable-installs
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --package skyglass-backend
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=README.md,target=README.md \
+    uv sync --locked
 
 CMD ["fastapi", "run", "--workers", "4", "/app/src/skyglass_backend/skyglass_backend/main.py"]

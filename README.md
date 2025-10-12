@@ -20,7 +20,7 @@ Key objectives:
 * **Cost-Optimized**: Complete platform for €17/month using European providers
 * **Privacy-First**: No US cloud dependencies, full European data residency
 * **Simple Deployment**: Docker Compose on single Hetzner Cloud server
-* **Event-Driven**: Microservices communicating via Redis message queues
+* **Monolithic Backend**: Single FastAPI service with background tasks for simplicity and efficiency
 * **Scalable**: Clear migration path from single server to multi-VM to Kubernetes
 
 ## Core Features (MVP)

@@ -18,7 +18,7 @@ help:
 # Install development dependencies
 install:
 	uv venv
-	uv sync --all-packages
+	uv sync
 	@echo "✅ Development dependencies installed"
 
 # Install pre-commit hooks
@@ -54,7 +54,8 @@ typecheck:
 # Run tests
 test:
 	@echo "🧪 Running tests..."
-	pytest
+	docker compose up -d
+	docker compose exec skyglass_backend bash /app/src/skyglass_backend/scripts/tests-start.sh
 	@echo "✅ Tests completed"
 
 # Run tests with coverage
