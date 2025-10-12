@@ -22,13 +22,13 @@ COPY src/skyglass_image_fetcher/pyproject.toml /app/src/skyglass_image_fetcher/
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#non-editable-installs
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=src/skyglass_backend/pyproject.toml,target=src/skyglass_backend/pyproject.toml \
-    uv sync --locked --no-install-workspace --no-dev
+    uv sync --locked --no-install-workspace --package skyglass-backend
 
 COPY src/skyglass_backend /app/src/skyglass_backend
 
 # Sync the project
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#non-editable-installs
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --package skyglass-backend --no-dev
+    uv sync --locked --package skyglass-backend
 
 CMD ["fastapi", "run", "--workers", "4", "/app/src/skyglass_backend/skyglass_backend/main.py"]
