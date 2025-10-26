@@ -10,18 +10,17 @@ Skyglass lets users monitor small areas using satellite imagery. Users can defin
 
 Key objectives:
 
-* Makes it easy to obtain insights from Earth-observation data.
-* Hide the complexity of remote-sensing processing pipelines behind a simple user experience.
-* Provide timely, reliable notifications about user-defined changes on the ground.
-* Help preserve the environment by detecting harmful activities and notify people who keep watch on our planet.
+- Make it easy to monitor changes on the ground using satellite imagery.
+- Help preserve the environment by detecting harmful activities and notify people who keep watch on our planet.
 
 ## Architecture Highlights
 
-* **Cost-Optimized**: Complete platform for €17/month using European providers
-* **Privacy-First**: No US cloud dependencies, full European data residency
-* **Simple Deployment**: Docker Compose on single Hetzner Cloud server
-* **Monolithic Backend**: Single FastAPI service with background tasks for simplicity and efficiency
-* **Scalable**: Clear migration path from single server to multi-VM to Kubernetes
+- Cheap to run
+- Privacy conscious
+- Simple deployment
+- Monolithic architecture
+
+The monolithic backend is meant to be fast and easy to run and deploy. The whole system should be possibly to run on cheap VPS with minimal price tag. Scaling is considered but not a primary goal at this stage.
 
 ## Core Features (MVP)
 
@@ -34,42 +33,29 @@ Key objectives:
 
 ## Planned Extensions
 
-* Super-resolution processing for the imagery.
-* Multi-channel notifications.
-* Fetching data from commercial constellations.
+- Super-resolution processing for the imagery.
+- Multi-channel notifications.
+- Fetching data from commercial EO-constellations.
 
 ## How It Works
 
-See `docs/architecture.md` for a deep dive. At a glance:
-
-1. A scheduler polls for fresh imagery intersecting existing AOIs.
-2. New images are pre-processed and stored in European object storage.
+1. A scheduled job polls for fresh imagery intersecting existing AOIs.
+2. New images are pre-processed and stored in (European) object storage.
 3. The pre-processed images are passed to an LLM that follows a strict schema to check if the monitored thing has happened.
 4. Analyse the LLM output and if no LLM-based detection observed, stop.
-5. Notify the user via Resend email service.
+5. Notify the user via Resend (or similar) email service.
 
-## Getting Started (development)
+## Infrastructure plans
 
-```bash
-# Clone repository
-git clone https://github.com/jopppis/skyglass.git
-cd skyglass
-
-# Start development environment
-docker compose -f docker/docker-compose.yml up -d
-```
-
-## Infrastructure
-
-**Production deployment on Hetzner Cloud:**
 - VM: CX22 (2 vCPU, 4GB RAM) - €10.00/month
 - Object Storage: 1TB - €6.00/month
 - Domain: €1.00/month
-- **Total: €17.00/month**
-
-The full implementation plan lives in `docs/implementation_plan.md`.
+- Total: €17.00/month
 
 ## Documentation
-* Architecture: `docs/architecture.md`
-* Implementation plan: `docs/implementation_plan.md`
-* Contribution guide: `docs/CONTRIBUTING.md` (coming soon)
+
+- Backend: `src/skyglass_backend/README.md`
+- Frontend: `src/skyglass_frontend/README.md`
+- Implementation plan: does not exist yet
+- Contribution guidelines: does not exist yet
+- Claude code: `CLAUDE.md`

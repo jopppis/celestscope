@@ -1,4 +1,4 @@
-# FastAPI Project - Backend
+# Skyglass Backend
 
 ## Requirements
 
@@ -7,27 +7,27 @@
 
 ## Docker Compose
 
-Start the local development environment with Docker Compose following the guide in [../development.md](../development.md).
+Start the local development environment with Docker Compose:
+
+```sh
+docker compose up -d
+```
 
 ## General Workflow
 
 By default, the dependencies are managed with [uv](https://docs.astral.sh/uv/), go there and install it.
 
-From `./backend/` you can install all the dependencies with:
+Go to repository root and install everything:
 
-```console
-$ uv sync
+```sh
+uv sync
 ```
 
 Then you can activate the virtual environment with:
 
-```console
-$ source .venv/bin/activate
+```sh
+source .venv/bin/activate
 ```
-
-Make sure your editor is using the correct Python virtual environment, with the interpreter at `backend/.venv/bin/python`.
-
-Modify or add SQLModel models for data and SQL tables in `./backend/app/models.py`, API endpoints in `./backend/app/api/`, CRUD (Create, Read, Update, Delete) utils in `./backend/app/crud.py`.
 
 ## VS Code
 
@@ -45,27 +45,27 @@ For example, the directory with the backend code is synchronized in the Docker c
 
 There is also a command override that runs `fastapi run --reload` instead of the default `fastapi run`. It starts a single server process (instead of multiple, as would be for production) and reloads the process whenever the code changes. Have in mind that if you have a syntax error and save the Python file, it will break and exit, and the container will stop. After that, you can restart the container by fixing the error and running again:
 
-```console
-$ docker compose watch
+```sh
+docker compose watch
 ```
 
 There is also a commented out `command` override, you can uncomment it and comment the default one. It makes the backend container run a process that does "nothing", but keeps the container alive. That allows you to get inside your running container and execute commands inside, for example a Python interpreter to test installed dependencies, or start the development server that reloads when it detects changes.
 
 To get inside the container with a `bash` session you can start the stack with:
 
-```console
-$ docker compose watch
+```sh
+docker compose watch
 ```
 
 and then in another terminal, `exec` inside the running container:
 
-```console
-$ docker compose exec backend bash
+```sh
+docker compose exec backend bash
 ```
 
 You should see an output like:
 
-```console
+```sh
 root@7f2607af31c3:/app#
 ```
 
@@ -73,13 +73,13 @@ that means that you are in a `bash` session inside your container, as a `root` u
 
 There you can use the `fastapi run --reload` command to run the debug live reloading server.
 
-```console
-$ fastapi run --reload app/main.py
+```sh
+fastapi run --reload app/main.py
 ```
 
 ...it will look like:
 
-```console
+```sh
 root@7f2607af31c3:/app# fastapi run --reload app/main.py
 ```
 
@@ -93,8 +93,8 @@ Nevertheless, if it doesn't detect a change but a syntax error, it will just sto
 
 To test the backend run:
 
-```console
-$ bash ./scripts/test.sh
+```sh
+bash ./scripts/test.sh
 ```
 
 The tests run with Pytest, modify and add tests to `./backend/app/tests/`.
@@ -106,7 +106,7 @@ If you use GitHub Actions the tests will run automatically.
 If your stack is already up and you just want to run the tests, you can use:
 
 ```bash
-docker compose exec backend bash scripts/tests-start.sh
+docker compose exec skyglass_backend bash /app/src/skyglass_backend/scripts/tests-start.sh
 ```
 
 That `/app/scripts/tests-start.sh` script just calls `pytest` after making sure that the rest of the stack is running. If you need to pass extra arguments to `pytest`, you can pass them to that command and they will be forwarded.
@@ -114,7 +114,7 @@ That `/app/scripts/tests-start.sh` script just calls `pytest` after making sure 
 For example, to stop on first error:
 
 ```bash
-docker compose exec backend bash scripts/tests-start.sh -x
+docker compose exec skyglass_backend bash /app/src/skyglass_backend/scripts/tests-start.sh -x
 ```
 
 ### Test Coverage
@@ -129,39 +129,25 @@ Make sure you create a "revision" of your models and that you "upgrade" your dat
 
 * Start an interactive session in the backend container:
 
-```console
-$ docker compose exec backend bash
+```sh
+docker compose exec skyglass_backend bash
 ```
 
-* Alembic is already configured to import your SQLModel models from `./backend/app/models.py`.
+* Alembic is already configured to import your SQLModel models from `./skyglass_backend/skyglass_backend/models.py`.
 
 * After changing a model (for example, adding a column), inside the container, create a revision, e.g.:
 
-```console
-$ alembic revision --autogenerate -m "Add column last_name to User model"
+```sh
+alembic revision --autogenerate -m "Add column last_name to User model"
 ```
 
 * Commit to the git repository the files generated in the alembic directory.
 
 * After creating the revision, run the migration in the database (this is what will actually change the database):
 
-```console
-$ alembic upgrade head
+```sh
+alembic upgrade head
 ```
-
-If you don't want to use migrations at all, uncomment the lines in the file at `./backend/app/core/db.py` that end in:
-
-```python
-SQLModel.metadata.create_all(engine)
-```
-
-and comment the line in the file `scripts/prestart.sh` that contains:
-
-```console
-$ alembic upgrade head
-```
-
-If you don't want to start with the default models and want to remove them / modify them, from the beginning, without having any previous revision, you can remove the revision files (`.py` Python files) under `./backend/app/alembic/versions/`. And then create a first migration as described above.
 
 ## Email Templates
 
