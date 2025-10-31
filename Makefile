@@ -19,13 +19,8 @@ help:
 install:
 	uv venv
 	uv sync
-	@echo "✅ Development dependencies installed"
-
-# Install pre-commit hooks
-pre-commit-install:
-	@echo "🔧 Installing pre-commit hooks..."
 	pre-commit install
-	@echo "✅ Pre-commit hooks installed"
+	@echo "✅ Development dependencies installed"
 
 # Run pre-commit on all files
 pre-commit:
@@ -35,20 +30,15 @@ pre-commit:
 
 # Lint code
 lint:
-	@echo "🔍 Running ruff check..."
-	ruff check .
-	@echo "✅ Linting completed"
-
-# Format code
-format:
-	@echo "🎨 Formatting code with ruff..."
+	@echo "🔍 Running ruff format and check..."
 	ruff format .
-	@echo "✅ Code formatted"
+	ruff check .
+	@echo "✅ Formatting and linting completed"
 
 # Type checking
 typecheck:
 	@echo "🔍 Running type checking..."
-	pyright
+	mypy src
 	@echo "✅ Type checking completed"
 
 # Run tests
@@ -78,13 +68,6 @@ clean:
 	@echo "✅ Cleanup completed"
 
 # Start development environment
-dev-up:
+watch:
 	@echo "🚀 Starting development environment..."
-	docker compose -f docker/docker-compose.yml up -d
-	@echo "✅ Development environment started"
-
-# Stop development environment
-dev-down:
-	@echo "🛑 Stopping development environment..."
-	docker compose -f docker/docker-compose.yml down
-	@echo "✅ Development environment stopped"
+	docker compose watch
