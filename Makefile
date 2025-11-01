@@ -4,16 +4,13 @@
 help:
 	@echo "Available targets:"
 	@echo "  install           Install development dependencies"
-	@echo "  pre-commit-install Install pre-commit hooks"
 	@echo "  pre-commit        Run pre-commit on all files"
 	@echo "  lint              Run linting (ruff check)"
-	@echo "  format            Format code (ruff format)"
 	@echo "  typecheck         Run type checking (pyright)"
 	@echo "  test              Run tests"
 	@echo "  test-cov          Run tests with coverage report"
 	@echo "  clean             Clean up generated files"
-	@echo "  dev-up            Start development environment"
-	@echo "  dev-down          Stop development environment"
+	@echo "  watch             Start watching development environment"
 
 # Install development dependencies
 install:
@@ -46,6 +43,12 @@ test:
 	@echo "🧪 Running tests..."
 	pytest
 	@echo "✅ Tests completed"
+
+# Run tests with coverage report
+test-cov:
+	@echo "🧪 Running tests with coverage report..."
+	pytest --cov-report=html
+	@echo "✅ Tests with coverage completed"
 
 # Clean up generated files
 clean:
