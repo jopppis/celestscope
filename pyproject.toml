@@ -133,7 +133,6 @@ omit = [
 
 [tool.pytest.ini_options]
 addopts = [
-    "--cov=src",
     "--cov-report=html",
     "--cov-report=term-missing",
 ]

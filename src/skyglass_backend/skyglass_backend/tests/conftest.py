@@ -28,6 +28,11 @@ def db() -> Generator[Session]:
     settings.POSTGRES_PASSWORD = postgres.password
     settings.POSTGRES_DB = postgres.dbname
 
+    # add initial superuser for tests
+    settings.FIRST_SUPERUSER = "superuser@skyglass.com"
+    settings.FIRST_SUPERUSER_PASSWORD = "secrettestpw"  # noqa: S105
+    settings.SECRET_KEY = "secrettestkey"  # noqa: S105
+
     # Create all tables from SQLModel metadata
     engine = get_engine()
     SQLModel.metadata.create_all(engine)
