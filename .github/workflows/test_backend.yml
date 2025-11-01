@@ -21,11 +21,11 @@ jobs:
           version: "0.5.26"
           enable-cache: true
       - name: Run tests
-        run: uv run pytest --cov-report=html "Coverage for ${{ github.sha }}"
+        run: uv run pytest . --cov-report=html
         working-directory: src/skyglass_backend
       - name: Store coverage files
         uses: actions/upload-artifact@v4
         with:
           name: coverage-html
-          path: src/skyglass_backend/htmlcov
+          path: htmlcov
           include-hidden-files: true
