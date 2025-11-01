@@ -106,15 +106,15 @@ If you use GitHub Actions the tests will run automatically.
 If your stack is already up and you just want to run the tests, you can use:
 
 ```bash
-docker compose exec skyglass_backend bash /app/src/skyglass_backend/scripts/tests-start.sh
+docker compose exec skyglass_backend bash /app/src/skyglass_backend/scripts/test.sh
 ```
 
-That `/app/scripts/tests-start.sh` script just calls `pytest` after making sure that the rest of the stack is running. If you need to pass extra arguments to `pytest`, you can pass them to that command and they will be forwarded.
+That `test.sh` script just calls `pytest` after making sure that the rest of the stack is running. If you need to pass extra arguments to `pytest`, you can pass them to that command and they will be forwarded.
 
 For example, to stop on first error:
 
 ```bash
-docker compose exec skyglass_backend bash /app/src/skyglass_backend/scripts/tests-start.sh -x
+docker compose exec skyglass_backend bash /app/src/skyglass_backend/scripts/test.sh -x
 ```
 
 ### Test Coverage

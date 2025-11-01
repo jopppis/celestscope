@@ -4,10 +4,10 @@ set -e
 set -x
 
 # Let the DB start
-python skyglass_backend/backend_pre_start.py
+skyglass-backend-pre-start
 
 # Run migrations
 alembic upgrade head
 
 # Create initial data in DB
-python skyglass_backend/initial_data.py
+skyglass-initial-data

@@ -44,8 +44,7 @@ typecheck:
 # Run tests
 test:
 	@echo "🧪 Running tests..."
-	docker compose up -d --build
-	docker compose exec skyglass_backend bash /app/src/skyglass_backend/scripts/tests-start.sh
+	src/skyglass_backend/scripts/test.sh
 	@echo "✅ Tests completed"
 
 # Run tests with coverage
