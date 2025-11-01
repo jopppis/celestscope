@@ -37,7 +37,7 @@ jobs:
         run: uv run bash scripts/prestart.sh
         working-directory: src/skyglass_backend
       - name: Run tests
-        run: uv run bash scripts/test.sh "Coverage for ${{ github.sha }}"
+        run: uv run pytest "Coverage for ${{ github.sha }}"
         working-directory: src/skyglass_backend
       - run: docker compose down -v --remove-orphans
       - name: Store coverage files

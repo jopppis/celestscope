@@ -44,14 +44,8 @@ typecheck:
 # Run tests
 test:
 	@echo "🧪 Running tests..."
-	src/skyglass_backend/scripts/test.sh
+	pytest
 	@echo "✅ Tests completed"
-
-# Run tests with coverage
-test-cov:
-	@echo "🧪 Running tests with coverage..."
-	pytest --cov=src --cov-report=term-missing --cov-report=html
-	@echo "✅ Tests with coverage completed"
 
 # Clean up generated files
 clean:

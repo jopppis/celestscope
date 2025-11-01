@@ -12,7 +12,7 @@ from sqlmodel import Session
 
 from skyglass_backend.core import security
 from skyglass_backend.core.config import settings
-from skyglass_backend.core.db import engine
+from skyglass_backend.core.db import get_engine
 from skyglass_backend.models import TokenPayload, User
 
 reusable_oauth2 = OAuth2PasswordBearer(
@@ -22,7 +22,7 @@ reusable_oauth2 = OAuth2PasswordBearer(
 
 def get_db() -> Generator[Session]:
     """Get a database session."""
-    with Session(engine) as session:
+    with Session(get_engine()) as session:
         yield session
 
 
