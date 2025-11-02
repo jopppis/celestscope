@@ -8,6 +8,8 @@ on:
 jobs:
   test-backend:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -21,11 +23,44 @@ jobs:
           version: "0.5.26"
           enable-cache: true
       - name: Run tests
-        run: uv run pytest .
+        run: uv run pytest . --cov-fail-under=85
         working-directory: src/skyglass_backend
       - name: Generate coverage report with custom title
         run: uv run coverage html --title "Coverage for ${{ github.sha }}"
         working-directory: src/skyglass_backend
+      - name: Generate coverage badge
+        run: |
+          uv run coverage json -o coverage.json
+          COVERAGE=$(jq -r '.totals.percent_covered' coverage.json)
+          echo "Coverage: ${COVERAGE}%"
+          # Determine color based on coverage percentage
+          if (( $(echo "$COVERAGE >= 90" | bc -l) )); then
+            COLOR="brightgreen"
+          elif (( $(echo "$COVERAGE >= 85" | bc -l) )); then
+            COLOR="green"
+          elif (( $(echo "$COVERAGE >= 75" | bc -l) )); then
+            COLOR="yellow"
+          else
+            COLOR="red"
+          fi
+          # Generate badge using shields.io
+          curl -o coverage-badge.svg "https://img.shields.io/badge/coverage-${COVERAGE}%25-${COLOR}"
+        working-directory: src/skyglass_backend
+      - name: Upload coverage badge artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-badge
+          path: src/skyglass_backend/coverage-badge.svg
+      - name: Commit coverage badge
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          mkdir -p .github/badges
+          mv src/skyglass_backend/coverage-badge.svg .github/badges/
+          git add .github/badges/coverage-badge.svg
+          git diff --staged --quiet || git commit -m "Update coverage badge [skip ci]"
+          git push
       - name: Store coverage files
         uses: actions/upload-artifact@v4
         with:
