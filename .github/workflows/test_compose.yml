@@ -22,9 +22,12 @@ jobs:
         uses: actions/checkout@v5
       - name: Create .env file
         run: |
+          echo "POSTGRES_SERVER=${{ env.POSTGRES_SERVER }}" >> .env
           echo "POSTGRES_USER=${{ env.POSTGRES_USER }}" >> .env
           echo "POSTGRES_PASSWORD=${{ env.POSTGRES_PASSWORD }}" >> .env
           echo "POSTGRES_DB=${{ env.POSTGRES_DB }}" >> .env
+          echo "FIRST_SUPERUSER=${{ env.FIRST_SUPERUSER }}" >> .env
+          echo "FIRST_SUPERUSER_PASSWORD=${{ env.FIRST_SUPERUSER_PASSWORD }}" >> .env
           echo "DOMAIN=${{ env.DOMAIN }}" >> .env
       - run: docker compose build
       - run: docker compose down -v --remove-orphans
