@@ -61,3 +61,21 @@ The monolithic backend is meant to be fast and easy to run and deploy. The whole
 - Implementation plan: `docs/implementation_plan.md`
 - Contribution guidelines: TBA
 - Claude code: `CLAUDE.md`
+
+## Development URLs
+
+Development URLs, for local development.
+
+Frontend: http://localhost:5173
+
+Backend: http://localhost:8000
+
+Automatic Interactive Docs (Swagger UI): http://localhost:8000/docs
+
+Automatic Alternative Docs (ReDoc): http://localhost:8000/redoc
+
+Adminer: http://localhost:8080
+
+Traefik UI: http://localhost:8090
+
+MailCatcher: http://localhost:1080
