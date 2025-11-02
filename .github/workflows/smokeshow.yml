@@ -12,9 +12,13 @@ jobs:
     permissions:
       actions: read
       statuses: write
+      contents: read
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          repository: ${{ github.event.workflow_run.head_repository.full_name }}
+          ref: ${{ github.event.workflow_run.head_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
