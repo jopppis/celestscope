@@ -21,7 +21,10 @@ jobs:
           version: "0.5.26"
           enable-cache: true
       - name: Run tests
-        run: uv run pytest . --cov-report=html
+        run: uv run pytest .
+        working-directory: src/skyglass_backend
+      - name: Generate coverage report with custom title
+        run: uv run coverage html --title "Coverage for ${{ github.sha }}"
         working-directory: src/skyglass_backend
       - name: Store coverage files
         uses: actions/upload-artifact@v4
