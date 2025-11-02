@@ -9,6 +9,7 @@ __pycache__/
 # Distribution / packaging
 .Python
 build/
+!src/skyglass_backend/skyglass_backend/email-templates/build/
 develop-eggs/
 dist/
 downloads/
