@@ -58,6 +58,6 @@ The monolithic backend is meant to be fast and easy to run and deploy. The whole
 
 - Backend: `src/skyglass_backend/README.md`
 - Frontend: `src/skyglass_frontend/README.md`
-- Implementation plan: does not exist yet
-- Contribution guidelines: does not exist yet
+- Implementation plan: `docs/implementation_plan.md`
+- Contribution guidelines: TBA
 - Claude code: `CLAUDE.md`

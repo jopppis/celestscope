@@ -110,17 +110,7 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 - `src/skyglass_backend/skyglass_backend/models.py` - Models
 - `src/skyglass_backend/skyglass_backend/alembic` - Migrations
 - `docs/architecture.md` - Detailed system design (does not exist yet)
-- `docs/implementation_plan.md` - Development roadmap (does not exist yet)
-
-## Implementation Status
-✅ Repository structure and documentation
-✅ Core infrastructure (Docker, DB)
-✅ FastAPI service with auth
-⏳ DB models and migrations
-⏳ Image acquisition pipeline
-⏳ Scene interpretation in the backend
-⏳ Notification system in the backend
-⏳ Frontend application
+- `docs/implementation_plan.md` - Development roadmap
 
 ## Cost Structure
 
