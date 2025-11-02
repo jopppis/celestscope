@@ -31,7 +31,7 @@ jobs:
       - name: Generate coverage badge
         run: |
           uv run coverage json -o coverage.json
-          COVERAGE=$(jq -r '.totals.percent_covered' coverage.json)
+          COVERAGE=$(jq -r '.totals.percent_covered' coverage.json | awk '{printf "%.0f", $1}')
           echo "Coverage: ${COVERAGE}%"
           # Determine color based on coverage percentage
           if (( $(echo "$COVERAGE >= 90" | bc -l) )); then
