@@ -45,6 +45,8 @@ jobs:
           fi
           # Generate badge using shields.io
           curl -o coverage-badge.svg "https://img.shields.io/badge/coverage-${COVERAGE}%25-${COLOR}"
+          # Add trailing newline for pre-commit end-of-file-fixer
+          echo >> coverage-badge.svg
         working-directory: src/skyglass_backend
       - name: Upload coverage badge artifact
         uses: actions/upload-artifact@v4
