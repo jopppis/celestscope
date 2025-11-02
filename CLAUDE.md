@@ -104,6 +104,7 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 - Role-based permissions
 
 ## Key Configuration Files
+
 - `docker-compose.yml` - Service orchestration
 - `docker-compose.override.yml` - Local development overrides
 - `docker-compose.traefik.yml` - Production and staging with Traefik
