@@ -5,6 +5,8 @@ import uuid
 from pydantic import EmailStr
 from sqlmodel import Field, Relationship, SQLModel
 
+MIN_PASSWORD_LENGTH = 12
+
 
 # Shared properties
 class UserBase(SQLModel):
@@ -19,14 +21,14 @@ class UserBase(SQLModel):
 class UserCreate(UserBase):
     """User creation model with password validation."""
 
-    password: str = Field(min_length=8, max_length=40)
+    password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=40)
 
 
 class UserRegister(SQLModel):
     """User self-registration model."""
 
     email: EmailStr = Field(max_length=255)
-    password: str = Field(min_length=8, max_length=40)
+    password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=40)
     full_name: str | None = Field(default=None, max_length=255)
 
 
@@ -34,7 +36,9 @@ class UserUpdate(UserBase):
     """User update model with optional fields."""
 
     email: EmailStr | None = Field(default=None, max_length=255)  # type: ignore
-    password: str | None = Field(default=None, min_length=8, max_length=40)
+    password: str | None = Field(
+        default=None, min_length=MIN_PASSWORD_LENGTH, max_length=40
+    )
 
 
 class UserUpdateMe(SQLModel):
@@ -47,8 +51,8 @@ class UserUpdateMe(SQLModel):
 class UpdatePassword(SQLModel):
     """Password change model with current password validation."""
 
-    current_password: str = Field(min_length=8, max_length=40)
-    new_password: str = Field(min_length=8, max_length=40)
+    current_password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=40)
+    new_password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=40)
 
 
 class User(UserBase, table=True):
@@ -138,4 +142,4 @@ class NewPassword(SQLModel):
     """Password reset model with token validation."""
 
     token: str
-    new_password: str = Field(min_length=8, max_length=40)
+    new_password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=40)

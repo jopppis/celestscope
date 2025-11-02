@@ -1,9 +1,11 @@
 # CLAUDE.md - Skyglass Development Guide
 
 ## Project Overview
+
 Skyglass is a satellite-imagery powered monitoring platform that democratizes access to Earth observation insights. Users can define Areas of Interest (AOIs) and get notifications when specified events are detected in satellite imagery.
 
 ## Architecture
+
 - **Deployment**: Docker Compose on Hetzner Cloud (€17/month)
 - **Monolithic Backend**: Single FastAPI service with background tasks for image fetching
 - **Privacy-first**: European data residency, no US cloud dependencies
@@ -12,10 +14,11 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 ## Core Services
 
 ### Backend API (`src/skyglass_backend/`)
+
 - **Tech**: FastAPI with JWT authentication
 - **Purpose**: User management, AOI CRUD, monitoring jobs
 - **Auth**: Role-based access control (FREE/PRO/ENTERPRISE/ADMIN)
-- **Endpoints**: GraphQL primary, REST fallback
+- **Endpoints**: GraphQL primary maybe, REST fallback, but not stritly defined yet
 - **Image Fetching**: Background tasks for polling Sentinel-2 STAC API, downloading & preprocessing imagery
 - **Processing**: Cloud masking (SCL), AOI clipping, object storage
 - **Scene Interpretation**: OpenAI Vision API (GPT-4o) integration for analyzing imagery using natural language monitoring definitions
@@ -23,6 +26,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - **Scheduling**: APScheduler for periodic image fetching tasks
 
 ### Frontend (`src/skyglass_frontend/`)
+
 - **Tech**: React + Vite + React Router
 - **Features**: Interactive AOI drawing, monitoring wizard, alert history
 - **PWA**: Mobile compatibility planned
@@ -30,12 +34,14 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 ## Development Workflow
 
 ### Local Development
+
 ```bash
 # Start development environment
-docker compose -f docker/docker-compose.yml up -d
+docker compose up -d
 ```
 
 ### Database Migrations
+
 ```bash
 # Create migration
 alembic revision --autogenerate -m "Description"
@@ -48,12 +54,14 @@ alembic downgrade -1
 ```
 
 ### Testing Strategy
-- Unit tests for all critical components
+
+- Unit tests for almost everything (coverage >90%)
 - Integration tests for service interactions
 - End-to-end tests for user workflows
 - Performance testing under load
 
 ### Common Commands
+
 ```bash
 # Service status
 docker compose ps
@@ -66,6 +74,7 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 ```
 
 ## Data Model (Key Tables)
+
 - `users` - User accounts with roles
 - `monitorings` - AOI + monitoring definitions
 - `images` - Raw satellite imagery metadata
@@ -74,6 +83,7 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 - `notifications` - Sent alerts
 
 ## Technology Stack
+
 - **API**: FastAPI
 - **Database**: PostgreSQL + PostGIS
 - **Migrations**: Alembic
@@ -85,6 +95,7 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 - **Deployment**: Docker Compose
 
 ## Security Features
+
 - JWT authentication with secure password requirements (12+ chars)
 - Rate limiting (5 login attempts/minute)
 - CORS, security headers, HTTPS enforcement
@@ -93,41 +104,49 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 - Role-based permissions
 
 ## Key Configuration Files
-- `docker/docker-compose.yml` - Service orchestration
-- `src/shared/database/` - Models and migrations
-- `src/shared/schemas/` - Data validation schemas
-- `docs/architecture.md` - Detailed system design
-- `docs/implementation_plan.md` - Development roadmap
+- `docker-compose.yml` - Service orchestration
+- `docker-compose.override.yml` - Local development overrides
+- `docker-compose.traefik.yml` - Production and staging with Traefik
+- `src/skyglass_backend/skyglass_backend/models.py` - Models
+- `src/skyglass_backend/skyglass_backend/alembic` - Migrations
+- `docs/architecture.md` - Detailed system design (does not exist yet)
+- `docs/implementation_plan.md` - Development roadmap (does not exist yet)
 
 ## Implementation Status
 ✅ Repository structure and documentation
-⏳ Core infrastructure (Docker, DB, Redis)
-⏳ FastAPI service with auth
+✅ Core infrastructure (Docker, DB)
+✅ FastAPI service with auth
+⏳ DB models and migrations
 ⏳ Image acquisition pipeline
 ⏳ Scene interpretation in the backend
 ⏳ Notification system in the backend
 ⏳ Frontend application
 
 ## Cost Structure
+
+This project is very cost-conscious, aiming to run on a minimal budget while ensuring reliability and performance. The current plan for hosting and infrastructure is as follows:
+
 - Hetzner Cloud VM (CX22): €10/month
 - Object Storage (1TB): €6/month
 - Domain: €1/month
 - **Total: €17/month**
 
 ## Scaling Strategy
+
 1. **Phase 1**: Single-server Docker Compose (current)
-2. **Phase 2**: Multi-VM with load balancer
+2. **(Optional) Phase 2**: Multi-VM with load balancer
 3. **Phase 3**: Kubernetes for advanced scaling
 
 ## Development Priorities
+
 1. Complete core MVP services
 2. Implement end-to-end monitoring workflow
-3. Add comprehensive testing
-4. Security and privacy hardening
-5. Observability and monitoring
-6. Performance optimization
+3. Security and privacy hardening
+4. Observability and monitoring
+5. Performance optimization
 
 ## Coding Guidelines
+
 - Do not disable tests if they fail
 - Create tests before for new features
-- Work by completing tasks from implementation_plan.md one task at a time
+- Work by completing tasks from `docs/implementation_plan.md` one task at a time
