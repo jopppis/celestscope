@@ -10,9 +10,12 @@ jobs:
   test-docker-compose:
     runs-on: ubuntu-latest
     env:
+      POSTGRES_SERVER: db
       POSTGRES_USER: skyglass
       POSTGRES_DB: skyglass
       POSTGRES_PASSWORD: changethis123
+      FIRST_SUPERUSER: admin@example.com
+      FIRST_SUPERUSER_PASSWORD: changethis123
       DOMAIN: localhost
     steps:
       - name: Checkout
