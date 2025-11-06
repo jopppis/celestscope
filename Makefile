@@ -10,7 +10,10 @@ help:
 	@echo "  test              Run tests"
 	@echo "  test-cov          Run tests with coverage report"
 	@echo "  clean             Clean up generated files"
+	@echo "  down              Stop development environment"
+	@echo "  build             Build development environment"
 	@echo "  watch             Start watching development environment"
+	@echo "  rewatch           Rebuild and restart development environment"
 
 # Install development dependencies
 install:
@@ -63,7 +66,16 @@ clean:
 	rm -rf dist/
 	@echo "✅ Cleanup completed"
 
-# Start development environment
+down:
+	@echo "🛑 Stopping development environment..."
+	docker compose down --remove-orphans
+
+build:
+	@echo "🏗️  Building development environment..."
+	docker compose build
+
 watch:
 	@echo "🚀 Starting development environment..."
 	docker compose watch
+
+rewatch: down build watch
