@@ -1,8 +1,0 @@
-# Python
-__pycache__
-skyglass_backend.egg-info
-*.pyc
-.mypy_cache
-.coverage
-htmlcov
-.venv

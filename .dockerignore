@@ -1,0 +1,19 @@
+# Python
+**/__pycache__
+**/*.egg-info
+**/*.pyc
+**/.mypy_cache
+**/.pytest_cache
+**/.coverage
+**/htmlcov
+**/.venv
+
+# Git
+**/.git
+
+# Environment Variables
+**/.env.local
+**/.env
+
+# Tests
+**/src/skyglass_backend/skyglass_backend/tests
