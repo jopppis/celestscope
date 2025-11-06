@@ -28,6 +28,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=README.md,target=README.md \
     uv sync --locked --no-install-project
 
+COPY alembic.ini /app/alembic.ini
 COPY src/skyglass_backend /app/src/skyglass_backend
 
 # Sync the project

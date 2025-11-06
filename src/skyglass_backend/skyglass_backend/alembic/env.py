@@ -10,8 +10,6 @@ from sqlalchemy import engine_from_config, pool
 config = context.config
 
 # Interpret the config file for Python logging.
-if config.config_file_name is None:
-    raise ValueError("config.config_file_name is unavailable")
 fileConfig(config.config_file_name)
 
 from skyglass_backend.core.config import settings  # noqa: E402
