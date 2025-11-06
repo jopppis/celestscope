@@ -47,6 +47,9 @@ There is also a command override that runs `fastapi run --reload` instead of the
 
 ```sh
 docker compose watch
+
+# or
+make watch
 ```
 
 There is also a commented out `command` override, you can uncomment it and comment the default one. It makes the backend container run a process that does "nothing", but keeps the container alive. That allows you to get inside your running container and execute commands inside, for example a Python interpreter to test installed dependencies, or start the development server that reloads when it detects changes.
