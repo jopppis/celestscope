@@ -58,9 +58,6 @@ services:
     restart: "no"
     ports:
       - "8000:8000"
-    build:
-        context: .
-        dockerfile: src/skyglass_backend/Dockerfile
     command:
       - fastapi
       - run
@@ -71,6 +68,8 @@ services:
         - path: src/skyglass_backend/skyglass_backend
           action: sync
           target: /app/src/skyglass_backend/skyglass_backend
+          ignore:
+            - __pycache__/
         - path: ./src/skyglass_backend/pyproject.toml
           action: rebuild
     environment:
@@ -92,7 +91,7 @@ services:
     ports:
       - "5173:80"
     build:
-      context: ./src/skyglass_frontend
+      context: src/skyglass_frontend
       args:
         - VITE_API_URL=http://localhost:8000
         - NODE_ENV=development
