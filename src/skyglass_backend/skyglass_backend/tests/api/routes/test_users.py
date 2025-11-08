@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 from skyglass_backend import crud
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import verify_password
-from skyglass_backend.models import User, UserCreate
+from skyglass_backend.models import User, UserCreate, UserRole
 from skyglass_backend.tests.utils.utils import random_email, random_lower_string
 
 
@@ -20,7 +20,7 @@ def test_get_users_superuser_me(
     current_user = r.json()
     assert current_user
     assert current_user["is_active"] is True
-    assert current_user["is_superuser"]
+    assert current_user["role"] == UserRole.ADMIN.value
     assert current_user["email"] == settings.FIRST_SUPERUSER
 
 
@@ -31,7 +31,7 @@ def test_get_users_normal_user_me(
     current_user = r.json()
     assert current_user
     assert current_user["is_active"] is True
-    assert current_user["is_superuser"] is False
+    assert current_user["role"] == UserRole.FREE.value
     assert current_user["email"] == settings.EMAIL_TEST_USER
 
 
@@ -423,7 +423,7 @@ def test_delete_user_me_as_superuser(
     )
     assert r.status_code == 403
     response = r.json()
-    assert response["detail"] == "Super users are not allowed to delete themselves"
+    assert response["detail"] == "Admin users are not allowed to delete themselves"
 
 
 def test_delete_user_super_user(
@@ -468,7 +468,7 @@ def test_delete_user_current_super_user_error(
         headers=superuser_token_headers,
     )
     assert r.status_code == 403
-    assert r.json()["detail"] == "Super users are not allowed to delete themselves"
+    assert r.json()["detail"] == "Admin users are not allowed to delete themselves"
 
 
 def test_delete_user_without_privileges(
@@ -485,3 +485,34 @@ def test_delete_user_without_privileges(
     )
     assert r.status_code == 403
     assert r.json()["detail"] == "The user doesn't have enough privileges"
+
+
+def test_user_timestamps_in_api_response(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    """Test that created_at and updated_at appear in API responses."""
+    r = client.get(f"{settings.API_V1_STR}/users/me", headers=normal_user_token_headers)
+    assert r.status_code == 200
+    user_data = r.json()
+    assert "created_at" in user_data
+    assert "updated_at" in user_data
+    assert user_data["created_at"] is not None
+    assert user_data["updated_at"] is not None
+
+
+def test_register_user_returns_timestamps(client: TestClient, db: Session) -> None:
+    """Test that user registration returns timestamps."""
+    username = random_email()
+    password = random_lower_string()
+    full_name = random_lower_string()
+    data = {"email": username, "password": password, "full_name": full_name}
+    r = client.post(
+        f"{settings.API_V1_STR}/users/signup",
+        json=data,
+    )
+    assert r.status_code == 200
+    created_user = r.json()
+    assert "created_at" in created_user
+    assert "updated_at" in created_user
+    assert created_user["created_at"] is not None
+    assert created_user["updated_at"] is not None

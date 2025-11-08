@@ -1,11 +1,22 @@
 """Data models."""
 
+import enum
 import uuid
+from datetime import UTC, datetime
 
 from pydantic import EmailStr
 from sqlmodel import Field, Relationship, SQLModel
 
 MIN_PASSWORD_LENGTH = 12
+
+
+class UserRole(str, enum.Enum):
+    """User role enumeration for access control."""
+
+    FREE = "FREE"
+    PRO = "PRO"
+    ENTERPRISE = "ENTERPRISE"
+    ADMIN = "ADMIN"
 
 
 # Shared properties
@@ -14,7 +25,7 @@ class UserBase(SQLModel):
 
     email: EmailStr = Field(unique=True, index=True, max_length=255)
     is_active: bool = True
-    is_superuser: bool = False
+    role: UserRole = Field(default=UserRole.FREE)
     full_name: str | None = Field(default=None, max_length=255)
 
 
@@ -60,13 +71,22 @@ class User(UserBase, table=True):
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     hashed_password: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     items: list["Item"] = Relationship(back_populates="owner", cascade_delete=True)
+
+    @property
+    def is_admin(self) -> bool:
+        """Check if user has admin role."""
+        return self.role == UserRole.ADMIN
 
 
 class UserPublic(UserBase):
     """User public API response model."""
 
     id: uuid.UUID
+    created_at: datetime
+    updated_at: datetime
 
 
 class UsersPublic(SQLModel):

@@ -11,7 +11,8 @@ from skyglass_backend.models import Item, ItemCreate, User, UserCreate, UserUpda
 def create_user(*, session: Session, user_create: UserCreate) -> User:
     """Create a new user."""
     db_obj = User.model_validate(
-        user_create, update={"hashed_password": get_password_hash(user_create.password)}
+        user_create,
+        update={"hashed_password": get_password_hash(user_create.password)},
     )
     session.add(db_obj)
     session.commit()
@@ -22,7 +23,7 @@ def create_user(*, session: Session, user_create: UserCreate) -> User:
 def update_user(*, session: Session, db_user: User, user_in: UserUpdate) -> User:
     """Update a user."""
     user_data = user_in.model_dump(exclude_unset=True)
-    extra_data = {}
+    extra_data: dict[str, str] = {}
     if "password" in user_data:
         password = user_data["password"]
         hashed_password = get_password_hash(password)

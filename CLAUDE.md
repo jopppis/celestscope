@@ -8,7 +8,6 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 
 - **Deployment**: Docker Compose on Hetzner Cloud, local only for now (€17/month)
 - **Monolithic Backend**: Single FastAPI service with background tasks for image fetching
-- **Privacy-first**: European data residency, no US cloud dependencies
 - **Database**: PostgreSQL + PostGIS with Alembic migrations
 
 ## Core Services
@@ -18,7 +17,6 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - **Tech**: FastAPI with JWT authentication
 - **Purpose**: User management, AOI CRUD, monitoring jobs
 - **Auth**: Role-based access control (FREE/PRO/ENTERPRISE/ADMIN)
-- **Endpoints**: GraphQL primary maybe, REST fallback, but not stritly defined yet
 - **Image Fetching**: Background tasks for polling Sentinel-2 STAC API, downloading & preprocessing imagery
 - **Processing**: Cloud masking (SCL), AOI clipping, object storage
 - **Scene Interpretation**: OpenAI Vision API (GPT-4o) integration for analyzing imagery using natural language monitoring definitions
@@ -37,6 +35,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 
 - Do not disable tests if they fail
 - Work by completing tasks from `docs/implementation_plan.md` one task at a time
+- Add tests for any new functionality
 
 ### Local Development
 
@@ -89,6 +88,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 
 ## Key Configuration Files
 
+- `README.md` - Project overview
 - `docker-compose.yml` - Service orchestration
 - `docker-compose.override.yml` - Local development overrides
 - `docker-compose.traefik.yml` - Production and staging with Traefik
@@ -96,17 +96,3 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - `src/skyglass_backend/skyglass_backend/alembic` - Migrations
 - `docs/architecture.md` - Detailed system design (does not exist yet)
 - `docs/implementation_plan.md` - Development roadmap
-
-## Scaling Strategy
-
-1. **Phase 1**: Single-server Docker Compose (current)
-2. **(Optional) Phase 2**: Multi-VM with load balancer
-3. **Phase 3**: Kubernetes for advanced scaling
-
-## Development Priorities
-
-1. Complete core MVP services
-2. Implement end-to-end monitoring workflow
-3. Security and privacy hardening
-4. Observability and monitoring
-5. Performance optimization

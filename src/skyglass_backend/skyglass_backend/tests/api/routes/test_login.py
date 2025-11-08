@@ -8,7 +8,7 @@ from sqlmodel import Session
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import verify_password
 from skyglass_backend.crud import create_user
-from skyglass_backend.models import UserCreate
+from skyglass_backend.models import UserCreate, UserRole
 from skyglass_backend.tests.utils.user import user_authentication_headers
 from skyglass_backend.tests.utils.utils import random_email, random_lower_string
 from skyglass_backend.utils import generate_password_reset_token
@@ -84,7 +84,7 @@ def test_reset_password(client: TestClient, db: Session) -> None:
         full_name="Test User",
         password=password,
         is_active=True,
-        is_superuser=False,
+        role=UserRole.FREE,
     )
     user = create_user(session=db, user_create=user_create)
     token = generate_password_reset_token(email=email)

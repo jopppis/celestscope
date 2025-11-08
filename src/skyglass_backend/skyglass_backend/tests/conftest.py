@@ -3,6 +3,8 @@
 from collections.abc import Generator
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 from testcontainers.postgres import PostgresContainer
@@ -10,7 +12,6 @@ from testcontainers.postgres import PostgresContainer
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.db import get_engine, init_db
 from skyglass_backend.main import skyglass_backend
-from skyglass_backend.models import SQLModel
 from skyglass_backend.tests.utils.user import authentication_token_from_email
 from skyglass_backend.tests.utils.utils import get_superuser_token_headers
 
@@ -33,9 +34,10 @@ def db() -> Generator[Session]:
     settings.FIRST_SUPERUSER_PASSWORD = "secrettestpw"  # noqa: S105
     settings.SECRET_KEY = "secrettestkey"  # noqa: S105
 
-    # Create all tables from SQLModel metadata
+    # Run Alembic migrations to create tables and triggers
     engine = get_engine()
-    SQLModel.metadata.create_all(engine)
+    alembic_cfg = Config("alembic.ini")
+    command.upgrade(alembic_cfg, "head")
 
     # Create initial data (superuser)
     with Session(engine) as session:

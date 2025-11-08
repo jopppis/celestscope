@@ -54,8 +54,8 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def get_current_active_superuser(current_user: CurrentUser) -> User:
-    """Get current active superuser."""
-    if not current_user.is_superuser:
+    """Get current active admin user."""
+    if not current_user.is_admin:
         raise HTTPException(
             status_code=403, detail="The user doesn't have enough privileges"
         )
