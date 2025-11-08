@@ -6,7 +6,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 
 ## Architecture
 
-- **Deployment**: Docker Compose on Hetzner Cloud (€17/month)
+- **Deployment**: Docker Compose on Hetzner Cloud, local only for now (€17/month)
 - **Monolithic Backend**: Single FastAPI service with background tasks for image fetching
 - **Privacy-first**: European data residency, no US cloud dependencies
 - **Database**: PostgreSQL + PostGIS with Alembic migrations
@@ -33,25 +33,22 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 
 ## Development Workflow
 
+### Basic Guidelines
+
+- Do not disable tests if they fail
+- Work by completing tasks from `docs/implementation_plan.md` one task at a time
+
 ### Local Development
 
-```bash
-# Start development environment
-docker compose up -d
-```
-
-### Database Migrations
-
-```bash
-# Create migration
-alembic revision --autogenerate -m "Description"
-
-# Apply migrations
-alembic upgrade head
-
-# Rollback
-alembic downgrade -1
-```
+- Build docker image with `docker compose build`
+- Start services with `docker compose watch`
+- Run tests with `pytest`
+- Run lint with `ruff check`
+- Run type checks with `mypy src/skyglass_backend/`
+- Create migration from SQLModel models with `alembic revision --autogenerate -m "Description"`
+- Apply migrations with `alembic upgrade head`
+- Undo migrations with `alembic downgrade -1`
+- Take a backup of the database with `docker compose exec db pg_dump -U postgres skyglass > backup.sql`
 
 ### Testing Strategy
 
@@ -59,19 +56,6 @@ alembic downgrade -1
 - Integration tests for service interactions
 - End-to-end tests for user workflows
 - Performance testing under load
-
-### Common Commands
-
-```bash
-# Service status
-docker compose ps
-
-# View logs
-docker compose logs -f [service]
-
-# Database backup
-docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
-```
 
 ## Data Model (Key Tables)
 
@@ -113,15 +97,6 @@ docker exec skyglass-db pg_dump -U skyglass skyglass > backup.sql
 - `docs/architecture.md` - Detailed system design (does not exist yet)
 - `docs/implementation_plan.md` - Development roadmap
 
-## Cost Structure
-
-This project is very cost-conscious, aiming to run on a minimal budget while ensuring reliability and performance. The current plan for hosting and infrastructure is as follows:
-
-- Hetzner Cloud VM (CX22): €10/month
-- Object Storage (1TB): €6/month
-- Domain: €1/month
-- **Total: €17/month**
-
 ## Scaling Strategy
 
 1. **Phase 1**: Single-server Docker Compose (current)
@@ -135,9 +110,3 @@ This project is very cost-conscious, aiming to run on a minimal budget while ens
 3. Security and privacy hardening
 4. Observability and monitoring
 5. Performance optimization
-
-## Coding Guidelines
-
-- Do not disable tests if they fail
-- Create tests before for new features
-- Work by completing tasks from `docs/implementation_plan.md` one task at a time
