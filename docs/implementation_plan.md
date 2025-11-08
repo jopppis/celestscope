@@ -22,10 +22,10 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 **Priority**: High | **Dependencies**: None
 
 1. **Complete User Model**
-   - [ ] Finalize user schema with all required fields (id, email, hashed_password, role, created_at, updated_at)
-   - [ ] Add password validation (12+ character requirement)
-   - [ ] Implement role enum (FREE, PRO, ENTERPRISE, ADMIN)
-   - [ ] Create initial migration for users table
+   - [x] Finalize user schema with all required fields (id, email, hashed_password, role, created_at, updated_at)
+   - [x] Add password validation (12+ character requirement)
+   - [x] Implement role enum (FREE, PRO, ENTERPRISE, ADMIN)
+   - [x] Create initial migration for users table
 
 2. **Implement Monitoring Model**
    - [ ] Create monitoring schema (id, user_id, name, description, aoi_geometry, monitoring_definition, check_interval, active, created_at, updated_at)
