@@ -1,8 +1,12 @@
 """Item data models."""
 
 import uuid
+from typing import TYPE_CHECKING
 
 from sqlmodel import Field, Relationship, SQLModel
+
+if TYPE_CHECKING:
+    from skyglass_backend.models.user import User
 
 
 class ItemBase(SQLModel):
@@ -31,7 +35,7 @@ class Item(ItemBase, table=True):
     owner_id: uuid.UUID = Field(
         foreign_key="user.id", nullable=False, ondelete="CASCADE"
     )
-    owner: "User | None" = Relationship(back_populates="items")  # type: ignore[name-defined]
+    owner: "User" | None = Relationship(back_populates="items")
 
 
 class ItemPublic(ItemBase):

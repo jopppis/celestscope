@@ -4,7 +4,7 @@ import uuid
 
 from sqlmodel import Session
 
-from skyglass_backend.models import Item, ItemCreate
+from skyglass_backend.models.item import Item, ItemCreate
 
 
 def create_item(*, session: Session, item_in: ItemCreate, owner_id: uuid.UUID) -> Item:

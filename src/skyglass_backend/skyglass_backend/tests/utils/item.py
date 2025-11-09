@@ -3,7 +3,7 @@
 from sqlmodel import Session
 
 from skyglass_backend import crud
-from skyglass_backend.models import Item, ItemCreate
+from skyglass_backend.models.item import Item, ItemCreate
 from skyglass_backend.tests.utils.user import create_random_user
 from skyglass_backend.tests.utils.utils import random_lower_string
 

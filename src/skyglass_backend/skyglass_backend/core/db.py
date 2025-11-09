@@ -5,7 +5,7 @@ from sqlmodel import Session, create_engine, select
 
 from skyglass_backend import crud
 from skyglass_backend.core.config import settings
-from skyglass_backend.models import User, UserCreate, UserRole
+from skyglass_backend.models.user import User, UserCreate, UserRole
 
 _engine: Engine | None = None
 

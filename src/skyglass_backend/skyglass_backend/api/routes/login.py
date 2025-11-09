@@ -16,7 +16,8 @@ from skyglass_backend.api.deps import (
 from skyglass_backend.core import security
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import get_password_hash
-from skyglass_backend.models import Message, NewPassword, Token, UserPublic
+from skyglass_backend.models import Message, NewPassword, Token
+from skyglass_backend.models.user import UserPublic
 from skyglass_backend.utils import (
     generate_password_reset_token,
     generate_reset_password_email,

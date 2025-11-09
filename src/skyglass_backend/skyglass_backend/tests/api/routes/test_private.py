@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from skyglass_backend.core.config import settings
-from skyglass_backend.models import User
+from skyglass_backend.models.user import User
 
 
 def test_create_user(client: TestClient, db: Session) -> None:

@@ -5,10 +5,7 @@ from pydantic import BaseModel
 
 from skyglass_backend.api.deps import SessionDep
 from skyglass_backend.core.security import get_password_hash
-from skyglass_backend.models import (
-    User,
-    UserPublic,
-)
+from skyglass_backend.models.user import User, UserPublic
 
 router = APIRouter(tags=["private"], prefix="/private")
 

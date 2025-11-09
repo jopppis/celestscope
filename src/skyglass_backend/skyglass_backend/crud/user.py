@@ -3,7 +3,7 @@
 from sqlmodel import Session, select
 
 from skyglass_backend.core.security import get_password_hash, verify_password
-from skyglass_backend.models import User, UserCreate, UserUpdate
+from skyglass_backend.models.user import User, UserCreate, UserUpdate
 
 
 def create_user(*, session: Session, user_create: UserCreate) -> User:

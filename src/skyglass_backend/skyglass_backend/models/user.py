@@ -3,9 +3,13 @@
 import enum
 import uuid
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from pydantic import EmailStr
 from sqlmodel import Field, Relationship, SQLModel
+
+if TYPE_CHECKING:
+    from skyglass_backend.models.item import Item
 
 MIN_PASSWORD_LENGTH = 12
 

@@ -15,9 +15,9 @@ from skyglass_backend.api.deps import (
 )
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import get_password_hash, verify_password
-from skyglass_backend.models import (
-    Item,
-    Message,
+from skyglass_backend.models import Message
+from skyglass_backend.models.item import Item
+from skyglass_backend.models.user import (
     UpdatePassword,
     User,
     UserCreate,

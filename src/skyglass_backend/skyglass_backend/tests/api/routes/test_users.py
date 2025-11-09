@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 from skyglass_backend import crud
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import verify_password
-from skyglass_backend.models import User, UserCreate, UserRole
+from skyglass_backend.models.user import User, UserCreate, UserRole
 from skyglass_backend.tests.utils.utils import random_email, random_lower_string
 
 
