@@ -35,8 +35,8 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project.scripts]
-skyglass-backend-pre-start = "skyglass_backend.backend_pre_start:main"
-skyglass-initial-data = "skyglass_backend.initial_data:main"
+skyglass-backend-pre-start = "skyglass_backend.scripts.backend_pre_start:main"
+skyglass-initial-data = "skyglass_backend.scripts.initial_data:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/skyglass_backend/skyglass_backend"]
