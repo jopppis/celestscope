@@ -1,7 +1,7 @@
 # Skyglass
 
-[![CI](.github/badges/ci-badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/ci.yml)
-[![Backend tests](.github/badges/test-backend-badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml)
+[![CI](https://github.com/jopppis/skyglass/workflows/CI/badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/ci.yml)
+[![Backend tests](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml/badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml)
 [![Backend coverage](.github/badges/coverage-badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml)
 
 Spyglass in the sky: satellite-imagery powered monitoring for everyone.
