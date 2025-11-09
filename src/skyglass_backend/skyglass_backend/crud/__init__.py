@@ -1,17 +1,8 @@
 """CRUD operations package."""
 
-from skyglass_backend.crud.item import create_item
-from skyglass_backend.crud.user import (
-    authenticate,
-    create_user,
-    get_user_by_email,
-    update_user,
-)
+from skyglass_backend.crud import item, user
 
 __all__ = [
-    "authenticate",
-    "create_item",
-    "create_user",
-    "get_user_by_email",
-    "update_user",
+    "item",
+    "user",
 ]
