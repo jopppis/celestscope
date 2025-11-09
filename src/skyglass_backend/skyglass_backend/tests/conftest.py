@@ -13,8 +13,8 @@ from testcontainers.postgres import PostgresContainer
 from skyglass_backend.core.config import settings
 from skyglass_backend.db import get_engine, init
 from skyglass_backend.main import skyglass_backend
-from skyglass_backend.tests.utils.user import authentication_token_from_email
-from skyglass_backend.tests.utils.utils import get_superuser_token_headers
+from skyglass_backend.tests.testing_utils.user import authentication_token_from_email
+from skyglass_backend.tests.testing_utils.utils import get_superuser_token_headers
 
 postgres = PostgresContainer("postgres:17")
 
@@ -32,8 +32,8 @@ def db_session() -> Generator[Session]:
 
     # add initial superuser for tests
     settings.FIRST_SUPERUSER = "superuser@skyglass.com"
-    settings.FIRST_SUPERUSER_PASSWORD = "secrettestpw"  # noqa: S105
-    settings.SECRET_KEY = "secrettestkey"  # noqa: S105
+    settings.FIRST_SUPERUSER_PASSWORD = "secrettestpw"
+    settings.SECRET_KEY = "secrettestkey"
 
     # Run Alembic migrations to create tables and triggers
     engine = get_engine()

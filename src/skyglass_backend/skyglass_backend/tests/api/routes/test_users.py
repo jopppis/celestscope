@@ -10,7 +10,7 @@ from skyglass_backend import db
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import verify_password
 from skyglass_backend.models.user import User, UserCreate, UserRole
-from skyglass_backend.tests.utils.utils import random_email, random_lower_string
+from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
 
 
 def test_get_users_superuser_me(

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from skyglass_backend.core.config import settings
-from skyglass_backend.tests.utils.item import create_random_item
+from skyglass_backend.tests.testing_utils.item import create_random_item
 
 
 def test_create_item(

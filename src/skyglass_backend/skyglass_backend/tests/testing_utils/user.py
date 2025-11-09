@@ -6,7 +6,7 @@ from sqlmodel import Session
 from skyglass_backend import db
 from skyglass_backend.core.config import settings
 from skyglass_backend.models.user import User, UserCreate, UserUpdate
-from skyglass_backend.tests.utils.utils import random_email, random_lower_string
+from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
 
 
 def user_authentication_headers(
