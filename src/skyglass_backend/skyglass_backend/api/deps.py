@@ -12,7 +12,7 @@ from sqlmodel import Session
 
 from skyglass_backend.core import security
 from skyglass_backend.core.config import settings
-from skyglass_backend.core.db import get_engine
+from skyglass_backend.db import get_engine
 from skyglass_backend.models.token import TokenPayload
 from skyglass_backend.models.user import User
 

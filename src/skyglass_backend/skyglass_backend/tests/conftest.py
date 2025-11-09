@@ -11,7 +11,7 @@ from sqlmodel import Session
 from testcontainers.postgres import PostgresContainer
 
 from skyglass_backend.core.config import settings
-from skyglass_backend.core.db import get_engine, init_db
+from skyglass_backend.db import get_engine, init
 from skyglass_backend.main import skyglass_backend
 from skyglass_backend.tests.utils.user import authentication_token_from_email
 from skyglass_backend.tests.utils.utils import get_superuser_token_headers
@@ -45,7 +45,7 @@ def db_session() -> Generator[Session]:
 
     # Create initial data (superuser)
     with Session(engine) as session:
-        init_db(session)
+        init.init_db(session)
         yield session
 
     postgres.stop()
