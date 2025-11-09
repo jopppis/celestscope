@@ -8,13 +8,13 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
-from skyglass_backend.models import (
+from skyglass_backend.models import Message
+from skyglass_backend.models.item import (
     Item,
     ItemCreate,
     ItemPublic,
     ItemsPublic,
     ItemUpdate,
-    Message,
 )
 
 router = APIRouter(prefix="/items", tags=["items"])

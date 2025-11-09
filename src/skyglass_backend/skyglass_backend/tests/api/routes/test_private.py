@@ -4,10 +4,10 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from skyglass_backend.core.config import settings
-from skyglass_backend.models import User
+from skyglass_backend.models.user import User
 
 
-def test_create_user(client: TestClient, db: Session) -> None:
+def test_create_user(client: TestClient, db_session: Session) -> None:
     r = client.post(
         f"{settings.API_V1_STR}/private/users/",
         json={
@@ -21,7 +21,7 @@ def test_create_user(client: TestClient, db: Session) -> None:
 
     data = r.json()
 
-    user = db.exec(select(User).where(User.id == data["id"])).first()
+    user = db_session.exec(select(User).where(User.id == data["id"])).first()
 
     assert user
     assert user.email == "pollo@listo.com"

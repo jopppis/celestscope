@@ -3,10 +3,10 @@
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from skyglass_backend import crud
+from skyglass_backend import db
 from skyglass_backend.core.config import settings
-from skyglass_backend.models import User, UserCreate, UserUpdate
-from skyglass_backend.tests.utils.utils import random_email, random_lower_string
+from skyglass_backend.models.user import User, UserCreate, UserUpdate
+from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
 
 
 def user_authentication_headers(
@@ -21,30 +21,32 @@ def user_authentication_headers(
     return {"Authorization": f"Bearer {auth_token}"}
 
 
-def create_random_user(db: Session) -> User:
+def create_random_user(db_session: Session) -> User:
     """Create random user for testing."""
     email = random_email()
     password = random_lower_string()
     user_in = UserCreate(email=email, password=password)
-    return crud.create_user(session=db, user_create=user_in)
+    return db.user.create_user(session=db_session, user_create=user_in)
 
 
 def authentication_token_from_email(
-    *, client: TestClient, email: str, db: Session
+    *, client: TestClient, email: str, db_session: Session
 ) -> dict[str, str]:
     """Return a valid token for the user with given email.
 
     If the user doesn't exist it is created first.
     """
     password = random_lower_string()
-    user = crud.get_user_by_email(session=db, email=email)
+    user = db.user.get_user_by_email(session=db_session, email=email)
     if not user:
         user_in_create = UserCreate(email=email, password=password)
-        user = crud.create_user(session=db, user_create=user_in_create)
+        user = db.user.create_user(session=db_session, user_create=user_in_create)
     else:
         user_in_update = UserUpdate(password=password)
         if not user.id:
             raise Exception("User id not set")
-        user = crud.update_user(session=db, db_user=user, user_in=user_in_update)
+        user = db.user.update_user(
+            session=db_session, db_user=user, user_in=user_in_update
+        )
 
     return user_authentication_headers(client=client, email=email, password=password)

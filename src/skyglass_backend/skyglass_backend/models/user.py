@@ -1,13 +1,17 @@
-"""Data models."""
+"""User data models."""
 
 import enum
 import uuid
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from pydantic import EmailStr
 from sqlmodel import Field, Relationship, SQLModel
 
-MIN_PASSWORD_LENGTH = 12
+from skyglass_backend.constants import MIN_PASSWORD_LENGTH
+
+if TYPE_CHECKING:
+    from skyglass_backend.models.item import Item
 
 
 class UserRole(str, enum.Enum):
@@ -94,72 +98,3 @@ class UsersPublic(SQLModel):
 
     data: list[UserPublic]
     count: int
-
-
-class ItemBase(SQLModel):
-    """Base item model with shared properties."""
-
-    title: str = Field(min_length=1, max_length=255)
-    description: str | None = Field(default=None, max_length=255)
-
-
-class ItemCreate(ItemBase):
-    """Item creation model."""
-
-    pass
-
-
-class ItemUpdate(ItemBase):
-    """Item update model with optional fields."""
-
-    title: str | None = Field(default=None, min_length=1, max_length=255)  # type: ignore
-
-
-class Item(ItemBase, table=True):
-    """Item database table model."""
-
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    owner_id: uuid.UUID = Field(
-        foreign_key="user.id", nullable=False, ondelete="CASCADE"
-    )
-    owner: User | None = Relationship(back_populates="items")
-
-
-class ItemPublic(ItemBase):
-    """Item public API response model."""
-
-    id: uuid.UUID
-    owner_id: uuid.UUID
-
-
-class ItemsPublic(SQLModel):
-    """Paginated items list response model."""
-
-    data: list[ItemPublic]
-    count: int
-
-
-class Message(SQLModel):
-    """Generic API message model."""
-
-    message: str
-
-
-class Token(SQLModel):
-    """JWT authentication token model."""
-
-    access_token: str
-    token_type: str = "bearer"  # noqa: S105
-
-
-class TokenPayload(SQLModel):
-    """JWT token payload model."""
-
-    sub: str | None = None
-
-
-class NewPassword(SQLModel):
-    """Password reset model with token validation."""
-
-    token: str
-    new_password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=40)

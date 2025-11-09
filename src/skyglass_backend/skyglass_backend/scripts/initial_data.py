@@ -4,22 +4,22 @@ import logging
 
 from sqlmodel import Session
 
-from skyglass_backend.core.db import get_engine, init_db
+from skyglass_backend.db import get_engine, init
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-def init() -> None:
+def initialize_database() -> None:
     """Initialize the database with initial data."""
     with Session(get_engine()) as session:
-        init_db(session)
+        init.init_db(session)
 
 
 def main() -> None:
     """Main entry point."""
     logger.info("Creating initial data")
-    init()
+    initialize_database()
     logger.info("Initial data created")
 
 

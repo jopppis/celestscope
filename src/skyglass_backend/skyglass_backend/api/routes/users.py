@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import col, delete, func, select
 
-from skyglass_backend import crud
+from skyglass_backend import db
 from skyglass_backend.api.deps import (
     CurrentUser,
     SessionDep,
@@ -15,9 +15,9 @@ from skyglass_backend.api.deps import (
 )
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import get_password_hash, verify_password
-from skyglass_backend.models import (
-    Item,
-    Message,
+from skyglass_backend.models import Message
+from skyglass_backend.models.item import Item
+from skyglass_backend.models.user import (
     UpdatePassword,
     User,
     UserCreate,
@@ -27,7 +27,7 @@ from skyglass_backend.models import (
     UserUpdate,
     UserUpdateMe,
 )
-from skyglass_backend.utils import generate_new_account_email, send_email
+from skyglass_backend import utils
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -55,19 +55,19 @@ def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
 )
 def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
     """Create new user."""
-    user = crud.get_user_by_email(session=session, email=user_in.email)
+    user = db.user.get_user_by_email(session=session, email=user_in.email)
     if user:
         raise HTTPException(
             status_code=400,
             detail="The user with this email already exists in the system.",
         )
 
-    user = crud.create_user(session=session, user_create=user_in)
+    user = db.user.create_user(session=session, user_create=user_in)
     if settings.emails_enabled and user_in.email:
-        email_data = generate_new_account_email(
+        email_data = utils.email.generate_new_account_email(
             email_to=user_in.email, username=user_in.email, password=user_in.password
         )
-        send_email(
+        utils.email.send_email(
             email_to=user_in.email,
             subject=email_data.subject,
             html_content=email_data.html_content,
@@ -81,7 +81,7 @@ def update_user_me(
 ) -> Any:
     """Update own user."""
     if user_in.email:
-        existing_user = crud.get_user_by_email(session=session, email=user_in.email)
+        existing_user = db.user.get_user_by_email(session=session, email=user_in.email)
         if existing_user and existing_user.id != current_user.id:
             raise HTTPException(
                 status_code=409, detail="User with this email already exists"
@@ -133,14 +133,14 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
 @router.post("/signup", response_model=UserPublic)
 def register_user(session: SessionDep, user_in: UserRegister) -> Any:
     """Create new user without the need to be logged in."""
-    user = crud.get_user_by_email(session=session, email=user_in.email)
+    user = db.user.get_user_by_email(session=session, email=user_in.email)
     if user:
         raise HTTPException(
             status_code=400,
             detail="The user with this email already exists in the system",
         )
     user_create = UserCreate.model_validate(user_in)
-    return crud.create_user(session=session, user_create=user_create)
+    return db.user.create_user(session=session, user_create=user_create)
 
 
 @router.get("/{user_id}", response_model=UserPublic)
@@ -178,13 +178,13 @@ def update_user(
             detail="The user with this id does not exist in the system",
         )
     if user_in.email:
-        existing_user = crud.get_user_by_email(session=session, email=user_in.email)
+        existing_user = db.user.get_user_by_email(session=session, email=user_in.email)
         if existing_user and existing_user.id != user_id:
             raise HTTPException(
                 status_code=409, detail="User with this email already exists"
             )
 
-    return crud.update_user(session=session, db_user=db_user, user_in=user_in)
+    return db.user.update_user(session=session, db_user=db_user, user_in=user_in)
 
 
 @router.delete("/{user_id}", dependencies=[Depends(get_current_active_superuser)])

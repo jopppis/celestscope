@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 from sqlmodel import select
 
-from skyglass_backend.backend_pre_start import init, logger
+from skyglass_backend.scripts.backend_pre_start import init, logger
 
 
 def test_init_successful_connection() -> None:
@@ -16,8 +16,13 @@ def test_init_successful_connection() -> None:
     select1 = select(1)
 
     with (
-        patch("skyglass_backend.backend_pre_start.Session", return_value=session_mock),
-        patch("skyglass_backend.backend_pre_start.select", return_value=select1),
+        patch(
+            "skyglass_backend.scripts.backend_pre_start.Session",
+            return_value=session_mock,
+        ),
+        patch(
+            "skyglass_backend.scripts.backend_pre_start.select", return_value=select1
+        ),
         patch("sqlmodel.Session", return_value=session_mock),
         patch.object(logger, "info"),
         patch.object(logger, "error"),
