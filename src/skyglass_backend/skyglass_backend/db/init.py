@@ -1,13 +1,10 @@
 """Database module."""
 
-from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
 from skyglass_backend import db
 from skyglass_backend.core.config import settings
 from skyglass_backend.models.user import User, UserCreate, UserRole
-
-_engine: Engine | None = None
 
 
 def init_db(session: Session) -> None:
