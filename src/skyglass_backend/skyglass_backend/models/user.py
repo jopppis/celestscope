@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING
 from pydantic import EmailStr
 from sqlmodel import Field, Relationship, SQLModel
 
+from skyglass_backend.constants import MIN_PASSWORD_LENGTH
+
 if TYPE_CHECKING:
     from skyglass_backend.models.item import Item
-
-MIN_PASSWORD_LENGTH = 12
 
 
 class UserRole(str, enum.Enum):

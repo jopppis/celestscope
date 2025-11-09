@@ -2,15 +2,7 @@
 
 from sqlmodel import SQLModel
 
-from skyglass_backend.models import item, user
-from skyglass_backend.models.base import Message, NewPassword, Token, TokenPayload
+from skyglass_backend.models import item, token, user
+from skyglass_backend.models.base import Message
 
-__all__ = [
-    "Message",
-    "NewPassword",
-    "SQLModel",
-    "Token",
-    "TokenPayload",
-    "item",
-    "user",
-]
+__all__ = ["Message", "SQLModel", "item", "token", "user"]
