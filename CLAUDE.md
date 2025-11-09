@@ -10,31 +10,13 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - **Monolithic Backend**: Single FastAPI service with background tasks for image fetching
 - **Database**: PostgreSQL + PostGIS with Alembic migrations
 
-## Core Services
-
-### Backend API (`src/skyglass_backend/`)
-
-- **Tech**: FastAPI with JWT authentication
-- **Purpose**: User management, AOI CRUD, monitoring jobs
-- **Auth**: Role-based access control (FREE/PRO/ENTERPRISE/ADMIN)
-- **Image Fetching**: Background tasks for polling Sentinel-2 STAC API, downloading & preprocessing imagery
-- **Processing**: Cloud masking (SCL), AOI clipping, object storage
-- **Scene Interpretation**: OpenAI Vision API (GPT-4o) integration for analyzing imagery using natural language monitoring definitions
-- **Notification System**: Resend email integration with rate limiting and user preferences
-- **Scheduling**: APScheduler for periodic image fetching tasks
-
-### Frontend (`src/skyglass_frontend/`)
-
-- **Tech**: React + Vite + React Router
-- **Features**: Interactive AOI drawing, monitoring wizard, alert history
-- **PWA**: Mobile compatibility planned
-
 ## Development Workflow
 
 ### Basic Guidelines
 
 - Do not disable tests if they fail
 - Work by completing tasks from `docs/implementation_plan.md` one task at a time
+- Mark completed tasks in `docs/implementation_plan.md`
 - Add tests for any new functionality
 
 ### Local Development
@@ -55,6 +37,25 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - Integration tests for service interactions
 - End-to-end tests for user workflows
 - Performance testing under load
+
+## Core Services
+
+### Backend API (`src/skyglass_backend/`)
+
+- **Tech**: FastAPI with JWT authentication
+- **Purpose**: User management, AOI CRUD, monitoring jobs
+- **Auth**: Role-based access control (FREE/PRO/ENTERPRISE/ADMIN)
+- **Image Fetching**: Background tasks for polling Sentinel-2 STAC API, downloading & preprocessing imagery
+- **Processing**: Cloud masking (SCL), AOI clipping, object storage
+- **Scene Interpretation**: OpenAI Vision API (GPT-4o) integration for analyzing imagery using natural language monitoring definitions
+- **Notification System**: Resend email integration with rate limiting and user preferences
+- **Scheduling**: APScheduler for periodic image fetching tasks
+
+### Frontend (`src/skyglass_frontend/`)
+
+- **Tech**: React + Vite + React Router
+- **Features**: Interactive AOI drawing, monitoring wizard, alert history
+- **PWA**: Mobile compatibility planned
 
 ## Data Model (Key Tables)
 
