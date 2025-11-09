@@ -15,6 +15,9 @@ fileConfig(config.config_file_name)
 from skyglass_backend.core.config import settings  # noqa: E402
 from skyglass_backend.models import SQLModel  # noqa: E402
 
+# Import all models to ensure they're registered with SQLModel.metadata
+from skyglass_backend.models import Item, User  # noqa: E402, F401
+
 target_metadata = SQLModel.metadata
 
 
