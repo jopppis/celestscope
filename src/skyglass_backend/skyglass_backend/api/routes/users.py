@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import col, delete, func, select
 
-from skyglass_backend import crud
+from skyglass_backend import db
 from skyglass_backend.api.deps import (
     CurrentUser,
     SessionDep,
@@ -55,14 +55,14 @@ def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
 )
 def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
     """Create new user."""
-    user = crud.user.get_user_by_email(session=session, email=user_in.email)
+    user = db.user.get_user_by_email(session=session, email=user_in.email)
     if user:
         raise HTTPException(
             status_code=400,
             detail="The user with this email already exists in the system.",
         )
 
-    user = crud.user.create_user(session=session, user_create=user_in)
+    user = db.user.create_user(session=session, user_create=user_in)
     if settings.emails_enabled and user_in.email:
         email_data = utils.email.generate_new_account_email(
             email_to=user_in.email, username=user_in.email, password=user_in.password
@@ -81,9 +81,7 @@ def update_user_me(
 ) -> Any:
     """Update own user."""
     if user_in.email:
-        existing_user = crud.user.get_user_by_email(
-            session=session, email=user_in.email
-        )
+        existing_user = db.user.get_user_by_email(session=session, email=user_in.email)
         if existing_user and existing_user.id != current_user.id:
             raise HTTPException(
                 status_code=409, detail="User with this email already exists"
@@ -135,14 +133,14 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
 @router.post("/signup", response_model=UserPublic)
 def register_user(session: SessionDep, user_in: UserRegister) -> Any:
     """Create new user without the need to be logged in."""
-    user = crud.user.get_user_by_email(session=session, email=user_in.email)
+    user = db.user.get_user_by_email(session=session, email=user_in.email)
     if user:
         raise HTTPException(
             status_code=400,
             detail="The user with this email already exists in the system",
         )
     user_create = UserCreate.model_validate(user_in)
-    return crud.user.create_user(session=session, user_create=user_create)
+    return db.user.create_user(session=session, user_create=user_create)
 
 
 @router.get("/{user_id}", response_model=UserPublic)
@@ -180,15 +178,13 @@ def update_user(
             detail="The user with this id does not exist in the system",
         )
     if user_in.email:
-        existing_user = crud.user.get_user_by_email(
-            session=session, email=user_in.email
-        )
+        existing_user = db.user.get_user_by_email(session=session, email=user_in.email)
         if existing_user and existing_user.id != user_id:
             raise HTTPException(
                 status_code=409, detail="User with this email already exists"
             )
 
-    return crud.user.update_user(session=session, db_user=db_user, user_in=user_in)
+    return db.user.update_user(session=session, db_user=db_user, user_in=user_in)
 
 
 @router.delete("/{user_id}", dependencies=[Depends(get_current_active_superuser)])

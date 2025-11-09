@@ -7,7 +7,7 @@ from sqlmodel import Session
 
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import verify_password
-from skyglass_backend.crud.user import create_user
+from skyglass_backend.db.user import create_user
 from skyglass_backend.models.user import UserCreate, UserRole
 from skyglass_backend.tests.utils.user import user_authentication_headers
 from skyglass_backend.tests.utils.utils import random_email, random_lower_string

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.security import OAuth2PasswordRequestForm
 
-from skyglass_backend import crud, utils
+from skyglass_backend import db, utils
 from skyglass_backend.api.deps import (
     CurrentUser,
     SessionDep,
@@ -32,7 +32,7 @@ def login_access_token(
 
     Get an access token for future requests.
     """
-    user = crud.user.authenticate(
+    user = db.user.authenticate(
         session=session, email=form_data.username, password=form_data.password
     )
     if not user:
@@ -56,7 +56,7 @@ def test_token(current_user: CurrentUser) -> CurrentUser:
 @router.post("/password-recovery/{email}")
 def recover_password(email: str, session: SessionDep) -> Message:
     """Handle password recovery."""
-    user = crud.user.get_user_by_email(session=session, email=email)
+    user = db.user.get_user_by_email(session=session, email=email)
 
     if not user:
         raise HTTPException(
@@ -81,7 +81,7 @@ def reset_password(session: SessionDep, body: NewPassword) -> Message:
     email = utils.token.verify_password_reset_token(token=body.token)
     if not email:
         raise HTTPException(status_code=400, detail="Invalid token")
-    user = crud.user.get_user_by_email(session=session, email=email)
+    user = db.user.get_user_by_email(session=session, email=email)
     if not user:
         raise HTTPException(
             status_code=404,
@@ -103,7 +103,7 @@ def reset_password(session: SessionDep, body: NewPassword) -> Message:
 )
 def recover_password_html_content(email: str, session: SessionDep) -> HTMLResponse:
     """HTML Content for Password Recovery."""
-    user = crud.user.get_user_by_email(session=session, email=email)
+    user = db.user.get_user_by_email(session=session, email=email)
 
     if not user:
         raise HTTPException(

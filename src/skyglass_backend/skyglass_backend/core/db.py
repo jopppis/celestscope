@@ -3,7 +3,7 @@
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, create_engine, select
 
-from skyglass_backend import crud
+from skyglass_backend import db
 from skyglass_backend.core.config import settings
 from skyglass_backend.models.user import User, UserCreate, UserRole
 
@@ -32,4 +32,4 @@ def init_db(session: Session) -> None:
             password=settings.FIRST_SUPERUSER_PASSWORD,
             role=UserRole.ADMIN,
         )
-        user = crud.user.create_user(session=session, user_create=user_in)
+        user = db.user.create_user(session=session, user_create=user_in)
