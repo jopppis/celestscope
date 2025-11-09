@@ -1,4 +1,4 @@
-"""Token models."""
+"""Password models."""
 
 from sqlmodel import Field, SQLModel
 
