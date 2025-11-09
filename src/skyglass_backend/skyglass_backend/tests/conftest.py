@@ -20,7 +20,7 @@ postgres = PostgresContainer("postgres:17")
 
 
 @pytest.fixture(scope="session", autouse=True)
-def db() -> Generator[Session]:
+def db_session() -> Generator[Session]:
     postgres.start()
 
     # Update settings to point to test database
@@ -63,7 +63,9 @@ def superuser_token_headers(client: TestClient) -> dict[str, str]:
 
 
 @pytest.fixture(scope="module")
-def normal_user_token_headers(client: TestClient, db: Session) -> dict[str, str]:
+def normal_user_token_headers(
+    client: TestClient, db_session: Session
+) -> dict[str, str]:
     return authentication_token_from_email(
-        client=client, email=settings.EMAIL_TEST_USER, db=db
+        client=client, email=settings.EMAIL_TEST_USER, db_session=db_session
     )
