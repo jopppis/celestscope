@@ -9,11 +9,9 @@ from skyglass_backend.crud.user import (
 )
 
 __all__ = [
-    # User CRUD
-    "create_user",
-    "update_user",
-    "get_user_by_email",
     "authenticate",
-    # Item CRUD
     "create_item",
+    "create_user",
+    "get_user_by_email",
+    "update_user",
 ]

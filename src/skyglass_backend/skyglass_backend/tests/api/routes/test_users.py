@@ -39,7 +39,7 @@ def test_create_user_new_email(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     with (
-        patch("skyglass_backend.utils.send_email", return_value=None),
+        patch("skyglass_backend.users.utils.email.send_email", return_value=None),
         patch("skyglass_backend.core.config.settings.SMTP_HOST", "smtp.example.com"),
         patch("skyglass_backend.core.config.settings.SMTP_USER", "admin@example.com"),
     ):

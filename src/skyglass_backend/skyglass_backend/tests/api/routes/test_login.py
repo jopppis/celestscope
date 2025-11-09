@@ -11,7 +11,7 @@ from skyglass_backend.crud import create_user
 from skyglass_backend.models.user import UserCreate, UserRole
 from skyglass_backend.tests.utils.user import user_authentication_headers
 from skyglass_backend.tests.utils.utils import random_email, random_lower_string
-from skyglass_backend.utils import generate_password_reset_token
+from skyglass_backend.utils.token import generate_password_reset_token
 
 
 def test_get_access_token(client: TestClient) -> None:
