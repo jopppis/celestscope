@@ -1,6 +1,7 @@
 """Pytest configuration and fixtures."""
 
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 from alembic import command
@@ -36,7 +37,10 @@ def db() -> Generator[Session]:
 
     # Run Alembic migrations to create tables and triggers
     engine = get_engine()
-    alembic_cfg = Config("alembic.ini")
+    alembic_cfg = Config(str(Path(__file__).parents[4] / "alembic.ini"))
+    alembic_cfg.set_main_option(
+        "script_location", str(Path(__file__).parents[1] / "alembic")
+    )
     command.upgrade(alembic_cfg, "head")
 
     # Create initial data (superuser)
