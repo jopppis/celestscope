@@ -1,11 +1,9 @@
-"""CRUD operations module."""
-
-import uuid
+"""User CRUD operations."""
 
 from sqlmodel import Session, select
 
 from skyglass_backend.core.security import get_password_hash, verify_password
-from skyglass_backend.models import Item, ItemCreate, User, UserCreate, UserUpdate
+from skyglass_backend.models import User, UserCreate, UserUpdate
 
 
 def create_user(*, session: Session, user_create: UserCreate) -> User:
@@ -49,12 +47,3 @@ def authenticate(*, session: Session, email: str, password: str) -> User | None:
     if not verify_password(password, db_user.hashed_password):
         return None
     return db_user
-
-
-def create_item(*, session: Session, item_in: ItemCreate, owner_id: uuid.UUID) -> Item:
-    """Create a new item."""
-    db_item = Item.model_validate(item_in, update={"owner_id": owner_id})
-    session.add(db_item)
-    session.commit()
-    session.refresh(db_item)
-    return db_item

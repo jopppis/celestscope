@@ -1,17 +1,13 @@
-"""Utilitie module."""
+"""Email utilities module."""
 
 import logging
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import emails
-import jwt
 from jinja2 import Template
-from jwt.exceptions import InvalidTokenError
 
-from skyglass_backend.core import security
 from skyglass_backend.core.config import settings
 
 logging.basicConfig(level=logging.INFO)
@@ -29,7 +25,7 @@ class EmailData:
 def render_email_template(*, template_name: str, context: dict[str, Any]) -> str:
     """Render an email template with the given context."""
     template_str = (
-        Path(__file__).parent / "email-templates" / "build" / template_name
+        Path(__file__).parent.parent / "email-templates" / "build" / template_name
     ).read_text()
     return Template(template_str).render(context)
 
@@ -109,27 +105,3 @@ def generate_new_account_email(
         },
     )
     return EmailData(html_content=html_content, subject=subject)
-
-
-def generate_password_reset_token(email: str) -> str:
-    """Generate a password reset token."""
-    delta = timedelta(hours=settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS)
-    now = datetime.now(UTC)
-    expires = now + delta
-    exp = expires.timestamp()
-    return jwt.encode(
-        {"exp": exp, "nbf": now, "sub": email},
-        settings.SECRET_KEY,
-        algorithm=security.ALGORITHM,
-    )
-
-
-def verify_password_reset_token(token: str) -> str | None:
-    """Verify a password reset token."""
-    try:
-        decoded_token = jwt.decode(
-            token, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
-        )
-        return str(decoded_token["sub"])
-    except InvalidTokenError:
-        return None
