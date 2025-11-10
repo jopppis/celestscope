@@ -20,7 +20,8 @@ postgres = PostgresContainer("postgis/postgis:18-3.6")
 
 
 @pytest.fixture(scope="session", autouse=True)
-def db_session() -> Generator[Session]:
+def _database_setup() -> Generator[None]:
+    """Session-scoped fixture to set up the test database once."""
     postgres.start()
 
     # Update settings to point to test database
@@ -46,9 +47,19 @@ def db_session() -> Generator[Session]:
     # Create initial data (superuser)
     with Session(engine) as session:
         init.init_db(session)
-        yield session
+
+    yield
 
     postgres.stop()
+
+
+@pytest.fixture
+def db_session(_database_setup: None) -> Generator[Session]:
+    """Function-scoped fixture that provides a fresh session for each test."""
+    engine = get_engine()
+    with Session(engine) as session:
+        yield session
+        session.rollback()  # Rollback any uncommitted changes
 
 
 @pytest.fixture(scope="module")
@@ -62,7 +73,7 @@ def superuser_token_headers(client: TestClient) -> dict[str, str]:
     return get_superuser_token_headers(client)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def normal_user_token_headers(
     client: TestClient, db_session: Session
 ) -> dict[str, str]:
