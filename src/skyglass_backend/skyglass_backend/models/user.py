@@ -74,6 +74,8 @@ class UpdatePassword(SQLModel):
 class User(UserBase, table=True):
     """User database table model."""
 
+    __tablename__ = "users"
+
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     hashed_password: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

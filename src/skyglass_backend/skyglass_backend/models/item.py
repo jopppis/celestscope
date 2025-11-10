@@ -31,9 +31,11 @@ class ItemUpdate(ItemBase):
 class Item(ItemBase, table=True):
     """Item database table model."""
 
+    __tablename__ = "items"
+
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     owner_id: uuid.UUID = Field(
-        foreign_key="user.id", nullable=False, ondelete="CASCADE"
+        foreign_key="users.id", nullable=False, ondelete="CASCADE"
     )
     owner: "User" = Relationship(back_populates="items")
 
