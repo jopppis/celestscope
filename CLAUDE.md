@@ -18,6 +18,9 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - Work by completing tasks from `docs/implementation_plan.md` one task at a time
 - Mark completed tasks in `docs/implementation_plan.md`
 - Add tests for any new functionality
+- Create (base) migrations by running `alembic revision --autogenerate -m "Description"`
+- Add dependencies by calling `uv add package` or `uv add --dev package`
+- Give meaningful names for your git branches
 
 ### Local Development
 
@@ -57,15 +60,6 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - **Features**: Interactive AOI drawing, monitoring wizard, alert history
 - **PWA**: Mobile compatibility planned
 
-## Data Model (Key Tables)
-
-- `users` - User accounts with roles
-- `monitorings` - AOI + monitoring definitions
-- `images` - Raw satellite imagery metadata
-- `scenes` - Processed image clips for specific AOIs
-- `interpretations` - LLM analysis results
-- `notifications` - Sent alerts
-
 ## Technology Stack
 
 - **API**: FastAPI
@@ -90,10 +84,9 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 ## Key Configuration Files
 
 - `README.md` - Project overview
+- `src/skyglass_backend/skyglass_backend/models` - Database models
+- `src/skyglass_backend/skyglass_backend/alembic` - Migrations
 - `docker-compose.yml` - Service orchestration
 - `docker-compose.override.yml` - Local development overrides
 - `docker-compose.traefik.yml` - Production and staging with Traefik
-- `src/skyglass_backend/skyglass_backend/models.py` - Models
-- `src/skyglass_backend/skyglass_backend/alembic` - Migrations
-- `docs/architecture.md` - Detailed system design (does not exist yet)
 - `docs/implementation_plan.md` - Development roadmap
