@@ -15,6 +15,15 @@ fileConfig(config.config_file_name)
 from skyglass_backend.core.config import settings  # noqa: E402
 from skyglass_backend.models import SQLModel  # noqa: E402
 
+# Import all models so Alembic can detect them
+from skyglass_backend.models.user import User  # noqa: E402, F401
+from skyglass_backend.models.item import Item  # noqa: E402, F401
+from skyglass_backend.models.monitoring import (  # noqa: E402, F401
+    Monitoring,
+    MonitoringAOI,
+    MonitoringType,
+)
+
 target_metadata = SQLModel.metadata
 
 

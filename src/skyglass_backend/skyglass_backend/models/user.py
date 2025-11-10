@@ -12,6 +12,7 @@ from skyglass_backend.constants import MIN_PASSWORD_LENGTH
 
 if TYPE_CHECKING:
     from skyglass_backend.models.item import Item
+    from skyglass_backend.models.monitoring import Monitoring
 
 
 class UserRole(str, enum.Enum):
@@ -78,6 +79,9 @@ class User(UserBase, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     items: list["Item"] = Relationship(back_populates="owner", cascade_delete=True)
+    monitorings: list["Monitoring"] = Relationship(
+        back_populates="user", cascade_delete=True
+    )
 
     @property
     def is_admin(self) -> bool:
