@@ -1,5 +1,6 @@
 """Tests for monitoring CRUD operations."""
 
+import time
 import uuid
 
 import pytest
@@ -588,3 +589,562 @@ def test_allow_delete_monitoring_type_without_references(db_session: Session) ->
     # Verify the monitoring type is deleted
     result = db_session.get(MonitoringType, monitoring_type_id)
     assert result is None
+
+
+def test_monitoring_updated_at_changes_on_update(db_session: Session) -> None:
+    """Test that updated_at is automatically updated when monitoring is modified."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+    db_session.commit()
+
+    # Create monitoring
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name="Test Monitoring",
+        description="Original description",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    original_updated_at = monitoring.updated_at
+    original_created_at = monitoring.created_at
+
+    # Wait a bit to ensure timestamp difference
+    time.sleep(0.1)
+
+    # Update monitoring
+    monitoring.description = "Updated description"
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    # updated_at should have changed (trigger fires on commit)
+    assert monitoring.updated_at > original_updated_at
+    # created_at should remain unchanged
+    assert monitoring.created_at == original_created_at
+
+
+def test_monitoring_aoi_timestamps(db_session: Session) -> None:
+    """Test that AOI created_at timestamp is set correctly."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+
+    # Create monitoring
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name="Test Monitoring",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+
+    # Create AOI
+    aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(aoi)
+    db_session.commit()
+    db_session.refresh(aoi)
+
+    assert aoi.created_at is not None
+    # Verify timestamp exists and is reasonable (not more than 1 minute ago)
+    from datetime import UTC, datetime
+
+    now = datetime.now(UTC)
+    # Make created_at timezone-aware if it isn't already
+    created_at = (
+        aoi.created_at.replace(tzinfo=UTC)
+        if aoi.created_at.tzinfo is None
+        else aoi.created_at
+    )
+    time_diff = (now - created_at).total_seconds()
+    assert 0 <= time_diff < 60  # Should be recent
+
+
+def test_monitoring_name_max_length(db_session: Session) -> None:
+    """Test that monitoring name respects max_length=255."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+    db_session.commit()
+
+    # Create monitoring with max length name (255 chars)
+    long_name = "A" * 255
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name=long_name,
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    assert monitoring.name == long_name
+    assert len(monitoring.name) == 255
+
+
+def test_monitoring_description_max_length(db_session: Session) -> None:
+    """Test that description respects max_length=1000."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+    db_session.commit()
+
+    # Create monitoring with max length description (1000 chars)
+    long_description = "B" * 1000
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name="Test Monitoring",
+        description=long_description,
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    assert monitoring.description == long_description
+    assert len(monitoring.description) == 1000
+
+
+def test_monitoring_extra_info_max_length(db_session: Session) -> None:
+    """Test that extra_info respects max_length=2000."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+    db_session.commit()
+
+    # Create monitoring with max length extra_info (2000 chars)
+    long_extra_info = "C" * 2000
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name="Test Monitoring",
+        extra_info=long_extra_info,
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    assert monitoring.extra_info == long_extra_info
+    assert len(monitoring.extra_info) == 2000
+
+
+def test_monitoring_type_name_max_length(db_session: Session) -> None:
+    """Test that monitoring type name respects max_length=100."""
+    # Create monitoring type with max length name (100 chars)
+    long_name = "D" * 100
+    monitoring_type = MonitoringType(name=long_name, description="Test")
+    db_session.add(monitoring_type)
+    db_session.commit()
+    db_session.refresh(monitoring_type)
+
+    assert monitoring_type.name == long_name
+    assert len(monitoring_type.name) == 100
+
+
+def test_monitoring_type_description_max_length(db_session: Session) -> None:
+    """Test that monitoring type description respects max_length=500."""
+    # Create monitoring type with max length description (500 chars)
+    long_description = "E" * 500
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description=long_description
+    )
+    db_session.add(monitoring_type)
+    db_session.commit()
+    db_session.refresh(monitoring_type)
+
+    assert monitoring_type.description == long_description
+    assert len(monitoring_type.description) == 500
+
+
+def test_monitoring_minimal_creation(db_session: Session) -> None:
+    """Test creating monitoring with only required fields (description and extra_info null)."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+    db_session.commit()
+
+    # Create monitoring with only required fields
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name="Minimal Monitoring",
+        # description and extra_info should default to None
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    assert monitoring.id is not None
+    assert monitoring.name == "Minimal Monitoring"
+    assert monitoring.description is None
+    assert monitoring.extra_info is None
+    assert monitoring.active is True  # Default value
+
+
+def test_monitoring_type_description_required(db_session: Session) -> None:
+    """Test that monitoring type description is required (not nullable)."""
+    # Try to create monitoring type without description
+    monitoring_type = MonitoringType(name=f"Test Type {random_lower_string()}")
+    db_session.add(monitoring_type)
+
+    try:
+        db_session.commit()
+        pytest.fail("Should have raised an error for missing description")
+    except Exception:
+        db_session.rollback()
+
+
+def test_monitoring_aoi_with_point_geometry(db_session: Session) -> None:
+    """Test creating AOI with Point geometry."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+
+    # Create monitoring
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name="Test Monitoring",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+
+    # Create AOI with Point geometry
+    aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POINT(10.5 20.3)",
+    )
+    db_session.add(aoi)
+    db_session.commit()
+    db_session.refresh(aoi)
+
+    assert aoi.id is not None
+    assert aoi.geometry is not None
+
+
+def test_monitoring_aoi_with_linestring_geometry(db_session: Session) -> None:
+    """Test creating AOI with LineString geometry."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+
+    # Create monitoring
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name="Test Monitoring",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+
+    # Create AOI with LineString geometry
+    aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="LINESTRING(0 0, 1 1, 2 2)",
+    )
+    db_session.add(aoi)
+    db_session.commit()
+    db_session.refresh(aoi)
+
+    assert aoi.id is not None
+    assert aoi.geometry is not None
+
+
+def test_monitoring_aoi_with_multipolygon_geometry(db_session: Session) -> None:
+    """Test creating AOI with MultiPolygon geometry."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+
+    # Create monitoring
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name="Test Monitoring",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+
+    # Create AOI with MultiPolygon geometry
+    aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="MULTIPOLYGON(((0 0, 1 0, 1 1, 0 1, 0 0)), ((2 2, 3 2, 3 3, 2 3, 2 2)))",
+    )
+    db_session.add(aoi)
+    db_session.commit()
+    db_session.refresh(aoi)
+
+    assert aoi.id is not None
+    assert aoi.geometry is not None
+
+
+def test_monitoring_aoi_invalid_wkt(db_session: Session) -> None:
+    """Test that invalid WKT geometry raises an error."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+
+    # Create monitoring
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name="Test Monitoring",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+
+    # Try to create AOI with invalid WKT
+    aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="INVALID WKT STRING",
+    )
+    db_session.add(aoi)
+
+    try:
+        db_session.commit()
+        pytest.fail("Should have raised an error for invalid WKT")
+    except Exception:
+        db_session.rollback()
+
+
+def test_user_cannot_access_other_users_monitorings(db_session: Session) -> None:
+    """Test that querying by user_id only returns that user's monitorings."""
+    # Create two users
+    user_1 = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    user_2 = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user_1)
+    db_session.add(user_2)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+    db_session.commit()
+
+    # Create monitorings for both users
+    monitoring_user1_1 = Monitoring(
+        user_id=user_1.id,
+        monitoring_type_id=monitoring_type.id,
+        name="User 1 Monitoring 1",
+        active=True,
+    )
+    monitoring_user1_2 = Monitoring(
+        user_id=user_1.id,
+        monitoring_type_id=monitoring_type.id,
+        name="User 1 Monitoring 2",
+        active=True,
+    )
+    monitoring_user2_1 = Monitoring(
+        user_id=user_2.id,
+        monitoring_type_id=monitoring_type.id,
+        name="User 2 Monitoring 1",
+        active=True,
+    )
+    db_session.add(monitoring_user1_1)
+    db_session.add(monitoring_user1_2)
+    db_session.add(monitoring_user2_1)
+    db_session.commit()
+
+    # Query monitorings for user 1
+    statement = select(Monitoring).where(Monitoring.user_id == user_1.id)
+    user1_monitorings = db_session.exec(statement).all()
+
+    # Should only get user 1's monitorings
+    assert len(user1_monitorings) == 2
+    assert all(m.user_id == user_1.id for m in user1_monitorings)
+    assert monitoring_user1_1 in user1_monitorings
+    assert monitoring_user1_2 in user1_monitorings
+    assert monitoring_user2_1 not in user1_monitorings
+
+    # Query monitorings for user 2
+    statement = select(Monitoring).where(Monitoring.user_id == user_2.id)
+    user2_monitorings = db_session.exec(statement).all()
+
+    # Should only get user 2's monitorings
+    assert len(user2_monitorings) == 1
+    assert all(m.user_id == user_2.id for m in user2_monitorings)
+    assert monitoring_user2_1 in user2_monitorings
+    assert monitoring_user1_1 not in user2_monitorings
+    assert monitoring_user1_2 not in user2_monitorings
+
+
+def test_cascade_delete_user_monitoring_aoi_chain(db_session: Session) -> None:
+    """Test that deleting user cascades through monitoring to AOIs."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+
+    # Create monitoring
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name="Test Monitoring",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+
+    # Create AOIs
+    aoi_1 = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    aoi_2 = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((2 2, 3 2, 3 3, 2 3, 2 2))",
+    )
+    db_session.add(aoi_1)
+    db_session.add(aoi_2)
+    db_session.commit()
+
+    monitoring_id = monitoring.id
+    aoi_1_id = aoi_1.id
+    aoi_2_id = aoi_2.id
+
+    # Delete user
+    db_session.delete(user)
+    db_session.commit()
+
+    # Verify monitoring is deleted
+    result = db_session.get(Monitoring, monitoring_id)
+    assert result is None
+
+    # Verify AOIs are deleted (cascade through monitoring)
+    result_aoi_1 = db_session.get(MonitoringAOI, aoi_1_id)
+    result_aoi_2 = db_session.get(MonitoringAOI, aoi_2_id)
+    assert result_aoi_1 is None
+    assert result_aoi_2 is None
