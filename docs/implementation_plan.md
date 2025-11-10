@@ -37,10 +37,10 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add necessary tests and indexes
 
 3. **Implement Image Model**
-   - [ ] Create image schema (id, product_id, acquisition_date, cloud_cover, geometry, download_url, downloaded, processed, created_at)
-   - [ ] Add metadata fields for Sentinel-2 products
-   - [ ] Add PostGIS geometry field for image bounds
+   - [ ] Create image schema (id, product_type_id, acquisition_time, cloud_cover, geometry, url, downloaded, processed, created_at, updated_at)
+   - [ ] Add table for image types (Sentinel-2, etc. with id, name, description)
    - [ ] Create migration for images table
+   - [ ] Add tests
 
 4. **Implement Scene Model**
    - [ ] Create scene schema (id, image_id, monitoring_id, file_path, cloud_cover_percentage, processed, created_at)
@@ -60,14 +60,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Add delivery tracking fields
    - [ ] Create migration for notifications table
 
-7. **Database Indexes & Constraints**
-   - [ ] Add spatial indexes on geometry columns
-   - [ ] Add indexes on foreign keys
-   - [ ] Add indexes on frequently queried fields (user email, monitoring active status, etc.)
-   - [ ] Add unique constraints where needed
-   - [ ] Create migration for indexes
-
-9. **Integration Testing**
+7. **Integration Testing**
    - [ ] Write integration tests for model relationships
    - [ ] Test cascade deletes
    - [ ] Test spatial queries with PostGIS
