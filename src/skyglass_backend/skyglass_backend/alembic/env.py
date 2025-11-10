@@ -44,6 +44,16 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def include_name(name: str, type_: str, _: str) -> bool:
+    """Include only tables that are part of model.
+
+    Helps to avoid default postgis tables.
+    """
+    if type_ == "table":
+        return name in target_metadata.tables
+    return True
+
+
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode.
 
@@ -63,7 +73,11 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata, compare_type=True
+            connection=connection,
+            target_metadata=target_metadata,
+            compare_type=True,
+            include_name=include_name,
+            include_schemas=False,
         )
 
         with context.begin_transaction():
