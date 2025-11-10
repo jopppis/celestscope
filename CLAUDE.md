@@ -18,7 +18,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - Work by completing tasks from `docs/implementation_plan.md` one task at a time
 - Mark completed tasks in `docs/implementation_plan.md`
 - Add tests for any new functionality
-- Create (base) migrations by running `alembic revision --autogenerate -m "Description"`
+- Create (base) migrations by running `alembic revision --autogenerate -m "Description"` in repo root
 - Add dependencies by calling `uv add package` or `uv add --dev package`
 - Give meaningful names for your git branches
 
@@ -30,8 +30,8 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - Run lint with `ruff check`
 - Run type checks with `mypy src/skyglass_backend/`
 - Create migration from SQLModel models with `alembic revision --autogenerate -m "Description"`
-- Apply migrations with `alembic upgrade head`
-- Undo migrations with `alembic downgrade -1`
+- Apply migrations with `alembic upgrade head` in repo root
+- Undo migrations with `alembic downgrade -1` in repo root
 - Take a backup of the database with `docker compose exec db pg_dump -U postgres skyglass > backup.sql`
 
 ### Testing Strategy
