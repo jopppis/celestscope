@@ -7,10 +7,8 @@ Create Date: 2025-11-10 06:42:00.000000
 """
 
 import sqlalchemy as sa
-import sqlmodel.sql.sqltypes
 from alembic import op
 from geoalchemy2 import Geometry
-from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision = "3f8a9b5c2d1e"
@@ -25,7 +23,7 @@ def upgrade():
         "monitoring_types",
         sa.Column(
             "id",
-            postgresql.UUID(as_uuid=True),
+            sa.Uuid(),
             nullable=False,
             default=sa.text("uuid_generate_v4()"),
             primary_key=True,
@@ -48,13 +46,13 @@ def upgrade():
         "monitorings",
         sa.Column(
             "id",
-            postgresql.UUID(as_uuid=True),
+            sa.Uuid(),
             nullable=False,
             default=sa.text("uuid_generate_v4()"),
             primary_key=True,
         ),
-        sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column("monitoring_type_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("user_id", sa.Uuid(), nullable=False),
+        sa.Column("monitoring_type_id", sa.Uuid(), nullable=False),
         sa.Column("name", sa.String(length=255), nullable=False),
         sa.Column("description", sa.String(length=1000), nullable=True),
         sa.Column("extra_info", sa.String(length=2000), nullable=True),
@@ -107,13 +105,17 @@ def upgrade():
         "monitoring_aois",
         sa.Column(
             "id",
-            postgresql.UUID(as_uuid=True),
+            sa.Uuid(),
             nullable=False,
             default=sa.text("uuid_generate_v4()"),
             primary_key=True,
         ),
-        sa.Column("monitoring_id", postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column("geometry", Geometry(geometry_type="GEOMETRY", srid=4326), nullable=False),
+        sa.Column("monitoring_id", sa.Uuid(), nullable=False),
+        sa.Column(
+            "geometry",
+            Geometry(geometry_type="GEOMETRY", srid=4326, from_text="ST_GeomFromEWKT"),
+            nullable=False,
+        ),
         sa.Column(
             "created_at",
             sa.DateTime(),
@@ -134,8 +136,12 @@ def upgrade():
     )
 
     # Create spatial index on geometry column
-    op.execute(
-        "CREATE INDEX idx_monitoring_aois_geometry ON monitoring_aois USING GIST (geometry)"
+    op.create_index(
+        "idx_monitoring_aois_geometry",
+        "monitoring_aois",
+        ["geometry"],
+        unique=False,
+        postgresql_using="gist",
     )
 
 
@@ -144,11 +150,13 @@ def downgrade():
     op.execute("DROP INDEX IF EXISTS idx_monitoring_aois_geometry")
 
     # Drop tables in reverse order
-    op.drop_index(op.f("ix_monitoring_aois_monitoring_id"), table_name="monitoring_aois")
+    op.drop_index(
+        op.f("ix_monitoring_aois_monitoring_id"), table_name="monitoring_aois"
+    )
     op.drop_table("monitoring_aois")
 
     # Drop trigger
-    op.execute('DROP TRIGGER IF EXISTS update_monitorings_updated_at ON monitorings')
+    op.execute("DROP TRIGGER IF EXISTS update_monitorings_updated_at ON monitorings")
 
     # Drop monitorings indexes and table
     op.drop_index(op.f("ix_monitorings_active"), table_name="monitorings")

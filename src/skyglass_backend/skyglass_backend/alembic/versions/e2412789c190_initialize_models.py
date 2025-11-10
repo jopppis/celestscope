@@ -9,7 +9,6 @@ Create Date: 2023-11-24 22:55:43.195942
 import sqlalchemy as sa
 import sqlmodel.sql.sqltypes
 from alembic import op
-from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision = "e2412789c190"
@@ -28,7 +27,7 @@ def upgrade():
         "user",
         sa.Column(
             "id",
-            postgresql.UUID(as_uuid=True),
+            sa.Uuid(),
             nullable=False,
             default=sa.text("uuid_generate_v4()"),
             primary_key=True,
@@ -46,14 +45,14 @@ def upgrade():
         "item",
         sa.Column(
             "id",
-            postgresql.UUID(as_uuid=True),
+            sa.Uuid(),
             nullable=False,
             default=sa.text("uuid_generate_v4()"),
             primary_key=True,
         ),
         sa.Column("description", sa.String(length=255), nullable=True),
         sa.Column("title", sa.String(length=255), nullable=False),
-        sa.Column("owner_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("owner_id", sa.Uuid(), nullable=False),
         sa.ForeignKeyConstraint(
             ["owner_id"],
             ["user.id"],
