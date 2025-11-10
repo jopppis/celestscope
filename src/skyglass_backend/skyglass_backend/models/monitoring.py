@@ -55,7 +55,6 @@ class MonitoringAOI(SQLModel, table=True):
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     monitoring_id: uuid.UUID = Field(foreign_key="monitorings.id", index=True)
-    # PostGIS geometry column - stores Polygon or MultiPolygon in WGS84 (SRID 4326)
     geometry: str = Field(
         sa_column=Column(Geometry(geometry_type="GEOMETRY", srid=4326), nullable=False)
     )
@@ -117,7 +116,9 @@ class Monitoring(MonitoringBase, table=True):
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
-    monitoring_type_id: uuid.UUID = Field(foreign_key="monitoring_types.id", index=True)
+    monitoring_type_id: uuid.UUID = Field(
+        foreign_key="monitoring_types.id", index=True, ondelete="RESTRICT"
+    )
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 

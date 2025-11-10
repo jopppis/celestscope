@@ -2,8 +2,7 @@
 
 import uuid
 
-from geoalchemy2.shape import to_shape
-from shapely.geometry import Polygon
+import pytest
 from sqlmodel import Session, select
 
 from skyglass_backend.models.monitoring import (
@@ -11,7 +10,7 @@ from skyglass_backend.models.monitoring import (
     MonitoringAOI,
     MonitoringType,
 )
-from skyglass_backend.models.user import User, UserCreate, UserRole
+from skyglass_backend.models.user import User, UserRole
 from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
 
 
@@ -43,7 +42,7 @@ def test_monitoring_type_unique_name(db_session: Session) -> None:
 
     try:
         db_session.commit()
-        assert False, "Should have raised an integrity error"
+        pytest.fail("Should have raised an integrity error")
     except Exception:
         db_session.rollback()
 
@@ -344,7 +343,7 @@ def test_monitoring_foreign_key_constraints(db_session: Session) -> None:
 
     try:
         db_session.commit()
-        assert False, "Should have raised a foreign key constraint error"
+        pytest.fail("Should have raised a foreign key constraint error")
     except Exception:
         db_session.rollback()
 
@@ -360,7 +359,7 @@ def test_monitoring_aoi_foreign_key_constraint(db_session: Session) -> None:
 
     try:
         db_session.commit()
-        assert False, "Should have raised a foreign key constraint error"
+        pytest.fail("Should have raised a foreign key constraint error")
     except Exception:
         db_session.rollback()
 
@@ -510,3 +509,64 @@ def test_monitoring_timestamps(db_session: Session) -> None:
     # Timestamps should be very close
     time_diff = (monitoring.updated_at - monitoring.created_at).total_seconds()
     assert abs(time_diff) < 1
+
+
+def test_restrict_delete_monitoring_type_with_references(db_session: Session) -> None:
+    """Test that deleting a MonitoringType fails when Monitorings reference it."""
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name="Protected Type", description="Type with references"
+    )
+    db_session.add(monitoring_type)
+    db_session.commit()
+
+    # Create monitoring that references this type
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type_id=monitoring_type.id,
+        name="Test Monitoring",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+
+    # Try to delete the monitoring type (should fail)
+    db_session.delete(monitoring_type)
+    try:
+        db_session.commit()
+        pytest.fail("Should have raised a foreign key constraint error")
+    except Exception:
+        db_session.rollback()
+
+    # Verify the monitoring type still exists
+    result = db_session.get(MonitoringType, monitoring_type.id)
+    assert result is not None
+    assert result.name == "Protected Type"
+
+
+def test_allow_delete_monitoring_type_without_references(db_session: Session) -> None:
+    """Test that deleting a MonitoringType succeeds when no Monitorings reference it."""
+    # Create monitoring type
+    monitoring_type = MonitoringType(
+        name="Unused Type", description="Type without references"
+    )
+    db_session.add(monitoring_type)
+    db_session.commit()
+
+    monitoring_type_id = monitoring_type.id
+
+    # Delete the monitoring type (should succeed)
+    db_session.delete(monitoring_type)
+    db_session.commit()
+
+    # Verify the monitoring type is deleted
+    result = db_session.get(MonitoringType, monitoring_type_id)
+    assert result is None

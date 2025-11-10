@@ -135,20 +135,8 @@ def upgrade():
         unique=False,
     )
 
-    # Create spatial index on geometry column
-    op.create_index(
-        "idx_monitoring_aois_geometry",
-        "monitoring_aois",
-        ["geometry"],
-        unique=False,
-        postgresql_using="gist",
-    )
-
 
 def downgrade():
-    # Drop spatial index
-    op.execute("DROP INDEX IF EXISTS idx_monitoring_aois_geometry")
-
     # Drop tables in reverse order
     op.drop_index(
         op.f("ix_monitoring_aois_monitoring_id"), table_name="monitoring_aois"
