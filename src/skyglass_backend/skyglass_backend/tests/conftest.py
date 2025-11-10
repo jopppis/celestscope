@@ -16,7 +16,7 @@ from skyglass_backend.main import skyglass_backend
 from skyglass_backend.tests.testing_utils.user import authentication_token_from_email
 from skyglass_backend.tests.testing_utils.utils import get_superuser_token_headers
 
-postgres = PostgresContainer("postgres:17")
+postgres = PostgresContainer("postgis/postgis:18-3.6")
 
 
 @pytest.fixture(scope="session", autouse=True)
