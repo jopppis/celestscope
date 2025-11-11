@@ -21,7 +21,7 @@ class Image(SQLModel, table=True):
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
-    # Satellite product identifer from the image provider
+    # Satellite product identifier from the image provider
     product_id: str = Field(unique=True, index=True, max_length=255)
 
     acquisition_datetime: datetime = Field(index=True, nullable=False)
