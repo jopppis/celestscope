@@ -45,8 +45,8 @@ def upgrade():
             nullable=False,
         ),
         sa.Column("url", sqlmodel.sql.sqltypes.AutoString(length=1000), nullable=False),
-        sa.Column("stored", sa.Boolean(), nullable=False),
-        sa.Column("processed", sa.Boolean(), nullable=False),
+        sa.Column("stored", sa.Boolean(), default=False, nullable=False),
+        sa.Column("processed", sa.Boolean(), default=False, nullable=False),
         sa.Column(
             "processing_version",
             sqlmodel.sql.sqltypes.AutoString(length=50),
@@ -67,8 +67,18 @@ def upgrade():
         sa.Column("data_coverage", sa.Float(), nullable=True),
         sa.Column("cloud_cover", sa.Float(), nullable=True),
         sa.Column("snow_cover", sa.Float(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("CURRENT_TIMESTAMP"),
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("CURRENT_TIMESTAMP"),
+        ),
     )
     op.create_index(
         op.f("ix_images_acquisition_datetime"),
