@@ -8,6 +8,7 @@ from geoalchemy2 import Geometry
 from sqlmodel import Column, Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
+    from skyglass_backend.models.notification import Notification
     from skyglass_backend.models.user import User
 
 
@@ -126,6 +127,9 @@ class Monitoring(MonitoringBase, table=True):
     user: "User" = Relationship(back_populates="monitorings")
     monitoring_type: MonitoringType = Relationship(back_populates="monitorings")
     aois: list[MonitoringAOI] = Relationship(
+        back_populates="monitoring", cascade_delete=True
+    )
+    notifications: list["Notification"] = Relationship(
         back_populates="monitoring", cascade_delete=True
     )
 
