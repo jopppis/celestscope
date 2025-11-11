@@ -80,6 +80,13 @@ def upgrade():
     op.create_index(op.f("ix_images_product_id"), "images", ["product_id"], unique=True)
     op.create_index(op.f("ix_images_tile_id"), "images", ["tile_id"], unique=False)
 
+    op.execute("""
+        CREATE TRIGGER update_images_updated_at
+            BEFORE UPDATE ON images
+            FOR EACH ROW
+            EXECUTE FUNCTION update_updated_at_column();
+    """)
+
     op.create_check_constraint(
         "check_images_data_coverage_range",
         "images",
