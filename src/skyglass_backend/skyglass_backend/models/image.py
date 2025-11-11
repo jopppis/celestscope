@@ -1,0 +1,106 @@
+"""Image data models for satellite imagery."""
+
+import uuid
+from datetime import UTC, datetime
+
+from geoalchemy2 import Geometry
+from sqlmodel import Column, Field, SQLModel
+
+
+class Image(SQLModel, table=True):
+    """Image database table model.
+
+    This model stores metadata for satellite images that have been ingested
+    from a STAC API.
+
+    The metadata includes satellite-specific fields that might be NULL for
+    certain products.
+    """
+
+    __tablename__ = "images"
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+    # Satellite product identifier from the image provider
+    product_id: str = Field(unique=True, index=True, max_length=255)
+
+    acquisition_datetime: datetime = Field(index=True, nullable=False)
+
+    geometry: str = Field(
+        sa_column=Column(Geometry(geometry_type="GEOMETRY", srid=4326), nullable=False)
+    )
+
+    url: str = Field(max_length=1000)
+
+    stored: bool = Field(default=False)
+
+    processed: bool = Field(default=False, index=True)
+
+    # processing software version, e.g. processing baseline for Sentinel-2
+    processing_version: str | None = Field(default=None, max_length=50)
+
+    relative_orbit_number: int | None = Field(default=None)
+
+    satellite_platform: str | None = Field(default=None, max_length=50)
+
+    instrument: str | None = Field(default=None, max_length=50)
+
+    tile_id: str | None = Field(default=None, max_length=10, index=True)
+
+    data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
+
+    cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
+
+    snow_cover: float | None = Field(default=None, ge=0.0, le=100.0)
+
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class ImageBase(SQLModel):
+    """Base image model with common fields."""
+
+    product_id: str = Field(max_length=255)
+    acquisition_datetime: datetime
+    url: str = Field(max_length=1000)
+    stored: bool = False
+    processed: bool = False
+    processing_version: str | None = Field(default=None, max_length=50)
+    relative_orbit_number: int | None = None
+    satellite_platform: str | None = Field(default=None, max_length=50)
+    instrument: str | None = Field(default=None, max_length=50)
+    tile_id: str | None = Field(default=None, max_length=10)
+    data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
+    cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
+    snow_cover: float | None = Field(default=None, ge=0.0, le=100.0)
+
+
+class ImageCreate(ImageBase):
+    """Image creation model."""
+
+    geometry: str
+
+
+class ImageUpdate(SQLModel):
+    """Image update model with optional fields."""
+
+    stored: bool | None = None
+    processed: bool | None = None
+    url: str | None = Field(default=None, max_length=1000)
+
+
+class ImagePublic(ImageBase):
+    """Image public API response model."""
+
+    id: uuid.UUID
+    geometry: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ImagesPublic(SQLModel):
+    """Paginated images list response model."""
+
+    data: list[ImagePublic]
+    count: int
