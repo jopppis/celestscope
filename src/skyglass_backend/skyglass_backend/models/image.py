@@ -2,9 +2,13 @@
 
 import uuid
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from geoalchemy2 import Geometry
-from sqlmodel import Column, Field, SQLModel
+from sqlmodel import Column, Field, Relationship, SQLModel
+
+if TYPE_CHECKING:
+    from skyglass_backend.models.scene import Scene
 
 
 class Image(SQLModel, table=True):
@@ -56,6 +60,9 @@ class Image(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+    # Relationships
+    scenes: list["Scene"] = Relationship(back_populates="image", cascade_delete=True)
 
 
 class ImageBase(SQLModel):
