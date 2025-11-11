@@ -402,6 +402,19 @@ def test_image_updated_at(db_session: Session) -> None:
     time_diff = (now - updated_at).total_seconds()
     assert 0 <= time_diff < 60
 
+    # Update the image to change updated_at
+    image.stored = True
+    db_session.add(image)
+    db_session.commit()
+    db_session.refresh(image)
+
+    new_updated_at = (
+        image.updated_at.replace(tzinfo=UTC)
+        if image.updated_at.tzinfo is None
+        else image.updated_at
+    )
+    assert new_updated_at > updated_at
+
 
 def test_delete_image(db_session: Session) -> None:
     """Test deleting an image."""
