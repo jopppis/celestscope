@@ -19,8 +19,9 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - Mark completed tasks in `docs/implementation_plan.md`
 - Add tests for any new functionality
 - Create (base) migrations by running `alembic revision --autogenerate -m "Description"` in repo root
+- Keep timestamps in DB with time zones
 - Add dependencies by calling `uv add package` or `uv add --dev package`
-- Give meaningful names for your git branches
+- Assign PRs to @jopppis
 
 ### Local Development
 
