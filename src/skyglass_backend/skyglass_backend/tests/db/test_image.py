@@ -276,7 +276,7 @@ def test_query_images_by_acquisition_date(db_session: Session) -> None:
 
     # Query images between two dates
     statement = select(Image).where(
-        Image.acquisition_datetime >= date2, Image.acquisition_date < date3
+        Image.acquisition_datetime >= date2, Image.acquisition_datetime < date3
     )
     results = db_session.exec(statement).all()
 

@@ -37,7 +37,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add necessary tests and indexes
 
 3. **Implement Image Model**
-   - [x] Create image schema (id, product_id, acquisition_date, cloud_cover, snow_cover, geometry, url, downloaded, processed, created_at)
+   - [x] Create image schema (id, product_id, acquisition_datetime, cloud_cover, snow_cover, geometry, url, downloaded, processed, created_at)
    - [x] Add metadata fields for Sentinel-2 products
    - [x] Add PostGIS geometry field for image bounds
    - [x] Create migration for images table
