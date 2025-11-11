@@ -45,10 +45,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add comprehensive test coverage
 
 4. **Implement Scene Model**
-   - [ ] Create scene schema (id, image_id, monitoring_id, file_path, cloud_cover_percentage, processed, created_at)
+   - [ ] Create scene schema (id, image_id, monitoring_id, file_path, optional cloud_cover, data_coverage, processed, updated_at, created_at)
    - [ ] Add foreign key relationships to images and monitorings
    - [ ] Add storage path field for S3 location
    - [ ] Create migration for scenes table
+   - [ ] Add tests for the model and relationships
 
 5. **Implement Interpretation Model**
    - [ ] Create interpretation schema (id, scene_id, monitoring_id, interpretation_text, alert_triggered, confidence, created_at)

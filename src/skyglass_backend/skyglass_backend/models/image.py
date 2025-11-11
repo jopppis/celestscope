@@ -8,105 +8,95 @@ from sqlmodel import Column, Field, SQLModel
 
 
 class Image(SQLModel, table=True):
-    """Image database table model for Sentinel-2 satellite imagery.
+    """Image database table model.
 
-    This model stores metadata for satellite images fetched from the Sentinel-2 STAC API.
-    Images represent raw satellite products before they are clipped and processed into scenes.
+    This model stores metadata for satellite images that have been ingested
+    from a STAC API.
+
+    The metadata includes satellite-specific fields that might be NULL for
+    certain products.
     """
 
     __tablename__ = "images"
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
-    # Sentinel-2 product identifier (unique across all Sentinel-2 data)
+    # Satellite product identifer from the image provider
     product_id: str = Field(unique=True, index=True, max_length=255)
 
-    # Image acquisition timestamp
-    acquisition_date: datetime = Field(index=True)
+    acquisition_datetime: datetime = Field(index=True, nullable=False)
 
-    # Cloud cover percentage (0-100)
-    cloud_cover: float = Field(ge=0.0, le=100.0, index=True)
-
-    # Snow cover percentage (0-100)
-    snow_cover: float | None = Field(default=None, ge=0.0, le=100.0, index=True)
-
-    # Geographic bounds of the image as PostGIS geometry (typically POLYGON)
     geometry: str = Field(
         sa_column=Column(Geometry(geometry_type="GEOMETRY", srid=4326), nullable=False)
     )
 
-    # URL to download the image data from STAC API
-    download_url: str = Field(max_length=1000)
+    url: str = Field(max_length=1000)
 
-    # Whether the image has been downloaded to storage
-    downloaded: bool = Field(default=False, index=True)
+    stored: bool = Field(default=False)
 
-    # Whether the image has been processed into scenes
     processed: bool = Field(default=False, index=True)
 
-    # Sentinel-2 specific metadata fields
-    # Processing baseline (e.g., "04.00", "05.09")
-    processing_baseline: str | None = Field(default=None, max_length=50)
+    # processing software version, e.g. processing baseline for Sentinel-2
+    processing_version: str | None = Field(default=None, max_length=50)
 
-    # Relative orbit number (1-143 for Sentinel-2)
     relative_orbit_number: int | None = Field(default=None)
 
-    # Satellite platform (e.g., "sentinel-2a", "sentinel-2b")
     satellite_platform: str | None = Field(default=None, max_length=50)
 
-    # Instrument name (should be "MSI" for Sentinel-2)
     instrument: str | None = Field(default=None, max_length=50)
 
-    # MGRS tile ID (e.g., "33UUP")
     tile_id: str | None = Field(default=None, max_length=10, index=True)
 
-    # Data coverage percentage (0-100) - how much of the tile contains valid data
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
 
-    # Timestamps
+    cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
+
+    snow_cover: float | None = Field(default=None, ge=0.0, le=100.0)
+
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
-# API models
 
 class ImageBase(SQLModel):
     """Base image model with common fields."""
 
     product_id: str = Field(max_length=255)
-    acquisition_date: datetime
-    cloud_cover: float = Field(ge=0.0, le=100.0)
-    snow_cover: float | None = Field(default=None, ge=0.0, le=100.0)
-    download_url: str = Field(max_length=1000)
-    downloaded: bool = False
+    acquisition_datetime: datetime
+    url: str = Field(max_length=1000)
+    stored: bool = False
     processed: bool = False
-    processing_baseline: str | None = Field(default=None, max_length=50)
+    processing_version: str | None = Field(default=None, max_length=50)
     relative_orbit_number: int | None = None
     satellite_platform: str | None = Field(default=None, max_length=50)
     instrument: str | None = Field(default=None, max_length=50)
     tile_id: str | None = Field(default=None, max_length=10)
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
+    cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
+    snow_cover: float | None = Field(default=None, ge=0.0, le=100.0)
 
 
 class ImageCreate(ImageBase):
     """Image creation model."""
 
-    geometry: str  # WKT or GeoJSON format
+    geometry: str
 
 
 class ImageUpdate(SQLModel):
     """Image update model with optional fields."""
 
-    downloaded: bool | None = None
+    stored: bool | None = None
     processed: bool | None = None
-    download_url: str | None = Field(default=None, max_length=1000)
+    url: str | None = Field(default=None, max_length=1000)
 
 
 class ImagePublic(ImageBase):
     """Image public API response model."""
 
     id: uuid.UUID
-    geometry: str  # Will be serialized as GeoJSON or WKT
+    geometry: str
     created_at: datetime
+    updated_at: datetime
 
 
 class ImagesPublic(SQLModel):
