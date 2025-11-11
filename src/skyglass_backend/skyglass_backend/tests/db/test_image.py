@@ -350,7 +350,7 @@ def test_image_invalid_geometry(db_session: Session) -> None:
     )
     db_session.add(image)
 
-    with pytest.raises((sa_exc.DataError, sa_exc.ProgrammingError)):
+    with pytest.raises(sa_exc.InternalError):
         db_session.commit()
     db_session.rollback()
 

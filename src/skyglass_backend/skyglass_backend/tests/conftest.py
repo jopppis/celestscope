@@ -7,6 +7,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlmodel import Session
 from testcontainers.postgres import PostgresContainer
 
@@ -53,6 +54,20 @@ def _database_setup() -> Generator[None]:
     postgres.stop()
 
 
+def _clean_tables(existing_session: Session) -> None:
+    """Truncate non-user tables.
+
+    This ensures each database test starts with a clean slate,
+    preventing test pollution from committed data in other tests.
+    """
+    # Truncate all tables except users (to preserve test users)
+    # CASCADE ensures dependent rows are also deleted
+    existing_session.exec(
+        text("TRUNCATE TABLE images, monitorings, monitoring_types CASCADE")
+    )
+    existing_session.commit()
+
+
 @pytest.fixture
 def db_session(_database_setup: None) -> Generator[Session]:
     """Function-scoped fixture that provides a fresh session for each test."""
@@ -60,6 +75,7 @@ def db_session(_database_setup: None) -> Generator[Session]:
     with Session(engine) as session:
         yield session
         session.rollback()  # Rollback any uncommitted changes
+        _clean_tables(session)
 
 
 @pytest.fixture(scope="module")
