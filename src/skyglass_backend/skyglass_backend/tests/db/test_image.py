@@ -4,6 +4,7 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import exc as sa_exc
 from sqlmodel import Session, select
 
 from skyglass_backend.models.image import Image
@@ -76,11 +77,9 @@ def test_image_product_id_unique(db_session: Session) -> None:
     )
     db_session.add(image2)
 
-    try:
+    with pytest.raises(sa_exc.IntegrityError):
         db_session.commit()
-        pytest.fail("Should have raised an integrity error for duplicate product_id")
-    except Exception:
-        db_session.rollback()
+    db_session.rollback()
 
 
 def test_image_minimal_creation(db_session: Session) -> None:
@@ -142,11 +141,9 @@ def test_image_cloud_cover_validation(db_session: Session) -> None:
     )
     db_session.add(image_invalid)
 
-    try:
+    with pytest.raises(sa_exc.IntegrityError):
         db_session.commit()
-        pytest.fail("Should have raised a check constraint error for cloud_cover > 100")
-    except Exception:
-        db_session.rollback()
+    db_session.rollback()
 
 
 def test_image_data_coverage_validation(db_session: Session) -> None:
@@ -190,13 +187,9 @@ def test_image_data_coverage_validation(db_session: Session) -> None:
     )
     db_session.add(image_invalid)
 
-    try:
+    with pytest.raises(sa_exc.IntegrityError):
         db_session.commit()
-        pytest.fail(
-            "Should have raised a check constraint error for data_coverage > 100"
-        )
-    except Exception:
-        db_session.rollback()
+    db_session.rollback()
 
 
 def test_image_update_flags(db_session: Session) -> None:
@@ -439,11 +432,9 @@ def test_image_invalid_geometry(db_session: Session) -> None:
     )
     db_session.add(image)
 
-    try:
+    with pytest.raises((sa_exc.DataError, sa_exc.ProgrammingError)):
         db_session.commit()
-        pytest.fail("Should have raised an error for invalid WKT geometry")
-    except Exception:
-        db_session.rollback()
+    db_session.rollback()
 
 
 def test_image_timestamps(db_session: Session) -> None:

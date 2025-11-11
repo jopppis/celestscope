@@ -29,8 +29,9 @@ def upgrade():
             primary_key=True,
         ),
         sa.Column("product_id", sa.String(length=255), nullable=False),
-        sa.Column("acquisition_date", sa.DateTime(), nullable=False),
+        sa.Column("acquisition_date", sa.DateTime(timezone=True), nullable=False),
         sa.Column("cloud_cover", sa.Float(), nullable=False),
+        sa.Column("snow_cover", sa.Float(), nullable=True),
         sa.Column(
             "geometry",
             Geometry(geometry_type="GEOMETRY", srid=4326, from_text="ST_GeomFromEWKT"),
@@ -49,7 +50,7 @@ def upgrade():
         sa.Column("data_coverage", sa.Float(), nullable=True),
         sa.Column(
             "created_at",
-            sa.DateTime(),
+            sa.DateTime(timezone=True),
             nullable=False,
             server_default=sa.text("CURRENT_TIMESTAMP"),
         ),
@@ -69,6 +70,12 @@ def upgrade():
         op.f("ix_images_processed"), "images", ["processed"], unique=False
     )
     op.create_index(op.f("ix_images_tile_id"), "images", ["tile_id"], unique=False)
+    op.create_index(
+        op.f("ix_images_cloud_cover"), "images", ["cloud_cover"], unique=False
+    )
+    op.create_index(
+        op.f("ix_images_snow_cover"), "images", ["snow_cover"], unique=False
+    )
 
     # Create spatial index on geometry column
     op.execute(
@@ -89,9 +96,17 @@ def upgrade():
         "data_coverage IS NULL OR (data_coverage >= 0 AND data_coverage <= 100)",
     )
 
+    # Add check constraint for snow_cover (0-100 or NULL)
+    op.create_check_constraint(
+        "check_images_snow_cover_range",
+        "images",
+        "snow_cover IS NULL OR (snow_cover >= 0 AND snow_cover <= 100)",
+    )
+
 
 def downgrade():
     # Drop check constraints
+    op.drop_constraint("check_images_snow_cover_range", "images", type_="check")
     op.drop_constraint("check_images_data_coverage_range", "images", type_="check")
     op.drop_constraint("check_images_cloud_cover_range", "images", type_="check")
 
@@ -99,6 +114,8 @@ def downgrade():
     op.execute("DROP INDEX IF EXISTS idx_images_geometry")
 
     # Drop indexes
+    op.drop_index(op.f("ix_images_snow_cover"), table_name="images")
+    op.drop_index(op.f("ix_images_cloud_cover"), table_name="images")
     op.drop_index(op.f("ix_images_tile_id"), table_name="images")
     op.drop_index(op.f("ix_images_processed"), table_name="images")
     op.drop_index(op.f("ix_images_downloaded"), table_name="images")

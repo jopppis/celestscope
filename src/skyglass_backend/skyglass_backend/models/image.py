@@ -25,7 +25,10 @@ class Image(SQLModel, table=True):
     acquisition_date: datetime = Field(index=True)
 
     # Cloud cover percentage (0-100)
-    cloud_cover: float = Field(ge=0.0, le=100.0)
+    cloud_cover: float = Field(ge=0.0, le=100.0, index=True)
+
+    # Snow cover percentage (0-100)
+    snow_cover: float | None = Field(default=None, ge=0.0, le=100.0, index=True)
 
     # Geographic bounds of the image as PostGIS geometry (typically POLYGON)
     geometry: str = Field(
@@ -72,6 +75,7 @@ class ImageBase(SQLModel):
     product_id: str = Field(max_length=255)
     acquisition_date: datetime
     cloud_cover: float = Field(ge=0.0, le=100.0)
+    snow_cover: float | None = Field(default=None, ge=0.0, le=100.0)
     download_url: str = Field(max_length=1000)
     downloaded: bool = False
     processed: bool = False
