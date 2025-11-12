@@ -23,6 +23,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - Add dependencies by calling `uv add package` or `uv add --dev package`
 - Assign PRs to https://github.com/jopppis
 - Do not do excessive composite indexing in the database, we add them as needed
+- Do not leave excessive comments, only extremely important information is permitted
 - NEVER apply migrations without asking
 
 ### Local Development

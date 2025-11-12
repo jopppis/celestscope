@@ -31,7 +31,7 @@ class Image(SQLModel, table=True):
     acquisition_datetime: datetime = Field(index=True, nullable=False)
 
     geometry: str = Field(
-        sa_column=Column(Geometry(geometry_type="GEOMETRY", srid=4326), nullable=False)
+        sa_column=Column(Geometry(geometry_type="POLYGON", srid=4326), nullable=False)
     )
 
     url: str = Field(max_length=1000)

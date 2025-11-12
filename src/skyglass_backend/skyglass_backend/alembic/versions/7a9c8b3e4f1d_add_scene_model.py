@@ -9,6 +9,7 @@ Create Date: 2025-11-11 21:20:00.000000
 import sqlalchemy as sa
 import sqlmodel.sql.sqltypes
 from alembic import op
+from geoalchemy2 import Geometry
 
 # revision identifiers, used by Alembic.
 revision = "7a9c8b3e4f1d"
@@ -33,8 +34,20 @@ def upgrade():
         sa.Column(
             "file_path", sqlmodel.sql.sqltypes.AutoString(length=1000), nullable=False
         ),
+        sa.Column(
+            "geometry",
+            Geometry(
+                geometry_type="POLYGON",
+                srid=4326,
+                dimension=2,
+                from_text="ST_GeomFromEWKT",
+                name="geometry",
+                nullable=False,
+            ),
+            nullable=False,
+        ),
         sa.Column("cloud_cover", sa.Float(), nullable=True),
-        sa.Column("data_coverage", sa.Float(), nullable=False),
+        sa.Column("data_coverage", sa.Float(), nullable=True),
         sa.Column("processed", sa.Boolean(), default=False, nullable=False),
         sa.Column(
             "created_at",
@@ -90,7 +103,7 @@ def upgrade():
     op.create_check_constraint(
         "check_scenes_data_coverage_range",
         "scenes",
-        "data_coverage >= 0 AND data_coverage <= 100",
+        "data_coverage IS NULL OR (data_coverage >= 0 AND data_coverage <= 100)",
     )
     # ### end Alembic commands ###
 

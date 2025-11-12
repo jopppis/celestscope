@@ -113,7 +113,7 @@ def upgrade():
         sa.Column("monitoring_id", sa.Uuid(), nullable=False),
         sa.Column(
             "geometry",
-            Geometry(geometry_type="GEOMETRY", srid=4326, from_text="ST_GeomFromEWKT"),
+            Geometry(geometry_type="POLYGON", srid=4326, from_text="ST_GeomFromEWKT"),
             nullable=False,
         ),
         sa.Column(

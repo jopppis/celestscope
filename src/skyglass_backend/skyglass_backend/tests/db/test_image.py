@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import exc as sa_exc
+from sqlalchemy.exc import IntegrityError, InternalError
 from sqlmodel import Session, select
 
 from skyglass_backend.models.image import Image
@@ -77,7 +77,7 @@ def test_image_product_id_unique(db_session: Session) -> None:
     )
     db_session.add(image2)
 
-    with pytest.raises(sa_exc.IntegrityError):
+    with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
 
@@ -142,7 +142,7 @@ def test_image_cloud_cover_validation(db_session: Session) -> None:
     )
     db_session.add(image_invalid)
 
-    with pytest.raises(sa_exc.IntegrityError):
+    with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
 
@@ -186,7 +186,7 @@ def test_image_data_coverage_validation(db_session: Session) -> None:
     )
     db_session.add(image_invalid)
 
-    with pytest.raises(sa_exc.IntegrityError):
+    with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
 
@@ -350,7 +350,7 @@ def test_image_invalid_geometry(db_session: Session) -> None:
     )
     db_session.add(image)
 
-    with pytest.raises(sa_exc.InternalError):
+    with pytest.raises(InternalError):
         db_session.commit()
     db_session.rollback()
 

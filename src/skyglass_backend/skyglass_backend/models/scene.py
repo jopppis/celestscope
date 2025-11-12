@@ -4,7 +4,8 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlmodel import Field, Relationship, SQLModel
+from geoalchemy2 import Geometry
+from sqlmodel import Column, Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
     from skyglass_backend.models.image import Image
@@ -29,18 +30,19 @@ class Scene(SQLModel, table=True):
         foreign_key="monitoring_aois.id", index=True, ondelete="CASCADE"
     )
 
-    # Storage location in S3/object storage
     file_path: str = Field(max_length=1000)
 
-    # Optional cloud cover percentage for this specific clipped scene
-    # (may differ from the full image cloud cover)
+    # Geometry of the scene (related to monitoring AOI but may include buffer around AOI or be partial if on image boundary)
+    geometry: str = Field(
+        sa_column=Column(
+            Geometry(geometry_type="POLYGON", srid=4326), nullable=False, index=True
+        )
+    )
+
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
 
-    # Data coverage percentage - how much of the AOI is covered by valid data
-    # (not masked out due to clouds, snow, or missing data)
-    data_coverage: float = Field(ge=0.0, le=100.0)
+    data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
 
-    # Processing status - has this scene been interpreted by LLM?
     processed: bool = Field(default=False, index=True)
 
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
@@ -55,8 +57,9 @@ class SceneBase(SQLModel):
     """Base scene model with common fields."""
 
     file_path: str = Field(max_length=1000)
+    geometry: str  # WKT string representation
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
-    data_coverage: float = Field(ge=0.0, le=100.0)
+    data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
     processed: bool = False
 
 
@@ -71,6 +74,7 @@ class SceneUpdate(SQLModel):
     """Scene update model with optional fields."""
 
     file_path: str | None = Field(default=None, max_length=1000)
+    geometry: str | None = None
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
     processed: bool | None = None
