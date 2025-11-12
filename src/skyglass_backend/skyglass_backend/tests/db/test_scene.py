@@ -1,10 +1,11 @@
 """Tests for scene CRUD operations."""
 
+import time
 import uuid
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import exc as sa_exc
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from skyglass_backend.models.image import Image
@@ -230,7 +231,7 @@ def test_scene_cloud_cover_validation(
     )
     db_session.add(scene_invalid)
 
-    with pytest.raises(sa_exc.IntegrityError):
+    with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
 
@@ -262,7 +263,7 @@ def test_scene_data_coverage_validation(
     )
     db_session.add(scene_invalid)
 
-    with pytest.raises(sa_exc.IntegrityError):
+    with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
 
@@ -394,7 +395,7 @@ def test_scene_foreign_key_constraints(db_session: Session) -> None:
     )
     db_session.add(scene)
 
-    with pytest.raises(sa_exc.IntegrityError):
+    with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
 
@@ -533,6 +534,41 @@ def test_scene_timestamps(
     time_diff_updated = (now - updated_at).total_seconds()
     assert 0 <= time_diff_created < 60
     assert 0 <= time_diff_updated < 60
+
+
+def test_scene_updated_at_changes(
+    db_session: Session, test_image: Image, test_monitoring_aoi: MonitoringAOI
+) -> None:
+    """Test that updated_at timestamp changes when scene is modified."""
+    # Create scene
+    scene = Scene(
+        image_id=test_image.id,
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        file_path="s3://bucket/scenes/update_test.tif",
+        geometry=TEST_GEOMETRY,
+        data_coverage=100.0,
+        processed=False,
+    )
+    db_session.add(scene)
+    db_session.commit()
+    db_session.refresh(scene)
+
+    original_updated_at = scene.updated_at
+    assert original_updated_at is not None
+
+    # Wait a moment to ensure timestamp difference
+    time.sleep(0.1)
+
+    # Update the scene
+    scene.processed = True
+    scene.cloud_cover = 25.0
+    db_session.add(scene)
+    db_session.commit()
+    db_session.refresh(scene)
+
+    # Verify updated_at has changed
+    assert scene.updated_at is not None
+    assert scene.updated_at > original_updated_at
 
 
 def test_delete_scene(
