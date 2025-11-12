@@ -7,6 +7,10 @@ from sqlalchemy.exc import IntegrityError, InternalError
 from sqlmodel import Session, select
 
 from skyglass_backend.models.image import Image
+from skyglass_backend.tests.testing_utils.constants import (
+    TEST_GEOMETRY,
+    TEST_GEOMETRY_ALT,
+)
 from skyglass_backend.tests.testing_utils.utils import random_lower_string
 
 
@@ -61,7 +65,7 @@ def test_image_product_id_unique(db_session: Session) -> None:
         product_id=product_id,
         acquisition_datetime=datetime.now(UTC),
         cloud_cover=10.0,
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/image1.tif",
     )
     db_session.add(image1)
@@ -71,7 +75,7 @@ def test_image_product_id_unique(db_session: Session) -> None:
     image2 = Image(
         product_id=product_id,
         acquisition_datetime=datetime.now(UTC),
-        geometry="POLYGON((2 2, 3 2, 3 3, 2 3, 2 2))",
+        geometry=TEST_GEOMETRY_ALT,
         url="https://example.com/image2.tif",
         cloud_cover=20.0,
     )
@@ -87,7 +91,7 @@ def test_image_minimal_creation(db_session: Session) -> None:
     image = Image(
         product_id=f"S2A_MINIMAL_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/minimal.tif",
     )
     db_session.add(image)
@@ -112,7 +116,7 @@ def test_image_cloud_cover_validation(db_session: Session) -> None:
         product_id=f"S2A_CLOUD_0_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
         cloud_cover=0.0,
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/cloud0.tif",
     )
     db_session.add(image_0)
@@ -124,7 +128,7 @@ def test_image_cloud_cover_validation(db_session: Session) -> None:
         product_id=f"S2A_CLOUD_100_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
         cloud_cover=100.0,
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/cloud100.tif",
     )
     db_session.add(image_100)
@@ -137,7 +141,7 @@ def test_image_cloud_cover_validation(db_session: Session) -> None:
         product_id=f"S2A_CLOUD_INVALID_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
         cloud_cover=101.0,
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/cloud_invalid.tif",
     )
     db_session.add(image_invalid)
@@ -154,7 +158,7 @@ def test_image_data_coverage_validation(db_session: Session) -> None:
         product_id=f"S2A_COVERAGE_NULL_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
         cloud_cover=10.0,
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/coverage_null.tif",
         data_coverage=None,
     )
@@ -167,7 +171,7 @@ def test_image_data_coverage_validation(db_session: Session) -> None:
     image_valid = Image(
         product_id=f"S2A_COVERAGE_VALID_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/coverage_valid.tif",
         data_coverage=75.5,
     )
@@ -180,7 +184,7 @@ def test_image_data_coverage_validation(db_session: Session) -> None:
     image_invalid = Image(
         product_id=f"S2A_COVERAGE_INVALID_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/coverage_invalid.tif",
         data_coverage=150.0,
     )
@@ -196,7 +200,7 @@ def test_image_update_flags(db_session: Session) -> None:
     image = Image(
         product_id=f"S2A_UPDATE_FLAGS_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/flags.tif",
     )
     db_session.add(image)
@@ -230,7 +234,7 @@ def test_query_images_by_product_id(db_session: Session) -> None:
     image = Image(
         product_id=product_id,
         acquisition_datetime=datetime.now(UTC),
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/query.tif",
     )
     db_session.add(image)
@@ -254,7 +258,7 @@ def test_query_images_by_acquisition_date(db_session: Session) -> None:
         product_id=f"S2A_DATE1_{random_lower_string()}",
         acquisition_datetime=date1,
         cloud_cover=10.0,
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/date1.tif",
     )
     image2 = Image(
@@ -268,7 +272,7 @@ def test_query_images_by_acquisition_date(db_session: Session) -> None:
         product_id=f"S2A_DATE3_{random_lower_string()}",
         acquisition_datetime=date3,
         cloud_cover=30.0,
-        geometry="POLYGON((2 2, 3 2, 3 3, 2 3, 2 2))",
+        geometry=TEST_GEOMETRY_ALT,
         url="https://example.com/date3.tif",
     )
     db_session.add_all([image1, image2, image3])
@@ -291,7 +295,7 @@ def test_query_images_by_cloud_cover(db_session: Session) -> None:
         product_id=f"S2A_LOW_CLOUD_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
         cloud_cover=5.0,
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/low_cloud.tif",
     )
     image_high = Image(
@@ -319,7 +323,7 @@ def test_image_with_different_geometry_types(db_session: Session) -> None:
     image_polygon = Image(
         product_id=f"S2A_POLYGON_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/polygon.tif",
     )
     db_session.add(image_polygon)
@@ -360,7 +364,7 @@ def test_image_created_at(db_session: Session) -> None:
     image = Image(
         product_id=f"S2A_TIMESTAMP_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/timestamp.tif",
     )
     db_session.add(image)
@@ -384,7 +388,7 @@ def test_image_updated_at(db_session: Session) -> None:
     image = Image(
         product_id=f"S2A_TIMESTAMP_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/timestamp.tif",
     )
     db_session.add(image)
@@ -421,7 +425,7 @@ def test_delete_image(db_session: Session) -> None:
     image = Image(
         product_id=f"S2A_DELETE_{random_lower_string()}",
         acquisition_datetime=datetime.now(UTC),
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/delete.tif",
     )
     db_session.add(image)
@@ -445,7 +449,7 @@ def test_image_field_max_lengths(db_session: Session) -> None:
     image = Image(
         product_id=long_product_id,
         acquisition_datetime=datetime.now(UTC),
-        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+        geometry=TEST_GEOMETRY,
         url="https://example.com/maxlength.tif",
     )
     db_session.add(image)
