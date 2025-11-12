@@ -67,7 +67,7 @@ def _clean_tables(existing_session: Session) -> None:
             SELECT tablename
             FROM pg_tables
             WHERE schemaname = 'public'
-            AND tablename NOT IN ('user', 'alembic_version', 'spatial_ref_sys')
+            AND tablename NOT IN ('users', 'alembic_version', 'spatial_ref_sys')
         """)
     )
     tables = [row[0] for row in result]
