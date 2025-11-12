@@ -59,13 +59,23 @@ def _clean_tables(existing_session: Session) -> None:
 
     This ensures each database test starts with a clean slate,
     preventing test pollution from committed data in other tests.
+
+    Exceptions to deletion are users, alembic_version and spatial_ref_sys.
     """
-    # Truncate all tables except users (to preserve test users)
-    # CASCADE ensures dependent rows are also deleted
-    existing_session.exec(
-        text("TRUNCATE TABLE images, monitorings, monitoring_types CASCADE")
+    result = existing_session.exec(
+        text("""
+            SELECT tablename
+            FROM pg_tables
+            WHERE schemaname = 'public'
+            AND tablename NOT IN ('users', 'alembic_version', 'spatial_ref_sys')
+        """)
     )
-    existing_session.commit()
+    tables = [row[0] for row in result]
+
+    if tables:
+        tables_str = ", ".join(tables)
+        existing_session.exec(text(f"TRUNCATE TABLE {tables_str} CASCADE"))
+        existing_session.commit()
 
 
 @pytest.fixture

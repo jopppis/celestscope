@@ -4,6 +4,7 @@ import time
 import uuid
 
 import pytest
+from sqlalchemy.exc import DataError
 from sqlmodel import Session, select
 
 from skyglass_backend.models.monitoring import (
@@ -897,14 +898,12 @@ def test_monitoring_aoi_with_point_geometry(db_session: Session) -> None:
         geometry="POINT(10.5 20.3)",
     )
     db_session.add(aoi)
-    db_session.commit()
-    db_session.refresh(aoi)
-
-    assert aoi.id is not None
-    assert aoi.geometry is not None
+    with pytest.raises(DataError):
+        db_session.commit()
+    db_session.rollback()
 
 
-def test_monitoring_aoi_with_linestring_geometry(db_session: Session) -> None:
+def test_monitoring_aoi_fails_linestring_geometry(db_session: Session) -> None:
     """Test creating AOI with LineString geometry."""
     # Create user
     user = User(
@@ -936,14 +935,12 @@ def test_monitoring_aoi_with_linestring_geometry(db_session: Session) -> None:
         geometry="LINESTRING(0 0, 1 1, 2 2)",
     )
     db_session.add(aoi)
-    db_session.commit()
-    db_session.refresh(aoi)
-
-    assert aoi.id is not None
-    assert aoi.geometry is not None
+    with pytest.raises(DataError):
+        db_session.commit()
+    db_session.rollback()
 
 
-def test_monitoring_aoi_with_multipolygon_geometry(db_session: Session) -> None:
+def test_monitoring_aoi_fails_with_multipolygon_geometry(db_session: Session) -> None:
     """Test creating AOI with MultiPolygon geometry."""
     # Create user
     user = User(
@@ -975,11 +972,9 @@ def test_monitoring_aoi_with_multipolygon_geometry(db_session: Session) -> None:
         geometry="MULTIPOLYGON(((0 0, 1 0, 1 1, 0 1, 0 0)), ((2 2, 3 2, 3 3, 2 3, 2 2)))",
     )
     db_session.add(aoi)
-    db_session.commit()
-    db_session.refresh(aoi)
-
-    assert aoi.id is not None
-    assert aoi.geometry is not None
+    with pytest.raises(DataError):
+        db_session.commit()
+    db_session.rollback()
 
 
 def test_monitoring_aoi_invalid_wkt(db_session: Session) -> None:
