@@ -22,6 +22,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - Keep timestamps in DB with time zones
 - Add dependencies by calling `uv add package` or `uv add --dev package`
 - Assign PRs to @jopppis
+- NEVER apply migrations without asking
 
 ### Local Development
 

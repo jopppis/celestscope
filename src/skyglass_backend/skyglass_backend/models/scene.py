@@ -8,14 +8,14 @@ from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
     from skyglass_backend.models.image import Image
-    from skyglass_backend.models.monitoring import Monitoring
+    from skyglass_backend.models.monitoring import MonitoringAOI
 
 
 class Scene(SQLModel, table=True):
     """Scene database table model.
 
     A scene represents a processed/clipped satellite image for a specific monitoring AOI.
-    It is created when an Image intersects with a Monitoring's AOI and has been
+    It is created when an Image intersects with a monitoring AOI and has been
     preprocessed (cloud masking, clipping to AOI bounds).
     """
 
@@ -24,11 +24,9 @@ class Scene(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
     # Foreign keys
-    image_id: uuid.UUID = Field(
-        foreign_key="images.id", index=True, ondelete="CASCADE"
-    )
-    monitoring_id: uuid.UUID = Field(
-        foreign_key="monitorings.id", index=True, ondelete="CASCADE"
+    image_id: uuid.UUID = Field(foreign_key="images.id", index=True, ondelete="CASCADE")
+    monitoring_aoi_id: uuid.UUID = Field(
+        foreign_key="monitoring_aois.id", index=True, ondelete="CASCADE"
     )
 
     # Storage location in S3/object storage
@@ -50,7 +48,7 @@ class Scene(SQLModel, table=True):
 
     # Relationships
     image: "Image" = Relationship(back_populates="scenes")
-    monitoring: "Monitoring" = Relationship(back_populates="scenes")
+    monitoring_aoi: "MonitoringAOI" = Relationship(back_populates="scenes")
 
 
 class SceneBase(SQLModel):
@@ -66,7 +64,7 @@ class SceneCreate(SceneBase):
     """Scene creation model."""
 
     image_id: uuid.UUID
-    monitoring_id: uuid.UUID
+    monitoring_aoi_id: uuid.UUID
 
 
 class SceneUpdate(SQLModel):
@@ -83,7 +81,7 @@ class ScenePublic(SceneBase):
 
     id: uuid.UUID
     image_id: uuid.UUID
-    monitoring_id: uuid.UUID
+    monitoring_aoi_id: uuid.UUID
     created_at: datetime
     updated_at: datetime
 

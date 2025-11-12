@@ -8,7 +8,7 @@ from sqlalchemy import exc as sa_exc
 from sqlmodel import Session, select
 
 from skyglass_backend.models.image import Image
-from skyglass_backend.models.monitoring import Monitoring, MonitoringType
+from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI, MonitoringType
 from skyglass_backend.models.scene import Scene
 from skyglass_backend.models.user import User, UserRole
 from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
@@ -38,6 +38,15 @@ def test_create_scene(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
+    db_session.commit()
 
     # Create image
     image = Image(
@@ -52,7 +61,7 @@ def test_create_scene(db_session: Session) -> None:
     # Create scene
     scene = Scene(
         image_id=image.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/scene_123.tif",
         cloud_cover=15.5,
         data_coverage=95.0,
@@ -64,7 +73,7 @@ def test_create_scene(db_session: Session) -> None:
 
     assert scene.id is not None
     assert scene.image_id == image.id
-    assert scene.monitoring_id == monitoring.id
+    assert scene.monitoring_aoi_id == monitoring_aoi.id
     assert scene.file_path == "s3://bucket/scenes/scene_123.tif"
     assert scene.cloud_cover == 15.5
     assert scene.data_coverage == 95.0
@@ -97,6 +106,14 @@ def test_scene_minimal_creation(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create image
     image = Image(
@@ -111,7 +128,7 @@ def test_scene_minimal_creation(db_session: Session) -> None:
     # Create scene with minimal fields (cloud_cover is optional)
     scene = Scene(
         image_id=image.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/minimal.tif",
         data_coverage=100.0,
     )
@@ -148,6 +165,14 @@ def test_scene_cloud_cover_validation(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create image
     image = Image(
@@ -162,7 +187,7 @@ def test_scene_cloud_cover_validation(db_session: Session) -> None:
     # Test valid values at boundaries
     scene_0 = Scene(
         image_id=image.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/cloud_0.tif",
         cloud_cover=0.0,
         data_coverage=100.0,
@@ -184,7 +209,7 @@ def test_scene_cloud_cover_validation(db_session: Session) -> None:
 
     scene_100 = Scene(
         image_id=image_100.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/cloud_100.tif",
         cloud_cover=100.0,
         data_coverage=50.0,
@@ -206,7 +231,7 @@ def test_scene_cloud_cover_validation(db_session: Session) -> None:
 
     scene_invalid = Scene(
         image_id=image_invalid.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/cloud_invalid.tif",
         cloud_cover=101.0,
         data_coverage=50.0,
@@ -242,6 +267,14 @@ def test_scene_data_coverage_validation(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create images for testing
     image_valid = Image(
@@ -256,7 +289,7 @@ def test_scene_data_coverage_validation(db_session: Session) -> None:
     # Test valid value
     scene_valid = Scene(
         image_id=image_valid.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/coverage_valid.tif",
         data_coverage=75.5,
     )
@@ -277,7 +310,7 @@ def test_scene_data_coverage_validation(db_session: Session) -> None:
 
     scene_invalid = Scene(
         image_id=image_invalid.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/coverage_invalid.tif",
         data_coverage=150.0,
     )
@@ -312,6 +345,14 @@ def test_scene_image_relationship(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create image
     image = Image(
@@ -326,13 +367,13 @@ def test_scene_image_relationship(db_session: Session) -> None:
     # Create multiple scenes for the same image
     scene_1 = Scene(
         image_id=image.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/scene_1.tif",
         data_coverage=100.0,
     )
     scene_2 = Scene(
         image_id=image.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/scene_2.tif",
         data_coverage=100.0,
     )
@@ -347,8 +388,8 @@ def test_scene_image_relationship(db_session: Session) -> None:
     assert scene_2 in image.scenes
 
 
-def test_scene_monitoring_relationship(db_session: Session) -> None:
-    """Test the relationship between Scene and Monitoring."""
+def test_scene_monitoring_aoi_relationship(db_session: Session) -> None:
+    """Test the relationship between Scene and MonitoringAOI."""
     # Create user
     user = User(
         email=random_email(),
@@ -371,6 +412,14 @@ def test_scene_monitoring_relationship(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create images
     image_1 = Image(
@@ -389,28 +438,28 @@ def test_scene_monitoring_relationship(db_session: Session) -> None:
     db_session.add(image_2)
     db_session.commit()
 
-    # Create scenes for the monitoring
+    # Create scenes for the monitoring AOI
     scene_1 = Scene(
         image_id=image_1.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/mon_scene_1.tif",
         data_coverage=100.0,
     )
     scene_2 = Scene(
         image_id=image_2.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/mon_scene_2.tif",
         data_coverage=100.0,
     )
     db_session.add(scene_1)
     db_session.add(scene_2)
     db_session.commit()
-    db_session.refresh(monitoring)
+    db_session.refresh(monitoring_aoi)
 
     # Check relationship
-    assert len(monitoring.scenes) == 2
-    assert scene_1 in monitoring.scenes
-    assert scene_2 in monitoring.scenes
+    assert len(monitoring_aoi.scenes) == 2
+    assert scene_1 in monitoring_aoi.scenes
+    assert scene_2 in monitoring_aoi.scenes
 
 
 def test_cascade_delete_image_scene(db_session: Session) -> None:
@@ -437,6 +486,14 @@ def test_cascade_delete_image_scene(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create image
     image = Image(
@@ -451,7 +508,7 @@ def test_cascade_delete_image_scene(db_session: Session) -> None:
     # Create scene
     scene = Scene(
         image_id=image.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/cascade_scene.tif",
         data_coverage=100.0,
     )
@@ -469,8 +526,8 @@ def test_cascade_delete_image_scene(db_session: Session) -> None:
     assert result is None
 
 
-def test_cascade_delete_monitoring_scene(db_session: Session) -> None:
-    """Test that deleting a monitoring cascades to delete its scenes."""
+def test_cascade_delete_monitoring_aoi_scene(db_session: Session) -> None:
+    """Test that deleting a monitoring AOI cascades to delete its scenes."""
     # Create user
     user = User(
         email=random_email(),
@@ -493,6 +550,14 @@ def test_cascade_delete_monitoring_scene(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create image
     image = Image(
@@ -507,7 +572,7 @@ def test_cascade_delete_monitoring_scene(db_session: Session) -> None:
     # Create scene
     scene = Scene(
         image_id=image.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/cascade_mon_scene.tif",
         data_coverage=100.0,
     )
@@ -516,8 +581,8 @@ def test_cascade_delete_monitoring_scene(db_session: Session) -> None:
 
     scene_id = scene.id
 
-    # Delete monitoring
-    db_session.delete(monitoring)
+    # Delete monitoring AOI
+    db_session.delete(monitoring_aoi)
     db_session.commit()
 
     # Verify scene is deleted
@@ -527,10 +592,10 @@ def test_cascade_delete_monitoring_scene(db_session: Session) -> None:
 
 def test_scene_foreign_key_constraints(db_session: Session) -> None:
     """Test that foreign key constraints are enforced."""
-    # Try to create scene with non-existent image_id and monitoring_id
+    # Try to create scene with non-existent image_id and monitoring_aoi_id
     scene = Scene(
         image_id=uuid.uuid4(),  # Random UUID that doesn't exist
-        monitoring_id=uuid.uuid4(),  # Random UUID that doesn't exist
+        monitoring_aoi_id=uuid.uuid4(),  # Random UUID that doesn't exist
         file_path="s3://bucket/scenes/invalid.tif",
         data_coverage=100.0,
     )
@@ -565,6 +630,14 @@ def test_scene_update_flags(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create image
     image = Image(
@@ -579,7 +652,7 @@ def test_scene_update_flags(db_session: Session) -> None:
     # Create scene
     scene = Scene(
         image_id=image.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/update_flags.tif",
         data_coverage=100.0,
     )
@@ -597,8 +670,8 @@ def test_scene_update_flags(db_session: Session) -> None:
     assert scene.processed is True
 
 
-def test_query_scenes_by_monitoring(db_session: Session) -> None:
-    """Test querying scenes by monitoring_id."""
+def test_query_scenes_by_monitoring_aoi(db_session: Session) -> None:
+    """Test querying scenes by monitoring_aoi_id."""
     # Create user
     user = User(
         email=random_email(),
@@ -628,6 +701,19 @@ def test_query_scenes_by_monitoring(db_session: Session) -> None:
     )
     db_session.add(monitoring_1)
     db_session.add(monitoring_2)
+    db_session.commit()
+
+    # Create monitoring AOIs
+    monitoring_aoi_1 = MonitoringAOI(
+        monitoring_id=monitoring_1.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    monitoring_aoi_2 = MonitoringAOI(
+        monitoring_id=monitoring_2.id,
+        geometry="POLYGON((1 1, 2 1, 2 2, 1 2, 1 1))",
+    )
+    db_session.add(monitoring_aoi_1)
+    db_session.add(monitoring_aoi_2)
 
     # Create image
     image = Image(
@@ -639,16 +725,16 @@ def test_query_scenes_by_monitoring(db_session: Session) -> None:
     db_session.add(image)
     db_session.commit()
 
-    # Create scenes for different monitorings
+    # Create scenes for different monitoring AOIs
     scene_1 = Scene(
         image_id=image.id,
-        monitoring_id=monitoring_1.id,
+        monitoring_aoi_id=monitoring_aoi_1.id,
         file_path="s3://bucket/scenes/query_mon_1.tif",
         data_coverage=100.0,
     )
     scene_2 = Scene(
         image_id=image.id,
-        monitoring_id=monitoring_2.id,
+        monitoring_aoi_id=monitoring_aoi_2.id,
         file_path="s3://bucket/scenes/query_mon_2.tif",
         data_coverage=100.0,
     )
@@ -656,12 +742,12 @@ def test_query_scenes_by_monitoring(db_session: Session) -> None:
     db_session.add(scene_2)
     db_session.commit()
 
-    # Query scenes for monitoring_1
-    statement = select(Scene).where(Scene.monitoring_id == monitoring_1.id)
+    # Query scenes for monitoring_aoi_1
+    statement = select(Scene).where(Scene.monitoring_aoi_id == monitoring_aoi_1.id)
     results = db_session.exec(statement).all()
 
     assert len(results) == 1
-    assert results[0].monitoring_id == monitoring_1.id
+    assert results[0].monitoring_aoi_id == monitoring_aoi_1.id
 
 
 def test_query_unprocessed_scenes(db_session: Session) -> None:
@@ -688,6 +774,14 @@ def test_query_unprocessed_scenes(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create images
     image_1 = Image(
@@ -709,14 +803,14 @@ def test_query_unprocessed_scenes(db_session: Session) -> None:
     # Create unprocessed and processed scenes
     scene_unprocessed = Scene(
         image_id=image_1.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/unprocessed.tif",
         data_coverage=100.0,
         processed=False,
     )
     scene_processed = Scene(
         image_id=image_2.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/processed.tif",
         data_coverage=100.0,
         processed=True,
@@ -732,6 +826,7 @@ def test_query_unprocessed_scenes(db_session: Session) -> None:
     # Should include our unprocessed scene
     assert any(s.id == scene_unprocessed.id for s in results)
     assert all(s.processed is False for s in results)
+    assert len(results) == 1
 
 
 def test_scene_timestamps(db_session: Session) -> None:
@@ -758,6 +853,14 @@ def test_scene_timestamps(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create image
     image = Image(
@@ -772,7 +875,7 @@ def test_scene_timestamps(db_session: Session) -> None:
     # Create scene
     scene = Scene(
         image_id=image.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/timestamps.tif",
         data_coverage=100.0,
     )
@@ -825,6 +928,14 @@ def test_delete_scene(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create image
     image = Image(
@@ -839,7 +950,7 @@ def test_delete_scene(db_session: Session) -> None:
     # Create scene
     scene = Scene(
         image_id=image.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path="s3://bucket/scenes/delete.tif",
         data_coverage=100.0,
     )
@@ -881,6 +992,14 @@ def test_scene_file_path_max_length(db_session: Session) -> None:
         active=True,
     )
     db_session.add(monitoring)
+    db_session.commit()
+
+    # Create monitoring AOI
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        geometry="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
 
     # Create image
     image = Image(
@@ -896,7 +1015,7 @@ def test_scene_file_path_max_length(db_session: Session) -> None:
     long_path = "s3://bucket/" + "a" * 988  # Total = 1000
     scene = Scene(
         image_id=image.id,
-        monitoring_id=monitoring.id,
+        monitoring_aoi_id=monitoring_aoi.id,
         file_path=long_path,
         data_coverage=100.0,
     )

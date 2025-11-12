@@ -61,8 +61,11 @@ class MonitoringAOI(SQLModel, table=True):
     )
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
-    # Relationship
+    # Relationships
     monitoring: "Monitoring" = Relationship(back_populates="aois")
+    scenes: list["Scene"] = Relationship(
+        back_populates="monitoring_aoi", cascade_delete=True
+    )
 
 
 class MonitoringAOICreate(SQLModel):
@@ -127,9 +130,6 @@ class Monitoring(MonitoringBase, table=True):
     user: "User" = Relationship(back_populates="monitorings")
     monitoring_type: MonitoringType = Relationship(back_populates="monitorings")
     aois: list[MonitoringAOI] = Relationship(
-        back_populates="monitoring", cascade_delete=True
-    )
-    scenes: list["Scene"] = Relationship(
         back_populates="monitoring", cascade_delete=True
     )
 
