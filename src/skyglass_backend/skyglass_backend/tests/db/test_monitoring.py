@@ -355,13 +355,19 @@ def test_monitoring_timestamps(
 
 
 def test_restrict_delete_monitoring_type_with_references(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
+    db_session: Session,
+    test_user: User,
 ) -> None:
     """Test that deleting a MonitoringType fails when Monitorings reference it."""
-    # Create monitoring that references this type
+    monitoring_type = MonitoringType(
+        name="Protected Type", description="Type with references"
+    )
+    db_session.add(monitoring_type)
+    db_session.commit()
+
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type_id=monitoring_type.id,
         name="Test Monitoring",
         active=True,
     )
@@ -369,13 +375,13 @@ def test_restrict_delete_monitoring_type_with_references(
     db_session.commit()
 
     # Try to delete the monitoring type (should fail)
-    db_session.delete(test_monitoring_type)
+    db_session.delete(monitoring_type)
     with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
 
     # Verify the monitoring type still exists
-    result = db_session.get(MonitoringType, test_monitoring_type.id)
+    result = db_session.get(MonitoringType, monitoring_type.id)
     assert result is not None
     assert result.name == "Protected Type"
 
