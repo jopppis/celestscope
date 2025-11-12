@@ -275,7 +275,10 @@ def test_scene_data_coverage_validation(
 
 
 def test_scene_image_relationship(
-    db_session: Session, test_image: Image, test_monitoring_aoi: MonitoringAOI
+    db_session: Session,
+    test_image: Image,
+    test_monitoring_aoi: MonitoringAOI,
+    test_monitoring_aoi_alt: MonitoringAOI,
 ) -> None:
     """Test the relationship between Scene and Image."""
     # Create multiple scenes for the same image
@@ -288,7 +291,7 @@ def test_scene_image_relationship(
     )
     scene_2 = Scene(
         image_id=test_image.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        monitoring_aoi_id=test_monitoring_aoi_alt.id,
         file_path="s3://bucket/scenes/scene_2.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
