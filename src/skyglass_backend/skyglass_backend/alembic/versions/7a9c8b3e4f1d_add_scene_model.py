@@ -105,6 +105,11 @@ def upgrade():
         "scenes",
         "data_coverage IS NULL OR (data_coverage >= 0 AND data_coverage <= 100)",
     )
+
+    op.create_unique_constraint(
+        "uq_scene_image_aoi", "scenes", ["image_id", "monitoring_aoi_id"]
+    )
+
     # ### end Alembic commands ###
 
 

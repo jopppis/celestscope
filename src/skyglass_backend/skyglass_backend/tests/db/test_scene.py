@@ -190,7 +190,10 @@ def test_scene_minimal_creation(
 
 
 def test_scene_cloud_cover_validation(
-    db_session: Session, test_image: Image, test_monitoring_aoi: MonitoringAOI
+    db_session: Session,
+    test_image: Image,
+    test_image_alt: Image,
+    test_monitoring_aoi: MonitoringAOI,
 ) -> None:
     """Test that cloud_cover must be between 0 and 100."""
     # Test valid values at boundaries
@@ -208,7 +211,7 @@ def test_scene_cloud_cover_validation(
     assert scene_0.cloud_cover == 0.0
 
     scene_100 = Scene(
-        image_id=test_image.id,
+        image_id=test_image_alt.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
         file_path="s3://bucket/scenes/cloud_100.tif",
         geometry=TEST_GEOMETRY,
@@ -237,7 +240,10 @@ def test_scene_cloud_cover_validation(
 
 
 def test_scene_data_coverage_validation(
-    db_session: Session, test_image: Image, test_monitoring_aoi: MonitoringAOI
+    db_session: Session,
+    test_image: Image,
+    test_image_alt: Image,
+    test_monitoring_aoi: MonitoringAOI,
 ) -> None:
     """Test that data_coverage must be between 0 and 100."""
     # Test valid value
@@ -255,7 +261,7 @@ def test_scene_data_coverage_validation(
 
     # Test invalid value > 100
     scene_invalid = Scene(
-        image_id=test_image.id,
+        image_id=test_image_alt.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
         file_path="s3://bucket/scenes/coverage_invalid.tif",
         geometry=TEST_GEOMETRY,
@@ -615,3 +621,34 @@ def test_scene_file_path_max_length(
     db_session.refresh(scene)
 
     assert len(scene.file_path) == 1000
+
+
+def test_unique_constraint_image_monitoring_aoi(
+    db_session: Session, test_image: Image, test_monitoring_aoi: MonitoringAOI
+) -> None:
+    """Test that the unique constraint on (image_id, monitoring_aoi_id) is enforced."""
+    # Create first scene
+    scene_1 = Scene(
+        image_id=test_image.id,
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        file_path="s3://bucket/scenes/unique_1.tif",
+        geometry=TEST_GEOMETRY,
+        data_coverage=100.0,
+    )
+    db_session.add(scene_1)
+    db_session.commit()
+    db_session.refresh(scene_1)
+
+    # Try to create duplicate scene with same image_id and monitoring_aoi_id
+    scene_2 = Scene(
+        image_id=test_image.id,
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        file_path="s3://bucket/scenes/unique_2.tif",
+        geometry=TEST_GEOMETRY,
+        data_coverage=100.0,
+    )
+    db_session.add(scene_2)
+
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()

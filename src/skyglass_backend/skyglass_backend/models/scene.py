@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from geoalchemy2 import Geometry
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Column, Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
@@ -21,6 +22,9 @@ class Scene(SQLModel, table=True):
     """
 
     __tablename__ = "scenes"
+    __table_args__ = (
+        UniqueConstraint("image_id", "monitoring_aoi_id", name="uq_scene_image_aoi"),
+    )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
