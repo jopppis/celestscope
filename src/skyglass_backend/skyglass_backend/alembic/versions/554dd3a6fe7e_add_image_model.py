@@ -122,6 +122,5 @@ def downgrade():
     op.drop_index(op.f("ix_images_product_id"), table_name="images")
     op.drop_index(op.f("ix_images_processed"), table_name="images")
     op.drop_index(op.f("ix_images_acquisition_datetime"), table_name="images")
-    op.drop_index("idx_images_geometry", table_name="images", postgresql_using="gist")
     op.drop_table("images")
     # ### end Alembic commands ###
