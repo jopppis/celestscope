@@ -9,7 +9,6 @@ from sqlmodel import Session, select
 
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.interpretation import Interpretation
-from skyglass_backend.models.monitoring import MonitoringAOI
 from skyglass_backend.models.scene import Scene
 
 # Test geometry constants
@@ -63,7 +62,7 @@ def test_interpretation_minimal_creation(
 
 
 def test_interpretation_confidence_validation(
-    db_session: Session, test_scene: Scene, test_monitoring_aoi: MonitoringAOI
+    db_session: Session, test_scene: Scene
 ) -> None:
     """Test that confidence must be between 0 and 1."""
     # Test valid value at boundary
@@ -95,7 +94,7 @@ def test_interpretation_confidence_validation(
 
 
 def test_interpretation_scene_relationship(
-    db_session: Session, test_scene: Scene, test_monitoring_aoi: MonitoringAOI
+    db_session: Session, test_scene: Scene
 ) -> None:
     """Test the relationship between Interpretation and Scene."""
     interpretation = Interpretation(
@@ -115,7 +114,7 @@ def test_interpretation_scene_relationship(
 
 
 def test_cascade_delete_scene_interpretation(
-    db_session: Session, test_scene: Scene, test_monitoring_aoi: MonitoringAOI
+    db_session: Session, test_scene: Scene
 ) -> None:
     """Test that deleting a scene cascades to delete its interpretation."""
     interpretation = Interpretation(
@@ -153,9 +152,7 @@ def test_interpretation_foreign_key_constraints(db_session: Session) -> None:
     db_session.rollback()
 
 
-def test_interpretation_text_max_length(
-    db_session: Session, test_scene: Scene, test_monitoring_aoi: MonitoringAOI
-) -> None:
+def test_interpretation_text_max_length(db_session: Session, test_scene: Scene) -> None:
     """Test that interpretation_text respects max_length=5000."""
     long_text = "a" * 5000
     interpretation = Interpretation(
@@ -171,9 +168,7 @@ def test_interpretation_text_max_length(
     assert len(interpretation.interpretation_text) == 5000
 
 
-def test_unique_scene_constraint(
-    db_session: Session, test_scene: Scene, test_monitoring_aoi: MonitoringAOI
-) -> None:
+def test_unique_scene_constraint(db_session: Session, test_scene: Scene) -> None:
     """Test that the unique constraint on scene_id is enforced."""
     # Create first interpretation
     interpretation_1 = Interpretation(
@@ -237,9 +232,7 @@ def test_query_interpretations_by_alert_triggered(
     assert results[0].id == interpretation_alert.id
 
 
-def test_delete_interpretation(
-    db_session: Session, test_scene: Scene, test_monitoring_aoi: MonitoringAOI
-) -> None:
+def test_delete_interpretation(db_session: Session, test_scene: Scene) -> None:
     """Test deleting an interpretation."""
     interpretation = Interpretation(
         scene_id=test_scene.id,
