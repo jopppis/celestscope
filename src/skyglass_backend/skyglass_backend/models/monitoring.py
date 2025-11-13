@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from geoalchemy2 import Geometry
+from sqlalchemy import DateTime
 from sqlmodel import Column, Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
@@ -22,7 +23,10 @@ class MonitoringType(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     name: str = Field(unique=True, index=True, max_length=100)
     description: str = Field(max_length=500)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    created_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+        default_factory=lambda: datetime.now(UTC),
+    )
 
     # Relationship
     monitorings: list["Monitoring"] = Relationship(back_populates="monitoring_type")
@@ -61,7 +65,10 @@ class MonitoringAOI(SQLModel, table=True):
     geometry: str = Field(
         sa_column=Column(Geometry(geometry_type="POLYGON", srid=4326), nullable=False)
     )
-    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    created_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+        default_factory=lambda: datetime.now(UTC),
+    )
 
     # Relationships
     monitoring: "Monitoring" = Relationship(back_populates="aois")
@@ -128,8 +135,14 @@ class Monitoring(MonitoringBase, table=True):
     monitoring_type_id: uuid.UUID = Field(
         foreign_key="monitoring_types.id", index=True, ondelete="RESTRICT"
     )
-    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    created_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+        default_factory=lambda: datetime.now(UTC),
+    )
+    updated_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+        default_factory=lambda: datetime.now(UTC),
+    )
 
     # Relationships
     user: "User" = Relationship(back_populates="monitorings")

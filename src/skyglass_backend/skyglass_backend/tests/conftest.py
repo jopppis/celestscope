@@ -1,6 +1,7 @@
 """Pytest configuration and fixtures."""
 
 from collections.abc import Generator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -14,8 +15,19 @@ from testcontainers.postgres import PostgresContainer
 from skyglass_backend.core.config import settings
 from skyglass_backend.db import get_engine, init
 from skyglass_backend.main import skyglass_backend
+from skyglass_backend.models.image import Image
+from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI, MonitoringType
+from skyglass_backend.models.user import User, UserRole
+from skyglass_backend.tests.testing_utils.constants import (
+    TEST_GEOMETRY,
+    TEST_GEOMETRY_ALT,
+)
 from skyglass_backend.tests.testing_utils.user import authentication_token_from_email
-from skyglass_backend.tests.testing_utils.utils import get_superuser_token_headers
+from skyglass_backend.tests.testing_utils.utils import (
+    get_superuser_token_headers,
+    random_email,
+    random_lower_string,
+)
 
 postgres = PostgresContainer("postgis/postgis:18-3.6")
 
@@ -106,3 +118,123 @@ def normal_user_token_headers(
     return authentication_token_from_email(
         client=client, email=settings.EMAIL_TEST_USER, db_session=db_session
     )
+
+
+@pytest.fixture
+def test_user(db_session: Session) -> User:
+    """Create a test user."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    return user
+
+
+@pytest.fixture
+def test_monitoring_type(db_session: Session) -> MonitoringType:
+    """Create a test monitoring type."""
+    monitoring_type = MonitoringType(
+        name=f"Test Type {random_lower_string()}", description="Test"
+    )
+    db_session.add(monitoring_type)
+    db_session.commit()
+    db_session.refresh(monitoring_type)
+    return monitoring_type
+
+
+@pytest.fixture
+def test_monitoring(
+    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
+) -> Monitoring:
+    """Create a test monitoring."""
+    monitoring = Monitoring(
+        user_id=test_user.id,
+        monitoring_type_id=test_monitoring_type.id,
+        name="Test Monitoring",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+    return monitoring
+
+
+@pytest.fixture
+def test_monitoring_alt(
+    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
+) -> Monitoring:
+    """Create an alternative test monitoring."""
+    monitoring = Monitoring(
+        user_id=test_user.id,
+        monitoring_type_id=test_monitoring_type.id,
+        name="Test Monitoring Alt",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+    return monitoring
+
+
+@pytest.fixture
+def test_monitoring_aoi(
+    db_session: Session, test_monitoring: Monitoring
+) -> MonitoringAOI:
+    """Create a test monitoring AOI."""
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=test_monitoring.id,
+        geometry=TEST_GEOMETRY,
+    )
+    db_session.add(monitoring_aoi)
+    db_session.commit()
+    db_session.refresh(monitoring_aoi)
+    return monitoring_aoi
+
+
+@pytest.fixture
+def test_monitoring_aoi_alt(
+    db_session: Session, test_monitoring_alt: Monitoring
+) -> MonitoringAOI:
+    """Create an alternative test monitoring AOI."""
+    monitoring_aoi = MonitoringAOI(
+        monitoring_id=test_monitoring_alt.id,
+        geometry=TEST_GEOMETRY_ALT,
+    )
+    db_session.add(monitoring_aoi)
+    db_session.commit()
+    db_session.refresh(monitoring_aoi)
+    return monitoring_aoi
+
+
+@pytest.fixture
+def test_image(db_session: Session) -> Image:
+    """Create a test image."""
+    image = Image(
+        product_id=f"S2A_TEST_{random_lower_string()}",
+        acquisition_datetime=datetime.now(UTC),
+        geometry=TEST_GEOMETRY,
+        url="https://example.com/image.tif",
+    )
+    db_session.add(image)
+    db_session.commit()
+    db_session.refresh(image)
+    return image
+
+
+@pytest.fixture
+def test_image_alt(db_session: Session) -> Image:
+    """Create an alternative test image."""
+    image = Image(
+        product_id=f"S2A_TEST_ALT_{random_lower_string()}",
+        acquisition_datetime=datetime.now(UTC),
+        geometry=TEST_GEOMETRY_ALT,
+        url="https://example.com/image_alt.tif",
+    )
+    db_session.add(image)
+    db_session.commit()
+    db_session.refresh(image)
+    return image
