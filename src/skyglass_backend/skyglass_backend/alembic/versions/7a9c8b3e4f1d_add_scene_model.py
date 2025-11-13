@@ -73,7 +73,6 @@ def upgrade():
             name=op.f("fk_scenes_monitoring_aoi_id_monitoring_aois"),
             ondelete="CASCADE",
         ),
-        sa.PrimaryKeyConstraint("id", name=op.f("pk_scenes")),
     )
 
     # Create indexes for foreign keys
