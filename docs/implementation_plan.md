@@ -64,11 +64,10 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Create migration for notifications table
 
 7. **Integration Testing**
-   - [ ] Write integration tests for model relationships
-   - [ ] Test cascade deletes
-   - [ ] Test spatial queries with PostGIS
-   - [ ] Test other integrations
-   - [ ] Test full chain from monitoring creation to notification
+   - [x] Write integration tests for model relationships
+   - [x] Test cascade deletes
+   - [x] Test spatial queries with PostGIS
+   - [x] Test full chain from monitoring creation to notification
    - [ ] Verify migration up/down functionality
 
 ### Image Acquisition Pipeline ⏳
