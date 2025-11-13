@@ -69,8 +69,8 @@ class InterpretationUpdate(SQLModel):
     """Interpretation update model with optional fields."""
 
     interpretation_text: str | None = Field(default=None, max_length=5000)
-    model_name: str = Field(max_length=100)
-    prompt_version: str = Field(max_length=50)
+    model_name: str | None = Field(default=None, max_length=100)
+    prompt_version: str | None = Field(default=None, max_length=50)
     alert_triggered: bool | None = None
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
 
