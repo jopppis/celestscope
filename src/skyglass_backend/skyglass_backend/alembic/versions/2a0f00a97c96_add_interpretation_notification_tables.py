@@ -133,6 +133,14 @@ def upgrade():
             FOR EACH ROW
             EXECUTE FUNCTION update_updated_at_column();
     """)
+
+    # Add check constraint for confidence
+    op.create_check_constraint(
+        "check_interpretations_confidence_range",
+        "interpretations",
+        "confidence IS NULL OR (confidence >= 0 AND confidence <= 1)",
+    )
+
     # ### end Alembic commands ###
 
 
