@@ -36,6 +36,7 @@ def upgrade():
         sa.Column(
             "geometry",
             Geometry(
+                geometry_type="POLYGON",
                 srid=4326,
                 dimension=2,
                 from_text="ST_GeomFromEWKT",
