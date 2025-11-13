@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from geoalchemy2 import Geometry
 from sqlalchemy import DateTime, UniqueConstraint
@@ -10,6 +10,7 @@ from sqlmodel import Column, Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
     from skyglass_backend.models.image import Image
+    from skyglass_backend.models.interpretation import Interpretation
     from skyglass_backend.models.monitoring import MonitoringAOI
 
 
@@ -59,6 +60,10 @@ class Scene(SQLModel, table=True):
     # Relationships
     image: "Image" = Relationship(back_populates="scenes")
     monitoring_aoi: "MonitoringAOI" = Relationship(back_populates="scenes")
+    interpretation: Optional["Interpretation"] = Relationship(
+        back_populates="scene",
+        cascade_delete=True,
+    )
 
 
 class SceneBase(SQLModel):

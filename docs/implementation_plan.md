@@ -52,16 +52,16 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add tests for the model and relationships
 
 5. **Implement Interpretation Model**
-   - [ ] Create interpretation schema (id, scene_id, monitoring_id, interpretation_text, alert_triggered, confidence, created_at)
-   - [ ] Add foreign key relationships to scenes and monitorings
-   - [ ] Add fields for LLM response metadata
-   - [ ] Create migration for interpretations table
+   - [x] Create interpretation schema (id, scene_id, monitoring_id, interpretation_text, alert_triggered, confidence, created_at)
+   - [x] Add foreign key relationships to scenes and monitorings
+   - [x] Add fields for LLM response metadata
+   - [x] Create migration for interpretations table
 
 6. **Implement Notification Model**
-   - [ ] Create notification schema (id, user_id, monitoring_id, interpretation_id, sent_at, delivery_status, email_subject, email_body)
-   - [ ] Add foreign key relationships
-   - [ ] Add delivery tracking fields
-   - [ ] Create migration for notifications table
+   - [x] Create notification schema (id, user_id, monitoring_id, interpretation_id, sent_at, delivery_status, email_subject, email_body)
+   - [x] Add foreign key relationships
+   - [x] Add delivery tracking fields
+   - [x] Create migration for notifications table
 
 7. **Integration Testing**
    - [ ] Write integration tests for model relationships
