@@ -18,6 +18,7 @@ from skyglass_backend.main import skyglass_backend
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.interpretation import Interpretation
 from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI, MonitoringType
+from skyglass_backend.models.notification import DeliveryStatus, Notification
 from skyglass_backend.models.scene import Scene
 from skyglass_backend.models.user import User, UserRole
 from skyglass_backend.tests.testing_utils.constants import (
@@ -298,18 +299,35 @@ def test_interpretation(db_session: Session, test_scene: Scene) -> Interpretatio
 
 
 @pytest.fixture
-def test_interpretation_alt(
-    db_session: Session, test_scene_alt: Scene
-) -> Interpretation:
-    """Create a test interpretation."""
-    interpretation = Interpretation(
-        scene_id=test_scene_alt.id,
-        model_name="gpt-4x",
-        prompt_version="v0.1",
-        interpretation_text="Minor changes detected.",
-        alert_triggered=False,
+def test_notification(
+    db_session: Session, test_interpretation: Interpretation
+) -> Notification:
+    """Create a test notification."""
+    notification = Notification(
+        interpretation_id=test_interpretation.id,
+        email_subject="Timestamp Test",
+        email_body="Body",
     )
-    db_session.add(interpretation)
+
+    db_session.add(notification)
     db_session.commit()
-    db_session.refresh(interpretation)
-    return interpretation
+    db_session.refresh(notification)
+    return notification
+
+
+@pytest.fixture
+def test_notification_alt(
+    db_session: Session, test_interpretation_alt: Interpretation
+) -> Notification:
+    """Create an alternative test notification."""
+    notification = Notification(
+        interpretation_id=test_interpretation_alt.id,
+        email_subject="Timestamp Test 2",
+        email_body="Body",
+        delivery_status=DeliveryStatus.PENDING,
+    )
+
+    db_session.add(notification)
+    db_session.commit()
+    db_session.refresh(notification)
+    return notification
