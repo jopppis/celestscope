@@ -1,5 +1,6 @@
 """Tests for notification CRUD operations."""
 
+import time
 import uuid
 from datetime import UTC, datetime
 
@@ -314,6 +315,28 @@ def test_notification_timestamps(
     )
     time_diff = (now - created_at).total_seconds()
     assert 0 <= time_diff < 60
+
+
+def test_notification_updated_at_changes_on_update(
+    db_session: Session, test_notification: Notification
+) -> None:
+    """Test that updated_at is automatically updated when monitoring is modified."""
+    original_updated_at = test_notification.updated_at
+    original_created_at = test_notification.created_at
+
+    # Wait a bit to ensure timestamp difference
+    time.sleep(0.1)
+
+    # Update monitoring
+    test_notification.delivery_status = DeliveryStatus.SENT
+    db_session.add(test_notification)
+    db_session.commit()
+    db_session.refresh(test_notification)
+
+    # updated_at should have changed (trigger fires on commit)
+    assert test_notification.updated_at > original_updated_at
+    # created_at should remain unchanged
+    assert test_notification.created_at == original_created_at
 
 
 def test_delete_notification(

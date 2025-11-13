@@ -115,6 +115,14 @@ def upgrade():
         ["interpretation_id"],
         unique=False,
     )
+
+    # Create trigger on notifications table for updated_at
+    op.execute("""
+        CREATE TRIGGER update_notifications_updated_at
+            BEFORE UPDATE ON notifications
+            FOR EACH ROW
+            EXECUTE FUNCTION update_updated_at_column();
+    """)
     # ### end Alembic commands ###
 
 
