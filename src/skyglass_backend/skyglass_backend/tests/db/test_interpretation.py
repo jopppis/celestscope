@@ -9,120 +9,22 @@ from sqlmodel import Session, select
 
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.interpretation import Interpretation
-from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI, MonitoringType
+from skyglass_backend.models.monitoring import MonitoringAOI
 from skyglass_backend.models.scene import Scene
-from skyglass_backend.models.user import User, UserRole
-from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
 
 # Test geometry constants
 TEST_GEOMETRY = "POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))"
 
 
-@pytest.fixture
-def test_user(db_session: Session) -> User:
-    """Create a test user."""
-    user = User(
-        email=random_email(),
-        hashed_password=random_lower_string(),
-        role=UserRole.FREE,
-    )
-    db_session.add(user)
-    db_session.commit()
-    db_session.refresh(user)
-    return user
-
-
-@pytest.fixture
-def test_monitoring_type(db_session: Session) -> MonitoringType:
-    """Create a test monitoring type."""
-    monitoring_type = MonitoringType(
-        name=f"Test Type {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-    db_session.refresh(monitoring_type)
-    return monitoring_type
-
-
-@pytest.fixture
-def test_monitoring(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> Monitoring:
-    """Create a test monitoring."""
-    monitoring = Monitoring(
-        user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
-        name="Test Monitoring",
-        active=True,
-    )
-    db_session.add(monitoring)
-    db_session.commit()
-    db_session.refresh(monitoring)
-    return monitoring
-
-
-@pytest.fixture
-def test_monitoring_aoi(
-    db_session: Session, test_monitoring: Monitoring
-) -> MonitoringAOI:
-    """Create a test monitoring AOI."""
-    monitoring_aoi = MonitoringAOI(
-        monitoring_id=test_monitoring.id,
-        geometry=TEST_GEOMETRY,
-    )
-    db_session.add(monitoring_aoi)
-    db_session.commit()
-    db_session.refresh(monitoring_aoi)
-    return monitoring_aoi
-
-
-@pytest.fixture
-def test_image(db_session: Session) -> Image:
-    """Create a test image."""
-    image = Image(
-        product_id=f"S2A_TEST_{random_lower_string()}",
-        acquisition_datetime=datetime.now(UTC),
-        geometry=TEST_GEOMETRY,
-        url="https://example.com/image.tif",
-    )
-    db_session.add(image)
-    db_session.commit()
-    db_session.refresh(image)
-    return image
-
-
-@pytest.fixture
-def test_scene(
-    db_session: Session, test_image: Image, test_monitoring_aoi: MonitoringAOI
-) -> Scene:
-    """Create a test scene."""
-    scene = Scene(
-        image_id=test_image.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/scene_123.tif",
-        geometry=TEST_GEOMETRY,
-        cloud_cover=15.5,
-        data_coverage=95.0,
-        processed=True,
-    )
-    db_session.add(scene)
-    db_session.commit()
-    db_session.refresh(scene)
-    return scene
-
-
-def test_create_interpretation(
-    db_session: Session, test_scene: Scene, test_monitoring_aoi: MonitoringAOI
-) -> None:
+def test_create_interpretation(db_session: Session, test_scene: Scene) -> None:
     """Test creating an interpretation."""
     interpretation = Interpretation(
         scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        model_name="gpt-4x",
+        prompt_version="v0.1",
         interpretation_text="The scene shows significant changes in land use.",
         alert_triggered=True,
         confidence=0.95,
-        model_name="gpt-4o",
-        prompt_version="v1.0",
     )
     db_session.add(interpretation)
     db_session.commit()
@@ -130,8 +32,10 @@ def test_create_interpretation(
 
     assert interpretation.id is not None
     assert interpretation.scene_id == test_scene.id
-    assert interpretation.monitoring_aoi_id == test_monitoring_aoi.id
-    assert interpretation.interpretation_text == "The scene shows significant changes in land use."
+    assert (
+        interpretation.interpretation_text
+        == "The scene shows significant changes in land use."
+    )
     assert interpretation.alert_triggered is True
     assert interpretation.confidence == 0.95
     assert interpretation.model_name == "gpt-4o"
@@ -140,13 +44,14 @@ def test_create_interpretation(
 
 
 def test_interpretation_minimal_creation(
-    db_session: Session, test_scene: Scene, test_monitoring_aoi: MonitoringAOI
+    db_session: Session, test_scene: Scene
 ) -> None:
     """Test creating interpretation with only required fields."""
     interpretation = Interpretation(
         scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
         interpretation_text="Minimal interpretation text.",
+        model_name="gpt-5a",
+        prompt_version="v1.1",
     )
     db_session.add(interpretation)
     db_session.commit()
@@ -166,7 +71,8 @@ def test_interpretation_confidence_validation(
     # Test valid value at boundary
     interpretation_valid = Interpretation(
         scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        model_name="gpt-5a",
+        prompt_version="v1.1",
         interpretation_text="Valid confidence.",
         confidence=1.0,
     )
@@ -178,7 +84,8 @@ def test_interpretation_confidence_validation(
     # Test invalid value > 1
     interpretation_invalid = Interpretation(
         scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        model_name="gpt-5a",
+        prompt_version="v1.1",
         interpretation_text="Invalid confidence.",
         confidence=1.5,
     )
@@ -195,7 +102,8 @@ def test_interpretation_scene_relationship(
     """Test the relationship between Interpretation and Scene."""
     interpretation = Interpretation(
         scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        model_name="gpt-5a",
+        prompt_version="v1.1",
         interpretation_text="Scene interpretation.",
         alert_triggered=False,
     )
@@ -208,46 +116,14 @@ def test_interpretation_scene_relationship(
     assert test_scene.interpretation.id == interpretation.id
 
 
-def test_interpretation_monitoring_aoi_relationship(
-    db_session: Session,
-    test_monitoring_aoi: MonitoringAOI,
-    test_image: Image,
-) -> None:
-    """Test the relationship between Interpretation and MonitoringAOI."""
-    # Create two scenes for the same monitoring AOI
-    scene_1 = Scene(
-        image_id=test_image.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/scene_1.tif",
-        geometry=TEST_GEOMETRY,
-        data_coverage=100.0,
-    )
-    db_session.add(scene_1)
-    db_session.commit()
-    db_session.refresh(scene_1)
-
-    # Create interpretation for scene_1
-    interpretation_1 = Interpretation(
-        scene_id=scene_1.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
-        interpretation_text="Interpretation 1.",
-    )
-    db_session.add(interpretation_1)
-    db_session.commit()
-    db_session.refresh(test_monitoring_aoi)
-
-    # Check relationship
-    assert len(test_monitoring_aoi.interpretations) >= 1
-    assert interpretation_1 in test_monitoring_aoi.interpretations
-
-
 def test_cascade_delete_scene_interpretation(
     db_session: Session, test_scene: Scene, test_monitoring_aoi: MonitoringAOI
 ) -> None:
     """Test that deleting a scene cascades to delete its interpretation."""
     interpretation = Interpretation(
         scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        model_name="gpt-5a",
+        prompt_version="v1.1",
         interpretation_text="Cascade test.",
     )
     db_session.add(interpretation)
@@ -264,34 +140,12 @@ def test_cascade_delete_scene_interpretation(
     assert result is None
 
 
-def test_cascade_delete_monitoring_aoi_interpretation(
-    db_session: Session, test_scene: Scene, test_monitoring_aoi: MonitoringAOI
-) -> None:
-    """Test that deleting a monitoring AOI cascades to delete its interpretations."""
-    interpretation = Interpretation(
-        scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
-        interpretation_text="Cascade test.",
-    )
-    db_session.add(interpretation)
-    db_session.commit()
-
-    interpretation_id = interpretation.id
-
-    # Delete monitoring AOI
-    db_session.delete(test_monitoring_aoi)
-    db_session.commit()
-
-    # Verify interpretation is deleted
-    result = db_session.get(Interpretation, interpretation_id)
-    assert result is None
-
-
 def test_interpretation_foreign_key_constraints(db_session: Session) -> None:
     """Test that foreign key constraints are enforced."""
     interpretation = Interpretation(
         scene_id=uuid.uuid4(),  # Random UUID that doesn't exist
-        monitoring_aoi_id=uuid.uuid4(),  # Random UUID that doesn't exist
+        model_name="gpt-5a",
+        prompt_version="v1.1",
         interpretation_text="Invalid interpretation.",
     )
     db_session.add(interpretation)
@@ -308,7 +162,8 @@ def test_interpretation_text_max_length(
     long_text = "a" * 5000
     interpretation = Interpretation(
         scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        model_name="gpt-5a",
+        prompt_version="v1.1",
         interpretation_text=long_text,
     )
     db_session.add(interpretation)
@@ -325,7 +180,8 @@ def test_unique_scene_constraint(
     # Create first interpretation
     interpretation_1 = Interpretation(
         scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        model_name="gpt-5a",
+        prompt_version="v1.1",
         interpretation_text="First interpretation.",
     )
     db_session.add(interpretation_1)
@@ -335,7 +191,8 @@ def test_unique_scene_constraint(
     # Try to create duplicate interpretation for same scene
     interpretation_2 = Interpretation(
         scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        model_name="gpt-5a",
+        prompt_version="v1.1",
         interpretation_text="Second interpretation.",
     )
     db_session.add(interpretation_2)
@@ -347,37 +204,39 @@ def test_unique_scene_constraint(
 
 def test_query_interpretations_by_alert_triggered(
     db_session: Session,
-    test_monitoring_aoi: MonitoringAOI,
+    test_scene: Scene,
+    test_scene_alt: Scene,
     test_image: Image,
 ) -> None:
     """Test querying interpretations by alert_triggered flag."""
     # Create scenes and interpretations
-    scene_1 = Scene(
-        image_id=test_image.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/alert_1.tif",
-        geometry=TEST_GEOMETRY,
-        data_coverage=100.0,
-    )
-    db_session.add(scene_1)
-    db_session.commit()
-    db_session.refresh(scene_1)
-
     interpretation_alert = Interpretation(
-        scene_id=scene_1.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        scene_id=test_scene.id,
+        model_name="gpt-5a",
+        prompt_version="v1.1",
         interpretation_text="Alert triggered.",
         alert_triggered=True,
     )
     db_session.add(interpretation_alert)
     db_session.commit()
 
+    interpretation_no_alert = Interpretation(
+        scene_id=test_scene_alt.id,
+        model_name="gpt-5a",
+        prompt_version="v1.1",
+        interpretation_text="No alert.",
+        alert_triggered=False,
+    )
+    db_session.add(interpretation_no_alert)
+    db_session.commit()
+
     # Query only interpretations with alerts
-    statement = select(Interpretation).where(Interpretation.alert_triggered == True)  # noqa: E712
+    statement = select(Interpretation).where(Interpretation.alert_triggered)
     results = db_session.exec(statement).all()
 
-    assert len(results) >= 1
+    assert len(results) == 1
     assert all(i.alert_triggered is True for i in results)
+    assert results[0].id == interpretation_alert.id
 
 
 def test_delete_interpretation(
@@ -386,7 +245,8 @@ def test_delete_interpretation(
     """Test deleting an interpretation."""
     interpretation = Interpretation(
         scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        model_name="gpt-5a",
+        prompt_version="v1.1",
         interpretation_text="To be deleted.",
     )
     db_session.add(interpretation)
@@ -403,13 +263,12 @@ def test_delete_interpretation(
     assert result is None
 
 
-def test_interpretation_timestamp(
-    db_session: Session, test_scene: Scene, test_monitoring_aoi: MonitoringAOI
-) -> None:
+def test_interpretation_timestamp(db_session: Session, test_scene: Scene) -> None:
     """Test that interpretation timestamp is set correctly."""
     interpretation = Interpretation(
         scene_id=test_scene.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
+        model_name="gpt-5a",
+        prompt_version="v1.1",
         interpretation_text="Timestamp test.",
     )
     db_session.add(interpretation)

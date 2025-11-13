@@ -61,7 +61,8 @@ class Scene(SQLModel, table=True):
     image: "Image" = Relationship(back_populates="scenes")
     monitoring_aoi: "MonitoringAOI" = Relationship(back_populates="scenes")
     interpretation: "Interpretation | None" = Relationship(
-        back_populates="scene", cascade_delete=True, sa_relationship_kwargs={"uselist": False}
+        back_populates="scene",
+        cascade_delete=True,
     )
 
 

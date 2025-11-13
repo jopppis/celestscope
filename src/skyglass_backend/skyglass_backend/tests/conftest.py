@@ -16,7 +16,9 @@ from skyglass_backend.core.config import settings
 from skyglass_backend.db import get_engine, init
 from skyglass_backend.main import skyglass_backend
 from skyglass_backend.models.image import Image
+from skyglass_backend.models.interpretation import Interpretation
 from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI, MonitoringType
+from skyglass_backend.models.scene import Scene
 from skyglass_backend.models.user import User, UserRole
 from skyglass_backend.tests.testing_utils.constants import (
     TEST_GEOMETRY,
@@ -238,3 +240,76 @@ def test_image_alt(db_session: Session) -> Image:
     db_session.commit()
     db_session.refresh(image)
     return image
+
+
+@pytest.fixture
+def test_scene(
+    db_session: Session, test_image: Image, test_monitoring_aoi: MonitoringAOI
+) -> Scene:
+    """Create a test scene."""
+    scene = Scene(
+        image_id=test_image.id,
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        file_path="s3://bucket/scenes/scene_123.tif",
+        geometry=TEST_GEOMETRY,
+        cloud_cover=15.5,
+        data_coverage=95.0,
+        processed=False,
+    )
+    db_session.add(scene)
+    db_session.commit()
+    db_session.refresh(scene)
+    return scene
+
+
+@pytest.fixture
+def test_scene_alt(
+    db_session: Session, test_image_alt: Image, test_monitoring_aoi_alt: MonitoringAOI
+) -> Scene:
+    """Create a test scene."""
+    scene = Scene(
+        image_id=test_image_alt.id,
+        monitoring_aoi_id=test_monitoring_aoi_alt.id,
+        file_path="s3://bucket/scenes/scene_123.tif",
+        geometry=TEST_GEOMETRY_ALT,
+        processed=True,
+    )
+    db_session.add(scene)
+    db_session.commit()
+    db_session.refresh(scene)
+    return scene
+
+
+@pytest.fixture
+def test_interpretation(db_session: Session, test_scene: Scene) -> Interpretation:
+    """Create a test interpretation."""
+    interpretation = Interpretation(
+        scene_id=test_scene.id,
+        model_name="gpt-4y",
+        prompt_version="v0.22",
+        interpretation_text="Significant changes detected.",
+        alert_triggered=True,
+        confidence=0.95,
+    )
+    db_session.add(interpretation)
+    db_session.commit()
+    db_session.refresh(interpretation)
+    return interpretation
+
+
+@pytest.fixture
+def test_interpretation_alt(
+    db_session: Session, test_scene_alt: Scene
+) -> Interpretation:
+    """Create a test interpretation."""
+    interpretation = Interpretation(
+        scene_id=test_scene_alt.id,
+        model_name="gpt-4x",
+        prompt_version="v0.1",
+        interpretation_text="Minor changes detected.",
+        alert_triggered=False,
+    )
+    db_session.add(interpretation)
+    db_session.commit()
+    db_session.refresh(interpretation)
+    return interpretation

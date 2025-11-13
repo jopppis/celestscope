@@ -14,7 +14,6 @@ from skyglass_backend.constants import MIN_PASSWORD_LENGTH
 if TYPE_CHECKING:
     from skyglass_backend.models.item import Item
     from skyglass_backend.models.monitoring import Monitoring
-    from skyglass_backend.models.notification import Notification
 
 
 class UserRole(str, enum.Enum):
@@ -90,9 +89,6 @@ class User(UserBase, table=True):
     )
     items: list["Item"] = Relationship(back_populates="owner", cascade_delete=True)
     monitorings: list["Monitoring"] = Relationship(
-        back_populates="user", cascade_delete=True
-    )
-    notifications: list["Notification"] = Relationship(
         back_populates="user", cascade_delete=True
     )
 
