@@ -34,9 +34,7 @@ class Image(SQLModel, table=True):
     )
 
     geometry: str = Field(
-        sa_column=Column(
-            Geometry(geometry_type="POLYGON", srid=4326), nullable=False, index=True
-        )
+        sa_column=Column(Geometry(geometry_type="POLYGON", srid=4326), nullable=False)
     )
 
     url: str = Field(max_length=1000)

@@ -38,9 +38,7 @@ class Scene(SQLModel, table=True):
 
     # Geometry of the scene (related to monitoring AOI but may include buffer around AOI or be partial if on image boundary)
     geometry: str = Field(
-        sa_column=Column(
-            Geometry(geometry_type="POLYGON", srid=4326), nullable=False, index=True
-        )
+        sa_column=Column(Geometry(geometry_type="POLYGON", srid=4326), nullable=False)
     )
 
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
