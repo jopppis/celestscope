@@ -84,7 +84,7 @@ def upgrade():
         ),
         sa.Column(
             "delivery_status",
-            sa.Enum("pending", "sent", "failed", "bounced", name="deliverystatus"),
+            sa.Enum("PENDING", "SENT", "FAILED", "BOUNCED", name="deliverystatus"),
             nullable=False,
         ),
         sa.Column("sent_at", sa.DateTime(timezone=True), nullable=True),
