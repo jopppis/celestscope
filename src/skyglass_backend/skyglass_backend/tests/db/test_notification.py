@@ -340,15 +340,10 @@ def test_notification_updated_at_changes_on_update(
 
 
 def test_delete_notification(
-    db_session: Session,
-    test_user: User,
-    test_monitoring: Monitoring,
-    test_interpretation: Interpretation,
+    db_session: Session, test_interpretation: Interpretation
 ) -> None:
     """Test deleting a notification."""
     notification = Notification(
-        user_id=test_user.id,
-        monitoring_id=test_monitoring.id,
         interpretation_id=test_interpretation.id,
         email_subject="Delete Test",
         email_body="Body",
