@@ -43,7 +43,7 @@ class Interpretation(SQLModel, table=True):
     )
 
     scene: "Scene" = Relationship(back_populates="interpretation")
-    notification: "Notification | None" = Relationship(
+    notification: "Notification" | None = Relationship(
         back_populates="interpretation",
         cascade_delete=True,
     )
