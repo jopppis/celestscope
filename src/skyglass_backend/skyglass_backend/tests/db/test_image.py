@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy.exc import IntegrityError, InternalError
+from sqlalchemy.exc import DataError, IntegrityError, InternalError
 from sqlmodel import Session, select
 
 from skyglass_backend.models.image import Image
@@ -339,9 +339,9 @@ def test_image_with_different_geometry_types(db_session: Session) -> None:
         url="https://example.com/multipolygon.tif",
     )
     db_session.add(image_multipolygon)
-    db_session.commit()
-    db_session.refresh(image_multipolygon)
-    assert image_multipolygon.geometry is not None
+    with pytest.raises(DataError):
+        db_session.commit()
+    db_session.rollback()
 
 
 def test_image_invalid_geometry(db_session: Session) -> None:
