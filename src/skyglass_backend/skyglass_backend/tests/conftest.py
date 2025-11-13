@@ -299,6 +299,25 @@ def test_interpretation(db_session: Session, test_scene: Scene) -> Interpretatio
 
 
 @pytest.fixture
+def test_interpretation_alt(
+    db_session: Session, test_scene_alt: Scene
+) -> Interpretation:
+    """Create an alternative test interpretation."""
+    interpretation = Interpretation(
+        scene_id=test_scene_alt.id,
+        model_name="gpt-4y",
+        prompt_version="v0.22",
+        interpretation_text="Significant changes detected (alt).",
+        alert_triggered=True,
+        confidence=0.95,
+    )
+    db_session.add(interpretation)
+    db_session.commit()
+    db_session.refresh(interpretation)
+    return interpretation
+
+
+@pytest.fixture
 def test_notification(
     db_session: Session, test_interpretation: Interpretation
 ) -> Notification:
