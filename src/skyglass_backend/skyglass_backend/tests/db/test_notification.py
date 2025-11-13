@@ -112,11 +112,10 @@ def test_notification_user_relationship(
     db_session.refresh(test_user)
 
     # Check relationship
-    user_notifications = (
-        test_user.monitorings[0].aois[0].scenes[0].interpretations[0].notifications
+    user_notification = (
+        test_user.monitorings[0].aois[0].scenes[0].interpretation.notification
     )
-    assert len(user_notifications) == 1
-    assert user_notifications[0] == notification
+    assert user_notification == notification
 
 
 def test_notification_interpretation_relationship(

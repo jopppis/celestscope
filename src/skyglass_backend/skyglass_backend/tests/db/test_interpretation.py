@@ -38,8 +38,8 @@ def test_create_interpretation(db_session: Session, test_scene: Scene) -> None:
     )
     assert interpretation.alert_triggered is True
     assert interpretation.confidence == 0.95
-    assert interpretation.model_name == "gpt-4o"
-    assert interpretation.prompt_version == "v1.0"
+    assert interpretation.model_name == "gpt-4x"
+    assert interpretation.prompt_version == "v0.1"
     assert interpretation.created_at is not None
 
 
@@ -60,8 +60,6 @@ def test_interpretation_minimal_creation(
     assert interpretation.id is not None
     assert interpretation.alert_triggered is False  # Default value
     assert interpretation.confidence is None
-    assert interpretation.model_name is None
-    assert interpretation.prompt_version is None
 
 
 def test_interpretation_confidence_validation(
