@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import Column, DateTime
 from sqlmodel import Field, Relationship, SQLModel
@@ -43,7 +43,7 @@ class Interpretation(SQLModel, table=True):
     )
 
     scene: "Scene" = Relationship(back_populates="interpretation")
-    notification: "Notification" | None = Relationship(
+    notification: Optional["Notification"] = Relationship(
         back_populates="interpretation",
         cascade_delete=True,
     )

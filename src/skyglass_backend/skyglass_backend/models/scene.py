@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from geoalchemy2 import Geometry
 from sqlalchemy import DateTime, UniqueConstraint
@@ -60,7 +60,7 @@ class Scene(SQLModel, table=True):
     # Relationships
     image: "Image" = Relationship(back_populates="scenes")
     monitoring_aoi: "MonitoringAOI" = Relationship(back_populates="scenes")
-    interpretation: "Interpretation" | None = Relationship(
+    interpretation: Optional["Interpretation"] = Relationship(
         back_populates="scene",
         cascade_delete=True,
     )

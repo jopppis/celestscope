@@ -1,4 +1,4 @@
-"""Add interpreations and notifications tables.
+"""Add interpretations and notifications tables.
 
 Revision ID: 2a0f00a97c96
 Revises: 7a9c8b3e4f1d
