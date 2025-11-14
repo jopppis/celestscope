@@ -29,6 +29,7 @@ select = [
     "NPY",  # numpy
 ]
 ignore = [
+    "E712", # true-false-comparison, shows false positives with SQLModel
     "E501", # line too long, formatter makes best effort to avoid long lines
     "D103", # missing docstring in public function
     "D104", # missing docstring in public package

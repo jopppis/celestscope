@@ -44,8 +44,8 @@ def test_create_image(db_session: Session) -> None:
     assert image.acquisition_datetime == acquisition_datetime
     assert image.geometry is not None
     assert image.url == url
-    assert image.stored is False  # Default value
-    assert image.processed is False  # Default value
+    assert not image.stored  # Default value
+    assert not image.processed  # Default value
     assert image.processing_version == "04.00"
     assert image.relative_orbit_number == 22
     assert image.satellite_platform == "s2a"
@@ -207,24 +207,24 @@ def test_image_update_flags(db_session: Session) -> None:
     db_session.commit()
     db_session.refresh(image)
 
-    assert image.stored is False
-    assert image.processed is False
+    assert not image.stored
+    assert not image.processed
 
     # Update stored flag
     image.stored = True
     db_session.add(image)
     db_session.commit()
     db_session.refresh(image)
-    assert image.stored is True
-    assert image.processed is False
+    assert image.stored
+    assert not image.processed
 
     # Update processed flag
     image.processed = True
     db_session.add(image)
     db_session.commit()
     db_session.refresh(image)
-    assert image.stored is True
-    assert image.processed is True
+    assert image.stored
+    assert image.processed
 
 
 def test_query_images_by_product_id(db_session: Session) -> None:

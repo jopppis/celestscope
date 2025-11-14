@@ -35,7 +35,7 @@ def test_create_interpretation(db_session: Session, test_scene: Scene) -> None:
         interpretation.interpretation_text
         == "The scene shows significant changes in land use."
     )
-    assert interpretation.alert_triggered is True
+    assert interpretation.alert_triggered
     assert interpretation.confidence == 0.95
     assert interpretation.model_name == "gpt-4x"
     assert interpretation.prompt_version == "v0.1"
@@ -57,7 +57,7 @@ def test_interpretation_minimal_creation(
     db_session.refresh(interpretation)
 
     assert interpretation.id is not None
-    assert interpretation.alert_triggered is False  # Default value
+    assert not interpretation.alert_triggered  # Default value
     assert interpretation.confidence is None
 
 
@@ -228,7 +228,7 @@ def test_query_interpretations_by_alert_triggered(
     results = db_session.exec(statement).all()
 
     assert len(results) == 1
-    assert all(i.alert_triggered is True for i in results)
+    assert all(i.alert_triggered for i in results)
     assert results[0].id == interpretation_alert.id
 
 

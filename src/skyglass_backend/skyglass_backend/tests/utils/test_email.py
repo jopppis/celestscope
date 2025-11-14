@@ -178,7 +178,7 @@ def test_send_email_with_tls() -> None:
         smtp_options = call_kwargs["smtp"]
         assert smtp_options["host"] == "smtp.test.com"
         assert smtp_options["port"] == 587
-        assert smtp_options["tls"] is True
+        assert smtp_options["tls"]
         assert smtp_options["user"] == "user@test.com"
         assert smtp_options["password"] == "password"
         assert "ssl" not in smtp_options
@@ -219,7 +219,7 @@ def test_send_email_with_ssl() -> None:
         mock_message.send.assert_called_once()
         call_kwargs = mock_message.send.call_args.kwargs
         smtp_options = call_kwargs["smtp"]
-        assert smtp_options["ssl"] is True
+        assert smtp_options["ssl"]
         assert "tls" not in smtp_options
 
 
