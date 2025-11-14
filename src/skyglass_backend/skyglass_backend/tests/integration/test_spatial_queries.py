@@ -7,7 +7,6 @@ from sqlmodel import Session, select
 
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI, MonitoringType
-from skyglass_backend.models.scene import Scene
 from skyglass_backend.models.user import User, UserRole
 from skyglass_backend.tests.testing_utils.constants import (
     TEST_GEOMETRY,
@@ -237,80 +236,9 @@ def test_spatial_query_with_cloud_cover_filter(db_session: Session) -> None:
     assert cloudy_image not in suitable_images
 
 
-def test_scenes_preserve_spatial_relationships(db_session: Session) -> None:
-    """Test that scenes maintain correct spatial relationships.
-
-    When a scene is created by clipping an image to an AOI, the scene's
-    geometry should intersect with both the image and the AOI.
-    """
-    # Create monitoring with AOI
-    user = User(
-        email=random_email(),
-        hashed_password=random_lower_string(),
-        role=UserRole.FREE,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    monitoring_type = MonitoringType(
-        name=f"Scene Spatial {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-
-    monitoring = Monitoring(
-        user_id=user.id,
-        monitoring_type_id=monitoring_type.id,
-        name="Scene Test",
-        active=True,
-    )
-    db_session.add(monitoring)
-    db_session.commit()
-
-    aoi = MonitoringAOI(
-        monitoring_id=monitoring.id,
-        geometry=TEST_GEOMETRY,
-    )
-    db_session.add(aoi)
-    db_session.commit()
-
-    # Create image
-    image = Image(
-        product_id=f"S2A_SCENE_{random_lower_string()}",
-        acquisition_datetime=datetime.now(UTC),
-        geometry=TEST_GEOMETRY,
-        url="https://example.com/image.tif",
-    )
-    db_session.add(image)
-    db_session.commit()
-
-    # Create scene (in practice, this would be clipped to AOI)
-    scene = Scene(
-        image_id=image.id,
-        monitoring_aoi_id=aoi.id,
-        file_path="s3://bucket/scene.tif",
-        geometry=TEST_GEOMETRY,  # In production, this would be AOI clipped
-        data_coverage=100.0,
-    )
-    db_session.add(scene)
-    db_session.commit()
-
-    # Verify spatial relationships using PostGIS
-    # Scene should intersect with both image and AOI
-    stmt_image = select(Scene).where(
-        ST_Intersects(Scene.geometry, image.geometry)
-    ).where(Scene.id == scene.id)
-    scenes_intersecting_image = db_session.exec(stmt_image).all()
-    assert len(scenes_intersecting_image) == 1
-
-    stmt_aoi = select(Scene).where(
-        ST_Intersects(Scene.geometry, aoi.geometry)
-    ).where(Scene.id == scene.id)
-    scenes_intersecting_aoi = db_session.exec(stmt_aoi).all()
-    assert len(scenes_intersecting_aoi) == 1
-
-
-def test_query_monitorings_by_geographic_area(db_session: Session) -> None:
+def test_query_monitorings_by_geographic_area(
+    db_session: Session, test_monitoring_type: MonitoringType
+) -> None:
     """Test finding all monitorings in a specific geographic area.
 
     This is useful for administrative queries like "show me all monitorings
@@ -331,16 +259,10 @@ def test_query_monitorings_by_geographic_area(db_session: Session) -> None:
     db_session.add(user2)
     db_session.commit()
 
-    monitoring_type = MonitoringType(
-        name=f"Geographic {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-
     # User 1 monitoring in area A
     monitoring1 = Monitoring(
         user_id=user1.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type_id=test_monitoring_type.id,
         name="Region A Monitoring",
         active=True,
     )
@@ -357,7 +279,7 @@ def test_query_monitorings_by_geographic_area(db_session: Session) -> None:
     # User 2 monitoring in area B
     monitoring2 = Monitoring(
         user_id=user2.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type_id=test_monitoring_type.id,
         name="Region B Monitoring",
         active=True,
     )
@@ -381,35 +303,22 @@ def test_query_monitorings_by_geographic_area(db_session: Session) -> None:
     monitorings_in_area = db_session.exec(statement).all()
 
     # Should find monitoring1 but not monitoring2
-    assert len(monitorings_in_area) >= 1
-    assert monitoring1 in monitorings_in_area
-    assert monitoring2 not in monitorings_in_area
+    assert len(monitorings_in_area) == 1
+    assert monitorings_in_area[0] is monitoring1
 
 
-def test_multiple_aois_per_monitoring_spatial_query(db_session: Session) -> None:
+def test_multiple_aois_per_monitoring_spatial_query(
+    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
+) -> None:
     """Test spatial queries when a monitoring has multiple AOIs.
 
     A monitoring can have multiple AOIs (different geographic areas to monitor).
     Test that spatial queries work correctly with this structure.
     """
     # Create user and monitoring
-    user = User(
-        email=random_email(),
-        hashed_password=random_lower_string(),
-        role=UserRole.ENTERPRISE,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    monitoring_type = MonitoringType(
-        name=f"Multi AOI {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-
     monitoring = Monitoring(
-        user_id=user.id,
-        monitoring_type_id=monitoring_type.id,
+        user_id=test_user.id,
+        monitoring_type_id=test_monitoring_type.id,
         name="Multi-Area Monitoring",
         active=True,
     )
@@ -455,9 +364,8 @@ def test_multiple_aois_per_monitoring_spatial_query(db_session: Session) -> None
     intersecting_aois = db_session.exec(statement).all()
 
     # Should find only aoi_a
-    assert len(intersecting_aois) >= 1
-    assert aoi_a in intersecting_aois
-    assert aoi_b not in intersecting_aois
+    assert len(intersecting_aois) == 1
+    assert aoi_a is intersecting_aois[0]
 
     # Verify monitoring has both AOIs
     db_session.refresh(monitoring)

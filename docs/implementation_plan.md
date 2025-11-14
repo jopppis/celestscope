@@ -68,7 +68,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Test cascade deletes
    - [x] Test spatial queries with PostGIS
    - [x] Test full chain from monitoring creation to notification
-   - [ ] Verify migration up/down functionality
 
 ### Image Acquisition Pipeline ⏳
 

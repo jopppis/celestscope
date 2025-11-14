@@ -131,9 +131,9 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
 
     # Verify data integrity
     assert monitoring.user_id == user.id
-    assert monitoring.active is True
-    assert scene.processed is False
-    assert interpretation.alert_triggered is True
+    assert monitoring.active
+    assert not scene.processed
+    assert interpretation.alert_triggered
     assert notification.delivery_status == DeliveryStatus.PENDING
 
     # Simulate notification sent
@@ -595,8 +595,8 @@ def test_query_unprocessed_scenes_for_active_monitorings(
         select(Scene)
         .join(MonitoringAOI)
         .join(Monitoring)
-        .where(Scene.processed == False)  # noqa: E712
-        .where(Monitoring.active == True)  # noqa: E712
+        .where(Scene.processed == False)
+        .where(Monitoring.active == True)
     )
     unprocessed_active_scenes = db_session.exec(statement).all()
 

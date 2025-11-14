@@ -1,4 +1,4 @@
 """Test constants."""
 
 TEST_GEOMETRY = "POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))"
-TEST_GEOMETRY_ALT = "POLYGON((1 1, 2 1, 2 2, 1 2, 1 1))"
+TEST_GEOMETRY_ALT = "POLYGON((11 11, 22 11, 22 22, 11 22, 11 11))"
