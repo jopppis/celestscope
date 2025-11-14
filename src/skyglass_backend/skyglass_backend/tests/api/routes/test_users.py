@@ -10,6 +10,7 @@ from skyglass_backend import db
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import verify_password
 from skyglass_backend.models.user import User, UserCreate, UserRole
+from skyglass_backend.tests.testing_utils.constants import EMAIL_TEST_USER
 from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
 
 
@@ -32,7 +33,7 @@ def test_get_users_normal_user_me(
     assert current_user
     assert current_user["is_active"]
     assert current_user["role"] == UserRole.FREE.value
-    assert current_user["email"] == settings.EMAIL_TEST_USER
+    assert current_user["email"] == EMAIL_TEST_USER
 
 
 def test_create_user_new_email(

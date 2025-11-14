@@ -31,6 +31,8 @@ def parse_cors(v: str | list[str]) -> list[str] | str:
 class Settings(BaseSettings):
     """Settings for the application."""
 
+    # Generic things
+    PROJECT_NAME: str = "Skyglass"
     model_config = SettingsConfigDict(
         env_file=(".env", ".env.local"),
         env_ignore_empty=True,
@@ -42,6 +44,11 @@ class Settings(BaseSettings):
     FRONTEND_HOST: str = "http://localhost:5173"
     ENVIRONMENT: Literal["local", "staging", "production"] = "local"
 
+    # Initial super user
+    FIRST_SUPERUSER: EmailStr | None = None
+    FIRST_SUPERUSER_PASSWORD: str | None = None
+
+    # CORS origins
     BACKEND_CORS_ORIGINS: Annotated[
         list[AnyUrl] | str, BeforeValidator(parse_cors)
     ] = []
@@ -54,8 +61,7 @@ class Settings(BaseSettings):
             self.FRONTEND_HOST
         ]
 
-    PROJECT_NAME: str = "Skyglass"
-
+    # DB
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 543
     POSTGRES_USER: str = "user"
@@ -75,6 +81,7 @@ class Settings(BaseSettings):
             path=self.POSTGRES_DB,
         )
 
+    # Email
     SMTP_TLS: bool = True
     SMTP_SSL: bool = False
     SMTP_PORT: int = 587
@@ -83,6 +90,7 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str | None = None
     EMAILS_FROM_EMAIL: EmailStr | None = None
     EMAILS_FROM_NAME: EmailStr | None = None
+    EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 48
 
     @model_validator(mode="after")
     def _set_default_emails_from(self) -> Self:
@@ -90,23 +98,14 @@ class Settings(BaseSettings):
             self.EMAILS_FROM_NAME = self.PROJECT_NAME
         return self
 
-    EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 48
-
     @computed_field  # type: ignore[prop-decorator]
     @property
     def emails_enabled(self) -> bool:
         """Check if email is configured."""
         return bool(self.SMTP_HOST and self.EMAILS_FROM_EMAIL)
 
-    EMAIL_TEST_USER: EmailStr = "test@example.com"
-    FIRST_SUPERUSER: EmailStr | None = None
-    FIRST_SUPERUSER_PASSWORD: str | None = None
-
-    STAC_API_URL: str = "https://planetarycomputer.microsoft.com/api/stac/v1"
+    # Access keys
     PLANETARY_COMPUTER_SUBSCRIPTION_KEY: str | None = None
-    STAC_COLLECTION_ID: str = "sentinel-2-l2a"
-    STAC_MAX_CLOUD_COVER: float = 20.0
-    STAC_SEARCH_LIMIT: int = 100
 
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         """Make sure the secret variable is properly configured."""

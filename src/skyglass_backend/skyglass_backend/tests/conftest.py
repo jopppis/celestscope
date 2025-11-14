@@ -22,6 +22,7 @@ from skyglass_backend.models.notification import DeliveryStatus, Notification
 from skyglass_backend.models.scene import Scene
 from skyglass_backend.models.user import User, UserRole
 from skyglass_backend.tests.testing_utils.constants import (
+    EMAIL_TEST_USER,
     TEST_GEOMETRY,
     TEST_GEOMETRY_ALT,
 )
@@ -35,7 +36,7 @@ from skyglass_backend.tests.testing_utils.utils import (
 postgres = PostgresContainer("postgis/postgis:18-3.6")
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="session")
 def _database_setup() -> Generator[None]:
     """Session-scoped fixture to set up the test database once."""
     postgres.start()
@@ -119,7 +120,7 @@ def normal_user_token_headers(
     client: TestClient, db_session: Session
 ) -> dict[str, str]:
     return authentication_token_from_email(
-        client=client, email=settings.EMAIL_TEST_USER, db_session=db_session
+        client=client, email=EMAIL_TEST_USER, db_session=db_session
     )
 
 
