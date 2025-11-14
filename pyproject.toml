@@ -30,6 +30,8 @@ dependencies = [
     "pwdlib[argon2]>=0.3.0",
     "geoalchemy2>=0.18.0",
     "shapely>=2.1.2",
+    "pystac-client>=0.8.5",
+    "planetary-computer>=1.0.0",
 ]
 
 [build-system]
@@ -123,6 +125,10 @@ strict = true
 
 [[tool.mypy.overrides]]
 module = ["emails.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["pystac_client.*", "planetary_computer.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]

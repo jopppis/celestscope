@@ -72,11 +72,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ### Image Acquisition Pipeline ⏳
 
 1. **Sentinel-2 STAC API Integration**
-   - [ ] Create STAC API client service
-   - [ ] Implement authentication/API key handling
-   - [ ] Implement search by AOI geometry and date range
-   - [ ] Implement cloud cover filtering
-   - [ ] Add error handling and retries
+   - [x] Create STAC API client service
+   - [x] Implement authentication/API key handling
+   - [x] Implement search by AOI geometry and date range
+   - [x] Implement cloud cover filtering
+   - [x] Add error handling and retries
 
 2. **Image Download Service**
    - [ ] Implement download manager with retry logic

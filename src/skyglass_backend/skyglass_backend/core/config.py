@@ -102,6 +102,12 @@ class Settings(BaseSettings):
     FIRST_SUPERUSER: EmailStr | None = None
     FIRST_SUPERUSER_PASSWORD: str | None = None
 
+    STAC_API_URL: str = "https://planetarycomputer.microsoft.com/api/stac/v1"
+    PLANETARY_COMPUTER_SUBSCRIPTION_KEY: str | None = None
+    STAC_COLLECTION_ID: str = "sentinel-2-l2a"
+    STAC_MAX_CLOUD_COVER: float = 20.0
+    STAC_SEARCH_LIMIT: int = 100
+
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         """Make sure the secret variable is properly configured."""
         if value == "changethis":
