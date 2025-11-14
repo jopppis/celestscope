@@ -325,7 +325,7 @@ def test_query_active_monitorings(
     db_session.commit()
 
     # Query only active monitorings
-    statement = select(Monitoring).where(Monitoring.active == True)  # noqa: E712
+    statement = select(Monitoring).where(Monitoring.active == True)
     results = db_session.exec(statement).all()
 
     # Should have at least our active monitoring (may have others from other tests)

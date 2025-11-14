@@ -377,7 +377,7 @@ def test_query_unprocessed_scenes(
     db_session.commit()
 
     # Query only unprocessed scenes
-    statement = select(Scene).where(Scene.processed == False)  # noqa: E712
+    statement = select(Scene).where(Scene.processed == False)
     results = db_session.exec(statement).all()
 
     # Should include our unprocessed scene
