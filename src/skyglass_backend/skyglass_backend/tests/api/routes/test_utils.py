@@ -12,7 +12,7 @@ def test_health_check(client: TestClient) -> None:
     """Test health check endpoint."""
     r = client.get(f"{settings.API_V1_STR}/utils/health-check/")
     assert r.status_code == 200
-    assert r.json() is True
+    assert r.json()
 
 
 def test_test_email(

@@ -74,7 +74,7 @@ def test_create_monitoring(
     assert monitoring.user_id == test_user.id
     assert monitoring.monitoring_type_id == test_monitoring_type.id
     assert monitoring.name == "Test Monitoring"
-    assert monitoring.active is True
+    assert monitoring.active
     assert monitoring.created_at is not None
     assert monitoring.updated_at is not None
 
@@ -255,7 +255,7 @@ def test_monitoring_active_default(
     db_session.commit()
     db_session.refresh(monitoring)
 
-    assert monitoring.active is True
+    assert monitoring.active
 
 
 def test_query_monitorings_by_user(
@@ -577,7 +577,7 @@ def test_monitoring_minimal_creation(
     assert monitoring.name == "Minimal Monitoring"
     assert monitoring.description is None
     assert monitoring.extra_info is None
-    assert monitoring.active is True  # Default value
+    assert monitoring.active  # Default value
 
 
 def test_monitoring_type_description_required(db_session: Session) -> None:

@@ -44,7 +44,7 @@ def test_check_if_user_is_active(db_session: Session) -> None:
     password = random_lower_string()
     user_in = UserCreate(email=email, password=password)
     user = db.user.create_user(session=db_session, user_create=user_in)
-    assert user.is_active is True
+    assert user.is_active
 
 
 def test_check_if_user_is_active_inactive(db_session: Session) -> None:
@@ -61,7 +61,7 @@ def test_check_if_user_is_admin(db_session: Session) -> None:
     user_in = UserCreate(email=email, password=password, role=UserRole.ADMIN)
     user = db.user.create_user(session=db_session, user_create=user_in)
     assert user.role == UserRole.ADMIN
-    assert user.is_admin is True
+    assert user.is_admin
 
 
 def test_check_if_user_is_normal_user(db_session: Session) -> None:
@@ -161,7 +161,7 @@ def test_is_admin_property_for_free_user(db_session: Session) -> None:
     password = random_lower_string()
     user_in = UserCreate(email=email, password=password, role=UserRole.FREE)
     user = db.user.create_user(session=db_session, user_create=user_in)
-    assert user.is_admin is False
+    assert not user.is_admin
 
 
 def test_is_admin_property_for_pro_user(db_session: Session) -> None:
@@ -170,7 +170,7 @@ def test_is_admin_property_for_pro_user(db_session: Session) -> None:
     password = random_lower_string()
     user_in = UserCreate(email=email, password=password, role=UserRole.PRO)
     user = db.user.create_user(session=db_session, user_create=user_in)
-    assert user.is_admin is False
+    assert not user.is_admin
 
 
 def test_is_admin_property_for_enterprise_user(db_session: Session) -> None:
@@ -179,7 +179,7 @@ def test_is_admin_property_for_enterprise_user(db_session: Session) -> None:
     password = random_lower_string()
     user_in = UserCreate(email=email, password=password, role=UserRole.ENTERPRISE)
     user = db.user.create_user(session=db_session, user_create=user_in)
-    assert user.is_admin is False
+    assert not user.is_admin
 
 
 def test_create_user_with_pro_role(db_session: Session) -> None:
@@ -189,7 +189,7 @@ def test_create_user_with_pro_role(db_session: Session) -> None:
     user_in = UserCreate(email=email, password=password, role=UserRole.PRO)
     user = db.user.create_user(session=db_session, user_create=user_in)
     assert user.role == UserRole.PRO
-    assert user.is_admin is False
+    assert not user.is_admin
 
 
 def test_create_user_with_enterprise_role(db_session: Session) -> None:
@@ -199,4 +199,4 @@ def test_create_user_with_enterprise_role(db_session: Session) -> None:
     user_in = UserCreate(email=email, password=password, role=UserRole.ENTERPRISE)
     user = db.user.create_user(session=db_session, user_create=user_in)
     assert user.role == UserRole.ENTERPRISE
-    assert user.is_admin is False
+    assert not user.is_admin

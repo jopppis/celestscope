@@ -603,4 +603,4 @@ def test_query_unprocessed_scenes_for_active_monitorings(
     # Should only get the scene from the active monitoring
     assert len(unprocessed_active_scenes) == 1
     assert unprocessed_active_scenes[0] == active_scene
-    assert active_scene.monitoring_aoi.monitoring.active is True
+    assert active_scene.monitoring_aoi.monitoring.active

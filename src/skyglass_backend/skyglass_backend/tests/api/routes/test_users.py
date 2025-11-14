@@ -19,7 +19,7 @@ def test_get_users_superuser_me(
     r = client.get(f"{settings.API_V1_STR}/users/me", headers=superuser_token_headers)
     current_user = r.json()
     assert current_user
-    assert current_user["is_active"] is True
+    assert current_user["is_active"]
     assert current_user["role"] == UserRole.ADMIN.value
     assert current_user["email"] == settings.FIRST_SUPERUSER
 
@@ -30,7 +30,7 @@ def test_get_users_normal_user_me(
     r = client.get(f"{settings.API_V1_STR}/users/me", headers=normal_user_token_headers)
     current_user = r.json()
     assert current_user
-    assert current_user["is_active"] is True
+    assert current_user["is_active"]
     assert current_user["role"] == UserRole.FREE.value
     assert current_user["email"] == settings.EMAIL_TEST_USER
 

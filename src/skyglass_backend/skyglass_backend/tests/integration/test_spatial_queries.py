@@ -154,7 +154,7 @@ def test_find_all_aois_intersecting_with_image(db_session: Session) -> None:
         select(MonitoringAOI)
         .join(Monitoring)
         .where(ST_Intersects(MonitoringAOI.geometry, new_image.geometry))
-        .where(Monitoring.active == True)  # noqa: E712
+        .where(Monitoring.active == True)
     )
     intersecting_aois = db_session.exec(statement).all()
 
@@ -294,7 +294,7 @@ def test_query_monitorings_by_geographic_area(
     db_session.commit()
 
     # Query all monitorings in area A
-    target_area = TEST_GEOMETRY
+    target_area = f"SRID=4326;{TEST_GEOMETRY}"
     statement = (
         select(Monitoring)
         .join(MonitoringAOI)

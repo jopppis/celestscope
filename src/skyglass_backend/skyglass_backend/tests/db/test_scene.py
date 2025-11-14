@@ -41,7 +41,7 @@ def test_create_scene(
     assert scene.file_path == "s3://bucket/scenes/scene_123.tif"
     assert scene.cloud_cover == 15.5
     assert scene.data_coverage == 95.0
-    assert scene.processed is False
+    assert not scene.processed
     assert scene.created_at is not None
     assert scene.updated_at is not None
 
@@ -64,7 +64,7 @@ def test_scene_minimal_creation(
     assert scene.id is not None
     assert scene.cloud_cover is None
     assert scene.data_coverage is None
-    assert scene.processed is False  # Default value
+    assert not scene.processed  # Default value
 
 
 def test_scene_cloud_cover_validation(
@@ -303,14 +303,14 @@ def test_scene_update_flags(
     db_session.commit()
     db_session.refresh(scene)
 
-    assert scene.processed is False
+    assert not scene.processed
 
     # Update processed flag
     scene.processed = True
     db_session.add(scene)
     db_session.commit()
     db_session.refresh(scene)
-    assert scene.processed is True
+    assert scene.processed
 
 
 def test_query_scenes_by_monitoring_aoi(
@@ -382,7 +382,7 @@ def test_query_unprocessed_scenes(
 
     # Should include our unprocessed scene
     assert any(s.id == scene_unprocessed.id for s in results)
-    assert all(s.processed is False for s in results)
+    assert all(not s.processed for s in results)
     assert len(results) == 1
 
 
