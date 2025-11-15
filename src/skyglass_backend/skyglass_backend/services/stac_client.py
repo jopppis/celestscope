@@ -67,9 +67,6 @@ class STACClient:
     ) -> list[ImageCreate]:
         """Search for satellite images in a STAC catalog.
 
-        Returns:
-            List of STAC items as dictionaries containing image metadata.
-
         Raises:
             STACClientError: If the search fails.
         """
