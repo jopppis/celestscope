@@ -1,9 +1,12 @@
 """Tests for STAC API client."""
 
+import json
 from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
+from pystac import Item
 from shapely.geometry import Polygon
 
 from skyglass_backend.constants import (
@@ -24,44 +27,14 @@ def stac_client():
 
 @pytest.fixture
 def mock_stac_item():
-    """Create a mock STAC item based on real Planetary Computer response."""
-    item = Mock()
-    item.id = "S2A_MSIL2A_20250620T100041_R122_T35VLG_20250620T114316"
-    item.datetime = datetime(2025, 6, 20, 10, 0, 41, tzinfo=UTC)
-    item.collection_id = "sentinel-2-l2a"
-    item.properties = {
-        "datetime": "2025-06-20T10:00:41.024000Z",
-        "platform": "sentinel-2a",
-        "instruments": ["msi"],
-        "constellation": "Sentinel 2",
-        "sat:relative_orbit": 122,
-        "s2:mgrs_tile": "35VLG",
-        "eo:cloud_cover": 5.2,
-        "s2:snow_ice_percentage": 0.1,
-        "s2:processing_baseline": "05.11",
-    }
-    item.geometry = {
-        "type": "Polygon",
-        "coordinates": [
-            [
-                [23.3706384, 60.386986],
-                [25.3616245, 60.426385],
-                [25.4095273, 59.4408433],
-                [23.4765375, 59.4029675],
-                [23.3706384, 60.386986],
-            ]
-        ],
-    }
+    """Load real STAC item from JSON file."""
+    test_data_dir = Path(__file__).parent / "example-data"
+    stac_item_path = test_data_dir / "stac_item.json"
 
-    # Mock asset with href attribute
-    visual_asset = Mock()
-    visual_asset.href = "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/35/V/LG/2025/06/20/S2A_MSIL2A_20250620T100041_N0511_R122_T35VLG_20250620T114316.SAFE/GRANULE/L2A_T35VLG_A052200_20250620T100041/IMG_DATA/R10m/T35VLG_20250620T100041_TCI_10m.tif"
+    with open(stac_item_path) as f:
+        item_dict = json.load(f)
 
-    item.assets = {
-        "visual": visual_asset,
-    }
-
-    return item
+    return Item.from_dict(item_dict)
 
 
 @pytest.fixture
@@ -139,12 +112,12 @@ def test_search_images_with_polygon(
     result = results[0]
 
     assert result.product_id == mock_stac_item.id
-    assert result.cloud_cover == 5.2
-    assert result.satellite_platform == "sentinel-2a"
+    assert result.cloud_cover == 9.25817
+    assert result.satellite_platform == "Sentinel-2A"
     assert result.instrument == "msi"
     assert result.relative_orbit_number == 122
     assert result.tile_id == "35VLG"
-    assert result.snow_cover == 0.1
+    assert result.snow_cover == 0.0
 
     mock_client_instance.search.assert_called_once()
     call_kwargs = mock_client_instance.search.call_args[1]
@@ -206,11 +179,11 @@ def test_parse_stac_item(stac_client, mock_stac_item):
     assert result.acquisition_datetime == mock_stac_item.datetime
     assert result.url == mock_stac_item.assets["visual"].href
     assert result.relative_orbit_number == 122
-    assert result.satellite_platform == "sentinel-2a"
+    assert result.satellite_platform == "Sentinel-2A"
     assert result.instrument == "msi"
     assert result.tile_id == "35VLG"
-    assert result.cloud_cover == 5.2
-    assert result.snow_cover == 0.1
+    assert result.cloud_cover == 9.25817
+    assert result.snow_cover == 0.0
     assert isinstance(result.geometry, str)
     assert "POLYGON" in result.geometry
 
@@ -255,6 +228,29 @@ def test_parse_stac_item_missing_instruments(stac_client):
     assert result.instrument is None
 
 
+def test_parse_stac_item_multiple_instruments(stac_client):
+    """Test metadata extraction when there are multiple instruments."""
+    item = Mock()
+    item.id = "test-item"
+    item.datetime = datetime(2025, 6, 20, 10, 0, 41, tzinfo=UTC)
+    item.properties = {
+        "datetime": "2025-06-20T10:00:41Z",
+        "platform": "sentinel-2a",
+        "instruments": ["instrument1", "instrument2"],
+    }
+    item.geometry = {
+        "type": "Point",
+        "coordinates": [24.0, 60.0],
+    }
+
+    visual_asset = Mock()
+    visual_asset.href = "https://example.com/visual.tif"
+    item.assets = {"visual": visual_asset}
+
+    result = stac_client._parse_stac_item(item)
+    assert result.instrument == "instrument1"
+
+
 @patch("skyglass_backend.services.stac_client.Client")
 def test_get_item_by_id_success(mock_client_class, stac_client, mock_stac_item):
     """Test retrieving a STAC item by ID."""
@@ -268,7 +264,9 @@ def test_get_item_by_id_success(mock_client_class, stac_client, mock_stac_item):
     result = stac_client.get_item_by_id(mock_stac_item.id)
 
     assert result.product_id == mock_stac_item.id
-    mock_client_instance.get_collection.assert_called_once_with(PLANETARY_COMPUTER_S2_COLLECTION)
+    mock_client_instance.get_collection.assert_called_once_with(
+        PLANETARY_COMPUTER_S2_COLLECTION
+    )
     mock_collection.get_item.assert_called_once_with(mock_stac_item.id)
 
 
