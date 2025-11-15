@@ -79,9 +79,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add error handling and retries
 
 2. **Image Download Service**
-   - [ ] Implement download manager to fetch MonitoringAoi based Scenes from given Image and store the scenes in Hetzner S3 compatible storage
-   - [ ] Create sensible storage paths for easy scene exploration
-   - [ ] Add tests
+   - [x] Implement download manager to fetch MonitoringAoi based Scenes from given Image and store the scenes in Hetzner S3 compatible storage
+   - [x] Create sensible storage paths for easy scene exploration
+   - [x] Add tests
 
 3. **Image Preprocessing**
    - [ ] Implement cloud masking using SCL (Scene Classification Layer)
