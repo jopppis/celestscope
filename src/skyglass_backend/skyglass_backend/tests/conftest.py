@@ -107,7 +107,7 @@ def db_session(_database_setup: None) -> Generator[Session]:
 
 
 @pytest.fixture(scope="module")
-def client() -> Generator[TestClient]:
+def client(_database_setup: None) -> Generator[TestClient]:
     with TestClient(skyglass_backend) as c:
         yield c
 
