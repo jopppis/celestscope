@@ -33,7 +33,9 @@ from skyglass_backend.tests.testing_utils.utils import (
     random_lower_string,
 )
 
-postgres = PostgresContainer("postgis/postgis:18-3.6")
+postgres = PostgresContainer(
+    "postgis/postgis:18-3.6@sha256:d081cbea8d605b2c5b70c213bc58ffd5f300aa3095410fae9bbc77279e09bcab"
+)
 
 
 @pytest.fixture(scope="session")
