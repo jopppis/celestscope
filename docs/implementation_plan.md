@@ -91,7 +91,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Add configurable check intervals per monitoring
 
 4. **Image Processing Pipeline**
-   - [ ] Create pipeline orchestration (fetch → download → preprocess → upload → store metadata)
+   - [ ] Create pipeline orchestration (find stac items → process)
    - [ ] Implement idempotency checks (avoid reprocessing)
    - [ ] Add monitoring for pipeline performance
    - [ ] Implement cleanup of failed/partial processing
