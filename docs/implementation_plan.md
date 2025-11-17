@@ -83,26 +83,14 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Create sensible storage paths for easy scene exploration
    - [x] Add tests
 
-3. **Image Preprocessing**
-   - [ ] Implement cloud masking using SCL (Scene Classification Layer)
-   - [ ] Implement AOI clipping functionality
-   - [ ] Add image format conversion (if needed)
-   - [ ] Implement metadata extraction
-
-4. **Object Storage Integration**
-   - [ ] Configure Hetzner S3-compatible storage client
-   - [ ] Implement upload service with multipart support
-   - [ ] Implement signed URL generation for secure access
-   - [ ] Add storage cleanup for temporary files
-
-5. **Background Task Scheduler**
+3. **Background Task Scheduler**
    - [ ] Configure APScheduler for periodic tasks
    - [ ] Implement image fetch job for active monitorings
    - [ ] Add job status tracking and logging
    - [ ] Implement error handling and alerting for failed jobs
    - [ ] Add configurable check intervals per monitoring
 
-6. **Image Processing Pipeline**
+4. **Image Processing Pipeline**
    - [ ] Create pipeline orchestration (fetch → download → preprocess → upload → store metadata)
    - [ ] Implement idempotency checks (avoid reprocessing)
    - [ ] Add monitoring for pipeline performance
@@ -422,6 +410,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Identify bottlenecks
    - [ ] Test background job scaling
    - [ ] Document performance benchmarks
+
+## Afterwards
+- [ ] Add multi-band and cloud masking support
 
 ## Development Guidelines
 
