@@ -13,12 +13,21 @@ from rasterio.io import MemoryFile
 from rasterio.transform import from_bounds
 from shapely import wkt
 from shapely.geometry import box
+from sqlmodel import Session
 
-from skyglass_backend.constants import CRS_WGS_84, SCENE_BUFFER_METERS
+from skyglass_backend.constants import (
+    CRS_WGS_84,
+    PLANETARY_COMPUTER_S2_COLLECTION,
+    PLANETARY_COMPUTER_STAC_API_URL,
+    SCENE_BUFFER_METERS,
+)
 from skyglass_backend.models import Scene
+from skyglass_backend.models.image import Image
+from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI
 from skyglass_backend.services.scene_download import (
     SceneDownloadService,
 )
+from skyglass_backend.services.stac_client import STACClient
 from skyglass_backend.utils.projections import buffer_geom_in_meters
 
 
@@ -269,3 +278,49 @@ def test_download_scene_data_integrity(
 
         # Verify data matches
         np.testing.assert_array_equal(original_data, downloaded_data)
+
+
+# @pytest.mark.skip(reason="Manual test - run with --run-skipped")
+def test_real_data_access(
+    db_session: Session,
+    test_monitoring: Monitoring,
+):
+    """Test scene download with real data."""
+    download_service = SceneDownloadService()
+    stac_client = STACClient(
+        api_url=PLANETARY_COMPUTER_STAC_API_URL,
+        collection_id=PLANETARY_COMPUTER_S2_COLLECTION,
+    )
+    stac_image_create = stac_client.get_item_by_id(
+        "S2A_MSIL2A_20250620T100041_R122_T35VLG_20250620T114316"
+    )
+    stac_image = Image.model_validate(stac_image_create)
+
+    download_service = SceneDownloadService()
+
+    monitoring_geom_wkt = "POLYGON ((23.7821245027098378 60.20943691842237655, 23.80852194672645084 60.20972700022475266, 23.80933417577311673 60.19238010844241415, 23.77400221224318955 60.19046556854669916, 23.7821245027098378 60.20943691842237655))"
+
+    aoi = MonitoringAOI(
+        monitoring_id=test_monitoring.id,
+        geometry=monitoring_geom_wkt,
+    )
+    db_session.add(aoi)
+    db_session.commit()
+    db_session.refresh(aoi)
+
+    # Step 5: Satellite image arrives
+    db_session.add(stac_image)
+    db_session.commit()
+    db_session.refresh(stac_image)
+
+    scene = Scene(
+        image_id=stac_image.id,
+        monitoring_aoi_id=aoi.id,
+    )
+    db_session.add(scene)
+    db_session.commit()
+    db_session.refresh(scene)
+
+    url, bbox, cloud_cover = download_service.download_scene(scene)
+
+    pass

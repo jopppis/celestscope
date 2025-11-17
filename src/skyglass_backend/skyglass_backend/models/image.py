@@ -89,6 +89,7 @@ class ImageBase(SQLModel):
 
     product_id: str = Field(max_length=255)
     acquisition_datetime: datetime
+    geometry: str
     url: str = Field(max_length=1000)
     stored: bool = False
     processed: bool = False
@@ -104,8 +105,6 @@ class ImageBase(SQLModel):
 
 class ImageCreate(ImageBase):
     """Image creation model."""
-
-    geometry: str
 
 
 class ImageUpdate(SQLModel):

@@ -14,9 +14,11 @@ import rasterio
 import rasterio.windows
 from botocore.exceptions import ClientError
 from mypy_boto3_s3 import S3Client
+from pyproj import Transformer
 from rasterio.io import MemoryFile
 from shapely import box
 from shapely.geometry.base import BaseGeometry
+from shapely.ops import transform
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from skyglass_backend.constants import CRS_WGS_84, MAX_PIXELS_S2, SCENE_BUFFER_METERS
@@ -105,20 +107,29 @@ class SceneDownloadService:
         Raises:
             SceneDownloadError: If download fails.
         """
-        buffered_geom = self._buffer_geometry(scene.geometry_shape)
+        buffered_geom = self._buffer_geometry(scene.monitoring_aoi.geometry_shape)
         bbox = box(*buffered_geom.bounds)
 
         signed_url = self.sign_planetary_computer_url(scene.image.url)
 
         try:
             with rasterio.open(signed_url) as src:
+                to_utm = Transformer.from_crs(
+                    CRS_WGS_84, src.crs, always_xy=True
+                ).transform
+
+                bbox_raster_crs = transform(to_utm, bbox)
+
                 window = rasterio.windows.from_bounds(
-                    *bbox.bounds, transform=src.transform
+                    *bbox_raster_crs.bounds, transform=src.transform
                 )
 
                 self._validate_window(window)
 
-                data = src.read(1, window=window, boundless=True)
+                bands = [
+                    src.read(band_ix + 1, window=window, boundless=True)
+                    for band_ix in range(3)
+                ]
 
                 window_transform = src.window_transform(window)
 
@@ -133,7 +144,8 @@ class SceneDownloadService:
 
             with MemoryFile() as memfile:
                 with memfile.open(**profile) as dataset:
-                    dataset.write(data)
+                    for band_ix, band in enumerate(bands):
+                        dataset.write(band, band_ix + 1)
                 # dataset closed, memfile still open
                 s3_path = self._generate_s3_path(scene.id)
                 s3_url = self._upload_to_s3(memfile, s3_path)

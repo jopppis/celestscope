@@ -88,7 +88,7 @@ class MonitoringAOI(SQLModel, table=True):
 class MonitoringAOICreate(SQLModel):
     """Monitoring AOI creation model."""
 
-    # GeoJSON string or WKT (Well-Known Text) format
+    monitoring_id: uuid.UUID
     geometry: str
 
 
@@ -116,8 +116,8 @@ class MonitoringBase(SQLModel):
 class MonitoringCreate(MonitoringBase):
     """Monitoring creation model."""
 
+    user_id: uuid.UUID
     monitoring_type_id: uuid.UUID
-    aoi_geometry: str
 
 
 class MonitoringUpdate(SQLModel):

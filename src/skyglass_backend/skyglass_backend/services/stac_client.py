@@ -47,6 +47,33 @@ class STACClient:
             self._client = Client.open(self.api_url)
         return self._client
 
+    def _parse_stac_item(self, stac_item: Item) -> ImageCreate:
+        """Parse STAC item to image creation model."""
+        properties = stac_item.properties
+        instrument = None
+        instruments = properties.get("instruments")
+        if instruments:
+            instrument = instruments[0]
+
+        assets = stac_item.assets
+        visual_asset = assets.get("visual")
+        asset_url = visual_asset.href
+
+        # TODO: Add orbit state?
+
+        return ImageCreate(
+            product_id=stac_item.id,
+            url=asset_url,
+            acquisition_datetime=stac_item.datetime,
+            relative_orbit_number=properties.get("sat:relative_orbit"),
+            satellite_platform=properties.get("platform"),
+            instrument=instrument,
+            tile_id=properties.get("s2:mgrs_tile"),
+            cloud_cover=properties.get("eo:cloud_cover"),
+            snow_cover=properties.get("s2:snow_ice_percentage"),
+            geometry=shape(stac_item.geometry).wkt,
+        )
+
     @retry(
         stop=stop_after_attempt(3),
         wait=wait_exponential(multiplier=1, min=2, max=10),
@@ -88,33 +115,6 @@ class STACClient:
             raise STACClientError(msg) from e
 
         return items
-
-    def _parse_stac_item(self, stac_item: Item) -> ImageCreate:
-        """Parse STAC item to image creation model."""
-        properties = stac_item.properties
-        instrument = None
-        instruments = properties.get("instruments")
-        if instruments:
-            instrument = instruments[0]
-
-        assets = stac_item.assets
-        visual_asset = assets.get("visual")
-        asset_url = visual_asset.href
-
-        # TODO: Add orbit state?
-
-        return ImageCreate(
-            product_id=stac_item.id,
-            url=asset_url,
-            acquisition_datetime=stac_item.datetime,
-            relative_orbit_number=properties.get("sat:relative_orbit"),
-            satellite_platform=properties.get("platform"),
-            instrument=instrument,
-            tile_id=properties.get("s2:mgrs_tile"),
-            cloud_cover=properties.get("eo:cloud_cover"),
-            snow_cover=properties.get("s2:snow_ice_percentage"),
-            geometry=shape(stac_item.geometry).wkt,
-        )
 
     def get_item_by_id(self, item_id: str) -> ImageCreate | None:
         """Retrieve a specific STAC item by its ID.
