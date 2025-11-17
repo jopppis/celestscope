@@ -147,8 +147,8 @@ class SceneDownloadService:
             with MemoryFile() as memfile, memfile.open(**profile) as dataset:
                 dataset.write(data)
 
-            s3_path = self._generate_s3_path(scene.id)
-            s3_url = self._upload_to_s3(memfile, s3_path)
+                s3_path = self._generate_s3_path(scene.id)
+                s3_url = self._upload_to_s3(memfile, s3_path)
 
             cloud_cover = None
 
