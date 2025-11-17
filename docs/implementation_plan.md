@@ -412,6 +412,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Document performance benchmarks
 
 ## Afterwards
+
 - [ ] Add multi-band and cloud masking support
 - [ ] Add check for too large Scenes
 
