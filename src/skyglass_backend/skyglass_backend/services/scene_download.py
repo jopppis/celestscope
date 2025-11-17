@@ -123,7 +123,7 @@ class SceneDownloadService:
         buffered_geom = self._buffer_geometry(scene.geometry_shape)
         bbox = box(*buffered_geom.bounds)
 
-        signed_url = self.sign_planetary_computer_url(scene.url)
+        signed_url = self.sign_planetary_computer_url(scene.image.url)
 
         try:
             with rasterio.open(signed_url) as src:
