@@ -1,4 +1,4 @@
-"""Integration tests for scene download service with real data."""
+"""Integration tests for scene fetching service with real data."""
 
 import uuid
 from pathlib import Path
@@ -24,10 +24,7 @@ from skyglass_backend.constants import (
 from skyglass_backend.models import Scene
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI
-from skyglass_backend.services.scene_download import (
-    SceneDownloadService,
-)
-from skyglass_backend.services.stac_client import STACClient
+from skyglass_backend.services import SceneFetchingService, STACClient
 from skyglass_backend.utils.projections import buffer_geom_in_meters
 
 
@@ -87,7 +84,7 @@ def test_scene(test_cog_url: str, test_geometry_wkt: str) -> Scene:
 
 
 @pytest.fixture
-def scene_download_service_with_mocked_s3():
+def scene_fetching_service_with_mocked_s3():
     """Create service with mocked S3."""
     with mock_aws():
         import boto3
@@ -102,32 +99,32 @@ def scene_download_service_with_mocked_s3():
         s3_client.create_bucket(Bucket="test-bucket")
 
         with patch(
-            "skyglass_backend.services.scene_download.settings"
+            "skyglass_backend.services.scene_fetching.settings"
         ) as mock_settings:
             mock_settings.STORAGE_S3_ENDPOINT = None
             mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
             mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
             mock_settings.STORAGE_S3_BUCKET = "test-bucket"
 
-            service = SceneDownloadService()
+            service = SceneFetchingService()
 
             yield service, s3_client
 
 
-def test_download_scene_full_workflow(
-    scene_download_service_with_mocked_s3, test_scene: Scene, test_geometry_wkt: str
+def test_fetch_scene_full_workflow(
+    scene_fetching_service_with_mocked_s3, test_scene: Scene, test_geometry_wkt: str
 ):
-    """Test full scene download workflow with real rasterio operations."""
-    service, s3_client = scene_download_service_with_mocked_s3
+    """Test full scene fetch workflow with real rasterio operations."""
+    service, s3_client = scene_fetching_service_with_mocked_s3
 
     # Mock planetary computer signing to return the file URL as-is
     with patch(
-        "skyglass_backend.services.scene_download.planetary_computer.sign"
+        "skyglass_backend.services.scene_fetching.planetary_computer.sign"
     ) as mock_sign:
         mock_sign.return_value = test_scene.url
 
-        # Execute download
-        s3_url, geometry, cloud_cover = service.download_scene(scene=test_scene)
+        # Execute fetch
+        s3_url, geometry, cloud_cover = service.fetch_scene(scene=test_scene)
 
         # Verify S3 URL format
         assert s3_url.startswith("s3://test-bucket/scenes/")
@@ -168,19 +165,19 @@ def test_download_scene_full_workflow(
             assert data.dtype == np.uint16
 
 
-def test_download_scene_windowed_read(
-    scene_download_service_with_mocked_s3, test_scene: Scene, test_geometry_wkt: str
+def test_fetch_scene_windowed_read(
+    scene_fetching_service_with_mocked_s3, test_scene: Scene, test_geometry_wkt: str
 ):
     """Test that windowed read correctly extracts AOI from larger scene."""
-    service, s3_client = scene_download_service_with_mocked_s3
+    service, s3_client = scene_fetching_service_with_mocked_s3
 
     with patch(
-        "skyglass_backend.services.scene_download.planetary_computer.sign"
+        "skyglass_backend.services.scene_fetching.planetary_computer.sign"
     ) as mock_sign:
         mock_sign.return_value = test_scene.url
 
-        # Download scene
-        _s3_url, geometry, _ = service.download_scene(scene=test_scene)
+        # Fetch scene
+        _s3_url, geometry, _ = service.fetch_scene(scene=test_scene)
 
         # Get the uploaded file
         s3_key = f"scenes/{test_scene.id}.tif"
@@ -202,11 +199,11 @@ def test_download_scene_windowed_read(
             assert abs(dataset_bounds.top - bbox_bounds[3]) < 0.01
 
 
-def test_download_scene_retry_on_failure(
-    scene_download_service_with_mocked_s3, test_scene: Scene
+def test_fetch_scene_retry_on_failure(
+    scene_fetching_service_with_mocked_s3, test_scene: Scene
 ):
-    """Test that download retries on transient failures."""
-    service, _ = scene_download_service_with_mocked_s3
+    """Test that fetch retries on transient failures."""
+    service, _ = scene_fetching_service_with_mocked_s3
 
     # Mock to fail twice, then succeed
     call_count = 0
@@ -220,23 +217,23 @@ def test_download_scene_retry_on_failure(
         return original_url
 
     with patch(
-        "skyglass_backend.services.scene_download.planetary_computer.sign"
+        "skyglass_backend.services.scene_fetching.planetary_computer.sign"
     ) as mock_sign:
         mock_sign.side_effect = side_effect_sign
 
         # Should succeed after retries
-        s3_url, _geometry, _cloud_cover = service.download_scene(scene=test_scene)
+        s3_url, _geometry, _cloud_cover = service.fetch_scene(scene=test_scene)
 
         # Verify it was called multiple times (original + 2 retries + success)
         assert call_count == 3
         assert s3_url.startswith("s3://test-bucket/scenes/")
 
 
-def test_download_scene_data_integrity(
-    scene_download_service_with_mocked_s3, test_cog_url: str, test_geometry_wkt: str
+def test_fetch_scene_data_integrity(
+    scene_fetching_service_with_mocked_s3, test_cog_url: str, test_geometry_wkt: str
 ):
-    """Test that downloaded data maintains integrity through the pipeline."""
-    service, s3_client = scene_download_service_with_mocked_s3
+    """Test that fetched data maintains integrity through the pipeline."""
+    service, s3_client = scene_fetching_service_with_mocked_s3
 
     # Read original COG data for the AOI region
     original_geom = wkt.loads(test_geometry_wkt)
@@ -261,12 +258,12 @@ def test_download_scene_data_integrity(
     )
 
     with patch(
-        "skyglass_backend.services.scene_download.planetary_computer.sign"
+        "skyglass_backend.services.scene_fetching.planetary_computer.sign"
     ) as mock_sign:
         mock_sign.return_value = test_cog_url
 
-        # Download through service
-        _s3_url, _, _ = service.download_scene(scene=test_scene)
+        # Fetch through service
+        _s3_url, _, _ = service.fetch_scene(scene=test_scene)
 
         # Read back from S3
         s3_key = f"scenes/{test_scene.id}.tif"
@@ -285,8 +282,8 @@ def test_real_data_access(
     db_session: Session,
     test_monitoring: Monitoring,
 ):
-    """Test scene download with real data."""
-    download_service = SceneDownloadService()
+    """Test scene fetch with real data."""
+    fetching_service = SceneFetchingService()
     stac_client = STACClient(
         api_url=PLANETARY_COMPUTER_STAC_API_URL,
         collection_id=PLANETARY_COMPUTER_S2_COLLECTION,
@@ -296,7 +293,7 @@ def test_real_data_access(
     )
     stac_image = Image.model_validate(stac_image_create)
 
-    download_service = SceneDownloadService()
+    fetching_service = SceneFetchingService()
 
     monitoring_geom_wkt = "POLYGON ((23.7821245027098378 60.20943691842237655, 23.80852194672645084 60.20972700022475266, 23.80933417577311673 60.19238010844241415, 23.77400221224318955 60.19046556854669916, 23.7821245027098378 60.20943691842237655))"
 
@@ -321,6 +318,6 @@ def test_real_data_access(
     db_session.commit()
     db_session.refresh(scene)
 
-    url, bbox, cloud_cover = download_service.download_scene(scene)
+    url, bbox, cloud_cover = fetching_service.fetch_scene(scene)
 
     pass

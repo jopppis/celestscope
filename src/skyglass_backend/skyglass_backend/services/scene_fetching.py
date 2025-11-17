@@ -1,6 +1,6 @@
-"""Scene download service for fetching and storing satellite imagery.
+"""Scene fetching service for fetching and storing satellite imagery.
 
-This module provides functionality to download scenes from COG (Cloud Optimized
+This module provides functionality to fetch scenes from COG (Cloud Optimized
 GeoTIFF) imagery using windowed reads based on monitoring AOI geometries. Scenes
 are stored in S3-compatible object storage (Hetzner).
 """
@@ -27,23 +27,23 @@ from skyglass_backend.models import Scene
 from skyglass_backend.utils.projections import buffer_geom_in_meters
 
 
-class SceneDownloadError(Exception):
-    """Base exception for scene download errors."""
+class SceneFetchingError(Exception):
+    """Base exception for scene fetching errors."""
 
 
 class S3StorageError(Exception):
     """Exception for S3 storage errors."""
 
 
-class SceneDownloadService:
-    """Service for downloading and storing satellite imagery scenes.
+class SceneFetchingService:
+    """Service for fetching and storing satellite imagery scenes.
 
-    This service downloads scenes from COG imagery using windowed reads
+    This service fetches scenes from COG imagery using windowed reads
     and stores them in S3-compatible object storage.
     """
 
     def __init__(self) -> None:
-        """Initialize the scene download service."""
+        """Initialize the scene fetching service."""
         self._storage_s3_client: S3Client | None = None
 
     @property
@@ -86,7 +86,7 @@ class SceneDownloadService:
     def _validate_window(self, window: rasterio.windows.Window) -> None:
         """Validate a window before reading to avoid large reads."""
         if window.width * window.height > MAX_PIXELS_S2:
-            raise SceneDownloadError(
+            raise SceneFetchingError(
                 f"Scene too large: {window.width}x{window.height} pixels"
             )
 
@@ -95,17 +95,17 @@ class SceneDownloadService:
         wait=wait_exponential(multiplier=1, min=2, max=10),
         reraise=True,
     )
-    def download_scene(
+    def fetch_scene(
         self,
         scene: Scene,
     ) -> tuple[str, BaseGeometry, float | None]:
-        """Download a scene from COG imagery for a monitoring AOI.
+        """Fetch a scene from COG imagery for a monitoring AOI.
 
         Returns:
             Tuple of (s3_url, scene_geometry_wkt, cloud_cover_percentage).
 
         Raises:
-            SceneDownloadError: If download fails.
+            SceneFetchingError: If fetch fails.
         """
         buffered_geom = self._buffer_geometry(scene.monitoring_aoi.geometry_shape)
         bbox = box(*buffered_geom.bounds)
@@ -126,10 +126,7 @@ class SceneDownloadService:
 
                 self._validate_window(window)
 
-                bands = [
-                    src.read(band_ix + 1, window=window, boundless=True)
-                    for band_ix in range(3)
-                ]
+                data = src.read(window=window, boundless=True)
 
                 window_transform = src.window_transform(window)
 
@@ -144,8 +141,7 @@ class SceneDownloadService:
 
             with MemoryFile() as memfile:
                 with memfile.open(**profile) as dataset:
-                    for band_ix, band in enumerate(bands):
-                        dataset.write(band, band_ix + 1)
+                    dataset.write(data)
                 # dataset closed, memfile still open
                 s3_path = self._generate_s3_path(scene.id)
                 s3_url = self._upload_to_s3(memfile, s3_path)
@@ -153,8 +149,8 @@ class SceneDownloadService:
             cloud_cover = None
 
         except Exception as e:
-            msg = f"Failed to download scene: {e!s}"
-            raise SceneDownloadError(msg) from e
+            msg = f"Failed to fetch scene: {e!s}"
+            raise SceneFetchingError(msg) from e
 
         return s3_url, bbox, cloud_cover
 

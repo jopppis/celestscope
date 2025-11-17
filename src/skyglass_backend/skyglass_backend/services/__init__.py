@@ -1,9 +1,9 @@
 """Services module for external integrations."""
 
-from skyglass_backend.services.scene_download import (
+from skyglass_backend.services.scene_fetching import (
     S3StorageError,
-    SceneDownloadError,
-    SceneDownloadService,
+    SceneFetchingError,
+    SceneFetchingService,
 )
 from skyglass_backend.services.stac_client import STACClient, STACClientError
 
@@ -11,6 +11,6 @@ __all__ = [
     "S3StorageError",
     "STACClient",
     "STACClientError",
-    "SceneDownloadError",
-    "SceneDownloadService",
+    "SceneFetchingError",
+    "SceneFetchingService",
 ]

@@ -13,7 +13,7 @@ from skyglass_backend.constants import (
     PLANETARY_COMPUTER_S2_COLLECTION,
     PLANETARY_COMPUTER_STAC_API_URL,
 )
-from skyglass_backend.services.stac_client import STACClient, STACClientError
+from skyglass_backend.services import STACClient, STACClientError
 
 
 @pytest.fixture

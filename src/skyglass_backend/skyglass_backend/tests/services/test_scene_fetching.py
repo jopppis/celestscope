@@ -1,4 +1,4 @@
-"""Tests for scene download service."""
+"""Tests for scene fetching service."""
 
 import uuid
 from unittest.mock import MagicMock, patch
@@ -12,10 +12,10 @@ from shapely.geometry import Polygon, box
 
 from skyglass_backend.constants import CRS_WGS_84, SCENE_BUFFER_METERS
 from skyglass_backend.models import Scene
-from skyglass_backend.services.scene_download import (
+from skyglass_backend.services import (
     S3StorageError,
-    SceneDownloadError,
-    SceneDownloadService,
+    SceneFetchingError,
+    SceneFetchingService,
 )
 from skyglass_backend.utils.projections import buffer_geom_in_meters
 
@@ -30,15 +30,15 @@ def mock_s3_client():
 
 
 @pytest.fixture
-def scene_download_service(mock_s3_client):
-    """Create a SceneDownloadService instance with mocked S3."""
-    with patch("skyglass_backend.services.scene_download.settings") as mock_settings:
+def scene_fetching_service(mock_s3_client):
+    """Create a SceneFetchingService instance with mocked S3."""
+    with patch("skyglass_backend.services.scene_fetching.settings") as mock_settings:
         mock_settings.STORAGE_S3_ENDPOINT = "https://s3.example.com"
         mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
         mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
         mock_settings.STORAGE_S3_BUCKET = "test-bucket"
 
-        service = SceneDownloadService()
+        service = SceneFetchingService()
         service._storage_s3_client = mock_s3_client
         yield service
 
@@ -63,13 +63,13 @@ def sample_image_id():
 
 def test_s3_client_initialization():
     """Test S3 client initialization."""
-    with patch("skyglass_backend.services.scene_download.settings") as mock_settings:
+    with patch("skyglass_backend.services.scene_fetching.settings") as mock_settings:
         mock_settings.STORAGE_S3_ENDPOINT = "https://s3.example.com"
         mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
         mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
         mock_settings.STORAGE_S3_BUCKET = "test-bucket"
 
-        service = SceneDownloadService()
+        service = SceneFetchingService()
 
         with patch("boto3.client") as mock_boto3_client:
             mock_client = MagicMock()
@@ -97,11 +97,11 @@ def test_s3_client_initialization():
 
 def test_s3_client_no_credentials():
     """Test S3 client raises error when credentials are missing."""
-    with patch("skyglass_backend.services.scene_download.settings") as mock_settings:
+    with patch("skyglass_backend.services.scene_fetching.settings") as mock_settings:
         mock_settings.STORAGE_S3_ACCESS_KEY = None
         mock_settings.STORAGE_S3_SECRET_KEY = None
 
-        service = SceneDownloadService()
+        service = SceneFetchingService()
 
         with pytest.raises(
             S3StorageError, match="S3 credentials for storing assets not configured"
@@ -109,11 +109,11 @@ def test_s3_client_no_credentials():
             _ = service.storage_s3_client
 
 
-def test_buffer_geometry(scene_download_service, sample_aoi_wkt):
+def test_buffer_geometry(scene_fetching_service, sample_aoi_wkt):
     """Test geometry buffering."""
     geom = wkt.loads(sample_aoi_wkt)
     buffer_distance = 500
-    buffered = scene_download_service._buffer_geometry(geom, buffer_distance)
+    buffered = scene_fetching_service._buffer_geometry(geom, buffer_distance)
 
     # Verify type and basic properties
     assert isinstance(buffered, Polygon)
@@ -133,14 +133,14 @@ def test_buffer_geometry(scene_download_service, sample_aoi_wkt):
     assert buffered.bounds[3] > geom.bounds[3]  # maxy
 
 
-def test_buffer_geometry_with_custom_distance(scene_download_service, sample_aoi_wkt):
+def test_buffer_geometry_with_custom_distance(scene_fetching_service, sample_aoi_wkt):
     """Test geometry buffering with different buffer distances."""
     geom = wkt.loads(sample_aoi_wkt)
 
     # Test with smaller buffer
-    buffer_100 = scene_download_service._buffer_geometry(geom, 100)
-    buffer_500 = scene_download_service._buffer_geometry(geom, 500)
-    buffer_1000 = scene_download_service._buffer_geometry(geom, 1000)
+    buffer_100 = scene_fetching_service._buffer_geometry(geom, 100)
+    buffer_500 = scene_fetching_service._buffer_geometry(geom, 500)
+    buffer_1000 = scene_fetching_service._buffer_geometry(geom, 1000)
 
     # Verify larger buffers create larger geometries
     assert buffer_100.area < buffer_500.area < buffer_1000.area
@@ -155,9 +155,9 @@ def test_buffer_geometry_with_custom_distance(scene_download_service, sample_aoi
     assert buffer_500.contains(buffer_100)
 
 
-def test_generate_s3_path(scene_download_service, sample_image_id):
+def test_generate_s3_path(scene_fetching_service, sample_image_id):
     """Test S3 path generation."""
-    path = scene_download_service._generate_s3_path(sample_image_id)
+    path = scene_fetching_service._generate_s3_path(sample_image_id)
 
     # Verify exact path format
     assert path == f"scenes/{sample_image_id}.tif"
@@ -166,11 +166,11 @@ def test_generate_s3_path(scene_download_service, sample_image_id):
 def test_sign_planetary_computer_url():
     """Test Planetary Computer URL signing."""
     with patch(
-        "skyglass_backend.services.scene_download.planetary_computer.sign"
+        "skyglass_backend.services.scene_fetching.planetary_computer.sign"
     ) as mock_sign:
         mock_sign.return_value = "https://signed-url.example.com"
 
-        url = SceneDownloadService.sign_planetary_computer_url(
+        url = SceneFetchingService.sign_planetary_computer_url(
             "https://example.com/image.tif"
         )
 
@@ -178,18 +178,18 @@ def test_sign_planetary_computer_url():
         mock_sign.assert_called_once_with("https://example.com/image.tif")
 
 
-@patch("skyglass_backend.services.scene_download.planetary_computer.sign")
-@patch("skyglass_backend.services.scene_download.rasterio.open")
-def test_download_scene_success(
+@patch("skyglass_backend.services.scene_fetching.planetary_computer.sign")
+@patch("skyglass_backend.services.scene_fetching.rasterio.open")
+def test_fetch_scene_success(
     mock_rasterio_open,
     mock_sign,
-    scene_download_service,
+    scene_fetching_service,
     mock_s3_client,
     sample_aoi_wkt,
     sample_monitoring_aoi_id,
     sample_image_id,
 ):
-    """Test successful scene download."""
+    """Test successful scene fetch."""
     # Create a mock scene
     geom = wkt.loads(sample_aoi_wkt)
     scene = Scene(
@@ -199,6 +199,12 @@ def test_download_scene_success(
         url="https://example.com/image.tif",
         geometry=from_shape(geom, srid=4326),
     )
+
+    # Mock the relationships
+    scene.monitoring_aoi = MagicMock()
+    scene.monitoring_aoi.geometry_shape = geom
+    scene.image = MagicMock()
+    scene.image.url = "https://example.com/image.tif"
 
     # Calculate expected buffered geometry
     buffered_geom = buffer_geom_in_meters(geom, CRS_WGS_84, SCENE_BUFFER_METERS)
@@ -218,6 +224,7 @@ def test_download_scene_success(
         "transform": rasterio.Affine(1, 0, 0, 0, -1, 0),
     }
     mock_src.profile = mock_src.meta.copy()
+    mock_src.crs = "EPSG:4326"
     mock_src.transform = rasterio.Affine(1, 0, 0, 0, -1, 0)
     mock_src.read.return_value = MagicMock()
     mock_src.window_transform.return_value = rasterio.Affine(1, 0, 0, 0, -1, 0)
@@ -225,7 +232,7 @@ def test_download_scene_success(
     mock_rasterio_open.return_value = mock_src
 
     with patch(
-        "skyglass_backend.services.scene_download.rasterio.windows.from_bounds"
+        "skyglass_backend.services.scene_fetching.rasterio.windows.from_bounds"
     ) as mock_from_bounds:
         mock_window = MagicMock()
         mock_window.height = 50
@@ -233,7 +240,7 @@ def test_download_scene_success(
         mock_from_bounds.return_value = mock_window
 
         with patch(
-            "skyglass_backend.services.scene_download.MemoryFile"
+            "skyglass_backend.services.scene_fetching.MemoryFile"
         ) as mock_memfile_class:
             mock_memfile_instance = MagicMock()
             mock_memfile_instance.read.return_value = b"test-data"
@@ -247,7 +254,7 @@ def test_download_scene_success(
                 mock_dataset
             )
 
-            s3_url, geometry, cloud_cover = scene_download_service.download_scene(
+            s3_url, geometry, cloud_cover = scene_fetching_service.fetch_scene(
                 scene=scene,
             )
 
@@ -283,17 +290,17 @@ def test_download_scene_success(
             assert cloud_cover is None
 
 
-@patch("skyglass_backend.services.scene_download.planetary_computer.sign")
-@patch("skyglass_backend.services.scene_download.rasterio.open")
-def test_download_scene_rasterio_error(
+@patch("skyglass_backend.services.scene_fetching.planetary_computer.sign")
+@patch("skyglass_backend.services.scene_fetching.rasterio.open")
+def test_fetch_scene_rasterio_error(
     mock_rasterio_open,
     mock_sign,
-    scene_download_service,
+    scene_fetching_service,
     sample_aoi_wkt,
     sample_monitoring_aoi_id,
     sample_image_id,
 ):
-    """Test scene download with rasterio error."""
+    """Test scene fetch with rasterio error."""
     # Create a mock scene
     geom = wkt.loads(sample_aoi_wkt)
     scene = Scene(
@@ -304,14 +311,20 @@ def test_download_scene_rasterio_error(
         geometry=from_shape(geom, srid=4326),
     )
 
+    # Mock the relationships
+    scene.monitoring_aoi = MagicMock()
+    scene.monitoring_aoi.geometry_shape = geom
+    scene.image = MagicMock()
+    scene.image.url = "https://example.com/image.tif"
+
     mock_sign.return_value = "https://signed.example.com/image.tif"
     mock_rasterio_open.side_effect = Exception("Failed to open COG")
 
-    with pytest.raises(SceneDownloadError, match="Failed to download scene"):
-        scene_download_service.download_scene(scene=scene)
+    with pytest.raises(SceneFetchingError, match="Failed to fetch scene"):
+        scene_fetching_service.fetch_scene(scene=scene)
 
 
-def test_upload_to_s3_error(scene_download_service, mock_s3_client):
+def test_upload_to_s3_error(scene_fetching_service, mock_s3_client):
     """Test S3 upload error handling."""
     mock_s3_client.put_object.side_effect = ClientError(
         {"Error": {"Code": "NoSuchBucket", "Message": "Bucket not found"}},
@@ -319,7 +332,7 @@ def test_upload_to_s3_error(scene_download_service, mock_s3_client):
     )
 
     with patch(
-        "skyglass_backend.services.scene_download.MemoryFile"
+        "skyglass_backend.services.scene_fetching.MemoryFile"
     ) as mock_memfile_class:
         mock_memfile = MagicMock()
         mock_memfile.read.return_value = b"test-data"
@@ -327,7 +340,7 @@ def test_upload_to_s3_error(scene_download_service, mock_s3_client):
         mock_memfile_class.return_value = mock_memfile
 
         with pytest.raises(S3StorageError, match="Failed to upload scene to S3"):
-            scene_download_service._upload_to_s3(mock_memfile, "test-path.tif")
+            scene_fetching_service._upload_to_s3(mock_memfile, "test-path.tif")
 
         # Verify memfile.seek(0) was called before attempting upload
         mock_memfile.seek.assert_called_with(0)

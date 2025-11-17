@@ -9,7 +9,7 @@ from skyglass_backend.constants import (
     PLANETARY_COMPUTER_S2_COLLECTION,
     PLANETARY_COMPUTER_STAC_API_URL,
 )
-from skyglass_backend.services.stac_client import STACClient
+from skyglass_backend.services import STACClient
 
 TEST_ITEM_ID = "S2A_MSIL2A_20250620T100041_R122_T35VLG_20250620T114316"
 
