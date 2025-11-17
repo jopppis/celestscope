@@ -57,6 +57,8 @@ class STACClient:
 
         assets = stac_item.assets
         visual_asset = assets.get("visual")
+        if visual_asset is None:
+            raise ValueError(f"No visual asset available for image {stac_item.id}")
         asset_url = visual_asset.href
 
         # TODO: Add orbit state?
@@ -71,7 +73,7 @@ class STACClient:
             tile_id=properties.get("s2:mgrs_tile"),
             cloud_cover=properties.get("eo:cloud_cover"),
             snow_cover=properties.get("s2:snow_ice_percentage"),
-            geometry=shape(stac_item.geometry).wkt,
+            geometry=shape(stac_item.geometry).wkt,  # type: ignore[arg-type]
         )
 
     @retry(
