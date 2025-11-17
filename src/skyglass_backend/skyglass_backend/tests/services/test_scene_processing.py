@@ -231,9 +231,6 @@ def test_process_scene_success(
     mock_src.__enter__.return_value = mock_src
     mock_rasterio_open.return_value = mock_src
 
-    # Mock db session
-    mock_db_session = MagicMock()
-
     with patch(
         "skyglass_backend.services.scene_processing.rasterio.windows.from_bounds"
     ) as mock_from_bounds:
@@ -258,7 +255,6 @@ def test_process_scene_success(
             )
 
             scene_processing_service.process_scene(
-                db_session=mock_db_session,
                 scene=scene,
             )
 
@@ -292,11 +288,6 @@ def test_process_scene_success(
             assert scene.geometry is not None
             assert scene.processed is True
 
-            # Verify DB operations
-            mock_db_session.add.assert_called_once_with(scene)
-            mock_db_session.commit.assert_called_once()
-            mock_db_session.refresh.assert_called_once_with(scene)
-
 
 @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
 @patch("skyglass_backend.services.scene_processing.rasterio.open")
@@ -325,14 +316,11 @@ def test_process_scene_rasterio_error(
     scene.image = MagicMock()
     scene.image.url = "https://example.com/image.tif"
 
-    # Mock db session
-    mock_db_session = MagicMock()
-
     mock_sign.return_value = "https://signed.example.com/image.tif"
     mock_rasterio_open.side_effect = Exception("Failed to open COG")
 
     with pytest.raises(SceneProcessingError, match="Failed to process scene"):
-        scene_processing_service.process_scene(db_session=mock_db_session, scene=scene)
+        scene_processing_service.process_scene(scene=scene)
 
 
 def test_upload_to_s3_error(scene_processing_service, mock_s3_client):

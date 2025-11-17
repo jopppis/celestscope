@@ -20,7 +20,6 @@ from rasterio.io import MemoryFile
 from shapely import box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import transform
-from sqlmodel import Session
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from skyglass_backend.constants import CRS_WGS_84, MAX_PIXELS_S2, SCENE_BUFFER_METERS
@@ -99,9 +98,8 @@ class SceneProcessingService:
     )
     def process_scene(
         self,
-        db_session: Session,
         scene: Scene,
-    ) -> Scene:
+    ) -> None:
         """Process a scene from COG imagery for a monitoring AOI.
 
         Updates the scene in the database with processed information and marks it as processed.
@@ -159,8 +157,6 @@ class SceneProcessingService:
         except Exception as e:
             msg = f"Failed to process scene: {e!s}"
             raise SceneProcessingError(msg) from e
-
-        return scene
 
     def _generate_s3_path(self, scene_id: uuid.UUID) -> str:
         """Generate S3 storage path for a scene."""

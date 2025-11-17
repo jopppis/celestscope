@@ -106,19 +106,17 @@ def test_scene_processing_workflow(
         return_value=test_raster_path,
     ):
         processing_service = SceneProcessingService(s3_client)
-        processed_scene = processing_service.process_scene(
-            db_session=db_session, scene=scene
-        )
+        processing_service.process_scene(scene=scene)
 
-        assert processed_scene.processed == True
-        assert processed_scene == scene
+        assert scene.processed == True
+        assert scene == scene
 
         # Verify the scene was uploaded to S3
-        assert processed_scene.url == f"s3://skyglass/scenes/{processed_scene.id}.tif"
-        assert processed_scene.geometry is not None
+        assert scene.url == f"s3://skyglass/scenes/{scene.id}.tif"
+        assert scene.geometry is not None
 
         # Verify the file exists in mocked S3
-        s3_key = processed_scene.url.replace("s3://skyglass/", "")
+        s3_key = scene.url.replace("s3://skyglass/", "")
         response = s3_client.get_object(Bucket="skyglass", Key=s3_key)
         assert response["Body"] is not None
 
@@ -167,10 +165,8 @@ def test_real_data_access(
     db_session.commit()
     db_session.refresh(scene)
 
-    processed_scene = processing_service.process_scene(
-        db_session=db_session, scene=scene
-    )
+    processing_service.process_scene(scene=scene)
 
-    db_session.add(processed_scene)
+    db_session.add(scene)
     db_session.commit()
-    db_session.refresh(processed_scene)
+    db_session.refresh(scene)
