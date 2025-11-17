@@ -413,6 +413,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ## Afterwards
 - [ ] Add multi-band and cloud masking support
+- [ ] Add check for too large Scenes
 
 ## Development Guidelines
 
