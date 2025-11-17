@@ -107,6 +107,12 @@ class Settings(BaseSettings):
     # Access keys
     PLANETARY_COMPUTER_SUBSCRIPTION_KEY: str | None = None
 
+    # S3 Storage for our assets (S3-compatible)
+    STORAGE_S3_ENDPOINT: str | None = None
+    STORAGE_S3_ACCESS_KEY: str | None = None
+    STORAGE_S3_SECRET_KEY: str | None = None
+    STORAGE_S3_BUCKET: str = "skyglass"
+
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         """Make sure the secret variable is properly configured."""
         if value == "changethis":

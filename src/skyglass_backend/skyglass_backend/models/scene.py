@@ -2,9 +2,11 @@
 
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, cast
 
-from geoalchemy2 import Geometry
+from geoalchemy2 import Geometry, WKBElement
+from geoalchemy2.shape import to_shape
+from shapely.geometry.base import BaseGeometry
 from sqlalchemy import DateTime, UniqueConstraint
 from sqlmodel import Column, Field, Relationship, SQLModel
 
@@ -35,11 +37,12 @@ class Scene(SQLModel, table=True):
         foreign_key="monitoring_aois.id", index=True, ondelete="CASCADE"
     )
 
-    file_path: str = Field(max_length=1000)
+    url: str | None = Field(default=None, max_length=1000)
 
-    # Geometry of the scene (related to monitoring AOI but may include buffer around AOI or be partial if on image boundary)
-    geometry: str = Field(
-        sa_column=Column(Geometry(geometry_type="POLYGON", srid=4326), nullable=False)
+    # Geometry of the scene (related to monitoring AOI but includes buffer
+    # around AOI and can be partial if on image boundary)
+    geometry: str | None = Field(
+        sa_column=Column(Geometry(geometry_type="POLYGON", srid=4326), nullable=True)
     )
 
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
@@ -65,12 +68,19 @@ class Scene(SQLModel, table=True):
         cascade_delete=True,
     )
 
+    @property
+    def geometry_shape(self) -> BaseGeometry:
+        """Get shapely geometry from the geometry."""
+        # Alembic does not work properly if we type the geometry as WKBElement
+        # so keep the type hint as str but what geoalchemy actually returns is a
+        # WKBElement
+        return cast(BaseGeometry, to_shape(cast(WKBElement, self.geometry)))
+
 
 class SceneBase(SQLModel):
     """Base scene model with common fields."""
 
-    file_path: str = Field(max_length=1000)
-    geometry: str  # WKT string representation
+    url: str | None = Field(default=None, max_length=1000)
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
     processed: bool = False
@@ -86,7 +96,7 @@ class SceneCreate(SceneBase):
 class SceneUpdate(SQLModel):
     """Scene update model with optional fields."""
 
-    file_path: str | None = Field(default=None, max_length=1000)
+    url: str | None = Field(default=None, max_length=1000)
     geometry: str | None = None
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
@@ -99,6 +109,7 @@ class ScenePublic(SceneBase):
     id: uuid.UUID
     image_id: uuid.UUID
     monitoring_aoi_id: uuid.UUID
+    geometry: str
     created_at: datetime
     updated_at: datetime
 

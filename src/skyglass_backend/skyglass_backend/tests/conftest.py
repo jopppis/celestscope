@@ -254,7 +254,7 @@ def test_scene(
     scene = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/scene_123.tif",
+        url="s3://bucket/scenes/scene_123.tif",
         geometry=TEST_GEOMETRY,
         cloud_cover=15.5,
         data_coverage=95.0,
@@ -274,7 +274,7 @@ def test_scene_alt(
     scene = Scene(
         image_id=test_image_alt.id,
         monitoring_aoi_id=test_monitoring_aoi_alt.id,
-        file_path="s3://bucket/scenes/scene_123.tif",
+        url="s3://bucket/scenes/scene_123.tif",
         geometry=TEST_GEOMETRY_ALT,
         processed=True,
     )

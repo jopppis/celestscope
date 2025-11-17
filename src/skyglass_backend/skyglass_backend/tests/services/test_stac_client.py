@@ -13,7 +13,7 @@ from skyglass_backend.constants import (
     PLANETARY_COMPUTER_S2_COLLECTION,
     PLANETARY_COMPUTER_STAC_API_URL,
 )
-from skyglass_backend.services.stac_client import STACClient, STACClientError
+from skyglass_backend.services import MissingAssetError, STACClient, STACClientError
 
 
 @pytest.fixture
@@ -202,7 +202,7 @@ def test_parse_stac_item_missing_visual_asset(stac_client):
     }
     item.assets = {}
 
-    with pytest.raises(AttributeError):
+    with pytest.raises(MissingAssetError):
         stac_client._parse_stac_item(item)
 
 
