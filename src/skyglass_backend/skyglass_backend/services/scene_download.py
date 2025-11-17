@@ -11,7 +11,6 @@ from typing import cast
 import boto3
 import planetary_computer
 import rasterio
-import rasterio.session
 import rasterio.windows
 from botocore.exceptions import ClientError
 from mypy_boto3_s3 import S3Client
