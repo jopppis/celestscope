@@ -79,7 +79,7 @@ class Scene(SQLModel, table=True):
 class SceneBase(SQLModel):
     """Base scene model with common fields."""
 
-    file_path: str = Field(max_length=1000)
+    url: str = Field(max_length=1000)
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
     processed: bool = False
@@ -96,7 +96,7 @@ class SceneCreate(SceneBase):
 class SceneUpdate(SQLModel):
     """Scene update model with optional fields."""
 
-    file_path: str | None = Field(default=None, max_length=1000)
+    url: str | None = Field(default=None, max_length=1000)
     geometry: str | None = None
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
