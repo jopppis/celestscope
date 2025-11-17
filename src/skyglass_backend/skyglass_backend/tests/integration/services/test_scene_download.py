@@ -36,7 +36,8 @@ def test_cog_url(tmp_path: Path) -> str:
     transform = from_bounds(minx, miny, maxx, maxy, width, height)
 
     # Create test data (uint16 like Sentinel-2)
-    data = np.random.randint(0, 10000, (height, width), dtype=np.uint16)
+    rng = np.random.default_rng()
+    data = rng.integers(0, 10000, (height, width), dtype=np.uint16)
 
     # Write to a temporary GeoTIFF file
     cog_path = tmp_path / "test_scene.tif"
@@ -111,7 +112,9 @@ def test_download_scene_full_workflow(
     service, s3_client = scene_download_service_with_mocked_s3
 
     # Mock planetary computer signing to return the file URL as-is
-    with patch("skyglass_backend.services.scene_download.planetary_computer.sign") as mock_sign:
+    with patch(
+        "skyglass_backend.services.scene_download.planetary_computer.sign"
+    ) as mock_sign:
         mock_sign.return_value = test_scene.url
 
         # Execute download
@@ -143,18 +146,17 @@ def test_download_scene_full_workflow(
         assert len(tiff_data) > 0
 
         # Verify the GeoTIFF can be opened and has expected properties
-        with MemoryFile(tiff_data) as memfile:
-            with memfile.open() as dataset:
-                assert dataset.count == 1
-                assert dataset.driver == "GTiff"
-                assert dataset.crs == CRS_WGS_84
-                assert dataset.width > 0
-                assert dataset.height > 0
+        with MemoryFile(tiff_data) as memfile, memfile.open() as dataset:
+            assert dataset.count == 1
+            assert dataset.driver == "GTiff"
+            assert dataset.crs == CRS_WGS_84
+            assert dataset.width > 0
+            assert dataset.height > 0
 
-                # Verify data was written
-                data = dataset.read(1)
-                assert data.size > 0
-                assert data.dtype == np.uint16
+            # Verify data was written
+            data = dataset.read(1)
+            assert data.size > 0
+            assert data.dtype == np.uint16
 
 
 def test_download_scene_geometry_buffering(
@@ -190,11 +192,13 @@ def test_download_scene_windowed_read(
     """Test that windowed read correctly extracts AOI from larger scene."""
     service, s3_client = scene_download_service_with_mocked_s3
 
-    with patch("skyglass_backend.services.scene_download.planetary_computer.sign") as mock_sign:
+    with patch(
+        "skyglass_backend.services.scene_download.planetary_computer.sign"
+    ) as mock_sign:
         mock_sign.return_value = test_scene.url
 
         # Download scene
-        s3_url, geometry, _ = service.download_scene(scene=test_scene)
+        _s3_url, geometry, _ = service.download_scene(scene=test_scene)
 
         # Get the uploaded file
         s3_key = f"scenes/{test_scene.id}.tif"
@@ -202,19 +206,18 @@ def test_download_scene_windowed_read(
         tiff_data = response["Body"].read()
 
         # Verify the downloaded scene covers the buffered geometry
-        with MemoryFile(tiff_data) as memfile:
-            with memfile.open() as dataset:
-                # Get dataset bounds
-                dataset_bounds = dataset.bounds
+        with MemoryFile(tiff_data) as memfile, memfile.open() as dataset:
+            # Get dataset bounds
+            dataset_bounds = dataset.bounds
 
-                # Verify dataset bounds match the buffered bbox
-                bbox_bounds = geometry.bounds
+            # Verify dataset bounds match the buffered bbox
+            bbox_bounds = geometry.bounds
 
-                # Allow for small floating point differences
-                assert abs(dataset_bounds.left - bbox_bounds[0]) < 0.01
-                assert abs(dataset_bounds.bottom - bbox_bounds[1]) < 0.01
-                assert abs(dataset_bounds.right - bbox_bounds[2]) < 0.01
-                assert abs(dataset_bounds.top - bbox_bounds[3]) < 0.01
+            # Allow for small floating point differences
+            assert abs(dataset_bounds.left - bbox_bounds[0]) < 0.01
+            assert abs(dataset_bounds.bottom - bbox_bounds[1]) < 0.01
+            assert abs(dataset_bounds.right - bbox_bounds[2]) < 0.01
+            assert abs(dataset_bounds.top - bbox_bounds[3]) < 0.01
 
 
 def test_download_scene_with_invalid_url(scene_download_service_with_mocked_s3):
@@ -227,12 +230,16 @@ def test_download_scene_with_invalid_url(scene_download_service_with_mocked_s3):
         monitoring_aoi_id=uuid.uuid4(),
         url="https://invalid.example.com/nonexistent.tif",
         geometry=from_shape(
-            wkt.loads("POLYGON((24.4 60.4, 24.6 60.4, 24.6 60.6, 24.4 60.6, 24.4 60.4))"),
+            wkt.loads(
+                "POLYGON((24.4 60.4, 24.6 60.4, 24.6 60.6, 24.4 60.6, 24.4 60.4))"
+            ),
             srid=4326,
         ),
     )
 
-    with patch("skyglass_backend.services.scene_download.planetary_computer.sign") as mock_sign:
+    with patch(
+        "skyglass_backend.services.scene_download.planetary_computer.sign"
+    ) as mock_sign:
         mock_sign.return_value = invalid_scene.url
 
         with pytest.raises(SceneDownloadError, match="Failed to download scene"):
@@ -242,8 +249,6 @@ def test_download_scene_with_invalid_url(scene_download_service_with_mocked_s3):
 def test_download_scene_s3_bucket_not_found():
     """Test error handling when S3 bucket doesn't exist."""
     with mock_aws():
-        import boto3
-
         # Don't create the bucket - it should fail
         service = SceneDownloadService(
             storage_s3_endpoint_url=None,
@@ -259,7 +264,9 @@ def test_download_scene_s3_bucket_not_found():
             monitoring_aoi_id=uuid.uuid4(),
             url="file:///tmp/test.tif",
             geometry=from_shape(
-                wkt.loads("POLYGON((24.4 60.4, 24.6 60.4, 24.6 60.6, 24.4 60.6, 24.4 60.4))"),
+                wkt.loads(
+                    "POLYGON((24.4 60.4, 24.6 60.4, 24.6 60.6, 24.4 60.6, 24.4 60.4))"
+                ),
                 srid=4326,
             ),
         )
@@ -281,17 +288,25 @@ def test_download_scene_s3_bucket_not_found():
                 dst.write(data, 1)
 
             # Mock rasterio.open to return our test data
-            with patch("skyglass_backend.services.scene_download.rasterio.open") as mock_open:
-                with patch("skyglass_backend.services.scene_download.planetary_computer.sign") as mock_sign:
-                    mock_sign.return_value = test_scene.url
+            with (
+                patch(
+                    "skyglass_backend.services.scene_download.rasterio.open"
+                ) as mock_open,
+                patch(
+                    "skyglass_backend.services.scene_download.planetary_computer.sign"
+                ) as mock_sign,
+            ):
+                mock_sign.return_value = test_scene.url
 
-                    # Create mock source
-                    mock_src = rasterio.open(BytesIO(memfile.read()))
-                    mock_open.return_value.__enter__.return_value = mock_src
+                # Create mock source
+                mock_src = rasterio.open(BytesIO(memfile.read()))
+                mock_open.return_value.__enter__.return_value = mock_src
 
-                    # This should fail because bucket doesn't exist
-                    with pytest.raises(S3StorageError, match="Failed to upload scene to S3"):
-                        service.download_scene(scene=test_scene)
+                # This should fail because bucket doesn't exist
+                with pytest.raises(
+                    S3StorageError, match="Failed to upload scene to S3"
+                ):
+                    service.download_scene(scene=test_scene)
 
 
 def test_download_scene_retry_on_failure(
@@ -311,11 +326,13 @@ def test_download_scene_retry_on_failure(
             raise Exception("Transient network error")
         return original_url
 
-    with patch("skyglass_backend.services.scene_download.planetary_computer.sign") as mock_sign:
+    with patch(
+        "skyglass_backend.services.scene_download.planetary_computer.sign"
+    ) as mock_sign:
         mock_sign.side_effect = side_effect_sign
 
         # Should succeed after retries
-        s3_url, geometry, cloud_cover = service.download_scene(scene=test_scene)
+        s3_url, _geometry, _cloud_cover = service.download_scene(scene=test_scene)
 
         # Verify it was called multiple times (original + 2 retries + success)
         assert call_count == 3
@@ -330,7 +347,9 @@ def test_download_scene_data_integrity(
 
     # Read original COG data for the AOI region
     original_geom = wkt.loads(test_geometry_wkt)
-    buffered_geom = buffer_geom_in_meters(original_geom, CRS_WGS_84, SCENE_BUFFER_METERS)
+    buffered_geom = buffer_geom_in_meters(
+        original_geom, CRS_WGS_84, SCENE_BUFFER_METERS
+    )
     bbox = box(*buffered_geom.bounds)
 
     # Read data from original file
@@ -348,20 +367,21 @@ def test_download_scene_data_integrity(
         geometry=from_shape(original_geom, srid=4326),
     )
 
-    with patch("skyglass_backend.services.scene_download.planetary_computer.sign") as mock_sign:
+    with patch(
+        "skyglass_backend.services.scene_download.planetary_computer.sign"
+    ) as mock_sign:
         mock_sign.return_value = test_cog_url
 
         # Download through service
-        s3_url, _, _ = service.download_scene(scene=test_scene)
+        _s3_url, _, _ = service.download_scene(scene=test_scene)
 
         # Read back from S3
         s3_key = f"scenes/{test_scene.id}.tif"
         response = s3_client.get_object(Bucket="test-bucket", Key=s3_key)
         tiff_data = response["Body"].read()
 
-        with MemoryFile(tiff_data) as memfile:
-            with memfile.open() as dataset:
-                downloaded_data = dataset.read(1)
+        with MemoryFile(tiff_data) as memfile, memfile.open() as dataset:
+            downloaded_data = dataset.read(1)
 
         # Verify data matches
         np.testing.assert_array_equal(original_data, downloaded_data)
