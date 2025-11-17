@@ -36,4 +36,5 @@ ignore = [
     "D301", # use r""" for regex docstrings (not compatible with click)
     "TRY003",  # exception with a message
     "S105",  # hardcoded password string
+    "S106",  # hardcoded password string
 ]

@@ -25,7 +25,7 @@ def test_create_scene(
     scene = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/scene_123.tif",
+        url="s3://bucket/scenes/scene_123.tif",
         geometry=TEST_GEOMETRY,
         cloud_cover=15.5,
         data_coverage=95.0,
@@ -38,7 +38,7 @@ def test_create_scene(
     assert scene.id is not None
     assert scene.image_id == test_image.id
     assert scene.monitoring_aoi_id == test_monitoring_aoi.id
-    assert scene.file_path == "s3://bucket/scenes/scene_123.tif"
+    assert scene.url == "s3://bucket/scenes/scene_123.tif"
     assert scene.cloud_cover == 15.5
     assert scene.data_coverage == 95.0
     assert not scene.processed
@@ -54,7 +54,7 @@ def test_scene_minimal_creation(
     scene = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/minimal.tif",
+        url="s3://bucket/scenes/minimal.tif",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(scene)
@@ -78,7 +78,7 @@ def test_scene_cloud_cover_validation(
     scene_0 = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/cloud_0.tif",
+        url="s3://bucket/scenes/cloud_0.tif",
         geometry=TEST_GEOMETRY,
         cloud_cover=0.0,
         data_coverage=100.0,
@@ -91,7 +91,7 @@ def test_scene_cloud_cover_validation(
     scene_100 = Scene(
         image_id=test_image_alt.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/cloud_100.tif",
+        url="s3://bucket/scenes/cloud_100.tif",
         geometry=TEST_GEOMETRY,
         cloud_cover=100.0,
         data_coverage=50.0,
@@ -105,7 +105,7 @@ def test_scene_cloud_cover_validation(
     scene_invalid = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/cloud_invalid.tif",
+        url="s3://bucket/scenes/cloud_invalid.tif",
         geometry=TEST_GEOMETRY,
         cloud_cover=101.0,
         data_coverage=50.0,
@@ -128,7 +128,7 @@ def test_scene_data_coverage_validation(
     scene_valid = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/coverage_valid.tif",
+        url="s3://bucket/scenes/coverage_valid.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=75.5,
     )
@@ -141,7 +141,7 @@ def test_scene_data_coverage_validation(
     scene_invalid = Scene(
         image_id=test_image_alt.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/coverage_invalid.tif",
+        url="s3://bucket/scenes/coverage_invalid.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=150.0,
     )
@@ -163,14 +163,14 @@ def test_scene_image_relationship(
     scene_1 = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/scene_1.tif",
+        url="s3://bucket/scenes/scene_1.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
     scene_2 = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi_alt.id,
-        file_path="s3://bucket/scenes/scene_2.tif",
+        url="s3://bucket/scenes/scene_2.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -196,14 +196,14 @@ def test_scene_monitoring_aoi_relationship(
     scene_1 = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/mon_scene_1.tif",
+        url="s3://bucket/scenes/mon_scene_1.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
     scene_2 = Scene(
         image_id=test_image_alt.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/mon_scene_2.tif",
+        url="s3://bucket/scenes/mon_scene_2.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -226,7 +226,7 @@ def test_cascade_delete_image_scene(
     scene = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/cascade_scene.tif",
+        url="s3://bucket/scenes/cascade_scene.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -252,7 +252,7 @@ def test_cascade_delete_monitoring_aoi_scene(
     scene = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/cascade_mon_scene.tif",
+        url="s3://bucket/scenes/cascade_mon_scene.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -276,7 +276,7 @@ def test_scene_foreign_key_constraints(db_session: Session) -> None:
     scene = Scene(
         image_id=uuid.uuid4(),  # Random UUID that doesn't exist
         monitoring_aoi_id=uuid.uuid4(),  # Random UUID that doesn't exist
-        file_path="s3://bucket/scenes/invalid.tif",
+        url="s3://bucket/scenes/invalid.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -295,7 +295,7 @@ def test_scene_update_flags(
     scene = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/update_flags.tif",
+        url="s3://bucket/scenes/update_flags.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -325,14 +325,14 @@ def test_query_scenes_by_monitoring_aoi(
     scene_1 = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/query_mon_1.tif",
+        url="s3://bucket/scenes/query_mon_1.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
     scene_2 = Scene(
         image_id=test_image_alt.id,
         monitoring_aoi_id=test_monitoring_aoi_alt.id,
-        file_path="s3://bucket/scenes/query_mon_2.tif",
+        url="s3://bucket/scenes/query_mon_2.tif",
         geometry=TEST_GEOMETRY_ALT,
         data_coverage=100.0,
     )
@@ -359,7 +359,7 @@ def test_query_unprocessed_scenes(
     scene_unprocessed = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/unprocessed.tif",
+        url="s3://bucket/scenes/unprocessed.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
         processed=False,
@@ -367,7 +367,7 @@ def test_query_unprocessed_scenes(
     scene_processed = Scene(
         image_id=test_image_alt.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/processed.tif",
+        url="s3://bucket/scenes/processed.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
         processed=True,
@@ -394,7 +394,7 @@ def test_scene_timestamps(
     scene = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/timestamps.tif",
+        url="s3://bucket/scenes/timestamps.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -431,7 +431,7 @@ def test_scene_updated_at_changes(
     scene = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/update_test.tif",
+        url="s3://bucket/scenes/update_test.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
         processed=False,
@@ -466,7 +466,7 @@ def test_delete_scene(
     scene = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/delete.tif",
+        url="s3://bucket/scenes/delete.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -484,16 +484,16 @@ def test_delete_scene(
     assert result is None
 
 
-def test_scene_file_path_max_length(
+def test_scene_url_max_length(
     db_session: Session, test_image: Image, test_monitoring_aoi: MonitoringAOI
 ) -> None:
-    """Test that file_path respects max_length=1000."""
-    # Create scene with max length file_path (1000 chars)
+    """Test that url respects max_length=1000."""
+    # Create scene with max length url (1000 chars)
     long_path = "s3://bucket/" + "a" * 988  # Total = 1000
     scene = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path=long_path,
+        url=long_path,
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -501,7 +501,7 @@ def test_scene_file_path_max_length(
     db_session.commit()
     db_session.refresh(scene)
 
-    assert len(scene.file_path) == 1000
+    assert len(scene.url) == 1000
 
 
 def test_unique_constraint_image_monitoring_aoi(
@@ -512,7 +512,7 @@ def test_unique_constraint_image_monitoring_aoi(
     scene_1 = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/unique_1.tif",
+        url="s3://bucket/scenes/unique_1.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -524,7 +524,7 @@ def test_unique_constraint_image_monitoring_aoi(
     scene_2 = Scene(
         image_id=test_image.id,
         monitoring_aoi_id=test_monitoring_aoi.id,
-        file_path="s3://bucket/scenes/unique_2.tif",
+        url="s3://bucket/scenes/unique_2.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )

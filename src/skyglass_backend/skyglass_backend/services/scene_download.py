@@ -1,23 +1,29 @@
 """Scene download service for fetching and storing satellite imagery.
 
-This module provides functionality to download scenes from COG (Cloud Optimized GeoTIFF)
-imagery using windowed reads based on monitoring AOI geometries. Scenes are stored in
-S3-compatible object storage (Hetzner).
+This module provides functionality to download scenes from COG (Cloud Optimized
+GeoTIFF) imagery using windowed reads based on monitoring AOI geometries. Scenes
+are stored in S3-compatible object storage (Hetzner).
 """
 
 import uuid
-from typing import Any
+from typing import cast
 
 import boto3
+import planetary_computer
+import rasterio
+import rasterio.session
+import rasterio.windows
 from botocore.exceptions import ClientError
+from mypy_boto3_s3 import S3Client
 from rasterio.io import MemoryFile
-from rasterio.mask import mask
-from shapely import wkt
-from shapely.geometry import Polygon, mapping
+from shapely import box
+from shapely.geometry.base import BaseGeometry
 from tenacity import retry, stop_after_attempt, wait_exponential
 
-from skyglass_backend.constants import SCENE_BUFFER_METERS
+from skyglass_backend.constants import CRS_WGS_84, SCENE_BUFFER_METERS
 from skyglass_backend.core.config import settings
+from skyglass_backend.models import Scene
+from skyglass_backend.utils.projections import buffer_geom_in_meters
 
 
 class SceneDownloadError(Exception):
@@ -37,84 +43,65 @@ class SceneDownloadService:
 
     def __init__(
         self,
-        s3_endpoint_url: str | None = None,
-        s3_access_key_id: str | None = None,
-        s3_secret_access_key: str | None = None,
-        s3_bucket_name: str | None = None,
-        s3_region: str | None = None,
+        storage_s3_endpoint_url: str | None = None,
+        storage_s3_access_key_id: str | None = None,
+        storage_s3_secret_access_key: str | None = None,
+        storage_s3_bucket_name: str | None = None,
     ) -> None:
-        """Initialize the scene download service.
-
-        Args:
-            s3_endpoint_url: S3 endpoint URL (defaults to settings).
-            s3_access_key_id: S3 access key ID (defaults to settings).
-            s3_secret_access_key: S3 secret access key (defaults to settings).
-            s3_bucket_name: S3 bucket name (defaults to settings).
-            s3_region: S3 region (defaults to settings).
-        """
-        self.s3_endpoint_url = s3_endpoint_url or settings.S3_ENDPOINT_URL
-        self.s3_access_key_id = s3_access_key_id or settings.S3_ACCESS_KEY_ID
-        self.s3_secret_access_key = (
-            s3_secret_access_key or settings.S3_SECRET_ACCESS_KEY
+        """Initialize the scene download service."""
+        self.storage_s3_endpoint_url = (
+            storage_s3_endpoint_url or settings.STORAGE_S3_ENDPOINT
         )
-        self.s3_bucket_name = s3_bucket_name or settings.S3_BUCKET_NAME
-        self.s3_region = s3_region or settings.S3_REGION
-        self._s3_client: Any | None = None
+        self.storage_s3_access_key_id = (
+            storage_s3_access_key_id or settings.STORAGE_S3_ACCESS_KEY
+        )
+        self.storage_s3_secret_access_key = (
+            storage_s3_secret_access_key or settings.STORAGE_S3_SECRET_KEY
+        )
+        self.storage_s3_bucket_name = (
+            storage_s3_bucket_name or settings.STORAGE_S3_BUCKET
+        )
+        self._storage_s3_client: S3Client | None = None
 
     @property
-    def s3_client(self) -> Any:
-        """Get or create S3 client.
-
-        Returns:
-            Boto3 S3 client.
+    def storage_s3_client(self) -> S3Client:
+        """Get or create S3 client for storing scene files.
 
         Raises:
             S3StorageError: If S3 credentials are not configured.
         """
-        if self._s3_client is None:
-            if not self.s3_access_key_id or not self.s3_secret_access_key:
-                msg = "S3 credentials not configured"
+        if self._storage_s3_client is None:
+            if (
+                not self.storage_s3_access_key_id
+                or not self.storage_s3_secret_access_key
+            ):
+                msg = "S3 credentials for storing assets not configured"
                 raise S3StorageError(msg)
 
-            self._s3_client = boto3.client(
+            self._storage_s3_client = boto3.client(
                 "s3",
-                endpoint_url=self.s3_endpoint_url,
-                aws_access_key_id=self.s3_access_key_id,
-                aws_secret_access_key=self.s3_secret_access_key,
-                region_name=self.s3_region,
+                endpoint_url=self.storage_s3_endpoint_url,
+                aws_access_key_id=self.storage_s3_access_key_id,
+                aws_secret_access_key=self.storage_s3_secret_access_key,
             )
-        return self._s3_client
+        return self._storage_s3_client
+
+    @staticmethod
+    def sign_planetary_computer_url(url: str) -> str:
+        """Sign Planetary Computer url.
+
+        The assets in Planetary Computer require authentication for access. Sign
+        an url to Planetary Computer asset so that it can be accessed.
+        """
+        return cast(str, planetary_computer.sign(url))
 
     def _buffer_geometry(
-        self, geometry_wkt: str, buffer_meters: float = SCENE_BUFFER_METERS
-    ) -> Polygon:
-        """Buffer a geometry by a specified distance in meters.
-
-        Args:
-            geometry_wkt: WKT string of the geometry.
-            buffer_meters: Buffer distance in meters.
-
-        Returns:
-            Buffered polygon geometry.
-        """
-        import math
-
-        geom = wkt.loads(geometry_wkt)
-
-        lat = geom.centroid.y
-        meters_per_degree_lat = 111320
-        meters_per_degree_lon = 111320 * math.cos(math.radians(lat))
-
-        buffer_degrees_lat = buffer_meters / meters_per_degree_lat
-        buffer_degrees_lon = buffer_meters / meters_per_degree_lon
-        buffer_degrees = (buffer_degrees_lat + buffer_degrees_lon) / 2
-
-        buffered = geom.buffer(buffer_degrees)
-
-        if isinstance(buffered, Polygon):
-            return buffered
-        msg = f"Expected Polygon after buffering, got {type(buffered)}"
-        raise SceneDownloadError(msg)
+        self, geometry: BaseGeometry, buffer_meters: float = SCENE_BUFFER_METERS
+    ) -> BaseGeometry:
+        """Buffer a geometry by a specified distance in meters."""
+        return buffer_geom_in_meters(
+            geometry, crs=CRS_WGS_84, distance_meters=buffer_meters
+        )
 
     @retry(
         stop=stop_after_attempt(3),
@@ -123,18 +110,9 @@ class SceneDownloadService:
     )
     def download_scene(
         self,
-        image_url: str,
-        aoi_geometry_wkt: str,
-        monitoring_aoi_id: uuid.UUID,
-        image_id: uuid.UUID,
-    ) -> tuple[str, str, float | None]:
+        scene: Scene,
+    ) -> tuple[str, BaseGeometry, float | None]:
         """Download a scene from COG imagery for a monitoring AOI.
-
-        Args:
-            image_url: URL to the COG image.
-            aoi_geometry_wkt: WKT string of the monitoring AOI geometry.
-            monitoring_aoi_id: UUID of the monitoring AOI.
-            image_id: UUID of the image.
 
         Returns:
             Tuple of (s3_url, scene_geometry_wkt, cloud_cover_percentage).
@@ -142,56 +120,47 @@ class SceneDownloadService:
         Raises:
             SceneDownloadError: If download fails.
         """
+        buffered_geom = self._buffer_geometry(scene.geometry_shape)
+        bbox = box(*buffered_geom.bounds)
+
+        signed_url = self.sign_planetary_computer_url(scene.url)
+
         try:
-            buffered_geom = self._buffer_geometry(aoi_geometry_wkt)
-
-            with rasterio.open(image_url) as src:
-                geom_dict = mapping(buffered_geom)
-
-                out_image, out_transform = mask(
-                    src, [geom_dict], crop=True, all_touched=True
+            with rasterio.open(signed_url) as src:
+                window = rasterio.windows.from_bounds(
+                    *bbox.bounds, transform=src.transform
                 )
 
-                out_meta = src.meta.copy()
-                out_meta.update(
+                data = src.read(1, window=window, boundless=True)
+
+                window_transform = src.window_transform(window)
+
+                profile = src.profile.copy()
+                profile.update(
                     {
-                        "driver": "GTiff",
-                        "height": out_image.shape[1],
-                        "width": out_image.shape[2],
-                        "transform": out_transform,
-                        "compress": "lzw",
+                        "height": window.height,
+                        "width": window.width,
+                        "transform": window_transform,
                     }
                 )
 
-                with MemoryFile() as memfile:
-                    with memfile.open(**out_meta) as dst:
-                        dst.write(out_image)
+            with MemoryFile() as memfile, memfile.open(**profile) as dataset:
+                dataset.write(data)
 
-                    s3_path = self._generate_s3_path(monitoring_aoi_id, image_id)
-                    s3_url = self._upload_to_s3(memfile, s3_path)
+            s3_path = self._generate_s3_path(scene.id)
+            s3_url = self._upload_to_s3(memfile, s3_path)
 
-            scene_geometry_wkt = buffered_geom.wkt
             cloud_cover = None
-
-            return s3_url, scene_geometry_wkt, cloud_cover
 
         except Exception as e:
             msg = f"Failed to download scene: {e!s}"
             raise SceneDownloadError(msg) from e
 
-    def _generate_s3_path(
-        self, monitoring_aoi_id: uuid.UUID, image_id: uuid.UUID
-    ) -> str:
-        """Generate S3 storage path for a scene.
+        return s3_url, bbox, cloud_cover
 
-        Args:
-            monitoring_aoi_id: UUID of the monitoring AOI.
-            image_id: UUID of the image.
-
-        Returns:
-            S3 object key path.
-        """
-        return f"scenes/{monitoring_aoi_id}/{image_id}.tif"
+    def _generate_s3_path(self, scene_id: uuid.UUID) -> str:
+        """Generate S3 storage path for a scene."""
+        return f"scenes/{scene_id}.tif"
 
     @retry(
         stop=stop_after_attempt(3),
@@ -213,46 +182,15 @@ class SceneDownloadService:
         """
         try:
             memfile.seek(0)
-            self.s3_client.put_object(
-                Bucket=self.s3_bucket_name,
+            self.storage_s3_client.put_object(
+                Bucket=self.storage_s3_bucket_name,
                 Key=s3_path,
                 Body=memfile.read(),
                 ContentType="image/tiff",
             )
 
-            s3_url = f"s3://{self.s3_bucket_name}/{s3_path}"
-            return s3_url
-
         except ClientError as e:
             msg = f"Failed to upload scene to S3: {e!s}"
             raise S3StorageError(msg) from e
 
-    def generate_signed_url(
-        self, s3_path: str, expiration: int = 3600
-    ) -> str:
-        """Generate a signed URL for accessing a scene in S3.
-
-        Args:
-            s3_path: S3 object key path (can be full s3:// URL or just the key).
-            expiration: URL expiration time in seconds (default 1 hour).
-
-        Returns:
-            Signed URL for accessing the scene.
-
-        Raises:
-            S3StorageError: If URL generation fails.
-        """
-        try:
-            if s3_path.startswith("s3://"):
-                s3_path = s3_path.replace(f"s3://{self.s3_bucket_name}/", "")
-
-            url = self.s3_client.generate_presigned_url(
-                "get_object",
-                Params={"Bucket": self.s3_bucket_name, "Key": s3_path},
-                ExpiresIn=expiration,
-            )
-            return url
-
-        except ClientError as e:
-            msg = f"Failed to generate signed URL: {e!s}"
-            raise S3StorageError(msg) from e
+        return f"s3://{self.storage_s3_bucket_name}/{s3_path}"

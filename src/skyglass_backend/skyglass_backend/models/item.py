@@ -25,7 +25,7 @@ class ItemCreate(ItemBase):
 class ItemUpdate(ItemBase):
     """Item update model with optional fields."""
 
-    title: str | None = Field(default=None, min_length=1, max_length=255)  # type: ignore
+    title: str | None = Field(default=None, min_length=1, max_length=255)  # type: ignore[assignment]
 
 
 class Item(ItemBase, table=True):

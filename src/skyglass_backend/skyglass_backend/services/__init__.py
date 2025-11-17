@@ -9,8 +9,8 @@ from skyglass_backend.services.stac_client import STACClient, STACClientError
 
 __all__ = [
     "S3StorageError",
-    "SceneDownloadError",
-    "SceneDownloadService",
     "STACClient",
     "STACClientError",
+    "SceneDownloadError",
+    "SceneDownloadService",
 ]

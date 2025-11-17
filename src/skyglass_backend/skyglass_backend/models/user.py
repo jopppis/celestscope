@@ -52,7 +52,7 @@ class UserRegister(SQLModel):
 class UserUpdate(UserBase):
     """User update model with optional fields."""
 
-    email: EmailStr | None = Field(default=None, max_length=255)  # type: ignore
+    email: EmailStr | None = Field(default=None, max_length=255)  # type: ignore[assignment]
     password: str | None = Field(
         default=None, min_length=MIN_PASSWORD_LENGTH, max_length=40
     )

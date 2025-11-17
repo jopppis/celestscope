@@ -86,7 +86,7 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     scene = Scene(
         image_id=image.id,
         monitoring_aoi_id=aoi.id,
-        file_path="s3://skyglass/scenes/scene_12345.tif",
+        url="s3://skyglass/scenes/scene_12345.tif",
         geometry=TEST_GEOMETRY,
         cloud_cover=8.0,
         data_coverage=98.0,
@@ -201,7 +201,7 @@ def test_full_cascade_delete_chain(db_session: Session) -> None:
     scene = Scene(
         image_id=image.id,
         monitoring_aoi_id=aoi.id,
-        file_path="s3://bucket/scene.tif",
+        url="s3://bucket/scene.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -318,14 +318,14 @@ def test_multiple_monitorings_same_area(db_session: Session) -> None:
     scene1 = Scene(
         image_id=image.id,
         monitoring_aoi_id=aoi1.id,
-        file_path="s3://bucket/scene_user1.tif",
+        url="s3://bucket/scene_user1.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
     scene2 = Scene(
         image_id=image.id,
         monitoring_aoi_id=aoi2.id,
-        file_path="s3://bucket/scene_user2.tif",
+        url="s3://bucket/scene_user2.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
@@ -420,14 +420,14 @@ def test_query_user_notifications_across_monitorings(db_session: Session) -> Non
     scene1 = Scene(
         image_id=image1.id,
         monitoring_aoi_id=aoi1.id,
-        file_path="s3://bucket/scene1.tif",
+        url="s3://bucket/scene1.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
     scene2 = Scene(
         image_id=image2.id,
         monitoring_aoi_id=aoi2.id,
-        file_path="s3://bucket/scene2.tif",
+        url="s3://bucket/scene2.tif",
         geometry=TEST_GEOMETRY_ALT,
         data_coverage=100.0,
     )
@@ -573,7 +573,7 @@ def test_query_unprocessed_scenes_for_active_monitorings(
     active_scene = Scene(
         image_id=image1.id,
         monitoring_aoi_id=active_aoi.id,
-        file_path="s3://bucket/active_scene.tif",
+        url="s3://bucket/active_scene.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
         processed=False,
@@ -581,7 +581,7 @@ def test_query_unprocessed_scenes_for_active_monitorings(
     inactive_scene = Scene(
         image_id=image2.id,
         monitoring_aoi_id=inactive_aoi.id,
-        file_path="s3://bucket/inactive_scene.tif",
+        url="s3://bucket/inactive_scene.tif",
         geometry=TEST_GEOMETRY_ALT,
         data_coverage=100.0,
         processed=False,

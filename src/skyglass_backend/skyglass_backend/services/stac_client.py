@@ -7,12 +7,11 @@ from Microsoft's Planetary Computer.
 
 from datetime import datetime
 
-import planetary_computer
-from pystac_client import Client, item_search
+from pystac import Item
+from pystac_client import Client
 from shapely.geometry import Polygon, shape
 from tenacity import retry, stop_after_attempt, wait_exponential
 
-from skyglass_backend.core.config import settings
 from skyglass_backend.models.image import ImageCreate
 
 
@@ -30,7 +29,7 @@ class STACClient:
     def __init__(
         self,
         api_url: str,
-        collection_id: str | None = None,
+        collection_id: str,
     ) -> None:
         """Initialize the STAC client."""
         self.api_url = api_url
@@ -44,12 +43,8 @@ class STACClient:
         Returns:
             Initialized STAC client.
         """
-        if settings.PLANETARY_COMPUTER_SUBSCRIPTION_KEY is not None:
-            modifier = planetary_computer.sign_inplace
-        else:
-            modifier = None
         if self._client is None:
-            self._client = Client.open(self.api_url, modifier=modifier)
+            self._client = Client.open(self.api_url)
         return self._client
 
     @retry(
@@ -94,7 +89,7 @@ class STACClient:
 
         return items
 
-    def _parse_stac_item(self, stac_item: item_search.Item) -> ImageCreate:
+    def _parse_stac_item(self, stac_item: Item) -> ImageCreate:
         """Parse STAC item to image creation model."""
         properties = stac_item.properties
         instrument = None
