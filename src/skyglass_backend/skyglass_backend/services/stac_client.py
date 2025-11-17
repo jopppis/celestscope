@@ -19,6 +19,10 @@ class STACClientError(Exception):
     """Base exception for STAC client errors."""
 
 
+class MissingAssetError(STACClientError):
+    """STAC item is missing required asset error."""
+
+
 class STACClient:
     """Client for interacting with STAC APIs.
 
@@ -58,7 +62,9 @@ class STACClient:
         assets = stac_item.assets
         visual_asset = assets.get("visual")
         if visual_asset is None:
-            raise ValueError(f"No visual asset available for image {stac_item.id}")
+            raise MissingAssetError(
+                f"No visual asset available for image {stac_item.id}"
+            )
         asset_url = visual_asset.href
 
         # TODO: Add orbit state?

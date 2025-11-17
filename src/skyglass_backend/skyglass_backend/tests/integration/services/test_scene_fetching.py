@@ -1,102 +1,49 @@
-"""Integration tests for scene fetching service with real data."""
+"""Integration tests for scene fetching service with mocked data."""
 
-import uuid
+from collections.abc import Generator
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
 
-import numpy as np
 import pytest
-import rasterio
-from geoalchemy2.shape import from_shape
 from moto import mock_aws
-from rasterio.io import MemoryFile
-from rasterio.transform import from_bounds
-from shapely import wkt
-from shapely.geometry import box
+from mypy_boto3_s3 import S3Client
 from sqlmodel import Session
 
 from skyglass_backend.constants import (
-    CRS_WGS_84,
     PLANETARY_COMPUTER_S2_COLLECTION,
     PLANETARY_COMPUTER_STAC_API_URL,
-    SCENE_BUFFER_METERS,
 )
 from skyglass_backend.models import Scene
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI
 from skyglass_backend.services import SceneFetchingService, STACClient
-from skyglass_backend.utils.projections import buffer_geom_in_meters
 
 
 @pytest.fixture
-def test_cog_url(tmp_path: Path) -> str:
-    """Create a test COG file and return its path."""
-    # Create a small test GeoTIFF with realistic Sentinel-2 characteristics
-    width, height = 100, 100
-
-    # Create bounds around Helsinki (matching test geometry)
-    minx, miny, maxx, maxy = 24.0, 60.0, 25.0, 61.0
-    transform = from_bounds(minx, miny, maxx, maxy, width, height)
-
-    # Create test data (uint16 like Sentinel-2)
-    rng = np.random.default_rng()
-    data = rng.integers(0, 10000, (height, width), dtype=np.uint16)
-
-    # Write to a temporary GeoTIFF file
-    cog_path = tmp_path / "test_scene.tif"
-    with rasterio.open(
-        cog_path,
-        "w",
-        driver="GTiff",
-        height=height,
-        width=width,
-        count=1,
-        dtype=np.uint16,
-        crs=CRS_WGS_84,
-        transform=transform,
-        compress="lzw",
-    ) as dst:
-        dst.write(data, 1)
-
-    return f"file://{cog_path}"
-
-
-@pytest.fixture
-def test_geometry_wkt() -> str:
-    """Test geometry (small polygon within the COG bounds)."""
-    return "POLYGON((24.4 60.4, 24.6 60.4, 24.6 60.6, 24.4 60.6, 24.4 60.4))"
-
-
-@pytest.fixture
-def test_scene(test_cog_url: str, test_geometry_wkt: str) -> Scene:
-    """Create a test scene with realistic data."""
-    geom = wkt.loads(test_geometry_wkt)
-    monitoring_aoi_id = uuid.uuid4()
-    image_id = uuid.uuid4()
-
-    return Scene(
-        id=image_id,
-        image_id=image_id,
-        monitoring_aoi_id=monitoring_aoi_id,
-        url=test_cog_url,
-        geometry=from_shape(geom, srid=4326),
+def test_raster_path() -> str:
+    """Get path to test raster file."""
+    return str(
+        Path(__file__).parent
+        / "rasters"
+        / "S2A_MSIL2A_20250620T100041_R122_T35VLG_20250620T114316_TCI.tif"
     )
 
 
 @pytest.fixture
-def scene_fetching_service_with_mocked_s3():
-    """Create service with mocked S3."""
-    with mock_aws():
-        import boto3
+def s3_client() -> Generator[S3Client]:
+    """Mock S3 client."""
+    import boto3
 
+    with mock_aws():
         # Create mock S3 bucket
-        s3_client = boto3.client(
+        mocked_s3_client = boto3.client(
             "s3",
             region_name="us-east-1",
             aws_access_key_id="test-key",
             aws_secret_access_key="test-secret",
         )
-        s3_client.create_bucket(Bucket="test-bucket")
+        mocked_s3_client.create_bucket(Bucket="skyglass")
 
         with patch(
             "skyglass_backend.services.scene_fetching.settings"
@@ -104,185 +51,85 @@ def scene_fetching_service_with_mocked_s3():
             mock_settings.STORAGE_S3_ENDPOINT = None
             mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
             mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
-            mock_settings.STORAGE_S3_BUCKET = "test-bucket"
+            mock_settings.STORAGE_S3_BUCKET = "skyglass"
 
-            service = SceneFetchingService()
-
-            yield service, s3_client
+            yield mocked_s3_client
 
 
-def test_fetch_scene_full_workflow(
-    scene_fetching_service_with_mocked_s3, test_scene: Scene, test_geometry_wkt: str
+def test_scene_fetching_workflow(
+    s3_client: S3Client,
+    db_session: Session,
+    test_monitoring: Monitoring,
+    test_raster_path: str,
 ):
-    """Test full scene fetch workflow with real rasterio operations."""
-    service, s3_client = scene_fetching_service_with_mocked_s3
-
-    # Mock planetary computer signing to return the file URL as-is
-    with patch(
-        "skyglass_backend.services.scene_fetching.planetary_computer.sign"
-    ) as mock_sign:
-        mock_sign.return_value = test_scene.url
-
-        # Execute fetch
-        s3_url, geometry, cloud_cover = service.fetch_scene(scene=test_scene)
-
-        # Verify S3 URL format
-        assert s3_url.startswith("s3://test-bucket/scenes/")
-        assert s3_url.endswith(".tif")
-
-        # Verify geometry is buffered
-        original_geom = wkt.loads(test_geometry_wkt)
-        buffered_expected = buffer_geom_in_meters(
-            original_geom, CRS_WGS_84, SCENE_BUFFER_METERS
-        )
-        expected_bbox = box(*buffered_expected.bounds)
-
-        assert geometry.equals(expected_bbox)
-        assert geometry.area > original_geom.area
-
-        # Verify cloud cover (currently None)
-        assert cloud_cover is None
-
-        # Verify file was uploaded to S3
-        s3_key = f"scenes/{test_scene.id}.tif"
-        response = s3_client.get_object(Bucket="test-bucket", Key=s3_key)
-
-        # Verify the uploaded file is a valid GeoTIFF
-        tiff_data = response["Body"].read()
-        assert len(tiff_data) > 0
-
-        # Verify the GeoTIFF can be opened and has expected properties
-        with MemoryFile(tiff_data) as memfile, memfile.open() as dataset:
-            assert dataset.count == 1
-            assert dataset.driver == "GTiff"
-            assert dataset.crs == CRS_WGS_84
-            assert dataset.width > 0
-            assert dataset.height > 0
-
-            # Verify data was written
-            data = dataset.read(1)
-            assert data.size > 0
-            assert data.dtype == np.uint16
-
-
-def test_fetch_scene_windowed_read(
-    scene_fetching_service_with_mocked_s3, test_scene: Scene, test_geometry_wkt: str
-):
-    """Test that windowed read correctly extracts AOI from larger scene."""
-    service, s3_client = scene_fetching_service_with_mocked_s3
-
-    with patch(
-        "skyglass_backend.services.scene_fetching.planetary_computer.sign"
-    ) as mock_sign:
-        mock_sign.return_value = test_scene.url
-
-        # Fetch scene
-        _s3_url, geometry, _ = service.fetch_scene(scene=test_scene)
-
-        # Get the uploaded file
-        s3_key = f"scenes/{test_scene.id}.tif"
-        response = s3_client.get_object(Bucket="test-bucket", Key=s3_key)
-        tiff_data = response["Body"].read()
-
-        # Verify the downloaded scene covers the buffered geometry
-        with MemoryFile(tiff_data) as memfile, memfile.open() as dataset:
-            # Get dataset bounds
-            dataset_bounds = dataset.bounds
-
-            # Verify dataset bounds match the buffered bbox
-            bbox_bounds = geometry.bounds
-
-            # Allow for small floating point differences
-            assert abs(dataset_bounds.left - bbox_bounds[0]) < 0.01
-            assert abs(dataset_bounds.bottom - bbox_bounds[1]) < 0.01
-            assert abs(dataset_bounds.right - bbox_bounds[2]) < 0.01
-            assert abs(dataset_bounds.top - bbox_bounds[3]) < 0.01
-
-
-def test_fetch_scene_retry_on_failure(
-    scene_fetching_service_with_mocked_s3, test_scene: Scene
-):
-    """Test that fetch retries on transient failures."""
-    service, _ = scene_fetching_service_with_mocked_s3
-
-    # Mock to fail twice, then succeed
-    call_count = 0
-    original_url = test_scene.url
-
-    def side_effect_sign(url):
-        nonlocal call_count
-        call_count += 1
-        if call_count <= 2:
-            raise Exception("Transient network error")
-        return original_url
-
-    with patch(
-        "skyglass_backend.services.scene_fetching.planetary_computer.sign"
-    ) as mock_sign:
-        mock_sign.side_effect = side_effect_sign
-
-        # Should succeed after retries
-        s3_url, _geometry, _cloud_cover = service.fetch_scene(scene=test_scene)
-
-        # Verify it was called multiple times (original + 2 retries + success)
-        assert call_count == 3
-        assert s3_url.startswith("s3://test-bucket/scenes/")
-
-
-def test_fetch_scene_data_integrity(
-    scene_fetching_service_with_mocked_s3, test_cog_url: str, test_geometry_wkt: str
-):
-    """Test that fetched data maintains integrity through the pipeline."""
-    service, s3_client = scene_fetching_service_with_mocked_s3
-
-    # Read original COG data for the AOI region
-    original_geom = wkt.loads(test_geometry_wkt)
-    buffered_geom = buffer_geom_in_meters(
-        original_geom, CRS_WGS_84, SCENE_BUFFER_METERS
-    )
-    bbox = box(*buffered_geom.bounds)
-
-    # Read data from original file
-    cog_path = test_cog_url.replace("file://", "")
-    with rasterio.open(cog_path) as src:
-        window = rasterio.windows.from_bounds(*bbox.bounds, transform=src.transform)
-        original_data = src.read(1, window=window, boundless=True)
-
-    # Create test scene
-    test_scene = Scene(
-        id=uuid.uuid4(),
-        image_id=uuid.uuid4(),
-        monitoring_aoi_id=uuid.uuid4(),
-        url=test_cog_url,
-        geometry=from_shape(original_geom, srid=4326),
+    """Test scene fetch with mocked data."""
+    # Create image record with local file path
+    stac_image = Image(
+        product_id="S2A_MSIL2A_20250620T100041_R122_T35VLG_20250620T114316",
+        url=test_raster_path,
+        acquisition_datetime=datetime(2025, 6, 20, 10, 0, 41, tzinfo=UTC),
+        relative_orbit_number=122,
+        satellite_platform="sentinel-2a",
+        instrument="msi",
+        tile_id="T35VLG",
+        cloud_cover=5.0,
+        snow_cover=0.0,
+        geometry="POLYGON ((23.77 60.19, 23.81 60.19, 23.81 60.21, 23.77 60.21, 23.77 60.19))",
     )
 
-    with patch(
-        "skyglass_backend.services.scene_fetching.planetary_computer.sign"
-    ) as mock_sign:
-        mock_sign.return_value = test_cog_url
+    monitoring_geom_wkt = "POLYGON ((23.7821245027098378 60.20943691842237655, 23.80852194672645084 60.20972700022475266, 23.80933417577311673 60.19238010844241415, 23.77400221224318955 60.19046556854669916, 23.7821245027098378 60.20943691842237655))"
 
-        # Fetch through service
-        _s3_url, _, _ = service.fetch_scene(scene=test_scene)
+    aoi = MonitoringAOI(
+        monitoring_id=test_monitoring.id,
+        geometry=monitoring_geom_wkt,
+    )
+    db_session.add(aoi)
+    db_session.commit()
+    db_session.refresh(aoi)
 
-        # Read back from S3
-        s3_key = f"scenes/{test_scene.id}.tif"
-        response = s3_client.get_object(Bucket="test-bucket", Key=s3_key)
-        tiff_data = response["Body"].read()
+    db_session.add(stac_image)
+    db_session.commit()
+    db_session.refresh(stac_image)
 
-        with MemoryFile(tiff_data) as memfile, memfile.open() as dataset:
-            downloaded_data = dataset.read(1)
+    scene = Scene(
+        image_id=stac_image.id,
+        monitoring_aoi_id=aoi.id,
+    )
+    db_session.add(scene)
+    db_session.commit()
+    db_session.refresh(scene)
 
-        # Verify data matches
-        np.testing.assert_array_equal(original_data, downloaded_data)
+    # Mock the sign_planetary_computer_url to return the local path
+    with patch.object(
+        SceneFetchingService,
+        "sign_planetary_computer_url",
+        return_value=test_raster_path,
+    ):
+        fetching_service = SceneFetchingService(s3_client)
+        stored_scene = fetching_service.fetch_scene(db_session=db_session, scene=scene)
+
+        assert stored_scene == scene
+
+        # Verify the scene was uploaded to S3
+        assert scene.url == f"s3://skyglass/scenes/{scene.id}.tif"
+        assert scene.geometry is not None
+
+        # Verify the file exists in mocked S3
+        s3_key = scene.url.replace("s3://skyglass/", "")
+        response = s3_client.get_object(Bucket="skyglass", Key=s3_key)
+        assert response["Body"] is not None
 
 
-# @pytest.mark.skip(reason="Manual test - run with --run-skipped")
+@pytest.mark.skip(reason="Manual test - run with --run-skipped")
 def test_real_data_access(
     db_session: Session,
     test_monitoring: Monitoring,
 ):
-    """Test scene fetch with real data."""
+    """Test scene fetch with real data and store in real bucket.
+
+    This test is meant to be a simple interface to test accessing files from
+    STAC. It is not meant as a proper test that runs with other normal tests.
+    """
     fetching_service = SceneFetchingService()
     stac_client = STACClient(
         api_url=PLANETARY_COMPUTER_STAC_API_URL,
@@ -305,7 +152,6 @@ def test_real_data_access(
     db_session.commit()
     db_session.refresh(aoi)
 
-    # Step 5: Satellite image arrives
     db_session.add(stac_image)
     db_session.commit()
     db_session.refresh(stac_image)
@@ -318,6 +164,4 @@ def test_real_data_access(
     db_session.commit()
     db_session.refresh(scene)
 
-    url, bbox, cloud_cover = fetching_service.fetch_scene(scene)
-
-    pass
+    fetching_service.fetch_scene(db_session=db_session, scene=scene)

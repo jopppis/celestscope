@@ -13,12 +13,14 @@ import planetary_computer
 import rasterio
 import rasterio.windows
 from botocore.exceptions import ClientError
+from geoalchemy2.shape import from_shape
 from mypy_boto3_s3 import S3Client
 from pyproj import Transformer
 from rasterio.io import MemoryFile
 from shapely import box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import transform
+from sqlmodel import Session
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from skyglass_backend.constants import CRS_WGS_84, MAX_PIXELS_S2, SCENE_BUFFER_METERS
@@ -42,9 +44,9 @@ class SceneFetchingService:
     and stores them in S3-compatible object storage.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, s3_client: S3Client | None = None) -> None:
         """Initialize the scene fetching service."""
-        self._storage_s3_client: S3Client | None = None
+        self._storage_s3_client = s3_client
 
     @property
     def storage_s3_client(self) -> S3Client:
@@ -97,12 +99,12 @@ class SceneFetchingService:
     )
     def fetch_scene(
         self,
+        db_session: Session,
         scene: Scene,
-    ) -> tuple[str, BaseGeometry, float | None]:
+    ) -> Scene:
         """Fetch a scene from COG imagery for a monitoring AOI.
 
-        Returns:
-            Tuple of (s3_url, scene_geometry_wkt, cloud_cover_percentage).
+        Updates the scene in the database with fetched information.
 
         Raises:
             SceneFetchingError: If fetch fails.
@@ -148,11 +150,19 @@ class SceneFetchingService:
 
             cloud_cover = None
 
+            # Update scene in database
+            scene.url = s3_url
+            scene.geometry = cast(str, from_shape(bbox, srid=4326))
+            scene.cloud_cover = cloud_cover
+            db_session.add(scene)
+            db_session.commit()
+            db_session.refresh(scene)
+
         except Exception as e:
             msg = f"Failed to fetch scene: {e!s}"
             raise SceneFetchingError(msg) from e
 
-        return s3_url, bbox, cloud_cover
+        return scene
 
     def _generate_s3_path(self, scene_id: uuid.UUID) -> str:
         """Generate S3 storage path for a scene."""

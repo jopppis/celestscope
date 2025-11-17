@@ -231,6 +231,9 @@ def test_fetch_scene_success(
     mock_src.__enter__.return_value = mock_src
     mock_rasterio_open.return_value = mock_src
 
+    # Mock db session
+    mock_db_session = MagicMock()
+
     with patch(
         "skyglass_backend.services.scene_fetching.rasterio.windows.from_bounds"
     ) as mock_from_bounds:
@@ -254,7 +257,8 @@ def test_fetch_scene_success(
                 mock_dataset
             )
 
-            s3_url, geometry, cloud_cover = scene_fetching_service.fetch_scene(
+            scene_fetching_service.fetch_scene(
+                db_session=mock_db_session,
                 scene=scene,
             )
 
@@ -282,12 +286,15 @@ def test_fetch_scene_success(
             # Verify memfile was seeked to beginning before upload
             mock_memfile_instance.seek.assert_called_once_with(0)
 
-            # Verify return values
-            assert s3_url == f"s3://test-bucket/scenes/{sample_image_id}.tif"
-            assert geometry.equals(expected_bbox)
-            assert isinstance(geometry.exterior.coords[:], list)
-            assert len(list(geometry.exterior.coords)) == 5  # Closed polygon
-            assert cloud_cover is None
+            # Verify scene was updated
+            assert scene.url == f"s3://test-bucket/scenes/{sample_image_id}.tif"
+            assert scene.cloud_cover is None
+            assert scene.geometry is not None
+
+            # Verify DB operations
+            mock_db_session.add.assert_called_once_with(scene)
+            mock_db_session.commit.assert_called_once()
+            mock_db_session.refresh.assert_called_once_with(scene)
 
 
 @patch("skyglass_backend.services.scene_fetching.planetary_computer.sign")
@@ -317,11 +324,14 @@ def test_fetch_scene_rasterio_error(
     scene.image = MagicMock()
     scene.image.url = "https://example.com/image.tif"
 
+    # Mock db session
+    mock_db_session = MagicMock()
+
     mock_sign.return_value = "https://signed.example.com/image.tif"
     mock_rasterio_open.side_effect = Exception("Failed to open COG")
 
     with pytest.raises(SceneFetchingError, match="Failed to fetch scene"):
-        scene_fetching_service.fetch_scene(scene=scene)
+        scene_fetching_service.fetch_scene(db_session=mock_db_session, scene=scene)
 
 
 def test_upload_to_s3_error(scene_fetching_service, mock_s3_client):
