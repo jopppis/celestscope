@@ -144,9 +144,10 @@ class SceneDownloadService:
                     }
                 )
 
-            with MemoryFile() as memfile, memfile.open(**profile) as dataset:
-                dataset.write(data)
-
+            with MemoryFile() as memfile:
+                with memfile.open(**profile) as dataset:
+                    dataset.write(data)
+                # dataset closed, memfile still open
                 s3_path = self._generate_s3_path(scene.id)
                 s3_url = self._upload_to_s3(memfile, s3_path)
 
