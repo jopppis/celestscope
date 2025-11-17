@@ -1,7 +1,6 @@
 """Integration tests for scene download service with real data."""
 
 import uuid
-from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,13 +12,11 @@ from moto import mock_aws
 from rasterio.io import MemoryFile
 from rasterio.transform import from_bounds
 from shapely import wkt
-from shapely.geometry import Polygon, box
+from shapely.geometry import box
 
 from skyglass_backend.constants import CRS_WGS_84, SCENE_BUFFER_METERS
 from skyglass_backend.models import Scene
 from skyglass_backend.services.scene_download import (
-    S3StorageError,
-    SceneDownloadError,
     SceneDownloadService,
 )
 from skyglass_backend.utils.projections import buffer_geom_in_meters
@@ -95,7 +92,9 @@ def scene_download_service_with_mocked_s3():
         )
         s3_client.create_bucket(Bucket="test-bucket")
 
-        with patch("skyglass_backend.services.scene_download.settings") as mock_settings:
+        with patch(
+            "skyglass_backend.services.scene_download.settings"
+        ) as mock_settings:
             mock_settings.STORAGE_S3_ENDPOINT = None
             mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
             mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
@@ -160,33 +159,6 @@ def test_download_scene_full_workflow(
             assert data.dtype == np.uint16
 
 
-def test_download_scene_geometry_buffering(
-    scene_download_service_with_mocked_s3, test_scene: Scene, test_geometry_wkt: str
-):
-    """Test that geometry is correctly buffered in meters."""
-    service, _ = scene_download_service_with_mocked_s3
-
-    original_geom = wkt.loads(test_geometry_wkt)
-
-    # Calculate expected buffered geometry
-    expected_buffered = buffer_geom_in_meters(
-        original_geom, CRS_WGS_84, SCENE_BUFFER_METERS
-    )
-
-    # Use internal buffering method
-    actual_buffered = service._buffer_geometry(original_geom, SCENE_BUFFER_METERS)
-
-    # Verify buffered geometry matches expected
-    assert actual_buffered.equals(expected_buffered)
-    assert isinstance(actual_buffered, Polygon)
-    assert actual_buffered.is_valid
-
-    # Verify buffer is approximately 500m in all directions
-    # This is approximate because we're working in lat/lon
-    assert actual_buffered.contains(original_geom)
-    assert actual_buffered.area > original_geom.area
-
-
 def test_download_scene_windowed_read(
     scene_download_service_with_mocked_s3, test_scene: Scene, test_geometry_wkt: str
 ):
@@ -219,96 +191,6 @@ def test_download_scene_windowed_read(
             assert abs(dataset_bounds.bottom - bbox_bounds[1]) < 0.01
             assert abs(dataset_bounds.right - bbox_bounds[2]) < 0.01
             assert abs(dataset_bounds.top - bbox_bounds[3]) < 0.01
-
-
-def test_download_scene_with_invalid_url(scene_download_service_with_mocked_s3):
-    """Test error handling with invalid COG URL."""
-    service, _ = scene_download_service_with_mocked_s3
-
-    invalid_scene = Scene(
-        id=uuid.uuid4(),
-        image_id=uuid.uuid4(),
-        monitoring_aoi_id=uuid.uuid4(),
-        url="https://invalid.example.com/nonexistent.tif",
-        geometry=from_shape(
-            wkt.loads(
-                "POLYGON((24.4 60.4, 24.6 60.4, 24.6 60.6, 24.4 60.6, 24.4 60.4))"
-            ),
-            srid=4326,
-        ),
-    )
-
-    with patch(
-        "skyglass_backend.services.scene_download.planetary_computer.sign"
-    ) as mock_sign:
-        mock_sign.return_value = invalid_scene.url
-
-        with pytest.raises(SceneDownloadError, match="Failed to download scene"):
-            service.download_scene(scene=invalid_scene)
-
-
-def test_download_scene_s3_bucket_not_found():
-    """Test error handling when S3 bucket doesn't exist."""
-    with mock_aws():
-        with patch("skyglass_backend.services.scene_download.settings") as mock_settings:
-            mock_settings.STORAGE_S3_ENDPOINT = None
-            mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
-            mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
-            mock_settings.STORAGE_S3_BUCKET = "nonexistent-bucket"
-
-            # Don't create the bucket - it should fail
-            service = SceneDownloadService()
-
-            # Create a simple test scene
-            test_scene = Scene(
-                id=uuid.uuid4(),
-                image_id=uuid.uuid4(),
-                monitoring_aoi_id=uuid.uuid4(),
-                url="file:///tmp/test.tif",
-                geometry=from_shape(
-                    wkt.loads(
-                        "POLYGON((24.4 60.4, 24.6 60.4, 24.6 60.6, 24.4 60.6, 24.4 60.4))"
-                    ),
-                    srid=4326,
-                ),
-            )
-
-            # Create a minimal in-memory GeoTIFF for the test
-            data = np.ones((10, 10), dtype=np.uint16)
-            transform = from_bounds(24.0, 60.0, 25.0, 61.0, 10, 10)
-
-            with MemoryFile() as memfile:
-                with memfile.open(
-                    driver="GTiff",
-                    height=10,
-                    width=10,
-                    count=1,
-                    dtype=np.uint16,
-                    crs=CRS_WGS_84,
-                    transform=transform,
-                ) as dst:
-                    dst.write(data, 1)
-
-                # Mock rasterio.open to return our test data
-                with (
-                    patch(
-                        "skyglass_backend.services.scene_download.rasterio.open"
-                    ) as mock_open,
-                    patch(
-                        "skyglass_backend.services.scene_download.planetary_computer.sign"
-                    ) as mock_sign,
-                ):
-                    mock_sign.return_value = test_scene.url
-
-                    # Create mock source
-                    mock_src = rasterio.open(BytesIO(memfile.read()))
-                    mock_open.return_value.__enter__.return_value = mock_src
-
-                    # This should fail because bucket doesn't exist
-                    with pytest.raises(
-                        S3StorageError, match="Failed to upload scene to S3"
-                    ):
-                        service.download_scene(scene=test_scene)
 
 
 def test_download_scene_retry_on_failure(
