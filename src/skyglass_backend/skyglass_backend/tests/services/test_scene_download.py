@@ -32,14 +32,15 @@ def mock_s3_client():
 @pytest.fixture
 def scene_download_service(mock_s3_client):
     """Create a SceneDownloadService instance with mocked S3."""
-    service = SceneDownloadService(
-        storage_s3_endpoint_url="https://s3.example.com",
-        storage_s3_access_key_id="test-key",
-        storage_s3_secret_access_key="test-secret",
-        storage_s3_bucket_name="test-bucket",
-    )
-    service._storage_s3_client = mock_s3_client
-    return service
+    with patch("skyglass_backend.services.scene_download.settings") as mock_settings:
+        mock_settings.STORAGE_S3_ENDPOINT = "https://s3.example.com"
+        mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
+        mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
+        mock_settings.STORAGE_S3_BUCKET = "test-bucket"
+
+        service = SceneDownloadService()
+        service._storage_s3_client = mock_s3_client
+        yield service
 
 
 @pytest.fixture
@@ -62,35 +63,36 @@ def sample_image_id():
 
 def test_s3_client_initialization():
     """Test S3 client initialization."""
-    service = SceneDownloadService(
-        storage_s3_endpoint_url="https://s3.example.com",
-        storage_s3_access_key_id="test-key",
-        storage_s3_secret_access_key="test-secret",
-        storage_s3_bucket_name="test-bucket",
-    )
+    with patch("skyglass_backend.services.scene_download.settings") as mock_settings:
+        mock_settings.STORAGE_S3_ENDPOINT = "https://s3.example.com"
+        mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
+        mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
+        mock_settings.STORAGE_S3_BUCKET = "test-bucket"
 
-    with patch("boto3.client") as mock_boto3_client:
-        mock_client = MagicMock()
-        mock_boto3_client.return_value = mock_client
+        service = SceneDownloadService()
 
-        # First access creates the client
-        client1 = service.storage_s3_client
+        with patch("boto3.client") as mock_boto3_client:
+            mock_client = MagicMock()
+            mock_boto3_client.return_value = mock_client
 
-        # Verify boto3.client was called with correct parameters
-        mock_boto3_client.assert_called_once_with(
-            "s3",
-            endpoint_url="https://s3.example.com",
-            aws_access_key_id="test-key",
-            aws_secret_access_key="test-secret",
-        )
+            # First access creates the client
+            client1 = service.storage_s3_client
 
-        # Verify the returned client is the mock instance
-        assert client1 is mock_client
+            # Verify boto3.client was called with correct parameters
+            mock_boto3_client.assert_called_once_with(
+                "s3",
+                endpoint_url="https://s3.example.com",
+                aws_access_key_id="test-key",
+                aws_secret_access_key="test-secret",
+            )
 
-        # Second access should return cached client (no additional boto3.client call)
-        client2 = service.storage_s3_client
-        assert client2 is client1
-        assert mock_boto3_client.call_count == 1
+            # Verify the returned client is the mock instance
+            assert client1 is mock_client
+
+            # Second access should return cached client (no additional boto3.client call)
+            client2 = service.storage_s3_client
+            assert client2 is client1
+            assert mock_boto3_client.call_count == 1
 
 
 def test_s3_client_no_credentials():
@@ -99,11 +101,7 @@ def test_s3_client_no_credentials():
         mock_settings.STORAGE_S3_ACCESS_KEY = None
         mock_settings.STORAGE_S3_SECRET_KEY = None
 
-        service = SceneDownloadService(
-            storage_s3_endpoint_url="https://s3.example.com",
-            storage_s3_access_key_id=None,
-            storage_s3_secret_access_key=None,
-        )
+        service = SceneDownloadService()
 
         with pytest.raises(
             S3StorageError, match="S3 credentials for storing assets not configured"

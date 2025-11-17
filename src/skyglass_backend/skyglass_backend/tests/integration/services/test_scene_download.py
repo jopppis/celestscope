@@ -95,14 +95,15 @@ def scene_download_service_with_mocked_s3():
         )
         s3_client.create_bucket(Bucket="test-bucket")
 
-        service = SceneDownloadService(
-            storage_s3_endpoint_url=None,
-            storage_s3_access_key_id="test-key",
-            storage_s3_secret_access_key="test-secret",
-            storage_s3_bucket_name="test-bucket",
-        )
+        with patch("skyglass_backend.services.scene_download.settings") as mock_settings:
+            mock_settings.STORAGE_S3_ENDPOINT = None
+            mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
+            mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
+            mock_settings.STORAGE_S3_BUCKET = "test-bucket"
 
-        yield service, s3_client
+            service = SceneDownloadService()
+
+            yield service, s3_client
 
 
 def test_download_scene_full_workflow(
@@ -249,64 +250,65 @@ def test_download_scene_with_invalid_url(scene_download_service_with_mocked_s3):
 def test_download_scene_s3_bucket_not_found():
     """Test error handling when S3 bucket doesn't exist."""
     with mock_aws():
-        # Don't create the bucket - it should fail
-        service = SceneDownloadService(
-            storage_s3_endpoint_url=None,
-            storage_s3_access_key_id="test-key",
-            storage_s3_secret_access_key="test-secret",
-            storage_s3_bucket_name="nonexistent-bucket",
-        )
+        with patch("skyglass_backend.services.scene_download.settings") as mock_settings:
+            mock_settings.STORAGE_S3_ENDPOINT = None
+            mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
+            mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
+            mock_settings.STORAGE_S3_BUCKET = "nonexistent-bucket"
 
-        # Create a simple test scene
-        test_scene = Scene(
-            id=uuid.uuid4(),
-            image_id=uuid.uuid4(),
-            monitoring_aoi_id=uuid.uuid4(),
-            url="file:///tmp/test.tif",
-            geometry=from_shape(
-                wkt.loads(
-                    "POLYGON((24.4 60.4, 24.6 60.4, 24.6 60.6, 24.4 60.6, 24.4 60.4))"
+            # Don't create the bucket - it should fail
+            service = SceneDownloadService()
+
+            # Create a simple test scene
+            test_scene = Scene(
+                id=uuid.uuid4(),
+                image_id=uuid.uuid4(),
+                monitoring_aoi_id=uuid.uuid4(),
+                url="file:///tmp/test.tif",
+                geometry=from_shape(
+                    wkt.loads(
+                        "POLYGON((24.4 60.4, 24.6 60.4, 24.6 60.6, 24.4 60.6, 24.4 60.4))"
+                    ),
+                    srid=4326,
                 ),
-                srid=4326,
-            ),
-        )
+            )
 
-        # Create a minimal in-memory GeoTIFF for the test
-        data = np.ones((10, 10), dtype=np.uint16)
-        transform = from_bounds(24.0, 60.0, 25.0, 61.0, 10, 10)
+            # Create a minimal in-memory GeoTIFF for the test
+            data = np.ones((10, 10), dtype=np.uint16)
+            transform = from_bounds(24.0, 60.0, 25.0, 61.0, 10, 10)
 
-        with MemoryFile() as memfile:
-            with memfile.open(
-                driver="GTiff",
-                height=10,
-                width=10,
-                count=1,
-                dtype=np.uint16,
-                crs=CRS_WGS_84,
-                transform=transform,
-            ) as dst:
-                dst.write(data, 1)
+            with MemoryFile() as memfile:
+                with memfile.open(
+                    driver="GTiff",
+                    height=10,
+                    width=10,
+                    count=1,
+                    dtype=np.uint16,
+                    crs=CRS_WGS_84,
+                    transform=transform,
+                ) as dst:
+                    dst.write(data, 1)
 
-            # Mock rasterio.open to return our test data
-            with (
-                patch(
-                    "skyglass_backend.services.scene_download.rasterio.open"
-                ) as mock_open,
-                patch(
-                    "skyglass_backend.services.scene_download.planetary_computer.sign"
-                ) as mock_sign,
-            ):
-                mock_sign.return_value = test_scene.url
-
-                # Create mock source
-                mock_src = rasterio.open(BytesIO(memfile.read()))
-                mock_open.return_value.__enter__.return_value = mock_src
-
-                # This should fail because bucket doesn't exist
-                with pytest.raises(
-                    S3StorageError, match="Failed to upload scene to S3"
+                # Mock rasterio.open to return our test data
+                with (
+                    patch(
+                        "skyglass_backend.services.scene_download.rasterio.open"
+                    ) as mock_open,
+                    patch(
+                        "skyglass_backend.services.scene_download.planetary_computer.sign"
+                    ) as mock_sign,
                 ):
-                    service.download_scene(scene=test_scene)
+                    mock_sign.return_value = test_scene.url
+
+                    # Create mock source
+                    mock_src = rasterio.open(BytesIO(memfile.read()))
+                    mock_open.return_value.__enter__.return_value = mock_src
+
+                    # This should fail because bucket doesn't exist
+                    with pytest.raises(
+                        S3StorageError, match="Failed to upload scene to S3"
+                    ):
+                        service.download_scene(scene=test_scene)
 
 
 def test_download_scene_retry_on_failure(

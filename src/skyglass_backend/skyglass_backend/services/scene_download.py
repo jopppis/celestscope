@@ -40,26 +40,8 @@ class SceneDownloadService:
     and stores them in S3-compatible object storage.
     """
 
-    def __init__(
-        self,
-        storage_s3_endpoint_url: str | None = None,
-        storage_s3_access_key_id: str | None = None,
-        storage_s3_secret_access_key: str | None = None,
-        storage_s3_bucket_name: str | None = None,
-    ) -> None:
+    def __init__(self) -> None:
         """Initialize the scene download service."""
-        self.storage_s3_endpoint_url = (
-            storage_s3_endpoint_url or settings.STORAGE_S3_ENDPOINT
-        )
-        self.storage_s3_access_key_id = (
-            storage_s3_access_key_id or settings.STORAGE_S3_ACCESS_KEY
-        )
-        self.storage_s3_secret_access_key = (
-            storage_s3_secret_access_key or settings.STORAGE_S3_SECRET_KEY
-        )
-        self.storage_s3_bucket_name = (
-            storage_s3_bucket_name or settings.STORAGE_S3_BUCKET
-        )
         self._storage_s3_client: S3Client | None = None
 
     @property
@@ -70,18 +52,15 @@ class SceneDownloadService:
             S3StorageError: If S3 credentials are not configured.
         """
         if self._storage_s3_client is None:
-            if (
-                not self.storage_s3_access_key_id
-                or not self.storage_s3_secret_access_key
-            ):
+            if not settings.STORAGE_S3_ACCESS_KEY or not settings.STORAGE_S3_SECRET_KEY:
                 msg = "S3 credentials for storing assets not configured"
                 raise S3StorageError(msg)
 
             self._storage_s3_client = boto3.client(
                 "s3",
-                endpoint_url=self.storage_s3_endpoint_url,
-                aws_access_key_id=self.storage_s3_access_key_id,
-                aws_secret_access_key=self.storage_s3_secret_access_key,
+                endpoint_url=settings.STORAGE_S3_ENDPOINT,
+                aws_access_key_id=settings.STORAGE_S3_ACCESS_KEY,
+                aws_secret_access_key=settings.STORAGE_S3_SECRET_KEY,
             )
         return self._storage_s3_client
 
@@ -192,7 +171,7 @@ class SceneDownloadService:
         try:
             memfile.seek(0)
             self.storage_s3_client.put_object(
-                Bucket=self.storage_s3_bucket_name,
+                Bucket=settings.STORAGE_S3_BUCKET,
                 Key=s3_path,
                 Body=memfile.read(),
                 ContentType="image/tiff",
@@ -202,4 +181,4 @@ class SceneDownloadService:
             msg = f"Failed to upload scene to S3: {e!s}"
             raise S3StorageError(msg) from e
 
-        return f"s3://{self.storage_s3_bucket_name}/{s3_path}"
+        return f"s3://{settings.STORAGE_S3_BUCKET}/{s3_path}"
