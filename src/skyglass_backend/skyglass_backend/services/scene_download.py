@@ -20,7 +20,7 @@ from shapely import box
 from shapely.geometry.base import BaseGeometry
 from tenacity import retry, stop_after_attempt, wait_exponential
 
-from skyglass_backend.constants import CRS_WGS_84, SCENE_BUFFER_METERS
+from skyglass_backend.constants import CRS_WGS_84, MAX_PIXELS_S2, SCENE_BUFFER_METERS
 from skyglass_backend.core.config import settings
 from skyglass_backend.models import Scene
 from skyglass_backend.utils.projections import buffer_geom_in_meters
@@ -103,6 +103,13 @@ class SceneDownloadService:
             geometry, crs=CRS_WGS_84, distance_meters=buffer_meters
         )
 
+    def _validate_window(self, window: rasterio.windows.Window) -> None:
+        """Validate a window before reading to avoid large reads."""
+        if window.width * window.height > MAX_PIXELS_S2:
+            raise SceneDownloadError(
+                f"Scene too large: {window.width}x{window.height} pixels"
+            )
+
     @retry(
         stop=stop_after_attempt(3),
         wait=wait_exponential(multiplier=1, min=2, max=10),
@@ -130,6 +137,8 @@ class SceneDownloadService:
                 window = rasterio.windows.from_bounds(
                     *bbox.bounds, transform=src.transform
                 )
+
+                self._validate_window(window)
 
                 data = src.read(1, window=window, boundless=True)
 
