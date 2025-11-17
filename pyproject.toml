@@ -50,7 +50,7 @@ packages = ["src/skyglass_backend/skyglass_backend"]
 [dependency-groups]
 dev = [
     "boto3-stubs[s3]>=1.40.74",
-    "moto[s3]>=5.0.0",
+    "moto[s3]>=5.1.16",
     "mypy>=1.18.2",
     "pandas>=2.3.3",
     "pre-commit>=4.3.0",
