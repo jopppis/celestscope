@@ -1,4 +1,4 @@
-"""Integration tests for scene fetching service with mocked data."""
+"""Integration tests for scene processing service with mocked data."""
 
 from collections.abc import Generator
 from datetime import UTC, datetime
@@ -17,7 +17,7 @@ from skyglass_backend.constants import (
 from skyglass_backend.models import Scene
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI
-from skyglass_backend.services import SceneFetchingService, STACClient
+from skyglass_backend.services import SceneProcessingService, STACClient
 
 
 @pytest.fixture
@@ -46,7 +46,7 @@ def s3_client() -> Generator[S3Client]:
         mocked_s3_client.create_bucket(Bucket="skyglass")
 
         with patch(
-            "skyglass_backend.services.scene_fetching.settings"
+            "skyglass_backend.services.scene_processing.settings"
         ) as mock_settings:
             mock_settings.STORAGE_S3_ENDPOINT = None
             mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
@@ -56,13 +56,13 @@ def s3_client() -> Generator[S3Client]:
             yield mocked_s3_client
 
 
-def test_scene_fetching_workflow(
+def test_scene_processing_workflow(
     s3_client: S3Client,
     db_session: Session,
     test_monitoring: Monitoring,
     test_raster_path: str,
 ):
-    """Test scene fetch with mocked data."""
+    """Test scene processing with mocked data."""
     # Create image record with local file path
     stac_image = Image(
         product_id="S2A_MSIL2A_20250620T100041_R122_T35VLG_20250620T114316",
@@ -101,21 +101,24 @@ def test_scene_fetching_workflow(
 
     # Mock the sign_planetary_computer_url to return the local path
     with patch.object(
-        SceneFetchingService,
+        SceneProcessingService,
         "sign_planetary_computer_url",
         return_value=test_raster_path,
     ):
-        fetching_service = SceneFetchingService(s3_client)
-        stored_scene = fetching_service.fetch_scene(db_session=db_session, scene=scene)
+        processing_service = SceneProcessingService(s3_client)
+        processed_scene = processing_service.process_scene(
+            db_session=db_session, scene=scene
+        )
 
-        assert stored_scene == scene
+        assert processed_scene.processed == True
+        assert processed_scene == scene
 
         # Verify the scene was uploaded to S3
-        assert scene.url == f"s3://skyglass/scenes/{scene.id}.tif"
-        assert scene.geometry is not None
+        assert processed_scene.url == f"s3://skyglass/scenes/{processed_scene.id}.tif"
+        assert processed_scene.geometry is not None
 
         # Verify the file exists in mocked S3
-        s3_key = scene.url.replace("s3://skyglass/", "")
+        s3_key = processed_scene.url.replace("s3://skyglass/", "")
         response = s3_client.get_object(Bucket="skyglass", Key=s3_key)
         assert response["Body"] is not None
 
@@ -125,12 +128,12 @@ def test_real_data_access(
     db_session: Session,
     test_monitoring: Monitoring,
 ):
-    """Test scene fetch with real data and store in real bucket.
+    """Test scene processing with real data and store in real bucket.
 
     This test is meant to be a simple interface to test accessing files from
     STAC. It is not meant as a proper test that runs with other normal tests.
     """
-    fetching_service = SceneFetchingService()
+    processing_service = SceneProcessingService()
     stac_client = STACClient(
         api_url=PLANETARY_COMPUTER_STAC_API_URL,
         collection_id=PLANETARY_COMPUTER_S2_COLLECTION,
@@ -140,7 +143,7 @@ def test_real_data_access(
     )
     stac_image = Image.model_validate(stac_image_create)
 
-    fetching_service = SceneFetchingService()
+    processing_service = SceneProcessingService()
 
     monitoring_geom_wkt = "POLYGON ((23.7821245027098378 60.20943691842237655, 23.80852194672645084 60.20972700022475266, 23.80933417577311673 60.19238010844241415, 23.77400221224318955 60.19046556854669916, 23.7821245027098378 60.20943691842237655))"
 
@@ -164,4 +167,10 @@ def test_real_data_access(
     db_session.commit()
     db_session.refresh(scene)
 
-    fetching_service.fetch_scene(db_session=db_session, scene=scene)
+    processed_scene = processing_service.process_scene(
+        db_session=db_session, scene=scene
+    )
+
+    db_session.add(processed_scene)
+    db_session.commit()
+    db_session.refresh(processed_scene)

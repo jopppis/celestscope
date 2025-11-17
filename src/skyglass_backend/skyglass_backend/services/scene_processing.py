@@ -1,6 +1,6 @@
-"""Scene fetching service for fetching and storing satellite imagery.
+"""Scene processing service for processing and storing satellite imagery.
 
-This module provides functionality to fetch scenes from COG (Cloud Optimized
+This module provides functionality to process scenes from COG (Cloud Optimized
 GeoTIFF) imagery using windowed reads based on monitoring AOI geometries. Scenes
 are stored in S3-compatible object storage (Hetzner).
 """
@@ -29,23 +29,23 @@ from skyglass_backend.models import Scene
 from skyglass_backend.utils.projections import buffer_geom_in_meters
 
 
-class SceneFetchingError(Exception):
-    """Base exception for scene fetching errors."""
+class SceneProcessingError(Exception):
+    """Base exception for scene processing errors."""
 
 
 class S3StorageError(Exception):
     """Exception for S3 storage errors."""
 
 
-class SceneFetchingService:
-    """Service for fetching and storing satellite imagery scenes.
+class SceneProcessingService:
+    """Service for processing and storing satellite imagery scenes.
 
-    This service fetches scenes from COG imagery using windowed reads
+    This service processes scenes from COG imagery using windowed reads
     and stores them in S3-compatible object storage.
     """
 
     def __init__(self, s3_client: S3Client | None = None) -> None:
-        """Initialize the scene fetching service."""
+        """Initialize the scene processing service."""
         self._storage_s3_client = s3_client
 
     @property
@@ -88,7 +88,7 @@ class SceneFetchingService:
     def _validate_window(self, window: rasterio.windows.Window) -> None:
         """Validate a window before reading to avoid large reads."""
         if window.width * window.height > MAX_PIXELS_S2:
-            raise SceneFetchingError(
+            raise SceneProcessingError(
                 f"Scene too large: {window.width}x{window.height} pixels"
             )
 
@@ -97,17 +97,17 @@ class SceneFetchingService:
         wait=wait_exponential(multiplier=1, min=2, max=10),
         reraise=True,
     )
-    def fetch_scene(
+    def process_scene(
         self,
         db_session: Session,
         scene: Scene,
     ) -> Scene:
-        """Fetch a scene from COG imagery for a monitoring AOI.
+        """Process a scene from COG imagery for a monitoring AOI.
 
-        Updates the scene in the database with fetched information.
+        Updates the scene in the database with processed information and marks it as processed.
 
         Raises:
-            SceneFetchingError: If fetch fails.
+            SceneProcessingError: If processing fails.
         """
         buffered_geom = self._buffer_geometry(scene.monitoring_aoi.geometry_shape)
         bbox = box(*buffered_geom.bounds)
@@ -154,13 +154,11 @@ class SceneFetchingService:
             scene.url = s3_url
             scene.geometry = cast(str, from_shape(bbox, srid=4326))
             scene.cloud_cover = cloud_cover
-            db_session.add(scene)
-            db_session.commit()
-            db_session.refresh(scene)
+            scene.processed = True
 
         except Exception as e:
-            msg = f"Failed to fetch scene: {e!s}"
-            raise SceneFetchingError(msg) from e
+            msg = f"Failed to process scene: {e!s}"
+            raise SceneProcessingError(msg) from e
 
         return scene
 
