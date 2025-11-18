@@ -99,12 +99,12 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ### Scene Interpretation Service ⏳
 
 1. **OpenAI API Integration**
-   - [ ] Create OpenAI client service
-   - [ ] Implement Vision API (GPT-4o) integration
+   - [ ] Create OpenAI / Anthropic client service
+   - [ ] Implement Vision LLM integration
    - [ ] Add API key management and rotation support
    - [ ] Implement rate limiting and cost tracking
    - [ ] Add error handling and fallback logic
-   - [ ] Write unit tests for OpenAI client
+   - [ ] Write tests
 
 2. **Prompt Engineering**
    - [ ] Design prompt template for scene interpretation
