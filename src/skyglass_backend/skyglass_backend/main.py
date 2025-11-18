@@ -1,8 +1,8 @@
 """Main entry point for the application."""
 
 import logging
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
@@ -18,7 +18,7 @@ scheduler_service: SchedulerService | None = None
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Manage application lifespan events."""
     global scheduler_service  # noqa: PLW0603
 

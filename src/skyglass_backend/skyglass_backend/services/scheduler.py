@@ -8,12 +8,13 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from geoalchemy2.shape import from_shape
 from shapely.geometry import MultiPolygon, Polygon
+from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 from sqlmodel import Session, select
 
 from skyglass_backend.constants import (
+    IMAGERY_LOOKBACK_DAYS,
     PLANETARY_COMPUTER_S2_COLLECTION,
     PLANETARY_COMPUTER_STAC_API_URL,
 )
@@ -25,9 +26,6 @@ from skyglass_backend.services.scene_processing import SceneProcessingService
 from skyglass_backend.services.stac_client import STACClient
 
 logger = logging.getLogger(__name__)
-
-LOOKBACK_DAYS = 7
-DEFAULT_MAX_CLOUD_COVER = 90.0
 
 
 class SchedulerService:
@@ -76,7 +74,7 @@ class SchedulerService:
 
         This job:
         1. Queries all active monitorings with their AOIs
-        2. Searches STAC API for new images in the last LOOKBACK_DAYS days
+        2. Searches STAC API for new images in the last IMAGERY_LOOKBACK_DAYS days
         3. Creates Image records for new images
         4. Creates Scene records for each Image-AOI combination
         5. Processes scenes using SceneProcessingService
@@ -86,7 +84,7 @@ class SchedulerService:
         with Session(get_engine()) as session:
             try:
                 active_monitorings = session.exec(
-                    select(Monitoring).where(Monitoring.active == True)  # noqa: E712
+                    select(Monitoring).where(Monitoring.active == True)
                 ).all()
 
                 logger.info(f"Found {len(active_monitorings)} active monitorings")
@@ -122,6 +120,7 @@ class SchedulerService:
         aoi_geometries = [aoi.geometry_shape for aoi in monitoring.aois]
         combined_geometry = unary_union(aoi_geometries)
 
+        search_geometry: BaseGeometry
         if isinstance(combined_geometry, Polygon):
             search_geometry = combined_geometry
         elif isinstance(combined_geometry, MultiPolygon):
@@ -134,7 +133,7 @@ class SchedulerService:
             return
 
         end_datetime = datetime.now(UTC)
-        start_datetime = end_datetime - timedelta(days=LOOKBACK_DAYS)
+        start_datetime = end_datetime - timedelta(days=IMAGERY_LOOKBACK_DAYS)
 
         logger.info(
             f"Searching STAC for images from {start_datetime} to {end_datetime} "
@@ -146,7 +145,6 @@ class SchedulerService:
                 geometry=search_geometry,
                 start_datetime=start_datetime,
                 end_datetime=end_datetime,
-                max_cloud_cover=DEFAULT_MAX_CLOUD_COVER,
             )
 
             logger.info(
