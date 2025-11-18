@@ -21,3 +21,6 @@ MAX_PIXELS_S2 = 10_000**2
 
 # Number of days to look back when searching for new imagery
 IMAGERY_LOOKBACK_DAYS = 7
+
+# Image fetching interval
+IMAGERY_FETCHING_INTERVAL_HOURS = 3

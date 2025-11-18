@@ -1,98 +1,24 @@
 """Tests for the scheduler service."""
 
-from datetime import UTC, datetime, timedelta
+from collections.abc import Generator
+from datetime import UTC, datetime
 from unittest.mock import Mock, patch
 
 import pytest
-from geoalchemy2.shape import from_shape
 from shapely.geometry import Polygon
 from sqlmodel import Session, select
 
-from skyglass_backend.models.image import Image, ImageCreate
-from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI, MonitoringType
-from skyglass_backend.models.scene import Scene
-from skyglass_backend.models.user import User
+from skyglass_backend.models import (
+    Image,
+    Monitoring,
+    MonitoringAOI,
+    MonitoringType,
+    Scene,
+    User,
+)
+from skyglass_backend.models.image import ImageCreate
 from skyglass_backend.services.scheduler import SchedulerService
-
-
-@pytest.fixture
-def test_user(session: Session):
-    """Create a test user."""
-    user = User(
-        email="test@example.com",
-        hashed_password="hashedpassword",
-        is_active=True,
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
-
-
-@pytest.fixture
-def monitoring_type(session: Session):
-    """Create a test monitoring type."""
-    mon_type = MonitoringType(
-        name="Test Monitoring",
-        description="Test monitoring type",
-    )
-    session.add(mon_type)
-    session.commit()
-    session.refresh(mon_type)
-    return mon_type
-
-
-@pytest.fixture
-def active_monitoring(session: Session, test_user: User, monitoring_type: MonitoringType):
-    """Create an active monitoring with an AOI."""
-    monitoring = Monitoring(
-        name="Test Active Monitoring",
-        description="Test description",
-        user_id=test_user.id,
-        monitoring_type_id=monitoring_type.id,
-        active=True,
-    )
-    session.add(monitoring)
-    session.commit()
-    session.refresh(monitoring)
-
-    aoi_geometry = Polygon(
-        [
-            [24.0, 60.0],
-            [25.0, 60.0],
-            [25.0, 61.0],
-            [24.0, 61.0],
-            [24.0, 60.0],
-        ]
-    )
-    aoi = MonitoringAOI(
-        monitoring_id=monitoring.id,
-        geometry=from_shape(aoi_geometry, srid=4326),
-    )
-    session.add(aoi)
-    session.commit()
-    session.refresh(aoi)
-    session.refresh(monitoring)
-
-    return monitoring
-
-
-@pytest.fixture
-def inactive_monitoring(
-    session: Session, test_user: User, monitoring_type: MonitoringType
-):
-    """Create an inactive monitoring."""
-    monitoring = Monitoring(
-        name="Test Inactive Monitoring",
-        description="Test description",
-        user_id=test_user.id,
-        monitoring_type_id=monitoring_type.id,
-        active=False,
-    )
-    session.add(monitoring)
-    session.commit()
-    session.refresh(monitoring)
-    return monitoring
+from skyglass_backend.tests.testing_utils.constants import TEST_GEOMETRY
 
 
 @pytest.fixture
@@ -108,12 +34,22 @@ def mock_scene_processing_service():
 
 
 @pytest.fixture
-def scheduler_service(mock_stac_client, mock_scene_processing_service):
+def scheduler_service(
+    mock_stac_client, mock_scene_processing_service
+) -> SchedulerService:
     """Create a scheduler service with mocked dependencies."""
     return SchedulerService(
         stac_client=mock_stac_client,
         scene_processing_service=mock_scene_processing_service,
     )
+
+
+@pytest.fixture
+def mock_get_engine(db_session: Session) -> Generator[Session]:
+    """Mock get_engine to return the test database engine."""
+    with patch("skyglass_backend.services.scheduler.get_engine") as mock:
+        mock.return_value = db_session.get_bind()
+        yield mock
 
 
 def test_scheduler_service_initialization():
@@ -138,218 +74,160 @@ def test_scheduler_start_and_shutdown(scheduler_service: SchedulerService):
 
 
 def test_process_active_monitorings_no_monitorings(
-    scheduler_service: SchedulerService, session: Session
+    scheduler_service: SchedulerService, mock_get_engine: Session
 ):
     """Test processing when there are no active monitorings."""
-    with patch("skyglass_backend.services.scheduler.get_engine") as mock_get_engine:
-        mock_get_engine.return_value = session.get_bind()
+    scheduler_service.process_active_monitorings()
 
-        scheduler_service.process_active_monitorings()
-
-        scheduler_service.mock_stac_client.search_images.assert_not_called()
+    scheduler_service.stac_client.search_images.assert_not_called()
 
 
 def test_process_active_monitorings_skips_inactive(
     scheduler_service: SchedulerService,
-    session: Session,
-    inactive_monitoring: Monitoring,
+    test_inactive_monitoring: Monitoring,
+    mock_get_engine: Session,
 ):
     """Test that inactive monitorings are skipped."""
-    with patch("skyglass_backend.services.scheduler.get_engine") as mock_get_engine:
-        mock_get_engine.return_value = session.get_bind()
+    scheduler_service.process_active_monitorings()
 
-        scheduler_service.process_active_monitorings()
-
-        scheduler_service.mock_stac_client.search_images.assert_not_called()
+    scheduler_service.stac_client.search_images.assert_not_called()
 
 
 def test_process_active_monitorings_with_monitoring(
     scheduler_service: SchedulerService,
-    session: Session,
-    active_monitoring: Monitoring,
+    db_session: Session,
+    test_monitoring: Monitoring,
+    test_monitoring_aoi: MonitoringAOI,
+    mock_get_engine: Session,
 ):
     """Test processing active monitorings with STAC search."""
     image_create = ImageCreate(
         product_id="test-image-1",
         url="https://example.com/test-image-1.tif",
         acquisition_datetime=datetime.now(UTC),
-        geometry=Polygon(
-            [
-                [24.0, 60.0],
-                [25.0, 60.0],
-                [25.0, 61.0],
-                [24.0, 61.0],
-                [24.0, 60.0],
-            ]
-        ).wkt,
+        geometry=TEST_GEOMETRY,
         cloud_cover=10.0,
         snow_cover=0.0,
     )
 
-    scheduler_service.mock_stac_client.search_images.return_value = [image_create]
+    scheduler_service.stac_client.search_images.return_value = [image_create]
 
-    with patch("skyglass_backend.services.scheduler.get_engine") as mock_get_engine:
-        mock_get_engine.return_value = session.get_bind()
+    scheduler_service.process_active_monitorings()
 
-        scheduler_service.process_active_monitorings()
+    scheduler_service.stac_client.search_images.assert_called_once()
+    call_args = scheduler_service.stac_client.search_images.call_args
 
-        scheduler_service.mock_stac_client.search_images.assert_called_once()
-        call_args = scheduler_service.mock_stac_client.search_images.call_args
+    end_datetime = call_args.kwargs["end_datetime"]
+    start_datetime = call_args.kwargs["start_datetime"]
+    assert (end_datetime - start_datetime).days == 7
 
-        assert call_args.kwargs["max_cloud_cover"] == 90.0
+    image = db_session.exec(
+        select(Image).where(Image.product_id == "test-image-1")
+    ).first()
+    assert image is not None
+    assert image.product_id == "test-image-1"
 
-        end_datetime = call_args.kwargs["end_datetime"]
-        start_datetime = call_args.kwargs["start_datetime"]
-        assert (end_datetime - start_datetime).days == 7
+    scene = db_session.exec(select(Scene).where(Scene.image_id == image.id)).first()
+    assert scene is not None
+    assert scene.monitoring_aoi_id == test_monitoring.aois[0].id
 
-        image = session.exec(
-            select(Image).where(Image.product_id == "test-image-1")
-        ).first()
-        assert image is not None
-        assert image.product_id == "test-image-1"
-
-        scene = session.exec(
-            select(Scene).where(Scene.image_id == image.id)
-        ).first()
-        assert scene is not None
-        assert scene.monitoring_aoi_id == active_monitoring.aois[0].id
-
-        scheduler_service.mock_scene_processing_service.process_scene.assert_called_once()
+    scheduler_service.scene_processing_service.process_scene.assert_called_once()
 
 
 def test_process_active_monitorings_avoids_duplicate_images(
     scheduler_service: SchedulerService,
-    session: Session,
-    active_monitoring: Monitoring,
+    db_session: Session,
+    test_monitoring_aoi: MonitoringAOI,
+    mock_get_engine: Session,
 ):
     """Test that existing images are not duplicated."""
     existing_image = Image(
-        product_id="existing-image",
-        url="https://example.com/existing.tif",
+        product_id="test-image-1",
+        url="https://example.com/test-image-1.tif",
         acquisition_datetime=datetime.now(UTC),
-        geometry=from_shape(
-            Polygon(
-                [
-                    [24.0, 60.0],
-                    [25.0, 60.0],
-                    [25.0, 61.0],
-                    [24.0, 61.0],
-                    [24.0, 60.0],
-                ]
-            ),
-            srid=4326,
-        ),
+        geometry=TEST_GEOMETRY,
         cloud_cover=10.0,
+        snow_cover=0.0,
     )
-    session.add(existing_image)
-    session.commit()
-    session.refresh(existing_image)
+    db_session.add(existing_image)
+    db_session.commit()
+    db_session.refresh(existing_image)
 
     image_create = ImageCreate(
-        product_id="existing-image",
-        url="https://example.com/existing.tif",
+        product_id="test-image-1",
+        url="https://example.com/test-image-1.tif",
         acquisition_datetime=datetime.now(UTC),
-        geometry=Polygon(
-            [
-                [24.0, 60.0],
-                [25.0, 60.0],
-                [25.0, 61.0],
-                [24.0, 61.0],
-                [24.0, 60.0],
-            ]
-        ).wkt,
+        geometry=TEST_GEOMETRY,
         cloud_cover=10.0,
         snow_cover=0.0,
     )
 
-    scheduler_service.mock_stac_client.search_images.return_value = [image_create]
+    scheduler_service.stac_client.search_images.return_value = [image_create]
 
-    with patch("skyglass_backend.services.scheduler.get_engine") as mock_get_engine:
-        mock_get_engine.return_value = session.get_bind()
+    scheduler_service.process_active_monitorings()
 
-        scheduler_service.process_active_monitorings()
-
-        images = session.exec(
-            select(Image).where(Image.product_id == "existing-image")
-        ).all()
-        assert len(images) == 1
+    images = db_session.exec(
+        select(Image).where(Image.product_id == "test-image-1")
+    ).all()
+    assert len(images) == 1
 
 
 def test_process_active_monitorings_avoids_duplicate_scenes(
     scheduler_service: SchedulerService,
-    session: Session,
-    active_monitoring: Monitoring,
+    db_session: Session,
+    test_monitoring_aoi: MonitoringAOI,
+    mock_get_engine: Session,
 ):
     """Test that existing scenes are not duplicated."""
     image = Image(
-        product_id="test-image",
-        url="https://example.com/test.tif",
+        product_id="test-image-1",
+        url="https://example.com/test-image-1.tif",
         acquisition_datetime=datetime.now(UTC),
-        geometry=from_shape(
-            Polygon(
-                [
-                    [24.0, 60.0],
-                    [25.0, 60.0],
-                    [25.0, 61.0],
-                    [24.0, 61.0],
-                    [24.0, 60.0],
-                ]
-            ),
-            srid=4326,
-        ),
+        geometry=TEST_GEOMETRY,
         cloud_cover=10.0,
+        snow_cover=0.0,
     )
-    session.add(image)
-    session.commit()
-    session.refresh(image)
+    db_session.add(image)
+    db_session.commit()
+    db_session.refresh(image)
 
     existing_scene = Scene(
         image_id=image.id,
-        monitoring_aoi_id=active_monitoring.aois[0].id,
+        monitoring_aoi_id=test_monitoring_aoi.id,
         processed=True,
     )
-    session.add(existing_scene)
-    session.commit()
+    db_session.add(existing_scene)
+    db_session.commit()
 
-    image_create = ImageCreate(
-        product_id="test-image",
-        url="https://example.com/test.tif",
+    image = ImageCreate(
+        product_id="test-image-1",
+        url="https://example.com/test-image-1.tif",
         acquisition_datetime=datetime.now(UTC),
-        geometry=Polygon(
-            [
-                [24.0, 60.0],
-                [25.0, 60.0],
-                [25.0, 61.0],
-                [24.0, 61.0],
-                [24.0, 60.0],
-            ]
-        ).wkt,
+        geometry=TEST_GEOMETRY,
         cloud_cover=10.0,
         snow_cover=0.0,
     )
 
-    scheduler_service.mock_stac_client.search_images.return_value = [image_create]
+    scheduler_service.stac_client.search_images.return_value = [image]
 
-    with patch("skyglass_backend.services.scheduler.get_engine") as mock_get_engine:
-        mock_get_engine.return_value = session.get_bind()
+    scheduler_service.process_active_monitorings()
 
-        scheduler_service.process_active_monitorings()
+    scenes = db_session.exec(
+        select(Scene).join(Image).where(Image.product_id == "test-image-1")
+    ).all()
+    assert len(scenes) == 1
 
-        scenes = session.exec(
-            select(Scene).where(Scene.image_id == image.id)
-        ).all()
-        assert len(scenes) == 1
-
-        scheduler_service.mock_scene_processing_service.process_scene.assert_not_called()
+    scheduler_service.scene_processing_service.process_scene.assert_not_called()
 
 
 def test_process_active_monitorings_skips_non_intersecting_images(
     scheduler_service: SchedulerService,
-    session: Session,
-    active_monitoring: Monitoring,
+    db_session: Session,
+    test_monitoring_aoi,
+    mock_get_engine: Session,
 ):
     """Test that images not intersecting with AOIs are skipped."""
-    image_create = ImageCreate(
+    image = ImageCreate(
         product_id="distant-image",
         url="https://example.com/distant.tif",
         acquisition_datetime=datetime.now(UTC),
@@ -366,84 +244,67 @@ def test_process_active_monitorings_skips_non_intersecting_images(
         snow_cover=0.0,
     )
 
-    scheduler_service.mock_stac_client.search_images.return_value = [image_create]
+    scheduler_service.stac_client.search_images.return_value = [image]
 
-    with patch("skyglass_backend.services.scheduler.get_engine") as mock_get_engine:
-        mock_get_engine.return_value = session.get_bind()
+    scheduler_service.process_active_monitorings()
 
-        scheduler_service.process_active_monitorings()
+    scenes = db_session.exec(select(Scene)).all()
+    assert len(scenes) == 0
 
-        scenes = session.exec(select(Scene)).all()
-        assert len(scenes) == 0
-
-        scheduler_service.mock_scene_processing_service.process_scene.assert_not_called()
+    scheduler_service.scene_processing_service.process_scene.assert_not_called()
 
 
 def test_process_active_monitorings_handles_scene_processing_error(
     scheduler_service: SchedulerService,
-    session: Session,
-    active_monitoring: Monitoring,
+    db_session: Session,
+    test_monitoring_aoi,
+    mock_get_engine: Session,
 ):
     """Test that scene processing errors are handled gracefully."""
     image_create = ImageCreate(
         product_id="test-image-error",
         url="https://example.com/test-error.tif",
         acquisition_datetime=datetime.now(UTC),
-        geometry=Polygon(
-            [
-                [24.0, 60.0],
-                [25.0, 60.0],
-                [25.0, 61.0],
-                [24.0, 61.0],
-                [24.0, 60.0],
-            ]
-        ).wkt,
+        geometry=TEST_GEOMETRY,
         cloud_cover=10.0,
         snow_cover=0.0,
     )
 
-    scheduler_service.mock_stac_client.search_images.return_value = [image_create]
-    scheduler_service.mock_scene_processing_service.process_scene.side_effect = (
-        Exception("Processing failed")
+    scheduler_service.stac_client.search_images.return_value = [image_create]
+    scheduler_service.scene_processing_service.process_scene.side_effect = Exception(
+        "Processing failed"
     )
 
-    with patch("skyglass_backend.services.scheduler.get_engine") as mock_get_engine:
-        mock_get_engine.return_value = session.get_bind()
+    scheduler_service.process_active_monitorings()
 
-        scheduler_service.process_active_monitorings()
+    image = db_session.exec(
+        select(Image).where(Image.product_id == "test-image-error")
+    ).first()
+    assert image is not None
 
-        image = session.exec(
-            select(Image).where(Image.product_id == "test-image-error")
-        ).first()
-        assert image is not None
-
-        scene = session.exec(
-            select(Scene).where(Scene.image_id == image.id)
-        ).first()
-        assert scene is not None
-        assert scene.processed is False
+    scene = db_session.exec(select(Scene).where(Scene.image_id == image.id)).first()
+    assert scene is not None
+    assert scene.processed == False
 
 
 def test_process_monitoring_without_aois(
     scheduler_service: SchedulerService,
-    session: Session,
+    db_session: Session,
     test_user: User,
-    monitoring_type: MonitoringType,
+    test_monitoring_type: MonitoringType,
+    mock_get_engine: Session,
 ):
     """Test that monitorings without AOIs are skipped."""
     monitoring_no_aoi = Monitoring(
         name="No AOI Monitoring",
         description="Monitoring without AOIs",
         user_id=test_user.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type_id=test_monitoring_type.id,
         active=True,
     )
-    session.add(monitoring_no_aoi)
-    session.commit()
+    db_session.add(monitoring_no_aoi)
+    db_session.commit()
 
-    with patch("skyglass_backend.services.scheduler.get_engine") as mock_get_engine:
-        mock_get_engine.return_value = session.get_bind()
+    scheduler_service.process_active_monitorings()
 
-        scheduler_service.process_active_monitorings()
-
-        scheduler_service.mock_stac_client.search_images.assert_not_called()
+    scheduler_service.stac_client.search_images.assert_not_called()

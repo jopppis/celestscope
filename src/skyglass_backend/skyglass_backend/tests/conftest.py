@@ -15,16 +15,23 @@ from testcontainers.postgres import PostgresContainer
 from skyglass_backend.core.config import settings
 from skyglass_backend.db import get_engine, init
 from skyglass_backend.main import skyglass_backend
-from skyglass_backend.models.image import Image
-from skyglass_backend.models.interpretation import Interpretation
-from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI, MonitoringType
-from skyglass_backend.models.notification import DeliveryStatus, Notification
-from skyglass_backend.models.scene import Scene
-from skyglass_backend.models.user import User, UserRole
+from skyglass_backend.models import (
+    DeliveryStatus,
+    Image,
+    Interpretation,
+    Monitoring,
+    MonitoringAOI,
+    MonitoringType,
+    Notification,
+    Scene,
+    User,
+    UserRole,
+)
 from skyglass_backend.tests.testing_utils.constants import (
     EMAIL_TEST_USER,
     TEST_GEOMETRY,
     TEST_GEOMETRY_ALT,
+    TEST_GEOMETRY_SHAPE,
 )
 from skyglass_backend.tests.testing_utils.user import authentication_token_from_email
 from skyglass_backend.tests.testing_utils.utils import (
@@ -187,13 +194,30 @@ def test_monitoring_alt(
 
 
 @pytest.fixture
+def test_inactive_monitoring(
+    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
+) -> Monitoring:
+    """Create a test monitoring."""
+    monitoring = Monitoring(
+        user_id=test_user.id,
+        monitoring_type_id=test_monitoring_type.id,
+        name="Inactive Test Monitoring",
+        active=False,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+    return monitoring
+
+
+@pytest.fixture
 def test_monitoring_aoi(
     db_session: Session, test_monitoring: Monitoring
 ) -> MonitoringAOI:
     """Create a test monitoring AOI."""
     monitoring_aoi = MonitoringAOI(
         monitoring_id=test_monitoring.id,
-        geometry=TEST_GEOMETRY,
+        geometry=TEST_GEOMETRY_SHAPE.buffer(-0.0001).wkt,
     )
     db_session.add(monitoring_aoi)
     db_session.commit()
@@ -220,7 +244,7 @@ def test_monitoring_aoi_alt(
 def test_image(db_session: Session) -> Image:
     """Create a test image."""
     image = Image(
-        product_id=f"S2A_TEST_{random_lower_string()}",
+        product_id="S2A_MSIL2A_20250620T100041_R122_T35VLG_20250620T114316",
         acquisition_datetime=datetime.now(UTC),
         geometry=TEST_GEOMETRY,
         url="https://example.com/image.tif",

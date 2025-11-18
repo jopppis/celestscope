@@ -88,7 +88,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Implement image fetch job for active monitorings
    - [x] Add job status tracking and logging
    - [x] Implement error handling and alerting for failed jobs
-   - [ ] Add configurable check intervals per monitoring
 
 4. **Image Processing Pipeline**
    - [ ] Create pipeline orchestration (find stac items → process)

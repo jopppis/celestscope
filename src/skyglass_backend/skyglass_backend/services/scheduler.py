@@ -8,20 +8,19 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from shapely.geometry import MultiPolygon, Polygon
-from shapely.geometry.base import BaseGeometry
-from shapely.ops import unary_union
+from apscheduler.triggers.interval import IntervalTrigger
 from sqlmodel import Session, select
 
 from skyglass_backend.constants import (
+    IMAGERY_FETCHING_INTERVAL_HOURS,
     IMAGERY_LOOKBACK_DAYS,
     PLANETARY_COMPUTER_S2_COLLECTION,
     PLANETARY_COMPUTER_STAC_API_URL,
 )
 from skyglass_backend.db.engine import get_engine
-from skyglass_backend.models.image import Image, ImageCreate
-from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI
-from skyglass_backend.models.scene import Scene, SceneCreate
+from skyglass_backend.models import Image, Monitoring, MonitoringAOI, Scene
+from skyglass_backend.models.image import ImageCreate
+from skyglass_backend.models.scene import SceneCreate
 from skyglass_backend.services.scene_processing import SceneProcessingService
 from skyglass_backend.services.stac_client import STACClient
 
@@ -55,11 +54,12 @@ class SchedulerService:
         """Start the scheduler."""
         self.scheduler.add_job(
             self.process_active_monitorings,
-            "interval",
-            hours=3,
+            trigger=IntervalTrigger(
+                hours=IMAGERY_FETCHING_INTERVAL_HOURS,
+                start_date=datetime.now(UTC),
+                timezone=UTC,
+            ),
             id="process_active_monitorings",
-            replace_existing=True,
-            next_run_time=datetime.now(UTC),
         )
         self.scheduler.start()
         logger.info("Scheduler started")
@@ -107,7 +107,7 @@ class SchedulerService:
             monitoring: Monitoring to process.
         """
         if not monitoring.aois:
-            logger.warning(
+            logger.info(
                 f"Monitoring {monitoring.id} has no AOIs, skipping",
             )
             return
@@ -117,60 +117,59 @@ class SchedulerService:
             f"with {len(monitoring.aois)} AOIs"
         )
 
-        aoi_geometries = [aoi.geometry_shape for aoi in monitoring.aois]
-        combined_geometry = unary_union(aoi_geometries)
-
-        search_geometry: BaseGeometry
-        if isinstance(combined_geometry, Polygon):
-            search_geometry = combined_geometry
-        elif isinstance(combined_geometry, MultiPolygon):
-            search_geometry = combined_geometry.convex_hull
-        else:
-            logger.warning(
-                f"Monitoring {monitoring.id} has unsupported geometry type "
-                f"{type(combined_geometry)}, skipping"
-            )
-            return
-
         end_datetime = datetime.now(UTC)
         start_datetime = end_datetime - timedelta(days=IMAGERY_LOOKBACK_DAYS)
 
+        for aoi in monitoring.aois:
+            self._process_aoi(session, aoi, start_datetime, end_datetime)
+
+    def _process_aoi(
+        self,
+        session: Session,
+        aoi: MonitoringAOI,
+        start_datetime: datetime,
+        end_datetime: datetime,
+    ) -> None:
+        """Process a single AOI by searching for new images and creating scenes.
+
+        Args:
+            session: Database session.
+            aoi: AOI to process.
+            start_datetime: Start of time range to search.
+            end_datetime: End of time range to search.
+        """
         logger.info(
             f"Searching STAC for images from {start_datetime} to {end_datetime} "
-            f"for monitoring {monitoring.id}"
+            f"for AOI {aoi.id}"
         )
 
         try:
             image_creates = self.stac_client.search_images(
-                geometry=search_geometry,
+                geometry=aoi.geometry_shape,
                 start_datetime=start_datetime,
                 end_datetime=end_datetime,
             )
 
-            logger.info(
-                f"Found {len(image_creates)} images for monitoring {monitoring.id}"
-            )
+            logger.info(f"Found {len(image_creates)} images for AOI {aoi.id}")
 
             for image_create in image_creates:
-                self._process_image_for_monitoring(
-                    session, image_create, monitoring.aois
-                )
+                self._process_image_for_aoi(session, image_create, aoi)
 
         except Exception:
-            logger.exception(f"Error processing monitoring {monitoring.id}")
+            logger.exception(f"Error processing AOI {aoi.id}")
 
-    def _process_image_for_monitoring(
+    def _process_image_for_aoi(
         self,
         session: Session,
         image_create: ImageCreate,
-        monitoring_aois: list[MonitoringAOI],
+        aoi: MonitoringAOI,
     ) -> None:
-        """Process an image by creating/updating Image and creating Scenes for AOIs.
+        """Process an image by creating/updating Image and creating Scene for an AOI.
 
         Args:
             session: Database session.
             image_create: Image creation model from STAC search.
-            monitoring_aois: List of monitoring AOIs to check for intersection.
+            aoi: Monitoring AOI to process.
         """
         existing_image = session.exec(
             select(Image).where(Image.product_id == image_create.product_id)
@@ -182,42 +181,41 @@ class SchedulerService:
             image = Image.model_validate(image_create)
             session.add(image)
             session.flush()
+            session.refresh(image)
             logger.info(f"Created new image {image.product_id}")
 
-        image_geometry = image.geometry_shape
-
-        for aoi in monitoring_aois:
-            if not image_geometry.intersects(aoi.geometry_shape):
-                continue
-
-            existing_scene = session.exec(
-                select(Scene).where(
-                    Scene.image_id == image.id, Scene.monitoring_aoi_id == aoi.id
-                )
-            ).first()
-
-            if existing_scene:
-                logger.debug(
-                    f"Scene already exists for image {image.product_id} "
-                    f"and AOI {aoi.id}"
-                )
-                continue
-
-            scene_create = SceneCreate(
-                image_id=image.id,
-                monitoring_aoi_id=aoi.id,
+        if not image.geometry_shape.intersects(aoi.geometry_shape):
+            logger.warning(
+                f"Image {image.product_id} does not intersect AOI {aoi.id} despite stac returining it, skipping"
             )
-            scene = Scene.model_validate(scene_create)
-            session.add(scene)
-            session.flush()
+            return
 
-            logger.info(
-                f"Created scene {scene.id} for image {image.product_id} "
-                f"and AOI {aoi.id}"
+        existing_scene = session.exec(
+            select(Scene).where(
+                Scene.image_id == image.id, Scene.monitoring_aoi_id == aoi.id
             )
+        ).first()
 
-            try:
-                self.scene_processing_service.process_scene(scene)
-                logger.info(f"Processed scene {scene.id}")
-            except Exception:
-                logger.exception(f"Error processing scene {scene.id}")
+        if existing_scene:
+            logger.debug(
+                f"Scene already exists for image {image.product_id} and AOI {aoi.id}"
+            )
+            return
+
+        scene_create = SceneCreate(
+            image_id=image.id,
+            monitoring_aoi_id=aoi.id,
+        )
+        scene = Scene.model_validate(scene_create)
+        session.add(scene)
+        session.flush()
+
+        logger.info(
+            f"Created scene {scene.id} for image {image.product_id} and AOI {aoi.id}"
+        )
+
+        try:
+            self.scene_processing_service.process_scene(scene)
+            logger.info(f"Processed scene {scene.id}")
+        except Exception:
+            logger.exception(f"Error processing scene {scene.id}")

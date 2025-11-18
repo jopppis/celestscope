@@ -6,14 +6,12 @@ from typing import TYPE_CHECKING, Optional, cast
 
 from geoalchemy2 import Geometry, WKBElement
 from geoalchemy2.shape import to_shape
-from shapely.geometry.base import BaseGeometry
+from shapely.geometry import Polygon
 from sqlalchemy import DateTime, UniqueConstraint
 from sqlmodel import Column, Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
-    from skyglass_backend.models.image import Image
-    from skyglass_backend.models.interpretation import Interpretation
-    from skyglass_backend.models.monitoring import MonitoringAOI
+    from skyglass_backend.models import Image, Interpretation, MonitoringAOI
 
 
 class Scene(SQLModel, table=True):
@@ -42,7 +40,8 @@ class Scene(SQLModel, table=True):
     # Geometry of the scene (related to monitoring AOI but includes buffer
     # around AOI and can be partial if on image boundary)
     geometry: str | None = Field(
-        sa_column=Column(Geometry(geometry_type="POLYGON", srid=4326), nullable=True)
+        default=None,
+        sa_column=Column(Geometry(geometry_type="POLYGON", srid=4326), nullable=True),
     )
 
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
@@ -69,12 +68,12 @@ class Scene(SQLModel, table=True):
     )
 
     @property
-    def geometry_shape(self) -> BaseGeometry:
+    def geometry_shape(self) -> Polygon:
         """Get shapely geometry from the geometry."""
         # Alembic does not work properly if we type the geometry as WKBElement
         # so keep the type hint as str but what geoalchemy actually returns is a
         # WKBElement
-        return cast(BaseGeometry, to_shape(cast(WKBElement, self.geometry)))
+        return cast(Polygon, to_shape(cast(WKBElement, self.geometry)))
 
 
 class SceneBase(SQLModel):

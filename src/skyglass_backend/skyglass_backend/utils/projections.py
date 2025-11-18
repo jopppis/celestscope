@@ -1,7 +1,7 @@
 """Map projection related functionality."""
 
 from pyproj import CRS, Transformer
-from shapely.geometry.base import BaseGeometry
+from shapely.geometry import Polygon
 from shapely.ops import transform
 
 
@@ -25,9 +25,7 @@ def get_utm_zone_crs(lon: float, lat: float) -> CRS:
     return CRS(crs_str)
 
 
-def buffer_geom_in_meters(
-    geom: BaseGeometry, crs: CRS, distance_meters: float
-) -> BaseGeometry:
+def buffer_geom_in_meters(geom: Polygon, crs: CRS, distance_meters: float) -> Polygon:
     """Add buffer to geometry in meters.
 
     Since geographical coordinates systems like WGS84 (EPSG:4326) define units

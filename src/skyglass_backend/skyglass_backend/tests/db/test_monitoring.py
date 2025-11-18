@@ -7,12 +7,13 @@ import pytest
 from sqlalchemy.exc import DataError, IntegrityError
 from sqlmodel import Session, select
 
-from skyglass_backend.models.monitoring import (
+from skyglass_backend.models import (
     Monitoring,
     MonitoringAOI,
     MonitoringType,
+    User,
+    UserRole,
 )
-from skyglass_backend.models.user import User, UserRole
 from skyglass_backend.tests.testing_utils.constants import (
     TEST_GEOMETRY,
     TEST_GEOMETRY_ALT,
