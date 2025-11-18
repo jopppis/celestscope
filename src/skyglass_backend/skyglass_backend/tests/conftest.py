@@ -217,7 +217,7 @@ def test_monitoring_aoi(
     """Create a test monitoring AOI."""
     monitoring_aoi = MonitoringAOI(
         monitoring_id=test_monitoring.id,
-        geometry=TEST_GEOMETRY_SHAPE.buffer(-0.0001).wkt,
+        geometry=TEST_GEOMETRY_SHAPE.buffer(-0.001).wkt,
     )
     db_session.add(monitoring_aoi)
     db_session.commit()

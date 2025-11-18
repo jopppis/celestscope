@@ -144,16 +144,16 @@ class SchedulerService:
         )
 
         try:
-            image_creates = self.stac_client.search_images(
+            images = self.stac_client.search_images(
                 geometry=aoi.geometry_shape,
                 start_datetime=start_datetime,
                 end_datetime=end_datetime,
             )
 
-            logger.info(f"Found {len(image_creates)} images for AOI {aoi.id}")
+            logger.info(f"Found {len(images)} images for AOI {aoi.id}")
 
-            for image_create in image_creates:
-                self._process_image_for_aoi(session, image_create, aoi)
+            for image in images:
+                self._process_image_for_aoi(session, image, aoi)
 
         except Exception:
             logger.exception(f"Error processing AOI {aoi.id}")
