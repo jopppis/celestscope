@@ -65,15 +65,6 @@ class SchedulerService:
             ),
             id="process_active_monitorings",
         )
-        self.scheduler.add_job(
-            self.retry_failed_scenes,
-            trigger=IntervalTrigger(
-                hours=IMAGERY_FETCHING_INTERVAL_HOURS,
-                start_date=datetime.now(UTC),
-                timezone=UTC,
-            ),
-            id="retry_failed_scenes",
-        )
         self.scheduler.start()
         logger.info("Scheduler started")
 
@@ -114,45 +105,7 @@ class SchedulerService:
             except Exception:
                 logger.exception(f"Error in processing monitoring job {monitoring.id}")
                 session.rollback()
-                raise
         logger.info("Completed process_active_monitorings job")
-
-    def retry_failed_scenes(self, session: Session | None = None) -> None:
-        """Retry processing scenes that previously failed.
-
-        This job finds all scenes with processed=False and attempts to process them again.
-        Scenes are only retried if they belong to active monitorings.
-        """
-        if session is None:
-            with Session(get_engine()) as context_session:
-                self._retry_failed_scenes(context_session)
-        else:
-            self._retry_failed_scenes(session)
-
-    def _retry_failed_scenes(self, session: Session) -> None:
-        """Retry processing failed scenes."""
-        logger.info("Starting retry_failed_scenes job")
-
-        failed_scenes = session.exec(
-            select(Scene)
-            .join(MonitoringAOI)
-            .join(Monitoring)
-            .where(Scene.processed == False, Monitoring.active == True)
-        ).all()
-
-        logger.info(f"Found {len(failed_scenes)} failed scenes to retry")
-
-        for scene in failed_scenes:
-            try:
-                self.scene_processing_service.process_scene(scene)
-                session.add(scene)
-                session.commit()
-                logger.info(f"Successfully reprocessed scene {scene.id}")
-            except Exception:
-                logger.exception(f"Failed to reprocess scene {scene.id}")
-                session.rollback()
-
-        logger.info("Completed retry_failed_scenes job")
 
     def _process_monitoring(self, session: Session, monitoring: Monitoring) -> None:
         """Process a single monitoring by searching for new images and creating scenes.
@@ -252,27 +205,34 @@ class SchedulerService:
             )
         ).first()
 
-        if existing_scene:
+        if existing_scene and existing_scene.processed:
             logger.debug(
-                f"Scene already exists for image {image.product_id} and AOI {aoi.id}"
+                f"Processed scene already exists for image {image.product_id} and AOI {aoi.id}"
             )
             return
 
-        scene_create = SceneCreate(
-            image_id=image.id,
-            monitoring_aoi_id=aoi.id,
-        )
-        scene = Scene.model_validate(scene_create)
-        session.add(scene)
-        session.flush()
-
-        logger.info(
-            f"Created scene {scene.id} for image {image.product_id} and AOI {aoi.id}"
-        )
+        if not existing_scene:
+            scene_create = SceneCreate(
+                image_id=image.id,
+                monitoring_aoi_id=aoi.id,
+            )
+            scene = Scene.model_validate(scene_create)
+            session.add(scene)
+            session.flush()
+            logger.info(
+                f"Created scene {scene.id} for image {image.product_id} and AOI {aoi.id}"
+            )
+        else:
+            scene = existing_scene
+            logger.info(
+                f"Reprocessing unprocessed scene {scene.id} for image {image.product_id} and AOI {aoi.id}"
+            )
 
         try:
             self.scene_processing_service.process_scene(scene)
             logger.info(f"Processed scene {scene.id}")
         except Exception:
-            logger.exception(f"Error processing scene {scene.id}, leaving unprocessed for retry")
-            session.flush()
+            logger.exception(
+                f"Error processing scene {scene.id}, leaving unprocessed for retry"
+            )
+            raise

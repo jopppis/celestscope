@@ -67,10 +67,8 @@ def test_scheduler_start_and_shutdown(scheduler_service: SchedulerService):
     assert scheduler_service.scheduler.running
 
     jobs = scheduler_service.scheduler.get_jobs()
-    assert len(jobs) == 2
-    job_ids = {job.id for job in jobs}
-    assert "process_active_monitorings" in job_ids
-    assert "retry_failed_scenes" in job_ids
+    assert len(jobs) == 1
+    assert jobs[0].id == "process_active_monitorings"
 
     scheduler_service.shutdown()
     assert not scheduler_service.scheduler.running
@@ -263,7 +261,7 @@ def test_process_active_monitorings_handles_scene_processing_error(
     test_monitoring_aoi,
     mock_get_engine: Session,
 ):
-    """Test that scene processing errors leave scene unprocessed for retry."""
+    """Test that scene processing errors fail loudly."""
     image_create = ImageCreate(
         product_id="test-image-error",
         url="https://example.com/test-error.tif",
@@ -278,18 +276,18 @@ def test_process_active_monitorings_handles_scene_processing_error(
         "Processing failed"
     )
 
-    scheduler_service.process_active_monitorings()
+    with contextlib.suppress(Exception):
+        scheduler_service.process_active_monitorings()
 
     image = db_session.exec(
         select(Image).where(Image.product_id == "test-image-error")
     ).first()
-    assert image is not None
+    assert image is None
 
     scene = db_session.exec(
-        select(Scene).where(Scene.image_id == image.id)
+        select(Scene).join(Image).where(Image.product_id == "test-image-error")
     ).first()
-    assert scene is not None
-    assert scene.processed is False
+    assert scene is None
 
 
 def test_process_monitoring_without_aois(
@@ -313,121 +311,3 @@ def test_process_monitoring_without_aois(
     scheduler_service.process_active_monitorings()
 
     scheduler_service.stac_client.search_images.assert_not_called()
-
-
-def test_retry_failed_scenes_success(
-    scheduler_service: SchedulerService,
-    db_session: Session,
-    test_monitoring: Monitoring,
-    test_monitoring_aoi: MonitoringAOI,
-    mock_get_engine: Session,
-):
-    """Test successful retry of failed scenes."""
-    image = Image(
-        product_id="test-image-retry",
-        url="https://example.com/test-retry.tif",
-        acquisition_datetime=datetime.now(UTC),
-        geometry=TEST_GEOMETRY,
-        cloud_cover=10.0,
-        snow_cover=0.0,
-    )
-    db_session.add(image)
-    db_session.commit()
-    db_session.refresh(image)
-
-    failed_scene = Scene(
-        image_id=image.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
-        processed=False,
-    )
-    db_session.add(failed_scene)
-    db_session.commit()
-    db_session.refresh(failed_scene)
-
-    scheduler_service.retry_failed_scenes()
-
-    scheduler_service.scene_processing_service.process_scene.assert_called_once_with(
-        failed_scene
-    )
-
-    db_session.refresh(failed_scene)
-    assert failed_scene.processed is True
-
-
-def test_retry_failed_scenes_skips_inactive_monitorings(
-    scheduler_service: SchedulerService,
-    db_session: Session,
-    test_inactive_monitoring: Monitoring,
-    mock_get_engine: Session,
-):
-    """Test that failed scenes from inactive monitorings are not retried."""
-    aoi = MonitoringAOI(
-        monitoring_id=test_inactive_monitoring.id,
-        geometry=TEST_GEOMETRY,
-    )
-    db_session.add(aoi)
-    db_session.commit()
-    db_session.refresh(aoi)
-
-    image = Image(
-        product_id="test-image-inactive",
-        url="https://example.com/test-inactive.tif",
-        acquisition_datetime=datetime.now(UTC),
-        geometry=TEST_GEOMETRY,
-        cloud_cover=10.0,
-        snow_cover=0.0,
-    )
-    db_session.add(image)
-    db_session.commit()
-    db_session.refresh(image)
-
-    failed_scene = Scene(
-        image_id=image.id,
-        monitoring_aoi_id=aoi.id,
-        processed=False,
-    )
-    db_session.add(failed_scene)
-    db_session.commit()
-
-    scheduler_service.retry_failed_scenes()
-
-    scheduler_service.scene_processing_service.process_scene.assert_not_called()
-
-
-def test_retry_failed_scenes_handles_continued_failure(
-    scheduler_service: SchedulerService,
-    db_session: Session,
-    test_monitoring: Monitoring,
-    test_monitoring_aoi: MonitoringAOI,
-    mock_get_engine: Session,
-):
-    """Test that scenes remain unprocessed if retry fails."""
-    image = Image(
-        product_id="test-image-retry-fail",
-        url="https://example.com/test-retry-fail.tif",
-        acquisition_datetime=datetime.now(UTC),
-        geometry=TEST_GEOMETRY,
-        cloud_cover=10.0,
-        snow_cover=0.0,
-    )
-    db_session.add(image)
-    db_session.commit()
-    db_session.refresh(image)
-
-    failed_scene = Scene(
-        image_id=image.id,
-        monitoring_aoi_id=test_monitoring_aoi.id,
-        processed=False,
-    )
-    db_session.add(failed_scene)
-    db_session.commit()
-    db_session.refresh(failed_scene)
-
-    scheduler_service.scene_processing_service.process_scene.side_effect = Exception(
-        "Still failing"
-    )
-
-    scheduler_service.retry_failed_scenes()
-
-    db_session.refresh(failed_scene)
-    assert failed_scene.processed is False
