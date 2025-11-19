@@ -105,7 +105,6 @@ class SchedulerService:
             except Exception:
                 logger.exception(f"Error in processing monitoring job {monitoring.id}")
                 session.rollback()
-                raise
         logger.info("Completed process_active_monitorings job")
 
     def _process_monitoring(self, session: Session, monitoring: Monitoring) -> None:
@@ -206,27 +205,34 @@ class SchedulerService:
             )
         ).first()
 
-        if existing_scene:
+        if existing_scene and existing_scene.processed:
             logger.debug(
-                f"Scene already exists for image {image.product_id} and AOI {aoi.id}"
+                f"Processed scene already exists for image {image.product_id} and AOI {aoi.id}"
             )
             return
 
-        scene_create = SceneCreate(
-            image_id=image.id,
-            monitoring_aoi_id=aoi.id,
-        )
-        scene = Scene.model_validate(scene_create)
-        session.add(scene)
-        session.flush()
-
-        logger.info(
-            f"Created scene {scene.id} for image {image.product_id} and AOI {aoi.id}"
-        )
+        if not existing_scene:
+            scene_create = SceneCreate(
+                image_id=image.id,
+                monitoring_aoi_id=aoi.id,
+            )
+            scene = Scene.model_validate(scene_create)
+            session.add(scene)
+            session.flush()
+            logger.info(
+                f"Created scene {scene.id} for image {image.product_id} and AOI {aoi.id}"
+            )
+        else:
+            scene = existing_scene
+            logger.info(
+                f"Reprocessing unprocessed scene {scene.id} for image {image.product_id} and AOI {aoi.id}"
+            )
 
         try:
             self.scene_processing_service.process_scene(scene)
             logger.info(f"Processed scene {scene.id}")
         except Exception:
-            logger.exception(f"Error processing scene {scene.id}")
+            logger.exception(
+                f"Error processing scene {scene.id}, leaving unprocessed for retry"
+            )
             raise

@@ -90,11 +90,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Implement error handling and alerting for failed jobs
 
 4. **Image Processing Pipeline**
-   - [ ] Create pipeline orchestration (find stac items → process)
-   - [ ] Implement idempotency checks (avoid reprocessing)
-   - [ ] Add monitoring for pipeline performance
-   - [ ] Implement cleanup of failed/partial processing
-   - [ ] Write end-to-end tests for complete pipeline
+   - [x] Create pipeline orchestration (find stac items → process)
+   - [x] Implement idempotency checks (avoid reprocessing)
+   - [x] Add monitoring for pipeline performance
+   - [x] Implement cleanup of failed/partial processing
+   - [x] Write end-to-end tests for complete pipeline
 
 ### Scene Interpretation Service ⏳
 

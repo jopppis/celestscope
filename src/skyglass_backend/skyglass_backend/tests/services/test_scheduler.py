@@ -261,7 +261,7 @@ def test_process_active_monitorings_handles_scene_processing_error(
     test_monitoring_aoi,
     mock_get_engine: Session,
 ):
-    """Test that scene processing errors are handled gracefully."""
+    """Test that scene processing errors fail loudly."""
     image_create = ImageCreate(
         product_id="test-image-error",
         url="https://example.com/test-error.tif",
