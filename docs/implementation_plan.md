@@ -117,8 +117,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 3. **Interpretation Logic**
    - [ ] Implement scene interpretation workflow
-   - [ ] Add confidence scoring for interpretations
-   - [ ] Implement alert triggering logic based on thresholds
+   - [ ] Implement alert triggering logic based interpretation results
    - [ ] Add interpretation result persistence
    - [ ] Write unit tests for interpretation service
 
@@ -126,7 +125,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Implement image encoding for Vision API
    - [ ] Add image size/format validation
    - [ ] Implement batching for multiple scenes (if applicable)
-   - [ ] Add caching to avoid re-interpreting identical scenes
    - [ ] Write integration tests for image-to-interpretation flow
 
 5. **Monitoring Definition Language**
