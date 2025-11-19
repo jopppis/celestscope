@@ -35,6 +35,7 @@ dependencies = [
     "rasterio[s3]>=1.4.3",
     "pyproj>=3.7.2",
     "apscheduler>=3.11.1",
+    "anthropic>=0.39.0",
 ]
 
 [build-system]
@@ -131,7 +132,7 @@ exclude = [
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["emails.*", "rasterio.*", "planetary_computer.*", "apscheduler.*"]
+module = ["emails.*", "rasterio.*", "planetary_computer.*", "apscheduler.*", "anthropic.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]

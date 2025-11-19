@@ -106,6 +106,7 @@ class Settings(BaseSettings):
 
     # Access keys
     PLANETARY_COMPUTER_SUBSCRIPTION_KEY: str | None = None
+    ANTHROPIC_API_KEY: str | None = None
 
     # S3 Storage for our assets (S3-compatible)
     STORAGE_S3_ENDPOINT: str | None = None
