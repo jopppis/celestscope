@@ -1,6 +1,5 @@
 """Tests for the scheduler service."""
 
-import contextlib
 from collections.abc import Generator
 from datetime import UTC, datetime
 from unittest.mock import Mock, patch
@@ -261,7 +260,7 @@ def test_process_active_monitorings_handles_scene_processing_error(
     test_monitoring_aoi,
     mock_get_engine: Session,
 ):
-    """Test that scene processing errors fail loudly."""
+    """Test that scene processing errors leave db untouched."""
     image_create = ImageCreate(
         product_id="test-image-error",
         url="https://example.com/test-error.tif",
@@ -276,8 +275,7 @@ def test_process_active_monitorings_handles_scene_processing_error(
         "Processing failed"
     )
 
-    with contextlib.suppress(Exception):
-        scheduler_service.process_active_monitorings()
+    scheduler_service.process_active_monitorings()
 
     image = db_session.exec(
         select(Image).where(Image.product_id == "test-image-error")
