@@ -1,5 +1,6 @@
 """Tests for the scheduler service."""
 
+import contextlib
 from collections.abc import Generator
 from datetime import UTC, datetime
 from unittest.mock import Mock, patch
@@ -275,16 +276,18 @@ def test_process_active_monitorings_handles_scene_processing_error(
         "Processing failed"
     )
 
-    scheduler_service.process_active_monitorings()
+    with contextlib.suppress(Exception):
+        scheduler_service.process_active_monitorings()
 
     image = db_session.exec(
         select(Image).where(Image.product_id == "test-image-error")
     ).first()
-    assert image is not None
+    assert image is None
 
-    scene = db_session.exec(select(Scene).where(Scene.image_id == image.id)).first()
-    assert scene is not None
-    assert scene.processed == False
+    scene = db_session.exec(
+        select(Scene).join(Image).where(Image.product_id == "test-image-error")
+    ).first()
+    assert scene is None
 
 
 def test_process_monitoring_without_aois(

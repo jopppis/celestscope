@@ -82,22 +82,23 @@ class SchedulerService:
         logger.info("Starting process_active_monitorings job")
 
         with Session(get_engine()) as session:
-            try:
-                active_monitorings = session.exec(
-                    select(Monitoring).where(Monitoring.active == True)
-                ).all()
+            active_monitorings = session.exec(
+                select(Monitoring).where(Monitoring.active == True)
+            ).all()
 
-                logger.info(f"Found {len(active_monitorings)} active monitorings")
+            logger.info(f"Found {len(active_monitorings)} active monitorings")
 
-                for monitoring in active_monitorings:
+            for monitoring in active_monitorings:
+                try:
                     self._process_monitoring(session, monitoring)
-
-                session.commit()
-                logger.info("Completed process_active_monitorings job")
-
-            except Exception:
-                logger.exception("Error in process_active_monitorings job")
-                session.rollback()
+                    session.commit()
+                except Exception:
+                    logger.exception(
+                        f"Error in processing monitoring job {monitoring.id}"
+                    )
+                    session.rollback()
+                    raise
+            logger.info("Completed process_active_monitorings job")
 
     def _process_monitoring(self, session: Session, monitoring: Monitoring) -> None:
         """Process a single monitoring by searching for new images and creating scenes.
@@ -157,6 +158,7 @@ class SchedulerService:
 
         except Exception:
             logger.exception(f"Error processing AOI {aoi.id}")
+            raise
 
     def _process_image_for_aoi(
         self,
@@ -186,7 +188,7 @@ class SchedulerService:
 
         if not image.geometry_shape.intersects(aoi.geometry_shape):
             logger.warning(
-                f"Image {image.product_id} does not intersect AOI {aoi.id} despite stac returining it, skipping"
+                f"Image {image.product_id} does not intersect AOI {aoi.id} despite stac returning it, skipping"
             )
             return
 
@@ -219,3 +221,4 @@ class SchedulerService:
             logger.info(f"Processed scene {scene.id}")
         except Exception:
             logger.exception(f"Error processing scene {scene.id}")
+            raise
