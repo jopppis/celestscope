@@ -1,11 +1,36 @@
 """Main entry point for the application."""
 
+import logging
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from starlette.middleware.cors import CORSMiddleware
 
 from skyglass_backend.api.main import api_router
 from skyglass_backend.core.config import settings
+from skyglass_backend.services.scheduler import SchedulerService
+
+logger = logging.getLogger(__name__)
+
+scheduler_service: SchedulerService | None = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    """Manage application lifespan events."""
+    global scheduler_service  # noqa: PLW0603
+
+    logger.info("Starting application")
+    scheduler_service = SchedulerService()
+    scheduler_service.start()
+
+    yield
+
+    logger.info("Shutting down application")
+    if scheduler_service:
+        scheduler_service.shutdown()
 
 
 def custom_generate_unique_id(route: APIRoute) -> str:
@@ -17,6 +42,7 @@ skyglass_backend = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     generate_unique_id_function=custom_generate_unique_id,
+    lifespan=lifespan,
 )
 
 # Set all CORS enabled origins

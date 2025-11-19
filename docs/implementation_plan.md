@@ -84,11 +84,10 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add tests
 
 3. **Background Task Scheduler**
-   - [ ] Configure APScheduler for periodic tasks
-   - [ ] Implement image fetch job for active monitorings
-   - [ ] Add job status tracking and logging
-   - [ ] Implement error handling and alerting for failed jobs
-   - [ ] Add configurable check intervals per monitoring
+   - [x] Configure APScheduler for periodic tasks
+   - [x] Implement image fetch job for active monitorings
+   - [x] Add job status tracking and logging
+   - [x] Implement error handling and alerting for failed jobs
 
 4. **Image Processing Pipeline**
    - [ ] Create pipeline orchestration (find stac items → process)
@@ -100,12 +99,12 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ### Scene Interpretation Service ⏳
 
 1. **OpenAI API Integration**
-   - [ ] Create OpenAI client service
-   - [ ] Implement Vision API (GPT-4o) integration
+   - [ ] Create OpenAI / Anthropic client service
+   - [ ] Implement Vision LLM integration
    - [ ] Add API key management and rotation support
    - [ ] Implement rate limiting and cost tracking
    - [ ] Add error handling and fallback logic
-   - [ ] Write unit tests for OpenAI client
+   - [ ] Write tests
 
 2. **Prompt Engineering**
    - [ ] Design prompt template for scene interpretation

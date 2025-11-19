@@ -2,15 +2,25 @@
 
 import pyproj
 
+# Password requirements
 MIN_PASSWORD_LENGTH = 12
 
+# STAC APIs
 PLANETARY_COMPUTER_STAC_API_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 PLANETARY_COMPUTER_S2_COLLECTION = "sentinel-2-l2a"
 
+# Buffer area around AOIs
 SCENE_BUFFER_METERS = 500
 
+# CRS definitions
 CRS_WGS_84 = pyproj.CRS("epsg:4326")
 
 # The overlap between S2 tiles is 10 km. Anything larger than that will require
 # reading multiple tiles.
 MAX_PIXELS_S2 = 10_000**2
+
+# Number of days to look back when searching for new imagery
+IMAGERY_LOOKBACK_DAYS = 7
+
+# Image fetching interval
+IMAGERY_FETCHING_INTERVAL_HOURS = 3

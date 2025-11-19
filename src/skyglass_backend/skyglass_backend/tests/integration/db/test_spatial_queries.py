@@ -5,9 +5,14 @@ from datetime import UTC, datetime
 from geoalchemy2.functions import ST_Intersects
 from sqlmodel import Session, select
 
-from skyglass_backend.models.image import Image
-from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI, MonitoringType
-from skyglass_backend.models.user import User, UserRole
+from skyglass_backend.models import (
+    Image,
+    Monitoring,
+    MonitoringAOI,
+    MonitoringType,
+    User,
+    UserRole,
+)
 from skyglass_backend.tests.testing_utils.constants import (
     TEST_GEOMETRY,
     TEST_GEOMETRY_ALT,

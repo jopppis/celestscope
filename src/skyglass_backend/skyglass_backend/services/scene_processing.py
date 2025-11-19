@@ -18,7 +18,7 @@ from mypy_boto3_s3 import S3Client
 from pyproj import Transformer
 from rasterio.io import MemoryFile
 from shapely import box
-from shapely.geometry.base import BaseGeometry
+from shapely.geometry import Polygon
 from shapely.ops import transform
 from tenacity import retry, stop_after_attempt, wait_exponential
 
@@ -77,8 +77,8 @@ class SceneProcessingService:
         return cast(str, planetary_computer.sign(url))
 
     def _buffer_geometry(
-        self, geometry: BaseGeometry, buffer_meters: float = SCENE_BUFFER_METERS
-    ) -> BaseGeometry:
+        self, geometry: Polygon, buffer_meters: float = SCENE_BUFFER_METERS
+    ) -> Polygon:
         """Buffer a geometry by a specified distance in meters."""
         return buffer_geom_in_meters(
             geometry, crs=CRS_WGS_84, distance_meters=buffer_meters

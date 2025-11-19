@@ -4,15 +4,16 @@ import time
 import uuid
 
 import pytest
-from sqlalchemy.exc import DataError, IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError, InternalError
 from sqlmodel import Session, select
 
-from skyglass_backend.models.monitoring import (
+from skyglass_backend.models import (
     Monitoring,
     MonitoringAOI,
     MonitoringType,
+    User,
+    UserRole,
 )
-from skyglass_backend.models.user import User, UserRole
 from skyglass_backend.tests.testing_utils.constants import (
     TEST_GEOMETRY,
     TEST_GEOMETRY_ALT,
@@ -46,11 +47,8 @@ def test_monitoring_type_unique_name(db_session: Session) -> None:
     monitoring_type_2 = MonitoringType(name=name, description="Second")
     db_session.add(monitoring_type_2)
 
-    try:
+    with pytest.raises(IntegrityError):
         db_session.commit()
-        pytest.fail("Should have raised an integrity error")
-    except Exception:
-        db_session.rollback()
 
 
 def test_create_monitoring(
@@ -220,11 +218,8 @@ def test_monitoring_foreign_key_constraints(db_session: Session) -> None:
     )
     db_session.add(monitoring)
 
-    try:
+    with pytest.raises(IntegrityError):
         db_session.commit()
-        pytest.fail("Should have raised a foreign key constraint error")
-    except Exception:
-        db_session.rollback()
 
 
 def test_monitoring_aoi_foreign_key_constraint(db_session: Session) -> None:
@@ -586,11 +581,8 @@ def test_monitoring_type_description_required(db_session: Session) -> None:
     monitoring_type = MonitoringType(name=f"Test Type {random_lower_string()}")
     db_session.add(monitoring_type)
 
-    try:
+    with pytest.raises(IntegrityError):
         db_session.commit()
-        pytest.fail("Should have raised an error for missing description")
-    except Exception:
-        db_session.rollback()
 
 
 def test_monitoring_aoi_with_point_geometry(
@@ -649,11 +641,8 @@ def test_monitoring_aoi_invalid_wkt(
     )
     db_session.add(aoi)
 
-    try:
+    with pytest.raises(InternalError):
         db_session.commit()
-        pytest.fail("Should have raised an error for invalid WKT")
-    except Exception:
-        db_session.rollback()
 
 
 def test_user_cannot_access_other_users_monitorings(db_session: Session) -> None:

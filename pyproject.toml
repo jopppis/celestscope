@@ -34,6 +34,7 @@ dependencies = [
     "planetary-computer>=1.0.0",
     "rasterio[s3]>=1.4.3",
     "pyproj>=3.7.2",
+    "apscheduler>=3.11.1",
 ]
 
 [build-system]
@@ -130,11 +131,7 @@ exclude = [
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["emails.*", "rasterio.*"]
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = ["pystac_client.*", "planetary_computer.*"]
+module = ["emails.*", "rasterio.*", "planetary_computer.*", "apscheduler.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]

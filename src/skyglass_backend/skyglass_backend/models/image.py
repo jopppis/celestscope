@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, cast
 
 from geoalchemy2 import Geometry, WKBElement
 from geoalchemy2.shape import to_shape
-from shapely.geometry.base import BaseGeometry
+from shapely.geometry import Polygon
 from sqlalchemy import DateTime
 from sqlmodel import Column, Field, Relationship, SQLModel
 
@@ -76,12 +76,12 @@ class Image(SQLModel, table=True):
     scenes: list["Scene"] = Relationship(back_populates="image", cascade_delete=True)
 
     @property
-    def geometry_shape(self) -> BaseGeometry:
+    def geometry_shape(self) -> Polygon:
         """Get shapely geometry from the geometry."""
         # Alembic does not work properly if we type the geometry as WKBElement
         # so keep the type hint as str but what geoalchemy actually returns is a
         # WKBElement
-        return cast(BaseGeometry, to_shape(cast(WKBElement, self.geometry)))
+        return cast(Polygon, to_shape(cast(WKBElement, self.geometry)))
 
 
 class ImageBase(SQLModel):
