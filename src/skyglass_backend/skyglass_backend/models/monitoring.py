@@ -153,7 +153,9 @@ class Monitoring(MonitoringBase, table=True):
     user: "User" = Relationship(back_populates="monitorings")
     monitoring_type: MonitoringType = Relationship(back_populates="monitorings")
     aois: list[MonitoringAOI] = Relationship(
-        back_populates="monitoring", cascade_delete=True
+        back_populates="monitoring",
+        cascade_delete=True,
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
 
