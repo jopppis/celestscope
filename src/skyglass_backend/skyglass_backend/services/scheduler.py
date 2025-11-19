@@ -69,7 +69,7 @@ class SchedulerService:
         self.scheduler.shutdown()
         logger.info("Scheduler shut down")
 
-    def process_active_monitorings(self) -> None:
+    def process_active_monitorings(self, session: Session | None = None) -> None:
         """Process all active monitorings by fetching new images and creating scenes.
 
         This job:
@@ -79,26 +79,30 @@ class SchedulerService:
         4. Creates Scene records for each Image-AOI combination
         5. Processes scenes using SceneProcessingService
         """
+        if session is None:
+            with Session(get_engine()) as context_session:
+                self._process_monitorings(context_session)
+        else:
+            self._process_monitorings(session)
+
+    def _process_monitorings(self, session: Session) -> None:
+        """Process all active monitorings."""
         logger.info("Starting process_active_monitorings job")
+        active_monitorings = session.exec(
+            select(Monitoring).where(Monitoring.active == True)
+        ).all()
 
-        with Session(get_engine()) as session:
-            active_monitorings = session.exec(
-                select(Monitoring).where(Monitoring.active == True)
-            ).all()
+        logger.info(f"Found {len(active_monitorings)} active monitorings")
 
-            logger.info(f"Found {len(active_monitorings)} active monitorings")
-
-            for monitoring in active_monitorings:
-                try:
-                    self._process_monitoring(session, monitoring)
-                    session.commit()
-                except Exception:
-                    logger.exception(
-                        f"Error in processing monitoring job {monitoring.id}"
-                    )
-                    session.rollback()
-                    raise
-            logger.info("Completed process_active_monitorings job")
+        for monitoring in active_monitorings:
+            try:
+                self._process_monitoring(session, monitoring)
+                session.commit()
+            except Exception:
+                logger.exception(f"Error in processing monitoring job {monitoring.id}")
+                session.rollback()
+                raise
+        logger.info("Completed process_active_monitorings job")
 
     def _process_monitoring(self, session: Session, monitoring: Monitoring) -> None:
         """Process a single monitoring by searching for new images and creating scenes.
