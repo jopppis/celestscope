@@ -28,7 +28,11 @@ logger = logging.getLogger(__name__)
 
 
 class SchedulerService:
-    """Background scheduler service for periodic image fetching and processing."""
+    """Background scheduler service for periodic actions.
+
+    Background scheduling enables things like image fetching and processing on
+    regular intervals.
+    """
 
     def __init__(
         self,
