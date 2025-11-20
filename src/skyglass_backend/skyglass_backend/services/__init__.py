@@ -1,11 +1,6 @@
 """Services module for external integrations."""
 
-from skyglass_backend.services.llm import (
-    AnthropicLLMError,
-    AnthropicLLMProvider,
-    ImageAnalysisResult,
-    LLMProvider,
-)
+from skyglass_backend.services import llm
 from skyglass_backend.services.scene_processing import (
     S3StorageError,
     SceneProcessingError,
@@ -19,10 +14,6 @@ from skyglass_backend.services.stac_client import (
 )
 
 __all__ = [
-    "AnthropicLLMError",
-    "AnthropicLLMProvider",
-    "ImageAnalysisResult",
-    "LLMProvider",
     "MissingAssetError",
     "S3StorageError",
     "STACClient",
@@ -30,4 +21,5 @@ __all__ = [
     "SceneProcessingError",
     "SceneProcessingService",
     "SchedulerService",
+    "llm",
 ]

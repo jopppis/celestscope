@@ -5,34 +5,21 @@ satellite imagery. Implementations can use different LLM services (Anthropic,
 OpenAI, etc.) while maintaining a consistent interface.
 """
 
-from typing import Protocol
+from dataclasses import dataclass
+from typing import Literal, Protocol
+
+AllowedMediaType = Literal["image/jpeg", "image/png", "image/gif", "image/webp"]
 
 
+@dataclass
 class ImageAnalysisResult:
     """Result from image analysis by an LLM provider."""
 
-    def __init__(
-        self,
-        interpretation_text: str,
-        alert_triggered: bool,
-        confidence: float | None = None,
-        model_name: str = "",
-        prompt_version: str = "",
-    ) -> None:
-        """Initialize the image analysis result.
-
-        Args:
-            interpretation_text: The LLM's interpretation of the image.
-            alert_triggered: Whether an alert should be triggered based on the analysis.
-            confidence: Confidence score (0.0-1.0) if available.
-            model_name: Name of the model used for analysis.
-            prompt_version: Version of the prompt template used.
-        """
-        self.interpretation_text = interpretation_text
-        self.alert_triggered = alert_triggered
-        self.confidence = confidence
-        self.model_name = model_name
-        self.prompt_version = prompt_version
+    interpretation_text: str
+    alert_triggered: bool
+    confidence: float | None = None
+    model_name: str = ""
+    prompt_version: str = ""
 
 
 class LLMProvider(Protocol):
@@ -48,6 +35,7 @@ class LLMProvider(Protocol):
         image_data: bytes,
         monitoring_definition: str,
         image_metadata: dict[str, str | float | None] | None = None,
+        media_type: AllowedMediaType = "image/png",
     ) -> ImageAnalysisResult:
         """Analyze a satellite image based on a monitoring definition.
 
@@ -55,6 +43,7 @@ class LLMProvider(Protocol):
             image_data: Raw image bytes (JPEG, PNG, or other supported format).
             monitoring_definition: Natural language description of what to monitor for.
             image_metadata: Optional metadata about the image (date, location, etc.).
+            media_type: Image MIME type.
 
         Returns:
             ImageAnalysisResult containing the interpretation and alert status.

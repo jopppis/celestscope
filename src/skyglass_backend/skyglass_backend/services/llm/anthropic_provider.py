@@ -1,23 +1,39 @@
 """Anthropic LLM provider for scene interpretation.
 
 This module provides integration with Anthropic's Claude Vision API for analyzing
-satellite imagery. It implements the LLMProvider protocol to allow easy swapping
-with other LLM providers.
+satellite imagery. It implements the LLMProvider protocol.
 """
 
 import base64
 import logging
 from pathlib import Path
-from typing import Any
 
 import anthropic
+from anthropic import transform_schema
 from jinja2 import Environment, FileSystemLoader
+from pydantic import BaseModel, Field
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from skyglass_backend.core.config import settings
-from skyglass_backend.services.llm.base import ImageAnalysisResult
+from skyglass_backend.services.llm.base import AllowedMediaType, ImageAnalysisResult
 
 logger = logging.getLogger(__name__)
+
+
+class AnalysisResponse(BaseModel):
+    """Structured response from the LLM."""
+
+    interpretation: str = Field(
+        description="Detailed interpretation of what is observed in the image"
+    )
+    alert: bool = Field(
+        description="Whether the monitoring condition is met (true) or not (false)"
+    )
+    confidence: float = Field(
+        description="Confidence level in the assessment, ranging from 0.0 to 1.0",
+        ge=0,
+        le=1.0,
+    )
 
 
 class AnthropicLLMError(Exception):
@@ -31,12 +47,11 @@ class AnthropicLLMProvider:
     based on natural language monitoring definitions.
     """
 
-    DEFAULT_MODEL = "claude-3-5-sonnet-20241022"
-    DEFAULT_MAX_TOKENS = 1024
-    PROMPT_VERSION = "v1"
     RETRY_ATTEMPTS = 3
     RETRY_MIN_WAIT = 2
     RETRY_MAX_WAIT = 10
+
+    PROMPT_ID = "generic-v1"
 
     def __init__(
         self,
@@ -47,25 +62,27 @@ class AnthropicLLMProvider:
         """Initialize the Anthropic LLM provider.
 
         Args:
-            api_key: Anthropic API key. If None, uses settings.ANTHROPIC_API_KEY.
-            model: Model to use. Defaults to DEFAULT_MODEL.
-            max_tokens: Maximum tokens for response. Defaults to DEFAULT_MAX_TOKENS.
+            api_key: Anthropic API key.
+            model: Model to use.
+            max_tokens: Maximum tokens for response.
 
         Raises:
             AnthropicLLMError: If API key is not configured.
         """
-        self.api_key = api_key or settings.ANTHROPIC_API_KEY
+        self.api_key = api_key if api_key is not None else settings.ANTHROPIC_API_KEY
         if not self.api_key:
             msg = "Anthropic API key not configured"
             raise AnthropicLLMError(msg)
 
-        self.model = model or self.DEFAULT_MODEL
-        self.max_tokens = max_tokens or self.DEFAULT_MAX_TOKENS
+        self.model = model if model is not None else settings.ANTHROPIC_MODEL
+        self.max_tokens = (
+            max_tokens if max_tokens is not None else settings.ANTHROPIC_MAX_TOKENS
+        )
         self._client: anthropic.Anthropic | None = None
 
-        template_dir = Path(__file__).parent
-        env = Environment(loader=FileSystemLoader(template_dir))
-        self._template = env.get_template("prompt_template.j2")
+        template_dir = Path(__file__).parent / "templates"
+        env = Environment(loader=FileSystemLoader(template_dir), autoescape=True)
+        self._template = env.get_template(f"{self.PROMPT_ID}.j2")
 
     @property
     def client(self) -> anthropic.Anthropic:
@@ -97,44 +114,6 @@ class AnthropicLLMProvider:
             image_metadata=image_metadata or {},
         )
 
-    def _parse_response(self, response_text: str) -> dict[str, Any]:
-        """Parse the LLM response into structured data.
-
-        Args:
-            response_text: Raw response text from the LLM.
-
-        Returns:
-            Dictionary with interpretation, alert_triggered, and confidence.
-
-        Raises:
-            AnthropicLLMError: If response parsing fails.
-        """
-        lines = response_text.strip().split("\n")
-        result: dict[str, Any] = {
-            "interpretation_text": "",
-            "alert_triggered": False,
-            "confidence": None,
-        }
-
-        for line in lines:
-            line = line.strip()
-            if line.startswith("INTERPRETATION:"):
-                result["interpretation_text"] = line.split(":", 1)[1].strip()
-            elif line.startswith("ALERT:"):
-                alert_value = line.split(":", 1)[1].strip().upper()
-                result["alert_triggered"] = alert_value == "YES"
-            elif line.startswith("CONFIDENCE:"):
-                try:
-                    confidence_str = line.split(":", 1)[1].strip()
-                    result["confidence"] = float(confidence_str)
-                except ValueError:
-                    logger.warning("Failed to parse confidence value: %s", confidence_str)
-
-        if not result["interpretation_text"]:
-            result["interpretation_text"] = response_text
-
-        return result
-
     @retry(
         stop=stop_after_attempt(RETRY_ATTEMPTS),
         wait=wait_exponential(multiplier=1, min=RETRY_MIN_WAIT, max=RETRY_MAX_WAIT),
@@ -145,7 +124,7 @@ class AnthropicLLMProvider:
         image_data: bytes,
         monitoring_definition: str,
         image_metadata: dict[str, str | float | None] | None = None,
-        media_type: str = "image/jpeg",
+        media_type: AllowedMediaType = "image/png",
     ) -> ImageAnalysisResult:
         """Analyze a satellite image using Anthropic's Claude Vision API.
 
@@ -153,7 +132,7 @@ class AnthropicLLMProvider:
             image_data: Raw image bytes (JPEG, PNG, WebP, or GIF).
             monitoring_definition: Natural language description of what to monitor for.
             image_metadata: Optional metadata about the image (date, location, etc.).
-            media_type: MIME type of the image. Defaults to "image/jpeg".
+            media_type: MIME type of the image.
 
         Returns:
             ImageAnalysisResult containing the interpretation and alert status.
@@ -166,7 +145,8 @@ class AnthropicLLMProvider:
 
             image_b64 = base64.standard_b64encode(image_data).decode("utf-8")
 
-            message = self.client.messages.create(
+            message = self.client.beta.messages.create(
+                betas=["structured-outputs-2025-11-13"],
                 model=self.model,
                 max_tokens=self.max_tokens,
                 messages=[
@@ -188,23 +168,28 @@ class AnthropicLLMProvider:
                         ],
                     }
                 ],
+                output_format={
+                    "type": "json_schema",
+                    "schema": transform_schema(AnalysisResponse),
+                },
             )
 
-            response_text = message.content[0].text  # type: ignore[union-attr]
-            parsed = self._parse_response(response_text)
+            response_data = AnalysisResponse.model_validate_json(
+                message.content[0].text
+            )
 
             logger.info(
                 "Image analysis completed for '%s'. Alert triggered: %s",
                 monitoring_definition[:50],
-                parsed["alert_triggered"],
+                response_data.alert,
             )
 
             return ImageAnalysisResult(
-                interpretation_text=parsed["interpretation_text"],
-                alert_triggered=parsed["alert_triggered"],
-                confidence=parsed["confidence"],
+                interpretation_text=response_data.interpretation,
+                alert_triggered=response_data.alert,
+                confidence=response_data.confidence,
                 model_name=self.model,
-                prompt_version=self.PROMPT_VERSION,
+                prompt_version=self.PROMPT_ID,
             )
 
         except anthropic.APIError as e:
