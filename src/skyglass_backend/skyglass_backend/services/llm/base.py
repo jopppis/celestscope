@@ -17,6 +17,7 @@ class ImageAnalysisResult:
         alert_triggered: bool,
         confidence: float | None = None,
         model_name: str = "",
+        prompt_version: str = "",
     ) -> None:
         """Initialize the image analysis result.
 
@@ -25,11 +26,13 @@ class ImageAnalysisResult:
             alert_triggered: Whether an alert should be triggered based on the analysis.
             confidence: Confidence score (0.0-1.0) if available.
             model_name: Name of the model used for analysis.
+            prompt_version: Version of the prompt template used.
         """
         self.interpretation_text = interpretation_text
         self.alert_triggered = alert_triggered
         self.confidence = confidence
         self.model_name = model_name
+        self.prompt_version = prompt_version
 
 
 class LLMProvider(Protocol):

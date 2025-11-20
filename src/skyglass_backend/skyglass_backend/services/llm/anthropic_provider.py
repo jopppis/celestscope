@@ -7,13 +7,15 @@ with other LLM providers.
 
 import base64
 import logging
+from pathlib import Path
 from typing import Any
 
 import anthropic
+from jinja2 import Environment, FileSystemLoader
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from skyglass_backend.core.config import settings
-from skyglass_backend.services.llm_provider import ImageAnalysisResult
+from skyglass_backend.services.llm.base import ImageAnalysisResult
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +34,9 @@ class AnthropicLLMProvider:
     DEFAULT_MODEL = "claude-3-5-sonnet-20241022"
     DEFAULT_MAX_TOKENS = 1024
     PROMPT_VERSION = "v1"
+    RETRY_ATTEMPTS = 3
+    RETRY_MIN_WAIT = 2
+    RETRY_MAX_WAIT = 10
 
     def __init__(
         self,
@@ -58,6 +63,10 @@ class AnthropicLLMProvider:
         self.max_tokens = max_tokens or self.DEFAULT_MAX_TOKENS
         self._client: anthropic.Anthropic | None = None
 
+        template_dir = Path(__file__).parent
+        env = Environment(loader=FileSystemLoader(template_dir))
+        self._template = env.get_template("prompt_template.j2")
+
     @property
     def client(self) -> anthropic.Anthropic:
         """Get or create the Anthropic client.
@@ -83,29 +92,10 @@ class AnthropicLLMProvider:
         Returns:
             Formatted prompt string.
         """
-        prompt_parts = [
-            "You are analyzing a satellite image to monitor for specific conditions.",
-            f"\nMonitoring Definition: {monitoring_definition}",
-        ]
-
-        if image_metadata:
-            prompt_parts.append("\nImage Metadata:")
-            for key, value in image_metadata.items():
-                if value is not None:
-                    prompt_parts.append(f"- {key}: {value}")
-
-        prompt_parts.extend([
-            "\nAnalyze the image and provide:",
-            "1. A detailed interpretation of what you observe",
-            "2. Whether the monitoring condition is met (YES/NO)",
-            "3. Your confidence level (0.0-1.0) in this assessment",
-            "\nFormat your response as:",
-            "INTERPRETATION: [your detailed interpretation]",
-            "ALERT: [YES or NO]",
-            "CONFIDENCE: [0.0-1.0]",
-        ])
-
-        return "\n".join(prompt_parts)
+        return self._template.render(
+            monitoring_definition=monitoring_definition,
+            image_metadata=image_metadata or {},
+        )
 
     def _parse_response(self, response_text: str) -> dict[str, Any]:
         """Parse the LLM response into structured data.
@@ -146,8 +136,8 @@ class AnthropicLLMProvider:
         return result
 
     @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=2, max=10),
+        stop=stop_after_attempt(RETRY_ATTEMPTS),
+        wait=wait_exponential(multiplier=1, min=RETRY_MIN_WAIT, max=RETRY_MAX_WAIT),
         reraise=True,
     )
     def analyze_image(
@@ -155,6 +145,7 @@ class AnthropicLLMProvider:
         image_data: bytes,
         monitoring_definition: str,
         image_metadata: dict[str, str | float | None] | None = None,
+        media_type: str = "image/jpeg",
     ) -> ImageAnalysisResult:
         """Analyze a satellite image using Anthropic's Claude Vision API.
 
@@ -162,6 +153,7 @@ class AnthropicLLMProvider:
             image_data: Raw image bytes (JPEG, PNG, WebP, or GIF).
             monitoring_definition: Natural language description of what to monitor for.
             image_metadata: Optional metadata about the image (date, location, etc.).
+            media_type: MIME type of the image. Defaults to "image/jpeg".
 
         Returns:
             ImageAnalysisResult containing the interpretation and alert status.
@@ -185,7 +177,7 @@ class AnthropicLLMProvider:
                                 "type": "image",
                                 "source": {
                                     "type": "base64",
-                                    "media_type": "image/jpeg",
+                                    "media_type": media_type,
                                     "data": image_b64,
                                 },
                             },
@@ -202,7 +194,8 @@ class AnthropicLLMProvider:
             parsed = self._parse_response(response_text)
 
             logger.info(
-                "Image analysis completed. Alert triggered: %s",
+                "Image analysis completed for '%s'. Alert triggered: %s",
+                monitoring_definition[:50],
                 parsed["alert_triggered"],
             )
 
@@ -211,6 +204,7 @@ class AnthropicLLMProvider:
                 alert_triggered=parsed["alert_triggered"],
                 confidence=parsed["confidence"],
                 model_name=self.model,
+                prompt_version=self.PROMPT_VERSION,
             )
 
         except anthropic.APIError as e:

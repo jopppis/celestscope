@@ -4,13 +4,13 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from skyglass_backend.services import AnthropicLLMError, AnthropicLLMProvider
+from skyglass_backend.services.llm import AnthropicLLMError, AnthropicLLMProvider
 
 
 @pytest.fixture
 def mock_anthropic_client():
     """Create a mock Anthropic client."""
-    with patch("skyglass_backend.services.anthropic_llm.anthropic.Anthropic") as mock:
+    with patch("skyglass_backend.services.llm.anthropic_provider.anthropic.Anthropic") as mock:
         yield mock
 
 
@@ -30,7 +30,7 @@ def test_initialization_with_api_key():
 
 def test_initialization_without_api_key():
     """Test provider initialization fails without API key."""
-    with patch("skyglass_backend.services.anthropic_llm.settings") as mock_settings:
+    with patch("skyglass_backend.services.llm.anthropic_provider.settings") as mock_settings:
         mock_settings.ANTHROPIC_API_KEY = None
         with pytest.raises(AnthropicLLMError, match="API key not configured"):
             AnthropicLLMProvider()

@@ -10,9 +10,10 @@ The Anthropic integration provides LLM-powered scene interpretation for satellit
 
 The integration follows a provider pattern to allow easy swapping between different LLM services:
 
-- **`LLMProvider` Protocol** - Abstract interface defining the contract for LLM providers
-- **`AnthropicLLMProvider`** - Concrete implementation for Anthropic's Claude Vision API
-- **`ImageAnalysisResult`** - Data class containing analysis results
+- **`LLMProvider` Protocol** - Abstract interface defining the contract for LLM providers (in `services/llm/base.py`)
+- **`AnthropicLLMProvider`** - Concrete implementation for Anthropic's Claude Vision API (in `services/llm/anthropic_provider.py`)
+- **`ImageAnalysisResult`** - Data class containing analysis results (in `services/llm/base.py`)
+- **Jinja2 Template** - Prompt template for scene interpretation (in `services/llm/prompt_template.j2`)
 
 ## Configuration
 
@@ -29,7 +30,7 @@ The key is automatically loaded by the `Settings` class in `core/config.py`.
 ### Basic Usage
 
 ```python
-from skyglass_backend.services import AnthropicLLMProvider
+from skyglass_backend.services.llm import AnthropicLLMProvider
 
 # Initialize the provider (uses ANTHROPIC_API_KEY from settings)
 provider = AnthropicLLMProvider()
@@ -52,6 +53,7 @@ print(f"Interpretation: {result.interpretation_text}")
 print(f"Alert triggered: {result.alert_triggered}")
 print(f"Confidence: {result.confidence}")
 print(f"Model used: {result.model_name}")
+print(f"Prompt version: {result.prompt_version}")
 ```
 
 ### With Metadata
@@ -104,7 +106,7 @@ The provider includes:
 - **Logging** - All analysis attempts and errors are logged
 
 ```python
-from skyglass_backend.services import AnthropicLLMError
+from skyglass_backend.services.llm import AnthropicLLMError
 
 try:
     result = provider.analyze_image(image_data, monitoring_definition)
@@ -126,14 +128,14 @@ Images are base64-encoded before sending to the API.
 
 To add support for OpenAI or other providers:
 
-1. Create a new class that implements the `LLMProvider` protocol
+1. Create a new class in `services/llm/` that implements the `LLMProvider` protocol
 2. Implement the `analyze_image` method
 3. Return an `ImageAnalysisResult` object
 
 Example:
 
 ```python
-from skyglass_backend.services.llm_provider import LLMProvider, ImageAnalysisResult
+from skyglass_backend.services.llm.base import LLMProvider, ImageAnalysisResult
 
 class OpenAILLMProvider:
     """OpenAI GPT-4 Vision provider."""
@@ -154,9 +156,14 @@ The `model_name` field in `ImageAnalysisResult` is stored in the database along 
 
 ## Prompt Engineering
 
+The prompt is defined in a Jinja2 template (`services/llm/prompt_template.j2`) for easy customization and versioning.
+
 The current prompt version is tracked in `AnthropicLLMProvider.PROMPT_VERSION` (currently "v1"). This is stored in the database to allow for prompt versioning and A/B testing.
 
-To modify the prompt, update the `_build_prompt` method and increment `PROMPT_VERSION`.
+To modify the prompt:
+1. Update the `prompt_template.j2` file
+2. Increment `PROMPT_VERSION` in `AnthropicLLMProvider`
+3. The new version will be stored with all new interpretations
 
 ## Integration with Scene Interpretation
 

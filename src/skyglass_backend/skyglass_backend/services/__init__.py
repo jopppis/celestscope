@@ -1,10 +1,11 @@
 """Services module for external integrations."""
 
-from skyglass_backend.services.anthropic_llm import (
+from skyglass_backend.services.llm import (
     AnthropicLLMError,
     AnthropicLLMProvider,
+    ImageAnalysisResult,
+    LLMProvider,
 )
-from skyglass_backend.services.llm_provider import ImageAnalysisResult, LLMProvider
 from skyglass_backend.services.scene_processing import (
     S3StorageError,
     SceneProcessingError,
