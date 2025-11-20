@@ -99,21 +99,19 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ### Scene Interpretation Service ⏳
 
 1. **Anthropic Integration**
-   - [ ] Create Anthropic client service
-   - [ ] Implement Vision LLM integration
-   - [ ] Add API key management and rotation support
-   - [ ] Implement rate limiting and cost tracking
-   - [ ] Add error handling and fallback logic
-   - [ ] Make the implementation flexible for OpenAI etc. integration later
-   - [ ] Write tests
+   - [x] Create Anthropic client service
+   - [x] Implement Vision LLM integration
+   - [x] Add API key management and rotation support
+   - [x] Add error handling and fallback logic
+   - [x] Make the implementation flexible for OpenAI etc. integration later
+   - [x] Write tests
 
 2. **Prompt Engineering**
-   - [ ] Design prompt template for scene interpretation
-   - [ ] Implement monitoring definition injection into prompts
-   - [ ] Add context about imagery (date, location, cloud cover)
-   - [ ] Implement structured output parsing
-   - [ ] Create prompt versioning system
-   - [ ] Test prompts with sample imagery
+   - [x] Design prompt template for scene interpretation
+   - [x] Implement monitoring definition injection into prompts
+   - [x] Add context about imagery (date, location, cloud cover)
+   - [x] Implement structured output parsing
+   - [x] Create prompt versioning system
 
 3. **Interpretation Logic**
    - [ ] Implement scene interpretation workflow
@@ -413,6 +411,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 - [ ] Add multi-band and cloud masking support
 - [ ] Add check for too large Scenes
+- [ ] Add LLM rate limiting and cost tracking
 
 ## Development Guidelines
 
