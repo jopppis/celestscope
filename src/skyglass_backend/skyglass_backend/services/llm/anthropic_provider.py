@@ -146,7 +146,9 @@ class AnthropicLLMProvider:
             image_b64 = base64.standard_b64encode(image_data).decode("utf-8")
 
             message = self.client.beta.messages.create(
-                betas=["structured-outputs-2025-11-13"],
+                betas=[
+                    "structured-outputs-2025-11-13",  # structured outputs is in beta
+                ],
                 model=self.model,
                 max_tokens=self.max_tokens,
                 messages=[
@@ -176,12 +178,6 @@ class AnthropicLLMProvider:
 
             response_data = AnalysisResponse.model_validate_json(
                 message.content[0].text
-            )
-
-            logger.info(
-                "Image analysis completed for '%s'. Alert triggered: %s",
-                monitoring_definition[:50],
-                response_data.alert,
             )
 
             return ImageAnalysisResult(

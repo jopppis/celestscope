@@ -118,6 +118,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Implement alert triggering logic based interpretation results
    - [ ] Add interpretation result persistence
    - [ ] Write unit tests for interpretation service
+   - [ ] Write necessary integration tests
 
 4. **Image-to-LLM Pipeline**
    - [ ] Implement image encoding for Vision API
