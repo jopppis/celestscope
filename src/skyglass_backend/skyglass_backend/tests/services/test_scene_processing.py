@@ -1,6 +1,7 @@
 """Tests for scene processing service."""
 
 import uuid
+from collections.abc import Generator
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -30,7 +31,7 @@ def mock_s3_client():
 
 
 @pytest.fixture
-def scene_processing_service(mock_s3_client):
+def scene_processing_service(mock_s3_client) -> Generator[SceneProcessingService]:
     """Create a SceneProcessingService instance with mocked S3."""
     with patch("skyglass_backend.services.scene_processing.settings") as mock_settings:
         mock_settings.STORAGE_S3_ENDPOINT = "https://s3.example.com"
@@ -38,9 +39,7 @@ def scene_processing_service(mock_s3_client):
         mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
         mock_settings.STORAGE_S3_BUCKET = "test-bucket"
 
-        service = SceneProcessingService()
-        service._storage_s3_client = mock_s3_client
-        yield service
+        yield SceneProcessingService(mock_s3_client, "test-bucket")
 
 
 @pytest.fixture
@@ -61,7 +60,7 @@ def sample_image_id():
     return uuid.uuid4()
 
 
-def test_s3_client_initialization():
+def test_s3_client_initialization(monkeypatch):
     """Test S3 client initialization."""
     with patch("skyglass_backend.services.scene_processing.settings") as mock_settings:
         mock_settings.STORAGE_S3_ENDPOINT = "https://s3.example.com"

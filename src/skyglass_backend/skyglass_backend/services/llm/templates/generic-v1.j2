@@ -1,0 +1,18 @@
+You are analyzing a satellite image to provide a vital alerting service whenever the MONITORING CONDITION is met.
+
+The MONITORING CONDITION: {{ monitoring_definition }}
+
+{% if image_metadata %}
+
+Image Metadata:
+{% for key, value in image_metadata.items() %}
+{% if value is not none %}
+- {{ key }}: {{ value }}
+{% endif %}
+{% endfor %}
+{% endif %}
+
+Analyze the image and provide your response with:
+1. interpretation: A detailed interpretation of what you observe in the image.
+2. alert: Whether the MONITORING CONDITION is met (true) or not (false)
+3. confidence: Your confidence level (0.0-1.0) in this assessment

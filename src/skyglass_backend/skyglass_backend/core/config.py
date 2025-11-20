@@ -48,30 +48,30 @@ class Settings(BaseSettings):
     FIRST_SUPERUSER: EmailStr | None = None
     FIRST_SUPERUSER_PASSWORD: str | None = None
 
-    # CORS origins
-    BACKEND_CORS_ORIGINS: Annotated[
-        list[AnyUrl] | str, BeforeValidator(parse_cors)
-    ] = []
-
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def all_cors_origins(self) -> list[str]:
-        """Get list of all allowed CORS origins."""
-        return [str(origin).rstrip("/") for origin in self.BACKEND_CORS_ORIGINS] + [
-            self.FRONTEND_HOST
-        ]
-
     # DB
-    POSTGRES_SERVER: str = "localhost"
-    POSTGRES_PORT: int = 543
-    POSTGRES_USER: str = "user"
-    POSTGRES_PASSWORD: str = "changethis"  # noqa: S105
-    POSTGRES_DB: str = "database"
+    POSTGRES_SERVER: str | None = None
+    POSTGRES_PORT: int | None = None
+    POSTGRES_USER: str | None = None
+    POSTGRES_PASSWORD: str | None = None
+    POSTGRES_DB: str | None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
     def sqlalchemy_database_uri(self) -> PostgresDsn:
         """Get SQLAlchemy database URI."""
+        required_vars = {
+            "POSTGRES_SERVER": self.POSTGRES_SERVER,
+            "POSTGRES_PORT": self.POSTGRES_PORT,
+            "POSTGRES_USER": self.POSTGRES_USER,
+            "POSTGRES_PASSWORD": self.POSTGRES_PASSWORD,
+            "POSTGRES_DB": self.POSTGRES_DB,
+        }
+        missing = [name for name, value in required_vars.items() if value is None]
+        if missing:
+            raise ValueError(
+                f"Missing required PostgreSQL environment variables: {', '.join(missing)}"
+            )
+
         return MultiHostUrl.build(  # type: ignore
             scheme="postgresql+psycopg",
             username=self.POSTGRES_USER,
@@ -80,6 +80,17 @@ class Settings(BaseSettings):
             port=self.POSTGRES_PORT,
             path=self.POSTGRES_DB,
         )
+
+    # LLM Integration
+    ANTHROPIC_API_KEY: str | None = None
+    ANTHROPIC_MODEL: str = "claude-haiku-4-5"
+    ANTHROPIC_MAX_TOKENS: int = 1024
+
+    # S3 Storage for our assets (S3-compatible)
+    STORAGE_S3_ENDPOINT: str | None = None
+    STORAGE_S3_ACCESS_KEY: str | None = None
+    STORAGE_S3_SECRET_KEY: str | None = None
+    STORAGE_S3_BUCKET: str = "skyglass"
 
     # Email
     SMTP_TLS: bool = True
@@ -104,14 +115,18 @@ class Settings(BaseSettings):
         """Check if email is configured."""
         return bool(self.SMTP_HOST and self.EMAILS_FROM_EMAIL)
 
-    # Access keys
-    PLANETARY_COMPUTER_SUBSCRIPTION_KEY: str | None = None
+    # CORS origins
+    BACKEND_CORS_ORIGINS: Annotated[
+        list[AnyUrl] | str, BeforeValidator(parse_cors)
+    ] = []
 
-    # S3 Storage for our assets (S3-compatible)
-    STORAGE_S3_ENDPOINT: str | None = None
-    STORAGE_S3_ACCESS_KEY: str | None = None
-    STORAGE_S3_SECRET_KEY: str | None = None
-    STORAGE_S3_BUCKET: str = "skyglass"
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def all_cors_origins(self) -> list[str]:
+        """Get list of all allowed CORS origins."""
+        return [str(origin).rstrip("/") for origin in self.BACKEND_CORS_ORIGINS] + [
+            self.FRONTEND_HOST
+        ]
 
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         """Make sure the secret variable is properly configured."""

@@ -43,9 +43,14 @@ class SceneProcessingService:
     and stores them in S3-compatible object storage.
     """
 
-    def __init__(self, s3_client: S3Client | None = None) -> None:
+    def __init__(
+        self, s3_client: S3Client | None = None, storage_bucket: str | None = None
+    ) -> None:
         """Initialize the scene processing service."""
         self._storage_s3_client = s3_client
+        self.storage_bucket = (
+            storage_bucket if storage_bucket is not None else settings.STORAGE_S3_BUCKET
+        )
 
     @property
     def storage_s3_client(self) -> S3Client:
@@ -183,7 +188,7 @@ class SceneProcessingService:
         try:
             memfile.seek(0)
             self.storage_s3_client.put_object(
-                Bucket=settings.STORAGE_S3_BUCKET,
+                Bucket=self.storage_bucket,
                 Key=s3_path,
                 Body=memfile.read(),
                 ContentType="image/tiff",
@@ -193,4 +198,4 @@ class SceneProcessingService:
             msg = f"Failed to upload scene to S3: {e!s}"
             raise S3StorageError(msg) from e
 
-        return f"s3://{settings.STORAGE_S3_BUCKET}/{s3_path}"
+        return f"s3://{self.storage_bucket}/{s3_path}"

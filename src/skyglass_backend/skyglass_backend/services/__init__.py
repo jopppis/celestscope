@@ -1,5 +1,6 @@
 """Services module for external integrations."""
 
+from skyglass_backend.services import llm
 from skyglass_backend.services.scene_processing import (
     S3StorageError,
     SceneProcessingError,
@@ -20,4 +21,5 @@ __all__ = [
     "SceneProcessingError",
     "SceneProcessingService",
     "SchedulerService",
+    "llm",
 ]

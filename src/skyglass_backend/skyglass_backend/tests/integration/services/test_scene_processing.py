@@ -43,7 +43,7 @@ def s3_client() -> Generator[S3Client]:
             aws_access_key_id="test-key",
             aws_secret_access_key="test-secret",
         )
-        mocked_s3_client.create_bucket(Bucket="skyglass")
+        mocked_s3_client.create_bucket(Bucket="test-bucket")
 
         with patch(
             "skyglass_backend.services.scene_processing.settings"
@@ -51,7 +51,7 @@ def s3_client() -> Generator[S3Client]:
             mock_settings.STORAGE_S3_ENDPOINT = None
             mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
             mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
-            mock_settings.STORAGE_S3_BUCKET = "skyglass"
+            mock_settings.STORAGE_S3_BUCKET = "test-bucket"
 
             yield mocked_s3_client
 
@@ -105,19 +105,21 @@ def test_scene_processing_workflow(
         "sign_planetary_computer_url",
         return_value=test_raster_path,
     ):
-        processing_service = SceneProcessingService(s3_client)
+        processing_service = SceneProcessingService(
+            s3_client, storage_bucket="test-bucket"
+        )
         processing_service.process_scene(scene=scene)
 
         assert scene.processed == True
         assert scene == scene
 
         # Verify the scene was uploaded to S3
-        assert scene.url == f"s3://skyglass/scenes/{scene.id}.tif"
+        assert scene.url == f"s3://test-bucket/scenes/{scene.id}.tif"
         assert scene.geometry is not None
 
         # Verify the file exists in mocked S3
-        s3_key = scene.url.replace("s3://skyglass/", "")
-        response = s3_client.get_object(Bucket="skyglass", Key=s3_key)
+        s3_key = scene.url.replace("s3://test-bucket/", "")
+        response = s3_client.get_object(Bucket="test-bucket", Key=s3_key)
         assert response["Body"] is not None
 
 
@@ -131,7 +133,6 @@ def test_real_data_access(
     This test is meant to be a simple interface to test accessing files from
     STAC. It is not meant as a proper test that runs with other normal tests.
     """
-    processing_service = SceneProcessingService()
     stac_client = STACClient(
         api_url=PLANETARY_COMPUTER_STAC_API_URL,
         collection_id=PLANETARY_COMPUTER_S2_COLLECTION,
