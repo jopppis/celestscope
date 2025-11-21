@@ -119,6 +119,8 @@ exclude = [
     "D103",  # missing docstring in function
 ]
 
+[tool.ruff.lint.isort]
+known-first-party = ["skyglass_backend"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
