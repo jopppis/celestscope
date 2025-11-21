@@ -9,7 +9,6 @@ import logging
 from pathlib import Path
 
 import anthropic
-from anthropic import transform_schema
 from jinja2 import Environment, FileSystemLoader
 from pydantic import BaseModel, Field
 from tenacity import retry, stop_after_attempt, wait_exponential
@@ -145,7 +144,7 @@ class AnthropicLLMProvider:
 
             image_b64 = base64.standard_b64encode(image_data).decode("utf-8")
 
-            message = self.client.beta.messages.create(
+            response = self.client.beta.messages.parse(
                 betas=[
                     "structured-outputs-2025-11-13",  # structured outputs is in beta
                 ],
@@ -170,22 +169,7 @@ class AnthropicLLMProvider:
                         ],
                     }
                 ],
-                output_format={
-                    "type": "json_schema",
-                    "schema": transform_schema(AnalysisResponse),
-                },
-            )
-
-            response_data = AnalysisResponse.model_validate_json(
-                message.content[0].text
-            )
-
-            return ImageAnalysisResult(
-                interpretation_text=response_data.interpretation,
-                alert_triggered=response_data.alert,
-                confidence=response_data.confidence,
-                model_name=self.model,
-                prompt_version=self.PROMPT_ID,
+                output_format=AnalysisResponse,
             )
 
         except anthropic.APIError as e:
@@ -196,3 +180,14 @@ class AnthropicLLMProvider:
             msg = f"Failed to analyze image: {e!s}"
             logger.exception(msg)
             raise AnthropicLLMError(msg) from e
+
+        if response.parsed_output is None:
+            raise AnthropicLLMError("Invalid response from LLM")
+
+        return ImageAnalysisResult(
+            interpretation_text=response.parsed_output.interpretation,
+            alert_triggered=response.parsed_output.alert,
+            confidence=response.parsed_output.confidence,
+            model_name=self.model,
+            prompt_version=self.PROMPT_ID,
+        )
