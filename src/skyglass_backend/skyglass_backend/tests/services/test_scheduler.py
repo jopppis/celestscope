@@ -66,8 +66,10 @@ def test_scheduler_start_and_shutdown(scheduler_service: SchedulerService):
     assert scheduler_service.scheduler.running
 
     jobs = scheduler_service.scheduler.get_jobs()
-    assert len(jobs) == 1
-    assert jobs[0].id == "process_active_monitorings"
+    assert len(jobs) == 2
+    job_ids = {job.id for job in jobs}
+    assert "process_active_monitorings" in job_ids
+    assert "process_uninterpreted_scenes" in job_ids
 
     scheduler_service.shutdown()
     assert not scheduler_service.scheduler.running

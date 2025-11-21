@@ -10,14 +10,10 @@ from moto import mock_aws
 from mypy_boto3_s3 import S3Client
 from sqlmodel import Session
 
-from skyglass_backend.constants import (
-    PLANETARY_COMPUTER_S2_COLLECTION,
-    PLANETARY_COMPUTER_STAC_API_URL,
-)
 from skyglass_backend.models import Scene
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI
-from skyglass_backend.services import SceneProcessingService, STACClient
+from skyglass_backend.services import SceneProcessingService
 
 
 @pytest.fixture
@@ -108,66 +104,16 @@ def test_scene_processing_workflow(
         processing_service = SceneProcessingService(
             s3_client, storage_bucket="test-bucket"
         )
-        processing_service.process_scene(scene=scene)
+        processing_service.process_scene(db_session, scene=scene)
 
         assert scene.processed == True
         assert scene == scene
 
         # Verify the scene was uploaded to S3
-        assert scene.url == f"s3://test-bucket/scenes/{scene.id}.tif"
+        assert scene.url == f"s3://test-bucket/scenes/{scene.id}.png"
         assert scene.geometry is not None
 
         # Verify the file exists in mocked S3
         s3_key = scene.url.replace("s3://test-bucket/", "")
         response = s3_client.get_object(Bucket="test-bucket", Key=s3_key)
         assert response["Body"] is not None
-
-
-@pytest.mark.skip(reason="Manual test - run with --run-skipped")
-def test_real_data_access(
-    db_session: Session,
-    test_monitoring: Monitoring,
-):
-    """Test scene processing with real data and store in real bucket.
-
-    This test is meant to be a simple interface to test accessing files from
-    STAC. It is not meant as a proper test that runs with other normal tests.
-    """
-    stac_client = STACClient(
-        api_url=PLANETARY_COMPUTER_STAC_API_URL,
-        collection_id=PLANETARY_COMPUTER_S2_COLLECTION,
-    )
-    stac_image_create = stac_client.get_item_by_id(
-        "S2A_MSIL2A_20250620T100041_R122_T35VLG_20250620T114316"
-    )
-    stac_image = Image.model_validate(stac_image_create)
-
-    processing_service = SceneProcessingService()
-
-    monitoring_geom_wkt = "POLYGON ((23.7821245027098378 60.20943691842237655, 23.80852194672645084 60.20972700022475266, 23.80933417577311673 60.19238010844241415, 23.77400221224318955 60.19046556854669916, 23.7821245027098378 60.20943691842237655))"
-
-    aoi = MonitoringAOI(
-        monitoring_id=test_monitoring.id,
-        geometry=monitoring_geom_wkt,
-    )
-    db_session.add(aoi)
-    db_session.commit()
-    db_session.refresh(aoi)
-
-    db_session.add(stac_image)
-    db_session.commit()
-    db_session.refresh(stac_image)
-
-    scene = Scene(
-        image_id=stac_image.id,
-        monitoring_aoi_id=aoi.id,
-    )
-    db_session.add(scene)
-    db_session.commit()
-    db_session.refresh(scene)
-
-    processing_service.process_scene(scene=scene)
-
-    db_session.add(scene)
-    db_session.commit()
-    db_session.refresh(scene)

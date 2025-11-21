@@ -83,7 +83,7 @@ class Settings(BaseSettings):
 
     # LLM Integration
     ANTHROPIC_API_KEY: str | None = None
-    ANTHROPIC_MODEL: str = "claude-haiku-4-5"
+    ANTHROPIC_MODEL: str = "claude-sonnet-4-5"
     ANTHROPIC_MAX_TOKENS: int = 1024
 
     # S3 Storage for our assets (S3-compatible)

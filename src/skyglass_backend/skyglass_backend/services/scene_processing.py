@@ -6,26 +6,33 @@ are stored in S3-compatible object storage (Hetzner).
 """
 
 import uuid
-from typing import cast
+from io import BytesIO
+from typing import Any, cast
 
 import boto3
+import numpy as np
 import planetary_computer
 import rasterio
+import rasterio.features
 import rasterio.windows
 from botocore.exceptions import ClientError
 from geoalchemy2.shape import from_shape
 from mypy_boto3_s3 import S3Client
 from pyproj import Transformer
 from rasterio.io import MemoryFile
+from scipy import ndimage
 from shapely import box
 from shapely.geometry import Polygon
 from shapely.ops import transform
+from sqlmodel import Session
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from skyglass_backend.constants import CRS_WGS_84, MAX_PIXELS_S2, SCENE_BUFFER_METERS
 from skyglass_backend.core.config import settings
 from skyglass_backend.models import Scene
 from skyglass_backend.utils.projections import buffer_geom_in_meters
+
+RGB_BAND_COUNT = 3
 
 
 class SceneProcessingError(Exception):
@@ -96,25 +103,21 @@ class SceneProcessingService:
                 f"Scene too large: {window.width}x{window.height} pixels"
             )
 
-    @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=2, max=10),
-        reraise=True,
-    )
-    def process_scene(
-        self,
-        scene: Scene,
-    ) -> None:
-        """Process a scene from COG imagery for a monitoring AOI.
+    def _fetch_raster(
+        self, scene: Scene, bbox: Polygon
+    ) -> tuple[np.ndarray, dict[str, Any]]:
+        """Fetch raster data from COG imagery for a scene.
 
-        Updates the scene in the database with processed information and marks it as processed.
+        Args:
+            scene: The scene to fetch raster data for.
+            bbox: The bbox to fetch raster for.
+
+        Returns:
+            Tuple of (raster data array, rasterio profile).
 
         Raises:
-            SceneProcessingError: If processing fails.
+            SceneProcessingError: If fetching fails.
         """
-        buffered_geom = self._buffer_geometry(scene.monitoring_aoi.geometry_shape)
-        bbox = box(*buffered_geom.bounds)
-
         signed_url = self.sign_planetary_computer_url(scene.image.url)
 
         try:
@@ -144,40 +147,188 @@ class SceneProcessingService:
                     }
                 )
 
-            with MemoryFile() as memfile:
-                with memfile.open(**profile) as dataset:
-                    dataset.write(data)
-                # dataset closed, memfile still open
-                s3_path = self._generate_s3_path(scene.id)
-                s3_url = self._upload_to_s3(memfile, s3_path)
-
-            cloud_cover = None
-
-            # Update scene in database
-            scene.url = s3_url
-            scene.geometry = cast(str, from_shape(bbox, srid=4326))
-            scene.cloud_cover = cloud_cover
-            scene.processed = True
-
         except Exception as e:
-            msg = f"Failed to process scene: {e!s}"
+            msg = f"Failed to fetch raster data: {e!s}"
             raise SceneProcessingError(msg) from e
+        else:
+            return data, profile
 
-    def _generate_s3_path(self, scene_id: uuid.UUID) -> str:
-        """Generate S3 storage path for a scene."""
-        return f"scenes/{scene_id}.tif"
+    def _improve_aoi_boundary_visibility(
+        self, boundary_mask: np.ndarray, raster_height: int, raster_width: int
+    ) -> np.ndarray:
+        """Improve visibility of AOI boundary mask.
+
+        Dilate the boundary to make it visible on larger images.
+        """
+        boundary_width = int(min((raster_height, raster_width)) * 0.003)
+        if boundary_width == 0:
+            return boundary_mask
+
+        return ndimage.binary_dilation(boundary_mask, iterations=boundary_width).astype(
+            np.uint8
+        )
+
+    def _draw_aoi_boundary(
+        self,
+        rgb_data: np.ndarray,
+        aoi_geometry: Polygon,
+        profile: dict[str, Any],
+        color: tuple[int, int, int] = (255, 0, 255),
+    ) -> np.ndarray:
+        """Draw AOI boundary on RGB raster data.
+
+        Args:
+            rgb_data: RGB raster data in (bands, rows, cols) format.
+            aoi_geometry: The AOI geometry to highlight (in WGS84).
+            profile: Rasterio profile.
+            color: RGB color tuple for the boundary line.
+            width: Width of the boundary line in pixels.
+
+        Returns:
+            RGB data with drawn boundary.
+        """
+        to_raster_crs = Transformer.from_crs(
+            CRS_WGS_84, profile["crs"], always_xy=True
+        ).transform
+        aoi_raster_crs = transform(to_raster_crs, aoi_geometry)
+
+        raster_height = rgb_data.shape[1]
+        raster_width = rgb_data.shape[2]
+        boundary_mask = rasterio.features.rasterize(
+            [(aoi_raster_crs.exterior, 1)],
+            out_shape=(raster_height, raster_width),
+            transform=profile["transform"],
+            fill=0,
+            dtype=np.uint8,
+        )
+
+        boundary_mask = self._improve_aoi_boundary_visibility(
+            boundary_mask=boundary_mask,
+            raster_height=raster_height,
+            raster_width=raster_width,
+        )
+
+        # set the color to the boundary on the raster
+        for i, channel_color in enumerate(color):
+            rgb_data[i] = np.where(boundary_mask, channel_color, rgb_data[i])
+
+        return rgb_data
+
+    def _raster_to_png_with_aoi(
+        self,
+        rgb_data: np.ndarray,
+        profile: dict[str, Any],
+        aoi_geometry: Polygon,
+    ) -> BytesIO:
+        """Convert raster data to PNG with highlighted AOI boundary.
+
+        Args:
+            rgb_data: Raster data array from rasterio in (bands, rows, cols) format.
+            profile: Rasterio profile with transform information.
+            aoi_geometry: The AOI geometry to highlight (in WGS84).
+
+        Returns:
+            BytesIO containing the PNG image data.
+
+        Raises:
+            SceneProcessingError: If conversion fails.
+        """
+        if rgb_data.shape[0] != RGB_BAND_COUNT:
+            msg = "Invalid TCI raster for PNG conversion"
+            raise SceneProcessingError(msg)
+
+        rgb_data = self._draw_aoi_boundary(
+            rgb_data,
+            aoi_geometry,
+            profile,
+        )
+
+        png_buffer = BytesIO()
+        with MemoryFile() as memfile:
+            with memfile.open(
+                driver="PNG",
+                height=rgb_data.shape[1],
+                width=rgb_data.shape[2],
+                count=RGB_BAND_COUNT,
+                dtype=np.uint8,
+            ) as dst:
+                dst.write(rgb_data)
+
+            png_buffer.write(memfile.read())
+            png_buffer.seek(0)
+
+        return png_buffer
 
     @retry(
         stop=stop_after_attempt(3),
         wait=wait_exponential(multiplier=1, min=2, max=10),
         reraise=True,
     )
-    def _upload_to_s3(self, memfile: MemoryFile, s3_path: str) -> str:
+    def process_scene(
+        self,
+        session: Session,
+        scene: Scene,
+    ) -> None:
+        """Process a scene from COG imagery for a monitoring AOI.
+
+        Updates the scene in the database with processed information and marks it as processed.
+
+        Raises:
+            SceneProcessingError: If processing fails.
+        """
+        try:
+            buffered_geom = self._buffer_geometry(scene.monitoring_aoi.geometry_shape)
+            bbox = box(*buffered_geom.bounds)
+
+            data, profile = self._fetch_raster(scene, bbox)
+
+            # Convert to PNG with highlighted AOI boundary
+            png_buffer = self._raster_to_png_with_aoi(
+                data, profile, scene.monitoring_aoi.geometry_shape
+            )
+
+            # Upload PNG to S3
+            s3_path = self._generate_s3_path(scene.id, extension="png")
+            s3_url = self._upload_to_s3(png_buffer, s3_path, content_type="image/png")
+
+            # Update scene metadata
+            scene.url = s3_url
+            scene.geometry = cast(str, from_shape(bbox, srid=4326))
+            scene.cloud_cover = None
+            scene.processed = True
+
+            session.flush()
+
+        except Exception as e:
+            msg = f"Failed to process scene: {e!s}"
+            raise SceneProcessingError(msg) from e
+
+    def _generate_s3_path(self, scene_id: uuid.UUID, extension: str = "tif") -> str:
+        """Generate S3 storage path for a scene.
+
+        Args:
+            scene_id: UUID of the scene.
+            extension: File extension (without dot).
+
+        Returns:
+            S3 object key path.
+        """
+        return f"scenes/{scene_id}.{extension}"
+
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=1, min=2, max=10),
+        reraise=True,
+    )
+    def _upload_to_s3(
+        self, file_buffer: BytesIO, s3_path: str, content_type: str = "image/tiff"
+    ) -> str:
         """Upload a file to S3 storage.
 
         Args:
-            memfile: Rasterio MemoryFile containing the scene data.
+            file_buffer: BytesIO buffer containing the file data.
             s3_path: S3 object key path.
+            content_type: MIME type of the file.
 
         Returns:
             S3 URL to the uploaded file.
@@ -186,12 +337,12 @@ class SceneProcessingService:
             S3StorageError: If upload fails.
         """
         try:
-            memfile.seek(0)
+            file_buffer.seek(0)
             self.storage_s3_client.put_object(
                 Bucket=self.storage_bucket,
                 Key=s3_path,
-                Body=memfile.read(),
-                ContentType="image/tiff",
+                Body=file_buffer.read(),
+                ContentType=content_type,
             )
 
         except ClientError as e:

@@ -97,7 +97,7 @@ class AnthropicLLMProvider:
     def _build_prompt(
         self,
         monitoring_definition: str,
-        image_metadata: dict[str, str | float | None] | None = None,
+        image_metadata: dict[str, str] | None = None,
     ) -> str:
         """Build the analysis prompt for the LLM.
 
@@ -122,7 +122,7 @@ class AnthropicLLMProvider:
         self,
         image_data: bytes,
         monitoring_definition: str,
-        image_metadata: dict[str, str | float | None] | None = None,
+        image_metadata: dict[str, str] | None = None,
         media_type: AllowedMediaType = "image/png",
     ) -> ImageAnalysisResult:
         """Analyze a satellite image using Anthropic's Claude Vision API.

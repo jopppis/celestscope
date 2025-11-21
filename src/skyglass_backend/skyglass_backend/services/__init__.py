@@ -1,6 +1,10 @@
 """Services module for external integrations."""
 
 from skyglass_backend.services import llm
+from skyglass_backend.services.interpretation_service import (
+    InterpretationError,
+    InterpretationService,
+)
 from skyglass_backend.services.scene_processing import (
     S3StorageError,
     SceneProcessingError,
@@ -14,6 +18,8 @@ from skyglass_backend.services.stac_client import (
 )
 
 __all__ = [
+    "InterpretationError",
+    "InterpretationService",
     "MissingAssetError",
     "S3StorageError",
     "STACClient",

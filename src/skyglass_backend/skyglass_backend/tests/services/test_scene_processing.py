@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Generator
 from unittest.mock import MagicMock, patch
 
+import numpy as np
 import pytest
 import rasterio
 from botocore.exceptions import ClientError
@@ -214,18 +215,20 @@ def test_process_scene_success(
     mock_src = MagicMock()
     mock_src.meta = {
         "driver": "GTiff",
-        "dtype": "uint16",
+        "dtype": "uint8",
         "nodata": None,
         "width": 100,
         "height": 100,
-        "count": 1,
+        "count": 3,
         "crs": "EPSG:4326",
         "transform": rasterio.Affine(1, 0, 0, 0, -1, 0),
     }
     mock_src.profile = mock_src.meta.copy()
     mock_src.crs = "EPSG:4326"
     mock_src.transform = rasterio.Affine(1, 0, 0, 0, -1, 0)
-    mock_src.read.return_value = MagicMock()
+    # Create mock raster data with 3 bands (RGB) and 50x50 pixels
+    mock_raster_data = np.zeros((3, 50, 50), dtype=np.uint8)
+    mock_src.read.return_value = mock_raster_data
     mock_src.window_transform.return_value = rasterio.Affine(1, 0, 0, 0, -1, 0)
     mock_src.__enter__.return_value = mock_src
     mock_rasterio_open.return_value = mock_src
@@ -253,9 +256,7 @@ def test_process_scene_success(
                 mock_dataset
             )
 
-            scene_processing_service.process_scene(
-                scene=scene,
-            )
+            scene_processing_service.process_scene(session=MagicMock(), scene=scene)
 
             # Verify URL signing was called correctly
             mock_sign.assert_called_once_with("https://example.com/image.tif")
@@ -273,16 +274,13 @@ def test_process_scene_success(
             # Verify S3 upload with exact parameters
             mock_s3_client.put_object.assert_called_once_with(
                 Bucket="test-bucket",
-                Key=f"scenes/{sample_image_id}.tif",
+                Key=f"scenes/{sample_image_id}.png",
                 Body=b"test-data",
-                ContentType="image/tiff",
+                ContentType="image/png",
             )
 
-            # Verify memfile was seeked to beginning before upload
-            mock_memfile_instance.seek.assert_called_once_with(0)
-
             # Verify scene was updated
-            assert scene.url == f"s3://test-bucket/scenes/{sample_image_id}.tif"
+            assert scene.url == f"s3://test-bucket/scenes/{sample_image_id}.png"
             assert scene.cloud_cover is None
             assert scene.geometry is not None
             assert scene.processed is True
@@ -319,7 +317,7 @@ def test_process_scene_rasterio_error(
     mock_rasterio_open.side_effect = Exception("Failed to open COG")
 
     with pytest.raises(SceneProcessingError, match="Failed to process scene"):
-        scene_processing_service.process_scene(scene=scene)
+        scene_processing_service.process_scene(session=MagicMock(), scene=scene)
 
 
 def test_upload_to_s3_error(scene_processing_service, mock_s3_client):

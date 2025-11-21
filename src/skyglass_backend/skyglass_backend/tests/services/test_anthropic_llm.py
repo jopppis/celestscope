@@ -109,21 +109,18 @@ def test_structured_response_validation():
 
 def test_analyze_image_success(llm_provider, mock_anthropic_client):
     """Test successful image analysis with structured outputs."""
-    import json
-
-    mock_message = Mock()
-    mock_content = Mock()
-    mock_content.text = json.dumps(
-        {
-            "interpretation": "Clear deforestation detected in northern section",
-            "alert": True,
-            "confidence": 0.92,
-        }
+    mock_parsed_output = Mock()
+    mock_parsed_output.interpretation = (
+        "Clear deforestation detected in northern section"
     )
-    mock_message.content = [mock_content]
+    mock_parsed_output.alert = True
+    mock_parsed_output.confidence = 0.92
+
+    mock_response = Mock()
+    mock_response.parsed_output = mock_parsed_output
 
     mock_beta_messages = Mock()
-    mock_beta_messages.create.return_value = mock_message
+    mock_beta_messages.parse.return_value = mock_response
 
     mock_beta = Mock()
     mock_beta.messages = mock_beta_messages
@@ -146,8 +143,8 @@ def test_analyze_image_success(llm_provider, mock_anthropic_client):
     assert result.model_name == llm_provider.model
     assert result.prompt_version == llm_provider.PROMPT_ID
 
-    mock_beta_messages.create.assert_called_once()
-    call_args = mock_beta_messages.create.call_args
+    mock_beta_messages.parse.assert_called_once()
+    call_args = mock_beta_messages.parse.call_args
     assert call_args.kwargs["model"] == llm_provider.model
     assert call_args.kwargs["max_tokens"] == llm_provider.max_tokens
     assert call_args.kwargs["betas"] == ["structured-outputs-2025-11-13"]
@@ -164,7 +161,7 @@ def test_analyze_image_api_error(llm_provider, mock_anthropic_client):
     api_error = anthropic.APIError("API error", request=mock_request, body=None)
 
     mock_beta_messages = Mock()
-    mock_beta_messages.create.side_effect = api_error
+    mock_beta_messages.parse.side_effect = api_error
 
     mock_beta = Mock()
     mock_beta.messages = mock_beta_messages
@@ -180,7 +177,7 @@ def test_analyze_image_api_error(llm_provider, mock_anthropic_client):
 def test_analyze_image_generic_error(llm_provider, mock_anthropic_client):
     """Test handling of generic errors during analysis."""
     mock_beta_messages = Mock()
-    mock_beta_messages.create.side_effect = ValueError("Unexpected error")
+    mock_beta_messages.parse.side_effect = ValueError("Unexpected error")
 
     mock_beta = Mock()
     mock_beta.messages = mock_beta_messages
