@@ -121,10 +121,8 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Write necessary integration tests
 
 4. **Image-to-LLM Pipeline**
-   - [ ] Implement image encoding for Vision API
-   - [ ] Add image size/format validation
-   - [ ] Implement batching for multiple scenes (if applicable)
-   - [ ] Write integration tests for image-to-interpretation flow
+   - [x] Implement image encoding for Vision API
+   - [x] Add image size/format validation
 
 5. **Monitoring Definition Language**
    - [ ] Define natural language format for monitoring definitions
@@ -136,36 +134,30 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ### Notification System ⏳
 
 1. **Resend Email Integration**
-   - [ ] Create Resend API client
-   - [ ] Implement API key management
-   - [ ] Add email template system
-   - [ ] Implement delivery tracking
-   - [ ] Add bounce/complaint handling
-   - [ ] Write unit tests for email client
-
-2. **Email Templates**
-   - [ ] Design alert notification email template (HTML + plain text)
-   - [ ] Design welcome email template
+   - [ ] Integrate monitoring notification system with existing email funcitonality
+   - [ ] Design template for monitoring alerts
    - [ ] Design monitoring confirmation template
    - [ ] Add support for embedded images/links to scenes
-   - [ ] Implement template versioning
-   - [ ] Test templates across email clients
+   - [ ] Implement delivery tracking if possible
+   - [ ] Add bounce/complaint handling if possible
+   - [ ] Consider adding template versioning if not already done
+   - [ ] Write unit tests for email if not done already
 
-3. **Notification Logic**
+2. **Notification Logic**
    - [ ] Implement notification triggering based on interpretations
    - [ ] Add user notification preferences (frequency, types)
    - [ ] Implement notification batching (avoid spam)
    - [ ] Add notification history tracking
    - [ ] Write unit tests for notification logic
 
-4. **Rate Limiting**
+3. **Rate Limiting**
    - [ ] Implement per-user notification rate limits
    - [ ] Add global rate limiting for email sending
    - [ ] Implement backoff for failed deliveries
    - [ ] Add monitoring for rate limit violations
    - [ ] Write tests for rate limiting
 
-5. **Notification Preferences**
+4. **Notification Preferences**
    - [ ] Add user preferences model (email enabled, frequency, quiet hours)
    - [ ] Implement preference management API endpoints
    - [ ] Add preference validation

@@ -48,6 +48,7 @@ def s3_client() -> Generator[S3Client]:
             mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
             mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
             mock_settings.STORAGE_S3_BUCKET = "test-bucket"
+            mock_settings.MAX_LLM_IMAGE_SIZE = 1024
 
             yield mocked_s3_client
 

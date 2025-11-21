@@ -85,6 +85,7 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: str | None = None
     ANTHROPIC_MODEL: str = "claude-sonnet-4-5"
     ANTHROPIC_MAX_TOKENS: int = 1024
+    MAX_LLM_IMAGE_SIZE: int = 1024
 
     # S3 Storage for our assets (S3-compatible)
     STORAGE_S3_ENDPOINT: str | None = None

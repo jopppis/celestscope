@@ -18,6 +18,7 @@ import rasterio.windows
 from botocore.exceptions import ClientError
 from geoalchemy2.shape import from_shape
 from mypy_boto3_s3 import S3Client
+from PIL import Image
 from pyproj import Transformer
 from rasterio.io import MemoryFile
 from scipy import ndimage
@@ -214,6 +215,38 @@ class SceneProcessingService:
 
         return rgb_data
 
+    def _resize_png(self, png_buffer: BytesIO, max_size: int) -> BytesIO:
+        """Resize PNG image if it exceeds max dimension.
+
+        Args:
+            png_buffer: BytesIO buffer containing PNG image data.
+            max_size: Maximum size for the largest dimension.
+
+        Returns:
+            BytesIO containing the resized PNG image data.
+        """
+        png_buffer.seek(0)
+        img = Image.open(png_buffer)
+
+        width, height = img.size
+        max_dim = max(width, height)
+
+        if max_dim <= max_size:
+            png_buffer.seek(0)
+            return png_buffer
+
+        scale_factor = max_size / max_dim
+        new_width = int(width * scale_factor)
+        new_height = int(height * scale_factor)
+
+        img_resized = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+        resized_buffer = BytesIO()
+        img_resized.save(resized_buffer, format="PNG")
+        resized_buffer.seek(0)
+
+        return resized_buffer
+
     def _raster_to_png_with_aoi(
         self,
         rgb_data: np.ndarray,
@@ -257,7 +290,7 @@ class SceneProcessingService:
             png_buffer.write(memfile.read())
             png_buffer.seek(0)
 
-        return png_buffer
+        return self._resize_png(png_buffer, settings.MAX_LLM_IMAGE_SIZE)
 
     @retry(
         stop=stop_after_attempt(3),

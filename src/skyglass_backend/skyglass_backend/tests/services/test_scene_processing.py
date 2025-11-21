@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Generator
+from io import BytesIO
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -9,6 +10,7 @@ import pytest
 import rasterio
 from botocore.exceptions import ClientError
 from geoalchemy2.shape import from_shape
+from PIL import Image
 from shapely import wkt
 from shapely.geometry import Polygon, box
 
@@ -39,6 +41,7 @@ def scene_processing_service(mock_s3_client) -> Generator[SceneProcessingService
         mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
         mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
         mock_settings.STORAGE_S3_BUCKET = "test-bucket"
+        mock_settings.MAX_LLM_IMAGE_SIZE = 1024
 
         yield SceneProcessingService(mock_s3_client, "test-bucket")
 
@@ -256,7 +259,11 @@ def test_process_scene_success(
                 mock_dataset
             )
 
-            scene_processing_service.process_scene(session=MagicMock(), scene=scene)
+            # Mock _resize_png to return the buffer as-is
+            with patch.object(
+                scene_processing_service, "_resize_png", side_effect=lambda buf, _: buf
+            ):
+                scene_processing_service.process_scene(session=MagicMock(), scene=scene)
 
             # Verify URL signing was called correctly
             mock_sign.assert_called_once_with("https://example.com/image.tif")
@@ -348,3 +355,80 @@ def test_upload_to_s3_error(scene_processing_service, mock_s3_client):
             Body=b"test-data",
             ContentType="image/tiff",
         )
+
+
+def test_resize_png_no_resize_needed(scene_processing_service):
+    """Test that PNG is not resized when it's already below max size."""
+    rng = np.random.default_rng()
+    img_array = rng.integers(0, 255, (512, 512, 3), dtype=np.uint8)
+    img = Image.fromarray(img_array)
+
+    png_buffer = BytesIO()
+    img.save(png_buffer, format="PNG")
+    png_buffer.seek(0)
+
+    max_size = 1024
+
+    resized_buffer = scene_processing_service._resize_png(png_buffer, max_size)
+
+    # Verify no resizing occurred (should return same buffer)
+    assert resized_buffer is png_buffer
+    resized_img = Image.open(resized_buffer)
+    assert resized_img.size == (512, 512)
+
+
+def test_resize_png_resize_height(scene_processing_service):
+    """Test that PNG is resized when height exceeds max size."""
+    rng = np.random.default_rng()
+    img_array = rng.integers(0, 255, (2048, 1024, 3), dtype=np.uint8)
+    img = Image.fromarray(img_array)
+
+    png_buffer = BytesIO()
+    img.save(png_buffer, format="PNG")
+    png_buffer.seek(0)
+
+    max_size = 1024
+
+    resized_buffer = scene_processing_service._resize_png(png_buffer, max_size)
+
+    # Verify resize occurred
+    resized_img = Image.open(resized_buffer)
+    assert resized_img.size == (512, 1024)  # width scaled proportionally
+
+
+def test_resize_png_resize_width(scene_processing_service):
+    """Test that PNG is resized when width exceeds max size."""
+    rng = np.random.default_rng()
+    img_array = rng.integers(0, 255, (1024, 2048, 3), dtype=np.uint8)
+    img = Image.fromarray(img_array)
+
+    png_buffer = BytesIO()
+    img.save(png_buffer, format="PNG")
+    png_buffer.seek(0)
+
+    max_size = 1024
+
+    resized_buffer = scene_processing_service._resize_png(png_buffer, max_size)
+
+    # Verify resize occurred
+    resized_img = Image.open(resized_buffer)
+    assert resized_img.size == (1024, 512)  # height scaled proportionally
+
+
+def test_resize_png_maintains_aspect_ratio(scene_processing_service):
+    """Test that PNG resizing maintains aspect ratio."""
+    rng = np.random.default_rng()
+    img_array = rng.integers(0, 255, (2048, 2048, 3), dtype=np.uint8)
+    img = Image.fromarray(img_array)
+
+    png_buffer = BytesIO()
+    img.save(png_buffer, format="PNG")
+    png_buffer.seek(0)
+
+    max_size = 1024
+
+    resized_buffer = scene_processing_service._resize_png(png_buffer, max_size)
+
+    # Verify aspect ratio maintained (square image stays square)
+    resized_img = Image.open(resized_buffer)
+    assert resized_img.size == (1024, 1024)
