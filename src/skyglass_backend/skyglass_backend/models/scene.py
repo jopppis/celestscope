@@ -48,6 +48,8 @@ class Scene(SQLModel, table=True):
 
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
 
+    # Scene has been processed to generate a scene image for LLM interpretation
+    # Does not mean that the LLM interpretation is done
     processed: bool = Field(default=False, index=True)
 
     created_at: datetime = Field(

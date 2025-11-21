@@ -169,6 +169,7 @@ def test_monitoring(
         monitoring_type_id=test_monitoring_type.id,
         name="Test Monitoring",
         active=True,
+        extra_info="Check if anybody seems to be cutting the trees in the forest in large volumes",
     )
     db_session.add(monitoring)
     db_session.commit()

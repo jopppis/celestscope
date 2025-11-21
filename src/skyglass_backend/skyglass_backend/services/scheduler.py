@@ -18,9 +18,17 @@ from skyglass_backend.constants import (
     PLANETARY_COMPUTER_STAC_API_URL,
 )
 from skyglass_backend.db.engine import get_engine
-from skyglass_backend.models import Image, Monitoring, MonitoringAOI, Scene
+from skyglass_backend.models import (
+    Image,
+    Interpretation,
+    Monitoring,
+    MonitoringAOI,
+    Scene,
+)
 from skyglass_backend.models.image import ImageCreate
 from skyglass_backend.models.scene import SceneCreate
+from skyglass_backend.services.interpretation_service import InterpretationService
+from skyglass_backend.services.llm.anthropic_provider import AnthropicLLMProvider
 from skyglass_backend.services.scene_processing import SceneProcessingService
 from skyglass_backend.services.stac_client import STACClient
 
@@ -38,12 +46,14 @@ class SchedulerService:
         self,
         stac_client: STACClient | None = None,
         scene_processing_service: SceneProcessingService | None = None,
+        interpretation_service: InterpretationService | None = None,
     ) -> None:
         """Initialize the scheduler service.
 
         Args:
             stac_client: STAC client for searching satellite imagery.
             scene_processing_service: Service for processing scenes.
+            interpretation_service: Service for interpreting scenes.
         """
         self.scheduler = BackgroundScheduler()
         self.stac_client = stac_client or STACClient(
@@ -52,6 +62,9 @@ class SchedulerService:
         )
         self.scene_processing_service = (
             scene_processing_service or SceneProcessingService()
+        )
+        self.interpretation_service = interpretation_service or InterpretationService(
+            llm_provider=AnthropicLLMProvider()
         )
 
     def start(self) -> None:
@@ -64,6 +77,15 @@ class SchedulerService:
                 timezone=UTC,
             ),
             id="process_active_monitorings",
+        )
+        self.scheduler.add_job(
+            self.process_uninterpreted_scenes,
+            trigger=IntervalTrigger(
+                hours=12,
+                start_date=datetime.now(UTC),
+                timezone=UTC,
+            ),
+            id="process_uninterpreted_scenes",
         )
         self.scheduler.start()
         logger.info("Scheduler started")
@@ -167,6 +189,50 @@ class SchedulerService:
             logger.exception(f"Error processing AOI {aoi.id}")
             raise
 
+    def _add_or_get_image(self, session: Session, image_create: ImageCreate) -> Image:
+        """Add Image to DB or get existing Image from the DB."""
+        existing_image = session.exec(
+            select(Image).where(Image.product_id == image_create.product_id)
+        ).first()
+
+        if existing_image:
+            return existing_image
+
+        image = Image.model_validate(image_create)
+        session.add(image)
+        session.flush()
+        session.refresh(image)
+        logger.info(f"Created new image {image.product_id}")
+
+        return image
+
+    def _add_or_get_scene(
+        self, session: Session, image: Image, aoi: MonitoringAOI
+    ) -> Scene:
+        """Add Scene to DB or get existing Scene from the DB."""
+        existing_scene = session.exec(
+            select(Scene).where(
+                Scene.image_id == image.id, Scene.monitoring_aoi_id == aoi.id
+            )
+        ).first()
+
+        if existing_scene:
+            logger.info(
+                f"Found existing Scene {existing_scene.id} for image {image.product_id} and AOI {aoi.id}"
+            )
+
+            return existing_scene
+
+        scene_create = SceneCreate(
+            image_id=image.id,
+            monitoring_aoi_id=aoi.id,
+        )
+        scene = Scene.model_validate(scene_create)
+        session.add(scene)
+        session.flush()
+
+        return scene
+
     def _process_image_for_aoi(
         self,
         session: Session,
@@ -180,59 +246,72 @@ class SchedulerService:
             image_create: Image creation model from STAC search.
             aoi: Monitoring AOI to process.
         """
-        existing_image = session.exec(
-            select(Image).where(Image.product_id == image_create.product_id)
-        ).first()
-
-        if existing_image:
-            image = existing_image
-        else:
-            image = Image.model_validate(image_create)
-            session.add(image)
-            session.flush()
-            session.refresh(image)
-            logger.info(f"Created new image {image.product_id}")
-
+        # get image
+        image = self._add_or_get_image(session, image_create)
         if not image.geometry_shape.intersects(aoi.geometry_shape):
             logger.warning(
                 f"Image {image.product_id} does not intersect AOI {aoi.id} despite stac returning it, skipping"
             )
             return
 
-        existing_scene = session.exec(
-            select(Scene).where(
-                Scene.image_id == image.id, Scene.monitoring_aoi_id == aoi.id
-            )
-        ).first()
-
-        if existing_scene and existing_scene.processed:
+        # get scene
+        scene = self._add_or_get_scene(session, image, aoi)
+        if scene.processed:
             logger.debug(
                 f"Processed scene already exists for image {image.product_id} and AOI {aoi.id}"
             )
             return
 
-        if not existing_scene:
-            scene_create = SceneCreate(
-                image_id=image.id,
-                monitoring_aoi_id=aoi.id,
-            )
-            scene = Scene.model_validate(scene_create)
-            session.add(scene)
-            session.flush()
-            logger.info(
-                f"Created scene {scene.id} for image {image.product_id} and AOI {aoi.id}"
-            )
-        else:
-            scene = existing_scene
-            logger.info(
-                f"Reprocessing unprocessed scene {scene.id} for image {image.product_id} and AOI {aoi.id}"
-            )
-
+        # process scene
         try:
-            self.scene_processing_service.process_scene(scene)
+            self.scene_processing_service.process_scene(session, scene)
             logger.info(f"Processed scene {scene.id}")
         except Exception:
             logger.exception(
                 f"Error processing scene {scene.id}, leaving unprocessed for retry"
             )
             raise
+
+    def process_uninterpreted_scenes(self, session: Session | None = None) -> None:
+        """Process uninterpreted scenes by running interpretation analysis.
+
+        This job:
+        1. Queries all processed scenes that haven't been interpreted yet
+        2. Runs the interpretation service for each scene
+        3. Handles failures gracefully (logs but doesn't crash)
+        """
+        if session is None:
+            with Session(get_engine()) as context_session:
+                self._process_uninterpreted_scenes(context_session)
+        else:
+            self._process_uninterpreted_scenes(session)
+
+    def _process_uninterpreted_scenes(self, session: Session) -> None:
+        """Process all uninterpreted scenes.
+
+        A scene is considered uninterpreted if it has been processed but has no
+        associated Interpretation record. This allows retrying failed interpretations.
+        """
+        logger.info("Starting process_uninterpreted_scenes job")
+
+        # Find all processed scenes that don't have an interpretation
+        uninterpreted_scenes = session.exec(
+            select(Scene)
+            .join(Interpretation)
+            .where(
+                Scene.processed == True,
+            )
+        ).all()
+
+        logger.info(f"Found {len(uninterpreted_scenes)} uninterpreted scenes")
+
+        for scene in uninterpreted_scenes:
+            try:
+                self.interpretation_service.interpret_scene(session, scene)
+                session.commit()
+                logger.info(f"Interpreted scene {scene.id}")
+            except Exception:
+                logger.exception(f"Error interpreting scene {scene.id}")
+                session.rollback()
+
+        logger.info("Completed process_uninterpreted_scenes job")
