@@ -3,8 +3,20 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
+from sqlmodel import Session
 
 from skyglass_backend.core.config import settings
+from skyglass_backend.models import (
+    Image,
+    Interpretation,
+    Monitoring,
+    MonitoringAOI,
+    MonitoringType,
+    Scene,
+)
+from skyglass_backend.tests.testing_utils.constants import (
+    TEST_GEOMETRY,
+)
 from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
 from skyglass_backend.utils import email
 
@@ -150,7 +162,6 @@ def test_send_email_with_tls() -> None:
         patch("skyglass_backend.core.config.settings.SMTP_HOST", "smtp.test.com"),
         patch("skyglass_backend.core.config.settings.SMTP_PORT", 587),
         patch("skyglass_backend.core.config.settings.SMTP_TLS", True),
-        patch("skyglass_backend.core.config.settings.SMTP_SSL", False),
         patch("skyglass_backend.core.config.settings.SMTP_USER", "user@test.com"),
         patch("skyglass_backend.core.config.settings.SMTP_PASSWORD", "password"),
         patch(
@@ -184,45 +195,6 @@ def test_send_email_with_tls() -> None:
         assert "ssl" not in smtp_options
 
 
-def test_send_email_with_ssl() -> None:
-    """Test sending email with SSL enabled."""
-    email_to = random_email()
-    subject = "Test Subject"
-    html_content = "<p>Test content</p>"
-
-    mock_message = MagicMock()
-    mock_send_response = MagicMock()
-    mock_message.send.return_value = mock_send_response
-
-    with (
-        patch("skyglass_backend.core.config.settings.SMTP_HOST", "smtp.test.com"),
-        patch("skyglass_backend.core.config.settings.SMTP_PORT", 465),
-        patch("skyglass_backend.core.config.settings.SMTP_TLS", False),
-        patch("skyglass_backend.core.config.settings.SMTP_SSL", True),
-        patch("skyglass_backend.core.config.settings.SMTP_USER", "user@test.com"),
-        patch("skyglass_backend.core.config.settings.SMTP_PASSWORD", "password"),
-        patch(
-            "skyglass_backend.core.config.settings.EMAILS_FROM_EMAIL", "from@test.com"
-        ),
-        patch("emails.Message", return_value=mock_message) as mock_message_class,
-    ):
-        email.send_email(
-            email_to=email_to,
-            subject=subject,
-            html_content=html_content,
-        )
-
-        # Verify Message was created
-        mock_message_class.assert_called_once()
-
-        # Verify send was called with SSL option
-        mock_message.send.assert_called_once()
-        call_kwargs = mock_message.send.call_args.kwargs
-        smtp_options = call_kwargs["smtp"]
-        assert smtp_options["ssl"]
-        assert "tls" not in smtp_options
-
-
 def test_send_email_with_auth() -> None:
     """Test sending email with SMTP authentication."""
     email_to = random_email()
@@ -240,7 +212,6 @@ def test_send_email_with_auth() -> None:
         patch("skyglass_backend.core.config.settings.SMTP_HOST", "smtp.test.com"),
         patch("skyglass_backend.core.config.settings.SMTP_PORT", 587),
         patch("skyglass_backend.core.config.settings.SMTP_TLS", False),
-        patch("skyglass_backend.core.config.settings.SMTP_SSL", False),
         patch("skyglass_backend.core.config.settings.SMTP_USER", smtp_user),
         patch("skyglass_backend.core.config.settings.SMTP_PASSWORD", smtp_password),
         patch(
@@ -276,7 +247,6 @@ def test_send_email_without_auth() -> None:
         patch("skyglass_backend.core.config.settings.SMTP_HOST", "smtp.test.com"),
         patch("skyglass_backend.core.config.settings.SMTP_PORT", 25),
         patch("skyglass_backend.core.config.settings.SMTP_TLS", False),
-        patch("skyglass_backend.core.config.settings.SMTP_SSL", False),
         patch("skyglass_backend.core.config.settings.SMTP_USER", None),
         patch("skyglass_backend.core.config.settings.SMTP_PASSWORD", None),
         patch(
@@ -298,3 +268,156 @@ def test_send_email_without_auth() -> None:
         assert "password" not in smtp_options
         assert smtp_options["host"] == "smtp.test.com"
         assert smtp_options["port"] == 25
+
+
+def test_generate_monitoring_alert_email(
+    db_session: Session, test_scene: Scene
+) -> None:
+    """Test generating a monitoring alert email."""
+    email_to = random_email()
+    monitoring_name = "Test Monitoring"
+    scene_image_url = "https://example.com/scene.jpg"
+    dashboard_link = f"{settings.FRONTEND_HOST}/monitorings/123"
+
+    interpretation = Interpretation(
+        scene_id=test_scene.id,
+        model_name="gpt-4y",
+        prompt_version="v0.22",
+        interpretation_text="Significant changes detected.",
+        alert_triggered=True,
+        confidence=0.95,
+    )
+    db_session.add(interpretation)
+    db_session.commit()
+    db_session.refresh(interpretation)
+
+    email_data = email.generate_monitoring_alert_email(
+        email_to=email_to,
+        interpretation=interpretation,
+        signed_scene_image_url=scene_image_url,
+        dashboard_link=dashboard_link,
+    )
+
+    assert email_data is not None
+    assert isinstance(email_data, email.EmailData)
+    assert email_data.subject == f"{settings.PROJECT_NAME} - Alert: {monitoring_name}"
+    assert email_data.html_content is not None
+    assert len(email_data.html_content) > 0
+
+    assert monitoring_name in email_data.html_content
+    assert "Significant changes detected." in email_data.html_content
+    assert (
+        interpretation.scene.image.acquisition_datetime.date().isoformat()
+        in email_data.html_content
+    )
+    assert str(round(test_scene.cloud_cover)) in email_data.html_content
+    assert "95%" in email_data.html_content
+    assert scene_image_url in email_data.html_content
+    assert dashboard_link in email_data.html_content
+
+
+def test_generate_monitoring_alert_email_minimal(
+    db_session: Session, test_image: Image, test_monitoring_aoi: MonitoringAOI
+) -> None:
+    """Test generating a monitoring alert email with minimal fields."""
+    email_to = random_email()
+    interpretation_text = "Detected changes in the area"
+
+    scene = Scene(
+        image_id=test_image.id,
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        url="s3://bucket/scenes/scene_123.tif",
+        geometry=TEST_GEOMETRY,
+        processed=False,
+    )
+    interpretation = Interpretation(
+        scene_id=scene.id,
+        model_name="gpt-4y",
+        prompt_version="v0.22",
+        interpretation_text=interpretation_text,
+        alert_triggered=True,
+    )
+
+    db_session.add(scene)
+    db_session.add(interpretation)
+    db_session.commit()
+    db_session.refresh(interpretation)
+
+    email_data = email.generate_monitoring_alert_email(
+        email_to=email_to,
+        interpretation=interpretation,
+    )
+
+    assert email_data is not None
+    assert isinstance(email_data, email.EmailData)
+    assert (
+        email_data.subject
+        == f"{settings.PROJECT_NAME} - Alert: {scene.monitoring_aoi.monitoring.name}"
+    )
+    assert scene.monitoring_aoi.monitoring.name in email_data.html_content
+    assert interpretation_text in email_data.html_content
+    assert (
+        scene.image.acquisition_datetime.date().isoformat() in email_data.html_content
+    )
+
+
+def test_generate_monitoring_confirmation_email() -> None:
+    """Test generating a monitoring confirmation email."""
+    email_to = random_email()
+    dashboard_link = f"{settings.FRONTEND_HOST}/monitorings/123"
+
+    monitoring = Monitoring(
+        user_id="fake-user-id",
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
+        name="Test Monitoring",
+        description="Monitor snow levels in the Alps",
+        active=True,
+        monitoring_definition="Detect when snow cover exceeds 50%",
+    )
+
+    email_data = email.generate_monitoring_confirmation_email(
+        email_to=email_to,
+        monitoring=monitoring,
+        dashboard_link=dashboard_link,
+    )
+
+    assert email_data is not None
+    assert isinstance(email_data, email.EmailData)
+    assert (
+        email_data.subject
+        == f"{settings.PROJECT_NAME} - Monitoring Activated: {monitoring.name}"
+    )
+    assert email_data.html_content is not None
+    assert len(email_data.html_content) > 0
+
+    assert monitoring.name in email_data.html_content
+    assert monitoring.monitoring_type_title in email_data.html_content
+    assert monitoring.description in email_data.html_content
+    assert monitoring.monitoring_definition in email_data.html_content
+    assert dashboard_link in email_data.html_content
+
+
+def test_generate_monitoring_confirmation_email_minimal() -> None:
+    """Test generating a monitoring confirmation email with minimal fields."""
+    email_to = random_email()
+
+    monitoring = Monitoring(
+        user_id="fake-user-id",
+        monitoring_type=MonitoringType.DEFORESTATION_DETECTION,
+        name="Test Monitoring",
+        active=True,
+    )
+
+    email_data = email.generate_monitoring_confirmation_email(
+        email_to=email_to,
+        monitoring=monitoring,
+    )
+
+    assert email_data is not None
+    assert isinstance(email_data, email.EmailData)
+    assert (
+        email_data.subject
+        == f"{settings.PROJECT_NAME} - Monitoring Activated: Test Monitoring"
+    )
+    assert monitoring.name in email_data.html_content
+    assert monitoring.monitoring_type_title in email_data.html_content

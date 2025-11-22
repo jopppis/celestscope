@@ -5,7 +5,6 @@ from datetime import UTC, datetime
 from sqlmodel import Session, select
 
 from skyglass_backend.models import (
-    DeliveryStatus,
     Image,
     Interpretation,
     Monitoring,
@@ -21,6 +20,7 @@ from skyglass_backend.tests.testing_utils.constants import (
     TEST_GEOMETRY_ALT,
 )
 from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
+from skyglass_backend.utils.email import DeliveryStatus
 
 
 def test_complete_monitoring_workflow(db_session: Session) -> None:

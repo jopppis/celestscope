@@ -1,0 +1,227 @@
+"""Service for managing notifications and sending email alerts."""
+
+import logging
+from datetime import UTC, datetime
+
+import boto3
+from mypy_boto3_s3 import S3Client
+from sqlmodel import Session
+
+from skyglass_backend.core.config import settings
+from skyglass_backend.models import (
+    Interpretation,
+    Monitoring,
+    Notification,
+    Scene,
+    User,
+)
+from skyglass_backend.models.notification import (
+    NotificationCreate,
+)
+from skyglass_backend.utils.email import (
+    DeliveryStatus,
+    generate_monitoring_alert_email,
+    generate_monitoring_confirmation_email,
+    send_email,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class NotificationServiceError(Exception):
+    """Base exception for notification service errors."""
+
+
+class NotificationService:
+    """Service for managing notifications and sending alerts.
+
+    This service handles the creation and sending of alert notifications
+    for monitoring alerts and confirmations.
+    """
+
+    def __init__(
+        self,
+        s3_client: S3Client | None = None,
+        storage_bucket: str | None = None,
+    ) -> None:
+        """Initialize the notification service.
+
+        Args:
+            s3_client: S3 client for generating signed URLs.
+            storage_bucket: S3 bucket name for scene storage.
+        """
+        self._s3_client = s3_client
+        self.storage_bucket = (
+            storage_bucket if storage_bucket is not None else settings.STORAGE_S3_BUCKET
+        )
+
+    @property
+    def s3_client(self) -> S3Client:
+        """Get or create S3 client for generating signed URLs."""
+        if self._s3_client is None:
+            if not settings.STORAGE_S3_ACCESS_KEY or not settings.STORAGE_S3_SECRET_KEY:
+                msg = "S3 credentials not configured"
+                raise NotificationServiceError(msg)
+
+            self._s3_client = boto3.client(
+                "s3",
+                endpoint_url=settings.STORAGE_S3_ENDPOINT,
+                aws_access_key_id=settings.STORAGE_S3_ACCESS_KEY,
+                aws_secret_access_key=settings.STORAGE_S3_SECRET_KEY,
+            )
+        return self._s3_client
+
+    def generate_signed_scene_url(
+        self, scene: Scene, expiration: int = 604800
+    ) -> str | None:
+        """Generate a signed URL for a scene image.
+
+        Args:
+            scene: Scene with URL to image.
+            expiration: URL expiration time in seconds (default: 7 days).
+
+        Returns:
+            Signed URL or None if scene has no URL.
+
+        Raises:
+            NotificationServiceError: If URL generation fails.
+        """
+        if not scene.url:
+            return None
+
+        if not scene.url.startswith("s3://"):
+            msg = f"Unsupported scene URL format: {scene.url}"
+            raise NotificationServiceError(msg)
+
+        parts = scene.url[5:].split("/", 1)
+        if len(parts) != 2:  # noqa: PLR2004
+            msg = f"Invalid S3 URL: {scene.url}"
+            raise NotificationServiceError(msg)
+
+        try:
+            bucket, key = parts
+            signed_url = self.s3_client.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": bucket, "Key": key},
+                ExpiresIn=expiration,
+            )
+        except Exception as e:
+            msg = f"Failed to generate signed URL for {scene.url}: {e!s}"
+            logger.exception(msg)
+            raise NotificationServiceError(msg) from e
+
+        return signed_url
+
+    def send_alert_notification(
+        self,
+        session: Session,
+        interpretation: Interpretation,
+    ) -> Notification:
+        """Send an alert notification for a triggered interpretation.
+
+        Args:
+            session: Database session.
+            interpretation: Interpretation that triggered the alert.
+
+        Returns:
+            Created notification record.
+
+        Raises:
+            NotificationServiceError: If notification fails.
+        """
+        if not interpretation.alert_triggered:
+            msg = f"Interpretation {interpretation.id} did not trigger an alert"
+            raise NotificationServiceError(msg)
+
+        if not session.is_modified(interpretation):
+            session.refresh(interpretation)
+
+        scene = interpretation.scene
+        monitoring = scene.monitoring_aoi.monitoring
+        user = monitoring.user
+
+        try:
+            signed_scene_image_url = self.generate_signed_scene_url(scene)
+        except NotificationServiceError:
+            logger.warning(
+                f"Failed to generate signed URL for scene {scene.id}, continuing without image"
+            )
+            signed_scene_image_url = None
+
+        dashboard_link = f"{settings.FRONTEND_HOST}/monitorings/{monitoring.id}"
+
+        email_data = generate_monitoring_alert_email(
+            email_to=user.email,
+            interpretation=interpretation,
+            signed_scene_image_url=signed_scene_image_url,
+            dashboard_link=dashboard_link,
+        )
+
+        notification_create = NotificationCreate(
+            interpretation_id=interpretation.id,
+        )
+
+        notification = Notification.model_validate(notification_create)
+        session.add(notification)
+        session.flush()
+
+        try:
+            delivery_status = send_email(
+                email_to=user.email,
+                subject=email_data.subject,
+                html_content=email_data.html_content,
+            )
+
+            notification.delivery_status = delivery_status
+
+            if delivery_status == DeliveryStatus.SENT:
+                notification.sent_at = datetime.now(UTC)
+            else:
+                notification.failed_at = datetime.now(UTC)
+            session.flush()
+
+        except Exception as e:
+            msg = f"Failed to send alert email for interpretation {interpretation.id}: {e!s}"
+            logger.exception(msg)
+
+            notification.delivery_status = DeliveryStatus.FAILED
+            notification.failed_at = datetime.now(UTC)
+            notification.failure_reason = str(e)[:1000]
+            session.commit()
+
+            raise NotificationServiceError(msg) from e
+
+        return notification
+
+    def send_monitoring_confirmation(
+        self,
+        monitoring: Monitoring,
+        user: User,
+    ) -> None:
+        """Send a confirmation email when a monitoring is created.
+
+        Args:
+            monitoring: The created monitoring.
+            user: The user who created the monitoring.
+
+        Raises:
+            NotificationServiceError: If email fails to send.
+        """
+        dashboard_link = f"{settings.FRONTEND_HOST}/monitorings/{monitoring.id}"
+
+        email_data = generate_monitoring_confirmation_email(
+            email_to=user.email,
+            monitoring=monitoring,
+            dashboard_link=dashboard_link,
+        )
+
+        try:
+            send_email(
+                email_to=user.email,
+                subject=email_data.subject,
+                html_content=email_data.html_content,
+            )
+        except Exception as e:
+            msg = f"Failed to send monitoring confirmation email for monitoring {monitoring.id}: {e!s}"
+            logger.exception(msg)
+            raise NotificationServiceError(msg) from e

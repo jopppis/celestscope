@@ -1,0 +1,33 @@
+<mjml>
+  <mj-body background-color="#fafbfc">
+    <mj-section background-color="#fff" padding="40px 20px">
+      <mj-column vertical-align="middle" width="100%">
+        <mj-text align="center" padding="35px" font-size="20px" font-family="Arial, Helvetica, sans-serif" color="#333">{{ project_name }} - Alert Triggered</mj-text>
+        <mj-text align="center" font-size="16px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><span>Hello,</span></mj-text>
+        <mj-text align="center" font-size="16px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">Your monitoring <strong>{{ monitoring_name }}</strong> has triggered an alert.</mj-text>
+        <mj-divider border-color="#ccc" border-width="1px"></mj-divider>
+        <mj-text align="left" font-size="18px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#333" font-weight="bold">Analysis</mj-text>
+        <mj-text align="left" font-size="16px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">{{ interpretation_text }}</mj-text>
+        {% if confidence %}
+        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#888">Confidence: {{ confidence }}%</mj-text>
+        {% endif %}
+        <mj-divider border-color="#ccc" border-width="1px"></mj-divider>
+        <mj-text align="left" font-size="18px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#333" font-weight="bold">Scene Details</mj-text>
+        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">Acquisition Date: {{ acquisition_date }}</mj-text>
+        {% if cloud_cover %}
+        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">Cloud Cover: {{ cloud_cover }}%</mj-text>
+        {% endif %}
+        {% if scene_image_url %}
+        <mj-divider border-color="#ccc" border-width="1px"></mj-divider>
+        <mj-text align="center" font-size="18px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#333" font-weight="bold">Scene Image</mj-text>
+        <mj-image src="{{ scene_image_url }}" alt="Satellite scene" padding="10px 25px"></mj-image>
+        {% endif %}
+        {% if dashboard_link %}
+        <mj-button align="center" font-size="18px" background-color="#009688" border-radius="8px" color="#fff" href="{{ dashboard_link }}" padding="15px 30px">View in Dashboard</mj-button>
+        {% endif %}
+        <mj-divider border-color="#ccc" border-width="2px"></mj-divider>
+        <mj-text align="center" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">You received this alert because you created a monitoring on {{ project_name }}.</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

@@ -16,7 +16,6 @@ from skyglass_backend.core.config import settings
 from skyglass_backend.db import get_engine, init
 from skyglass_backend.main import skyglass_backend
 from skyglass_backend.models import (
-    DeliveryStatus,
     Image,
     Interpretation,
     Monitoring,
@@ -39,6 +38,7 @@ from skyglass_backend.tests.testing_utils.utils import (
     random_email,
     random_lower_string,
 )
+from skyglass_backend.utils.email import DeliveryStatus
 
 postgres = PostgresContainer(
     "postgis/postgis:18-3.6@sha256:d081cbea8d605b2c5b70c213bc58ffd5f300aa3095410fae9bbc77279e09bcab"

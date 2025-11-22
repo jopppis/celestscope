@@ -1,0 +1,28 @@
+<mjml>
+  <mj-body background-color="#fafbfc">
+    <mj-section background-color="#fff" padding="40px 20px">
+      <mj-column vertical-align="middle" width="100%">
+        <mj-text align="center" padding="35px" font-size="20px" font-family="Arial, Helvetica, sans-serif" color="#333">{{ project_name }} - Monitoring Activated</mj-text>
+        <mj-text align="center" font-size="16px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><span>Hello,</span></mj-text>
+        <mj-text align="center" font-size="16px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">Your monitoring <strong>{{ monitoring_name }}</strong> has been successfully created and is now active.</mj-text>
+        <mj-divider border-color="#ccc" border-width="1px"></mj-divider>
+        <mj-text align="left" font-size="18px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#333" font-weight="bold">Monitoring Details</mj-text>
+        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><strong>Name:</strong> {{ monitoring_name }}</mj-text>
+        {% if monitoring_description %}
+        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><strong>Description:</strong> {{ monitoring_description }}</mj-text>
+        {% endif %}
+        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><strong>Type:</strong> {{ monitoring_type }}</mj-text>
+        {% if monitoring_definition %}
+        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><strong>Definition:</strong> {{ monitoring_definition }}</mj-text>
+        {% endif %}
+        <mj-divider border-color="#ccc" border-width="1px"></mj-divider>
+        <mj-text align="center" font-size="16px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">We will monitor your area of interest and send you alerts when changes matching your criteria are detected.</mj-text>
+        {% if dashboard_link %}
+        <mj-button align="center" font-size="18px" background-color="#009688" border-radius="8px" color="#fff" href="{{ dashboard_link }}" padding="15px 30px">View in Dashboard</mj-button>
+        {% endif %}
+        <mj-divider border-color="#ccc" border-width="2px"></mj-divider>
+        <mj-text align="center" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">Thank you for using {{ project_name }}.</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

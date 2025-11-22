@@ -10,9 +10,10 @@ from sqlmodel import Session, select
 
 from skyglass_backend.models.interpretation import Interpretation
 from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI
-from skyglass_backend.models.notification import DeliveryStatus, Notification
+from skyglass_backend.models.notification import Notification
 from skyglass_backend.models.scene import Scene
 from skyglass_backend.models.user import User
+from skyglass_backend.utils.email import DeliveryStatus
 
 
 def test_create_notification(
@@ -26,8 +27,6 @@ def test_create_notification(
     """Test creating a notification."""
     notification = Notification(
         interpretation_id=test_interpretation.id,
-        email_subject="Alert: Changes Detected",
-        email_body="Your monitoring detected changes in the area.",
         delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notification)
@@ -36,7 +35,6 @@ def test_create_notification(
 
     assert notification.id is not None
     assert notification.interpretation_id == test_interpretation.id
-    assert notification.email_subject == "Alert: Changes Detected"
     assert notification.delivery_status == DeliveryStatus.PENDING
     assert notification.created_at is not None
     assert notification.updated_at is not None

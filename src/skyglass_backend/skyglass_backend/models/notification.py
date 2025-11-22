@@ -2,23 +2,15 @@
 
 import uuid
 from datetime import UTC, datetime
-from enum import Enum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, DateTime
 from sqlmodel import Field, Relationship, SQLModel
 
+from skyglass_backend.utils.email import DeliveryStatus
+
 if TYPE_CHECKING:
     from skyglass_backend.models.interpretation import Interpretation
-
-
-class DeliveryStatus(str, Enum):
-    """Notification delivery status."""
-
-    PENDING = "pending"
-    SENT = "sent"
-    FAILED = "failed"
-    BOUNCED = "bounced"
 
 
 class Notification(SQLModel, table=True):
@@ -36,9 +28,6 @@ class Notification(SQLModel, table=True):
     interpretation_id: uuid.UUID = Field(
         foreign_key="interpretations.id", index=True, ondelete="CASCADE"
     )
-
-    email_subject: str = Field(max_length=500)
-    email_body: str = Field(max_length=10000)
 
     delivery_status: DeliveryStatus = Field(default=DeliveryStatus.PENDING, index=True)
     sent_at: datetime | None = Field(
@@ -67,8 +56,6 @@ class Notification(SQLModel, table=True):
 class NotificationBase(SQLModel):
     """Base notification model with common fields."""
 
-    email_subject: str = Field(max_length=500)
-    email_body: str = Field(max_length=10000)
     delivery_status: DeliveryStatus = DeliveryStatus.PENDING
 
 

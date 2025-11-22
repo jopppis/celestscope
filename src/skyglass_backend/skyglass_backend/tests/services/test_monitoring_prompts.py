@@ -55,13 +55,15 @@ def test_natural_language_without_monitoring_definition_raises_error(
         monitoring_definition=None,
     )
     with pytest.raises(
-        PrompotGenerationError, match="Natural Language.*requires monitoring_definition"
+        PrompotGenerationError,
+        match="Natural Language monitoring type requires monitoring_definition",
     ):
         get_monitoring_prompt(monitoring)
 
     monitoring.monitoring_definition = ""
     with pytest.raises(
-        PrompotGenerationError, match="Natural Language.*requires monitoring_definition"
+        PrompotGenerationError,
+        match="Natural Language monitoring type requires monitoring_definition",
     ):
         get_monitoring_prompt(monitoring)
 

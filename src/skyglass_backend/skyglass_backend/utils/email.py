@@ -2,6 +2,7 @@
 
 import logging
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 from typing import Any
 
@@ -9,9 +10,22 @@ import emails
 from jinja2 import Template
 
 from skyglass_backend.core.config import settings
+from skyglass_backend.models.interpretation import Interpretation
+from skyglass_backend.models.monitoring import Monitoring
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# Requested mail action okay, completed
+SMTP_SUCCESS_CODE = 250
+
+
+class DeliveryStatus(str, Enum):
+    """Notification delivery status."""
+
+    PENDING = "pending"
+    SENT = "sent"
+    FAILED = "failed"
 
 
 @dataclass
@@ -35,11 +49,11 @@ def send_email(
     email_to: str,
     subject: str = "",
     html_content: str = "",
-) -> None:
+) -> DeliveryStatus:
     """Send an email."""
     if not settings.emails_enabled:
         logger.warning("Email sending is not enabled")
-        return
+        return DeliveryStatus.PENDING
 
     message = emails.Message(
         subject=subject,
@@ -49,14 +63,19 @@ def send_email(
     smtp_options = {"host": settings.SMTP_HOST, "port": settings.SMTP_PORT}
     if settings.SMTP_TLS:
         smtp_options["tls"] = True
-    elif settings.SMTP_SSL:
-        smtp_options["ssl"] = True
     if settings.SMTP_USER:
         smtp_options["user"] = settings.SMTP_USER
     if settings.SMTP_PASSWORD:
         smtp_options["password"] = settings.SMTP_PASSWORD
     response = message.send(to=email_to, smtp=smtp_options)
+
     logger.info(f"send email result: {response}")
+
+    return (
+        DeliveryStatus.SENT
+        if response.status_code == SMTP_SUCCESS_CODE
+        else DeliveryStatus.FAILED
+    )
 
 
 def generate_test_email(email_to: str) -> EmailData:
@@ -103,5 +122,76 @@ def generate_new_account_email(
             "email": email_to,
             "link": settings.FRONTEND_HOST,
         },
+    )
+    return EmailData(html_content=html_content, subject=subject)
+
+
+def generate_monitoring_alert_email(
+    *,
+    email_to: str,
+    interpretation: Interpretation,
+    signed_scene_image_url: str | None = None,
+    dashboard_link: str | None = None,
+) -> EmailData:
+    """Generate a monitoring alert email."""
+    project_name = settings.PROJECT_NAME
+    subject = (
+        f"{project_name} - Alert: {interpretation.scene.monitoring_aoi.monitoring.name}"
+    )
+
+    context: dict[str, Any] = {
+        "project_name": project_name,
+        "monitoring_name": interpretation.scene.monitoring_aoi.monitoring.name,
+        "interpretation_text": interpretation.interpretation_text,
+        "acquisition_date": interpretation.scene.image.acquisition_datetime.date().isoformat(),
+    }
+
+    if interpretation.confidence is not None:
+        context["confidence"] = round(interpretation.confidence * 100)
+
+    if interpretation.scene.cloud_cover is not None:
+        context["cloud_cover"] = round(interpretation.scene.cloud_cover * 100)
+
+    if signed_scene_image_url:
+        context["scene_image_url"] = signed_scene_image_url
+
+    if dashboard_link:
+        context["dashboard_link"] = dashboard_link
+
+    html_content = render_email_template(
+        template_name="monitoring_alert.html",
+        context=context,
+    )
+    return EmailData(html_content=html_content, subject=subject)
+
+
+def generate_monitoring_confirmation_email(
+    *,
+    email_to: str,
+    monitoring: Monitoring,
+    dashboard_link: str | None = None,
+) -> EmailData:
+    """Generate a monitoring confirmation email."""
+    project_name = settings.PROJECT_NAME
+    subject = f"{project_name} - Monitoring Activated: {monitoring.name}"
+
+    context: dict[str, Any] = {
+        "project_name": project_name,
+        "monitoring_name": monitoring.name,
+        "monitoring_type": monitoring.monitoring_type_title,
+    }
+
+    if monitoring.description:
+        context["monitoring_description"] = monitoring.description
+
+    if monitoring.monitoring_definition:
+        context["monitoring_definition"] = monitoring.monitoring_definition
+
+    if dashboard_link:
+        context["dashboard_link"] = dashboard_link
+
+    html_content = render_email_template(
+        template_name="monitoring_confirmation.html",
+        context=context,
     )
     return EmailData(html_content=html_content, subject=subject)

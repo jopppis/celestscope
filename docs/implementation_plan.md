@@ -136,14 +136,14 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ### Notification System ⏳
 
 1. **Resend Email Integration**
-   - [ ] Integrate monitoring notification system with existing email funcitonality
-   - [ ] Design template for monitoring alerts
-   - [ ] Design monitoring confirmation template
-   - [ ] Add support for embedded images/links to scenes
-   - [ ] Implement delivery tracking if possible
+   - [x] Integrate monitoring notification system with existing email funcitonality
+   - [x] Design template for monitoring alerts
+   - [x] Design monitoring confirmation template
+   - [x] Add support for embedded images/links to scenes
+   - [x] Implement delivery tracking if possible
    - [ ] Add bounce/complaint handling if possible
-   - [ ] Consider adding template versioning if not already done
-   - [ ] Write unit tests for email if not done already
+   - [x] Consider adding template versioning if not already done
+   - [x] Write unit tests for email if not done already
 
 2. **Notification Logic**
    - [ ] Implement notification triggering based on interpretations

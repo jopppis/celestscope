@@ -196,6 +196,11 @@ class Monitoring(MonitoringBase, table=True):
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
+    @property
+    def monitoring_type_title(self) -> str:
+        """Title to use for monitoring type."""
+        return self.monitoring_type.value.replace("_", " ").title()
+
 
 class MonitoringPublic(MonitoringBase):
     """Monitoring public API response model."""
