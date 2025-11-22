@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, cast
 
 from geoalchemy2 import Geometry, WKBElement
 from geoalchemy2.shape import to_shape
+from pydantic import model_validator
 from shapely.geometry import Polygon
 from sqlalchemy import DateTime
 from sqlmodel import Column, Field, Relationship, SQLModel
@@ -14,45 +15,63 @@ if TYPE_CHECKING:
     from skyglass_backend.models.scene import Scene
     from skyglass_backend.models.user import User
 
+from enum import Enum
 
-class MonitoringType(SQLModel, table=True):
-    """Monitoring type database table model."""
-
-    __tablename__ = "monitoring_types"
-
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    name: str = Field(unique=True, index=True, max_length=100)
-    description: str = Field(max_length=500)
-    created_at: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False),
-        default_factory=lambda: datetime.now(UTC),
-    )
-
-    # Relationship
-    monitorings: list["Monitoring"] = Relationship(back_populates="monitoring_type")
+MIN_DEFINITION_LENGTH = 20
+MAX_DEFINITION_LENGTH = 1000
 
 
-class MonitoringTypeCreate(SQLModel):
-    """Monitoring type creation model."""
-
-    name: str = Field(max_length=100)
-    description: str = Field(max_length=500)
+class MonitoringValidationError(ValueError):
+    """Raised when monitoring validation fails."""
 
 
-class MonitoringTypePublic(SQLModel):
-    """Monitoring type public API response model."""
+class MonitoringType(str, Enum):
+    """Types of monitoring available."""
 
-    id: uuid.UUID
-    name: str
-    description: str
-    created_at: datetime
+    NATURAL_LANGUAGE = "natural_language"
+    SNOW_DETECTION = "snow_detection"
+    WILDFIRE_DETECTION = "wildfire_detection"
+    DEFORESTATION_DETECTION = "deforestation_detection"
+    MILITARY_BUILDUP_DETECTION = "military_buildup_detection"
 
 
-class MonitoringTypesPublic(SQLModel):
-    """Paginated monitoring types list response model."""
+def validate_monitoring_definition(
+    monitoring_type: MonitoringType, extra_info: str | None, *, allow_none: bool = False
+) -> None:
+    """Validate that monitoring type and extra_info are compatible.
 
-    data: list[MonitoringTypePublic]
-    count: int
+    Args:
+        monitoring_type: The monitoring type
+        extra_info: The extra information/definition
+        allow_none: Whether None extra_info is allowed for natural language (for updates)
+
+    Raises:
+        MonitoringValidationError: If validation fails
+    """
+    if monitoring_type == MonitoringType.NATURAL_LANGUAGE:
+        if extra_info is None:
+            if not allow_none:
+                msg = (
+                    "Natural Language monitoring type requires a monitoring definition"
+                )
+                raise MonitoringValidationError(msg)
+            return
+
+        trimmed = extra_info.strip()
+        if not trimmed:
+            msg = "Natural Language monitoring definition cannot be empty or contain only whitespace"
+            raise MonitoringValidationError(msg)
+
+        if len(trimmed) < MIN_DEFINITION_LENGTH:
+            msg = f"Natural Language monitoring definition must be at least {MIN_DEFINITION_LENGTH} characters"
+            raise MonitoringValidationError(msg)
+
+        if len(trimmed) > MAX_DEFINITION_LENGTH:
+            msg = f"Natural Language monitoring definition cannot exceed {MAX_DEFINITION_LENGTH} characters"
+            raise MonitoringValidationError(msg)
+    elif extra_info is not None and extra_info.strip():
+        msg = f"{monitoring_type.value} monitoring type does not accept custom definitions"
+        raise MonitoringValidationError(msg)
 
 
 class MonitoringAOI(SQLModel, table=True):
@@ -107,9 +126,8 @@ class MonitoringBase(SQLModel):
 
     name: str = Field(max_length=255)
     description: str | None = Field(default=None, max_length=1000)
-    extra_info: str | None = Field(
-        default=None, max_length=2000
-    )  # e.g., questions for LLM
+    monitoring_type: MonitoringType = Field(index=True)
+    extra_info: str | None = Field(default=None, max_length=2000)
     active: bool = Field(default=True)
 
 
@@ -117,7 +135,12 @@ class MonitoringCreate(MonitoringBase):
     """Monitoring creation model."""
 
     user_id: uuid.UUID
-    monitoring_type_id: uuid.UUID
+
+    @model_validator(mode="after")
+    def validate_definition(self) -> "MonitoringCreate":
+        """Validate that monitoring type and extra_info are compatible."""
+        validate_monitoring_definition(self.monitoring_type, self.extra_info)
+        return self
 
 
 class MonitoringUpdate(SQLModel):
@@ -125,9 +148,25 @@ class MonitoringUpdate(SQLModel):
 
     name: str | None = Field(default=None, max_length=255)
     description: str | None = Field(default=None, max_length=1000)
+    monitoring_type: str | None = Field(default=None, max_length=100)
     extra_info: str | None = Field(default=None, max_length=2000)
     active: bool | None = None
-    monitoring_type_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def validate_definition(self) -> "MonitoringUpdate":
+        """Validate that monitoring type and extra_info are compatible when provided."""
+        if self.monitoring_type is None:
+            return self
+
+        try:
+            monitoring_type = MonitoringType(self.monitoring_type)
+        except ValueError:
+            return self
+
+        validate_monitoring_definition(
+            monitoring_type, self.extra_info, allow_none=True
+        )
+        return self
 
 
 class Monitoring(MonitoringBase, table=True):
@@ -137,9 +176,6 @@ class Monitoring(MonitoringBase, table=True):
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
-    monitoring_type_id: uuid.UUID = Field(
-        foreign_key="monitoring_types.id", index=True, ondelete="RESTRICT"
-    )
     created_at: datetime = Field(
         sa_column=Column(DateTime(timezone=True), nullable=False),
         default_factory=lambda: datetime.now(UTC),
@@ -151,7 +187,6 @@ class Monitoring(MonitoringBase, table=True):
 
     # Relationships
     user: "User" = Relationship(back_populates="monitorings")
-    monitoring_type: MonitoringType = Relationship(back_populates="monitorings")
     aois: list[MonitoringAOI] = Relationship(
         back_populates="monitoring",
         cascade_delete=True,
@@ -164,7 +199,6 @@ class MonitoringPublic(MonitoringBase):
 
     id: uuid.UUID
     user_id: uuid.UUID
-    monitoring_type_id: uuid.UUID
     created_at: datetime
     updated_at: datetime
 
@@ -172,7 +206,6 @@ class MonitoringPublic(MonitoringBase):
 class MonitoringPublicWithRelations(MonitoringPublic):
     """Monitoring public API response model with related data."""
 
-    monitoring_type: MonitoringTypePublic
     aois: list[MonitoringAOIPublic]
 
 

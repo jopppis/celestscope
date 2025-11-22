@@ -15,6 +15,7 @@ from skyglass_backend.core.config import settings
 from skyglass_backend.models import Interpretation, Scene
 from skyglass_backend.models.interpretation import InterpretationCreate
 from skyglass_backend.services.llm.base import AllowedMediaType, LLMProvider
+from skyglass_backend.services.monitoring_prompts import get_monitoring_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -92,13 +93,7 @@ class InterpretationService:
 
         monitoring = scene.monitoring_aoi.monitoring
 
-        # Build monitoring definition from monitoring extra_info
-        monitoring_definition = monitoring.extra_info
-
-        if monitoring_definition is None:
-            raise NotImplementedError(
-                "Currently only monitorings with LLM prompt are supported"
-            )
+        monitoring_definition = get_monitoring_prompt(monitoring)
 
         try:
             # Download image from S3

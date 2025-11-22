@@ -45,18 +45,10 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     db_session.commit()
     db_session.refresh(user)
 
-    # Step 2: Create monitoring type
-    monitoring_type = MonitoringType(
-        name=f"Snow Detection {random_lower_string()}", description="Detect snow cover"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-    db_session.refresh(monitoring_type)
-
-    # Step 3: Create monitoring
+    # Step 2: Create monitoring
     monitoring = Monitoring(
         user_id=user.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Snow Monitoring - Alpine Region",
         description="Monitor snow cover changes",
         extra_info="Alert when snow cover increases significantly",
@@ -66,7 +58,7 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     db_session.commit()
     db_session.refresh(monitoring)
 
-    # Step 4: Create AOI
+    # Step 3: Create AOI
     aoi = MonitoringAOI(
         monitoring_id=monitoring.id,
         geometry=TEST_GEOMETRY,
@@ -75,7 +67,7 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     db_session.commit()
     db_session.refresh(aoi)
 
-    # Step 5: Satellite image arrives
+    # Step 4: Satellite image arrives
     image = Image(
         product_id="S2A_MSIL2A_20240115T103321_N0510_R108_T32TPS_20240115T153456",
         acquisition_datetime=datetime.now(UTC),
@@ -88,7 +80,7 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     db_session.commit()
     db_session.refresh(image)
 
-    # Step 6: Scene is created (clipped to AOI)
+    # Step 5: Scene is created (clipped to AOI)
     scene = Scene(
         image_id=image.id,
         monitoring_aoi_id=aoi.id,
@@ -102,7 +94,7 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     db_session.commit()
     db_session.refresh(scene)
 
-    # Step 7: Scene is interpreted by LLM
+    # Step 6: Scene is interpreted by LLM
     interpretation = Interpretation(
         scene_id=scene.id,
         model_name="gpt-4o",
@@ -116,7 +108,7 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     db_session.commit()
     db_session.refresh(interpretation)
 
-    # Step 8: Notification is created and sent
+    # Step 7: Notification is created and sent
     notification = Notification(
         interpretation_id=interpretation.id,
         email_subject="Alert: Snow Cover Increase Detected",
@@ -173,15 +165,9 @@ def test_full_cascade_delete_chain(db_session: Session) -> None:
     db_session.add(user)
     db_session.commit()
 
-    monitoring_type = MonitoringType(
-        name=f"Test Type {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-
     monitoring = Monitoring(
         user_id=user.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type=MonitoringType.SNOW_DETECTION,
         name="Test Monitoring",
         active=True,
     )
@@ -280,23 +266,16 @@ def test_multiple_monitorings_same_area(db_session: Session) -> None:
     db_session.add(user2)
     db_session.commit()
 
-    # Create monitoring type
-    monitoring_type = MonitoringType(
-        name=f"Deforestation {random_lower_string()}", description="Track deforestation"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-
     # Both users monitor the same area (same geometry)
     monitoring1 = Monitoring(
         user_id=user1.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
         name="User 1 Deforestation Monitoring",
         active=True,
     )
     monitoring2 = Monitoring(
         user_id=user2.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
         name="User 2 Deforestation Monitoring",
         active=True,
     )
@@ -377,22 +356,16 @@ def test_query_user_notifications_across_monitorings(db_session: Session) -> Non
     db_session.add(user)
     db_session.commit()
 
-    monitoring_type = MonitoringType(
-        name=f"Multi Monitor {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-
     # Create two monitorings
     monitoring1 = Monitoring(
         user_id=user.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
         name="Monitoring 1",
         active=True,
     )
     monitoring2 = Monitoring(
         user_id=user.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
         name="Monitoring 2",
         active=True,
     )
@@ -524,22 +497,16 @@ def test_query_unprocessed_scenes_for_active_monitorings(
     db_session.add(user)
     db_session.commit()
 
-    monitoring_type = MonitoringType(
-        name=f"Processing Test {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-
     # Create active and inactive monitoring
     active_monitoring = Monitoring(
         user_id=user.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
         name="Active Monitoring",
         active=True,
     )
     inactive_monitoring = Monitoring(
         user_id=user.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
         name="Inactive Monitoring",
         active=False,
     )

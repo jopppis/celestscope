@@ -125,11 +125,13 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add image size/format validation
 
 5. **Monitoring Definition Language**
-   - [ ] Define natural language format for monitoring definitions
-   - [ ] Create examples and documentation
-   - [ ] Implement validation for monitoring definitions
-   - [ ] Add support for multiple detection types (change detection, object detection, etc.)
-   - [ ] Write tests for various monitoring definition types
+   - [x] Define natural language format for monitoring definitions
+   - [x] Create examples and documentation (docs/monitoring_definitions.md)
+   - [x] Implement validation for monitoring definitions (services/monitoring_validation.py)
+   - [x] Add predefined monitoring types
+   - [x] Create fixed prompts for predefined types (services/monitoring_prompts.py)
+   - [x] Update interpretation service to use monitoring type-based prompts
+   - [x] Write tests for validation and prompt selection
 
 ### Notification System ⏳
 

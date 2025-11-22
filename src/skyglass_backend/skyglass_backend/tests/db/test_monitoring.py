@@ -21,44 +21,12 @@ from skyglass_backend.tests.testing_utils.constants import (
 from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
 
 
-def test_create_monitoring_type(db_session: Session) -> None:
-    """Test creating a monitoring type."""
-    name = "Generic LLM"
-    description = "Generic LLM-based monitoring"
-    monitoring_type = MonitoringType(name=name, description=description)
-    db_session.add(monitoring_type)
-    db_session.commit()
-    db_session.refresh(monitoring_type)
-
-    assert monitoring_type.id is not None
-    assert monitoring_type.name == name
-    assert monitoring_type.description == description
-    assert monitoring_type.created_at is not None
-
-
-def test_monitoring_type_unique_name(db_session: Session) -> None:
-    """Test that monitoring type names must be unique."""
-    name = "Unique Type"
-    monitoring_type_1 = MonitoringType(name=name, description="First")
-    db_session.add(monitoring_type_1)
-    db_session.commit()
-
-    # Try to create another with the same name
-    monitoring_type_2 = MonitoringType(name=name, description="Second")
-    db_session.add(monitoring_type_2)
-
-    with pytest.raises(IntegrityError):
-        db_session.commit()
-
-
-def test_create_monitoring(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> None:
+def test_create_monitoring(db_session: Session, test_user: User) -> None:
     """Test creating a monitoring."""
     # Create monitoring
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
         description="Test description",
         extra_info="Look for snow cover",
@@ -70,7 +38,7 @@ def test_create_monitoring(
 
     assert monitoring.id is not None
     assert monitoring.user_id == test_user.id
-    assert monitoring.monitoring_type_id == test_monitoring_type.id
+    assert monitoring.monitoring_type == MonitoringType.NATURAL_LANGUAGE
     assert monitoring.name == "Test Monitoring"
     assert monitoring.active
     assert monitoring.created_at is not None
@@ -97,20 +65,18 @@ def test_create_monitoring_aoi(
     assert aoi.geometry is not None
 
 
-def test_monitoring_user_relationship(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> None:
+def test_monitoring_user_relationship(db_session: Session, test_user: User) -> None:
     """Test the relationship between User and Monitoring."""
     # Create monitorings
     monitoring_1 = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Monitoring 1",
         active=True,
     )
     monitoring_2 = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.SNOW_DETECTION,
         name="Monitoring 2",
         active=True,
     )
@@ -123,34 +89,6 @@ def test_monitoring_user_relationship(
     assert len(test_user.monitorings) == 2
     assert monitoring_1 in test_user.monitorings
     assert monitoring_2 in test_user.monitorings
-
-
-def test_monitoring_type_relationship(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> None:
-    """Test the relationship between MonitoringType and Monitoring."""
-    # Create monitorings with the same type
-    monitoring_1 = Monitoring(
-        user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
-        name="Monitoring 1",
-        active=True,
-    )
-    monitoring_2 = Monitoring(
-        user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
-        name="Monitoring 2",
-        active=True,
-    )
-    db_session.add(monitoring_1)
-    db_session.add(monitoring_2)
-    db_session.commit()
-    db_session.refresh(test_monitoring_type)
-
-    # Check relationship
-    assert len(test_monitoring_type.monitorings) == 2
-    assert monitoring_1 in test_monitoring_type.monitorings
-    assert monitoring_2 in test_monitoring_type.monitorings
 
 
 def test_monitoring_aoi_relationship(
@@ -212,7 +150,7 @@ def test_monitoring_foreign_key_constraints(db_session: Session) -> None:
     # Try to create monitoring with non-existent user_id
     monitoring = Monitoring(
         user_id=uuid.uuid4(),  # Random UUID that doesn't exist
-        monitoring_type_id=uuid.uuid4(),  # Random UUID that doesn't exist
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
         active=True,
     )
@@ -236,14 +174,12 @@ def test_monitoring_aoi_foreign_key_constraint(db_session: Session) -> None:
     db_session.rollback()
 
 
-def test_monitoring_active_default(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> None:
+def test_monitoring_active_default(db_session: Session, test_user: User) -> None:
     """Test that monitoring active field defaults to True."""
     # Create monitoring without specifying active
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
     )
     db_session.add(monitoring)
@@ -253,9 +189,7 @@ def test_monitoring_active_default(
     assert monitoring.active
 
 
-def test_query_monitorings_by_user(
-    db_session: Session, test_monitoring_type: MonitoringType
-) -> None:
+def test_query_monitorings_by_user(db_session: Session) -> None:
     """Test querying monitorings by user."""
     # Create two users
     user_1 = User(
@@ -274,13 +208,13 @@ def test_query_monitorings_by_user(
     # Create monitorings for each user
     monitoring_1 = Monitoring(
         user_id=user_1.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="User 1 Monitoring",
         active=True,
     )
     monitoring_2 = Monitoring(
         user_id=user_2.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
         name="User 2 Monitoring",
         active=True,
     )
@@ -299,19 +233,18 @@ def test_query_monitorings_by_user(
 def test_query_active_monitorings(
     db_session: Session,
     test_user: User,
-    test_monitoring_type: MonitoringType,
 ) -> None:
     """Test querying active monitorings."""
     # Create active and inactive monitorings
     monitoring_active = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Active Monitoring",
         active=True,
     )
     monitoring_inactive = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.SNOW_DETECTION,
         name="Inactive Monitoring",
         active=False,
     )
@@ -327,14 +260,12 @@ def test_query_active_monitorings(
     assert any(m.name == "Active Monitoring" for m in results)
 
 
-def test_monitoring_timestamps(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> None:
+def test_monitoring_timestamps(db_session: Session, test_user: User) -> None:
     """Test that monitoring timestamps are set correctly."""
     # Create monitoring
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
         active=True,
     )
@@ -349,66 +280,14 @@ def test_monitoring_timestamps(
     assert abs(time_diff) < 1
 
 
-def test_restrict_delete_monitoring_type_with_references(
-    db_session: Session,
-    test_user: User,
-) -> None:
-    """Test that deleting a MonitoringType fails when Monitorings reference it."""
-    monitoring_type = MonitoringType(
-        name="Protected Type", description="Type with references"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-
-    monitoring = Monitoring(
-        user_id=test_user.id,
-        monitoring_type_id=monitoring_type.id,
-        name="Test Monitoring",
-        active=True,
-    )
-    db_session.add(monitoring)
-    db_session.commit()
-
-    # Try to delete the monitoring type (should fail)
-    db_session.delete(monitoring_type)
-    with pytest.raises(IntegrityError):
-        db_session.commit()
-    db_session.rollback()
-
-    # Verify the monitoring type still exists
-    result = db_session.get(MonitoringType, monitoring_type.id)
-    assert result is not None
-    assert result.name == "Protected Type"
-
-
-def test_allow_delete_monitoring_type_without_references(db_session: Session) -> None:
-    """Test that deleting a MonitoringType succeeds when no Monitorings reference it."""
-    # Create monitoring type
-    monitoring_type = MonitoringType(
-        name="Unused Type", description="Type without references"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-
-    monitoring_type_id = monitoring_type.id
-
-    # Delete the monitoring type (should succeed)
-    db_session.delete(monitoring_type)
-    db_session.commit()
-
-    # Verify the monitoring type is deleted
-    result = db_session.get(MonitoringType, monitoring_type_id)
-    assert result is None
-
-
 def test_monitoring_updated_at_changes_on_update(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
+    db_session: Session, test_user: User
 ) -> None:
     """Test that updated_at is automatically updated when monitoring is modified."""
     # Create monitoring
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
         description="Original description",
         active=True,
@@ -463,15 +342,13 @@ def test_monitoring_aoi_timestamps(
     assert 0 <= time_diff < 60  # Should be recent
 
 
-def test_monitoring_name_max_length(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> None:
+def test_monitoring_name_max_length(db_session: Session, test_user: User) -> None:
     """Test that monitoring name respects max_length=255."""
     # Create monitoring with max length name (255 chars)
     long_name = "A" * 255
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name=long_name,
         active=True,
     )
@@ -484,14 +361,14 @@ def test_monitoring_name_max_length(
 
 
 def test_monitoring_description_max_length(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
+    db_session: Session, test_user: User
 ) -> None:
     """Test that description respects max_length=1000."""
     # Create monitoring with max length description (1000 chars)
     long_description = "B" * 1000
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
         description=long_description,
         active=True,
@@ -504,15 +381,13 @@ def test_monitoring_description_max_length(
     assert len(monitoring.description) == 1000
 
 
-def test_monitoring_extra_info_max_length(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> None:
+def test_monitoring_extra_info_max_length(db_session: Session, test_user: User) -> None:
     """Test that extra_info respects max_length=2000."""
     # Create monitoring with max length extra_info (2000 chars)
     long_extra_info = "C" * 2000
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
         extra_info=long_extra_info,
         active=True,
@@ -525,42 +400,12 @@ def test_monitoring_extra_info_max_length(
     assert len(monitoring.extra_info) == 2000
 
 
-def test_monitoring_type_name_max_length(db_session: Session) -> None:
-    """Test that monitoring type name respects max_length=100."""
-    # Create monitoring type with max length name (100 chars)
-    long_name = "D" * 100
-    monitoring_type = MonitoringType(name=long_name, description="Test")
-    db_session.add(monitoring_type)
-    db_session.commit()
-    db_session.refresh(monitoring_type)
-
-    assert monitoring_type.name == long_name
-    assert len(monitoring_type.name) == 100
-
-
-def test_monitoring_type_description_max_length(db_session: Session) -> None:
-    """Test that monitoring type description respects max_length=500."""
-    # Create monitoring type with max length description (500 chars)
-    long_description = "E" * 500
-    monitoring_type = MonitoringType(
-        name=f"Test Type {random_lower_string()}", description=long_description
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-    db_session.refresh(monitoring_type)
-
-    assert monitoring_type.description == long_description
-    assert len(monitoring_type.description) == 500
-
-
-def test_monitoring_minimal_creation(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> None:
+def test_monitoring_minimal_creation(db_session: Session, test_user: User) -> None:
     """Test creating monitoring with only required fields (description and extra_info null)."""
     # Create monitoring with only required fields
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Minimal Monitoring",
         # description and extra_info should default to None
     )
@@ -573,16 +418,6 @@ def test_monitoring_minimal_creation(
     assert monitoring.description is None
     assert monitoring.extra_info is None
     assert monitoring.active  # Default value
-
-
-def test_monitoring_type_description_required(db_session: Session) -> None:
-    """Test that monitoring type description is required (not nullable)."""
-    # Try to create monitoring type without description
-    monitoring_type = MonitoringType(name=f"Test Type {random_lower_string()}")
-    db_session.add(monitoring_type)
-
-    with pytest.raises(IntegrityError):
-        db_session.commit()
 
 
 def test_monitoring_aoi_with_point_geometry(
@@ -660,30 +495,24 @@ def test_user_cannot_access_other_users_monitorings(db_session: Session) -> None
     )
     db_session.add(user_1)
     db_session.add(user_2)
-
-    # Create monitoring type
-    monitoring_type = MonitoringType(
-        name=f"Test Type {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
     db_session.commit()
 
     # Create monitorings for both users
     monitoring_user1_1 = Monitoring(
         user_id=user_1.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="User 1 Monitoring 1",
         active=True,
     )
     monitoring_user1_2 = Monitoring(
         user_id=user_1.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type=MonitoringType.SNOW_DETECTION,
         name="User 1 Monitoring 2",
         active=True,
     )
     monitoring_user2_1 = Monitoring(
         user_id=user_2.id,
-        monitoring_type_id=monitoring_type.id,
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
         name="User 2 Monitoring 1",
         active=True,
     )

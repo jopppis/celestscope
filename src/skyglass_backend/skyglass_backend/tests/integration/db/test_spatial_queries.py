@@ -17,45 +17,21 @@ from skyglass_backend.tests.testing_utils.constants import (
     TEST_GEOMETRY,
     TEST_GEOMETRY_ALT,
 )
-from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
+from skyglass_backend.tests.testing_utils.utils import (
+    random_email,
+    random_lower_string,
+)
 
 
-def test_find_images_intersecting_monitoring_aoi(db_session: Session) -> None:
+def test_find_images_intersecting_monitoring_aoi(
+    db_session: Session,
+    test_monitoring: Monitoring,
+    test_monitoring_aoi: MonitoringAOI,
+) -> None:
     """Test finding all images that intersect with a monitoring's AOI.
 
     This tests spatial queries using PostGIS ST_Intersects function.
     """
-    # Create user and monitoring
-    user = User(
-        email=random_email(),
-        hashed_password=random_lower_string(),
-        role=UserRole.FREE,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    monitoring_type = MonitoringType(
-        name=f"Spatial Test {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-
-    monitoring = Monitoring(
-        user_id=user.id,
-        monitoring_type_id=monitoring_type.id,
-        name="Spatial Monitoring",
-        active=True,
-    )
-    db_session.add(monitoring)
-    db_session.commit()
-
-    aoi = MonitoringAOI(
-        monitoring_id=monitoring.id,
-        geometry=TEST_GEOMETRY,
-    )
-    db_session.add(aoi)
-    db_session.commit()
-
     # Create images - one intersecting, one not
     intersecting_image = Image(
         product_id=f"S2A_INTERSECT_{random_lower_string()}",
@@ -74,7 +50,9 @@ def test_find_images_intersecting_monitoring_aoi(db_session: Session) -> None:
     db_session.commit()
 
     # Query images that intersect with the AOI using PostGIS
-    statement = select(Image).where(ST_Intersects(Image.geometry, aoi.geometry))
+    statement = select(Image).where(
+        ST_Intersects(Image.geometry, test_monitoring_aoi.geometry)
+    )
     intersecting_images = db_session.exec(statement).all()
 
     # Should find the intersecting image
@@ -83,37 +61,27 @@ def test_find_images_intersecting_monitoring_aoi(db_session: Session) -> None:
     assert non_intersecting_image not in intersecting_images
 
 
-def test_find_all_aois_intersecting_with_image(db_session: Session) -> None:
+def test_find_all_aois_intersecting_with_image(
+    db_session: Session, test_user: User
+) -> None:
     """Test finding all monitoring AOIs that intersect with a new image.
 
     This simulates the use case: a new satellite image arrives, which
     monitorings should process it?
     """
-    # Create two users with different AOIs
-    user1 = User(
+    user_2 = User(
         email=random_email(),
         hashed_password=random_lower_string(),
         role=UserRole.FREE,
     )
-    user2 = User(
-        email=random_email(),
-        hashed_password=random_lower_string(),
-        role=UserRole.PRO,
-    )
-    db_session.add(user1)
-    db_session.add(user2)
+    db_session.add(user_2)
     db_session.commit()
-
-    monitoring_type = MonitoringType(
-        name=f"AOI Intersect {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
+    db_session.refresh(user_2)
 
     # User 1 monitors area A (TEST_GEOMETRY)
     monitoring1 = Monitoring(
-        user_id=user1.id,
-        monitoring_type_id=monitoring_type.id,
+        user_id=test_user.id,
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
         name="Monitoring Area A",
         active=True,
     )
@@ -129,8 +97,8 @@ def test_find_all_aois_intersecting_with_image(db_session: Session) -> None:
 
     # User 2 monitors area B (TEST_GEOMETRY_ALT)
     monitoring2 = Monitoring(
-        user_id=user2.id,
-        monitoring_type_id=monitoring_type.id,
+        user_id=user_2.id,
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
         name="Monitoring Area B",
         active=True,
     )
@@ -169,42 +137,13 @@ def test_find_all_aois_intersecting_with_image(db_session: Session) -> None:
     assert aoi2 not in intersecting_aois
 
 
-def test_spatial_query_with_cloud_cover_filter(db_session: Session) -> None:
+def test_spatial_query_with_cloud_cover_filter(
+    db_session: Session, test_monitoring_aoi: MonitoringAOI
+) -> None:
     """Test finding suitable images for an AOI with quality filters.
 
     This combines spatial queries with quality criteria (cloud cover).
     """
-    # Create monitoring with AOI
-    user = User(
-        email=random_email(),
-        hashed_password=random_lower_string(),
-        role=UserRole.PRO,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    monitoring_type = MonitoringType(
-        name=f"Cloud Filter {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-
-    monitoring = Monitoring(
-        user_id=user.id,
-        monitoring_type_id=monitoring_type.id,
-        name="Quality Monitoring",
-        active=True,
-    )
-    db_session.add(monitoring)
-    db_session.commit()
-
-    aoi = MonitoringAOI(
-        monitoring_id=monitoring.id,
-        geometry=TEST_GEOMETRY,
-    )
-    db_session.add(aoi)
-    db_session.commit()
-
     # Create images with different cloud cover
     clear_image = Image(
         product_id=f"S2A_CLEAR_{random_lower_string()}",
@@ -230,7 +169,7 @@ def test_spatial_query_with_cloud_cover_filter(db_session: Session) -> None:
     max_cloud_cover = 20.0
     statement = (
         select(Image)
-        .where(ST_Intersects(Image.geometry, aoi.geometry))
+        .where(ST_Intersects(Image.geometry, test_monitoring_aoi.geometry))
         .where(Image.cloud_cover < max_cloud_cover)
     )
     suitable_images = db_session.exec(statement).all()
@@ -242,62 +181,15 @@ def test_spatial_query_with_cloud_cover_filter(db_session: Session) -> None:
 
 
 def test_query_monitorings_by_geographic_area(
-    db_session: Session, test_monitoring_type: MonitoringType
+    db_session: Session,
+    test_monitoring_aoi: MonitoringAOI,
+    test_monitoring_aoi_alt: MonitoringAOI,
 ) -> None:
     """Test finding all monitorings in a specific geographic area.
 
     This is useful for administrative queries like "show me all monitorings
     in this region".
     """
-    # Create multiple users with monitorings in different areas
-    user1 = User(
-        email=random_email(),
-        hashed_password=random_lower_string(),
-        role=UserRole.FREE,
-    )
-    user2 = User(
-        email=random_email(),
-        hashed_password=random_lower_string(),
-        role=UserRole.FREE,
-    )
-    db_session.add(user1)
-    db_session.add(user2)
-    db_session.commit()
-
-    # User 1 monitoring in area A
-    monitoring1 = Monitoring(
-        user_id=user1.id,
-        monitoring_type_id=test_monitoring_type.id,
-        name="Region A Monitoring",
-        active=True,
-    )
-    db_session.add(monitoring1)
-    db_session.commit()
-
-    aoi1 = MonitoringAOI(
-        monitoring_id=monitoring1.id,
-        geometry=TEST_GEOMETRY,
-    )
-    db_session.add(aoi1)
-    db_session.commit()
-
-    # User 2 monitoring in area B
-    monitoring2 = Monitoring(
-        user_id=user2.id,
-        monitoring_type_id=test_monitoring_type.id,
-        name="Region B Monitoring",
-        active=True,
-    )
-    db_session.add(monitoring2)
-    db_session.commit()
-
-    aoi2 = MonitoringAOI(
-        monitoring_id=monitoring2.id,
-        geometry=TEST_GEOMETRY_ALT,
-    )
-    db_session.add(aoi2)
-    db_session.commit()
-
     # Query all monitorings in area A
     target_area = f"SRID=4326;{TEST_GEOMETRY}"
     statement = (
@@ -309,11 +201,12 @@ def test_query_monitorings_by_geographic_area(
 
     # Should find monitoring1 but not monitoring2
     assert len(monitorings_in_area) == 1
-    assert monitorings_in_area[0] is monitoring1
+    assert monitorings_in_area[0] is test_monitoring_aoi.monitoring
 
 
 def test_multiple_aois_per_monitoring_spatial_query(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
+    db_session: Session,
+    test_user: User,
 ) -> None:
     """Test spatial queries when a monitoring has multiple AOIs.
 
@@ -323,7 +216,7 @@ def test_multiple_aois_per_monitoring_spatial_query(
     # Create user and monitoring
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.MILITARY_BUILDUP_DETECTION,
         name="Multi-Area Monitoring",
         active=True,
     )

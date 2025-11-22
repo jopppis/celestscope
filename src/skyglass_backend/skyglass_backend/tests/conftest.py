@@ -148,25 +148,11 @@ def test_user(db_session: Session) -> User:
 
 
 @pytest.fixture
-def test_monitoring_type(db_session: Session) -> MonitoringType:
-    """Create a test monitoring type."""
-    monitoring_type = MonitoringType(
-        name=f"Test Type {random_lower_string()}", description="Test"
-    )
-    db_session.add(monitoring_type)
-    db_session.commit()
-    db_session.refresh(monitoring_type)
-    return monitoring_type
-
-
-@pytest.fixture
-def test_monitoring(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> Monitoring:
+def test_monitoring(db_session: Session, test_user: User) -> Monitoring:
     """Create a test monitoring."""
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
         active=True,
         extra_info="Check if anybody seems to be cutting the trees in the forest in large volumes",
@@ -178,13 +164,11 @@ def test_monitoring(
 
 
 @pytest.fixture
-def test_monitoring_alt(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> Monitoring:
+def test_monitoring_alt(db_session: Session, test_user: User) -> Monitoring:
     """Create an alternative test monitoring."""
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.DEFORESTATION_DETECTION,
         name="Test Monitoring Alt",
         active=True,
     )
@@ -195,13 +179,11 @@ def test_monitoring_alt(
 
 
 @pytest.fixture
-def test_inactive_monitoring(
-    db_session: Session, test_user: User, test_monitoring_type: MonitoringType
-) -> Monitoring:
+def test_inactive_monitoring(db_session: Session, test_user: User) -> Monitoring:
     """Create a test monitoring."""
     monitoring = Monitoring(
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.MILITARY_BUILDUP_DETECTION,
         name="Inactive Test Monitoring",
         active=False,
     )

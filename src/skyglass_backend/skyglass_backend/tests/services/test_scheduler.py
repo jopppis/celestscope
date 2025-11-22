@@ -294,7 +294,6 @@ def test_process_monitoring_without_aois(
     scheduler_service: SchedulerService,
     db_session: Session,
     test_user: User,
-    test_monitoring_type: MonitoringType,
     mock_get_engine: Session,
 ):
     """Test that monitorings without AOIs are skipped."""
@@ -302,7 +301,8 @@ def test_process_monitoring_without_aois(
         name="No AOI Monitoring",
         description="Monitoring without AOIs",
         user_id=test_user.id,
-        monitoring_type_id=test_monitoring_type.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
+        extra_info="Detect something",
         active=True,
     )
     db_session.add(monitoring_no_aoi)
