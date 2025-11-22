@@ -23,37 +23,37 @@ class TestValidateNaturalLanguageDefinition:
             user_id=uuid.uuid4(),
             name="Test",
             monitoring_type=MonitoringType.NATURAL_LANGUAGE,
-            extra_info=definition,
+            monitoring_definition=definition,
         )
 
-    def test_none_extra_info_raises_error(self) -> None:
-        """Test that None extra_info raises validation error."""
+    def test_none_monitoring_definition_raises_error(self) -> None:
+        """Test that None monitoring_definition raises validation error."""
         with pytest.raises(ValidationError, match="requires a monitoring definition"):
             MonitoringCreate(
                 user_id=uuid.uuid4(),
                 name="Test",
                 monitoring_type=MonitoringType.NATURAL_LANGUAGE,
-                extra_info=None,
+                monitoring_definition=None,
             )
 
     def test_empty_string_raises_error(self) -> None:
-        """Test that empty string extra_info raises validation error."""
+        """Test that empty string monitoring_definition raises validation error."""
         with pytest.raises(ValidationError, match="empty or contain only whitespace"):
             MonitoringCreate(
                 user_id=uuid.uuid4(),
                 name="Test",
                 monitoring_type=MonitoringType.NATURAL_LANGUAGE,
-                extra_info="",
+                monitoring_definition="",
             )
 
     def test_whitespace_only_raises_error(self) -> None:
-        """Test that whitespace-only extra_info raises validation error."""
+        """Test that whitespace-only monitoring_definition raises validation error."""
         with pytest.raises(ValidationError, match="empty or contain only whitespace"):
             MonitoringCreate(
                 user_id=uuid.uuid4(),
                 name="Test",
                 monitoring_type=MonitoringType.NATURAL_LANGUAGE,
-                extra_info="   \n\t   ",
+                monitoring_definition="   \n\t   ",
             )
 
     def test_too_short_definition_raises_error(self) -> None:
@@ -67,7 +67,7 @@ class TestValidateNaturalLanguageDefinition:
                 user_id=uuid.uuid4(),
                 name="Test",
                 monitoring_type=MonitoringType.NATURAL_LANGUAGE,
-                extra_info=short_definition,
+                monitoring_definition=short_definition,
             )
 
     def test_minimum_length_definition_passes(self) -> None:
@@ -77,7 +77,7 @@ class TestValidateNaturalLanguageDefinition:
             user_id=uuid.uuid4(),
             name="Test",
             monitoring_type=MonitoringType.NATURAL_LANGUAGE,
-            extra_info=min_definition,
+            monitoring_definition=min_definition,
         )
 
     def test_too_long_definition_raises_error(self) -> None:
@@ -91,7 +91,7 @@ class TestValidateNaturalLanguageDefinition:
                 user_id=uuid.uuid4(),
                 name="Test",
                 monitoring_type=MonitoringType.NATURAL_LANGUAGE,
-                extra_info=long_definition,
+                monitoring_definition=long_definition,
             )
 
     def test_maximum_length_definition_passes(self) -> None:
@@ -101,7 +101,7 @@ class TestValidateNaturalLanguageDefinition:
             user_id=uuid.uuid4(),
             name="Test",
             monitoring_type=MonitoringType.NATURAL_LANGUAGE,
-            extra_info=max_definition,
+            monitoring_definition=max_definition,
         )
 
     def test_definition_with_leading_trailing_whitespace(self) -> None:
@@ -111,7 +111,7 @@ class TestValidateNaturalLanguageDefinition:
             user_id=uuid.uuid4(),
             name="Test",
             monitoring_type=MonitoringType.NATURAL_LANGUAGE,
-            extra_info=definition,
+            monitoring_definition=definition,
         )
 
 
@@ -127,41 +127,43 @@ class TestValidatePredefinedTypeDefinition:
             MonitoringType.MILITARY_BUILDUP_DETECTION,
         ],
     )
-    def test_none_extra_info_passes(self, monitoring_type: MonitoringType) -> None:
-        """Test that None extra_info passes validation for predefined types."""
+    def test_none_monitoring_definition_passes(
+        self, monitoring_type: MonitoringType
+    ) -> None:
+        """Test that None monitoring_definition passes validation for predefined types."""
         MonitoringCreate(
             user_id=uuid.uuid4(),
             name="Test",
             monitoring_type=monitoring_type,
-            extra_info=None,
+            monitoring_definition=None,
         )
 
-    def test_empty_string_extra_info_passes(self) -> None:
-        """Test that empty string extra_info passes validation for predefined types."""
+    def test_empty_string_monitoring_definition_passes(self) -> None:
+        """Test that empty string monitoring_definition passes validation for predefined types."""
         MonitoringCreate(
             user_id=uuid.uuid4(),
             name="Test",
             monitoring_type=MonitoringType.SNOW_DETECTION,
-            extra_info="",
+            monitoring_definition="",
         )
 
-    def test_whitespace_only_extra_info_passes(self) -> None:
-        """Test that whitespace-only extra_info passes for predefined types."""
+    def test_whitespace_only_monitoring_definition_passes(self) -> None:
+        """Test that whitespace-only monitoring_definition passes for predefined types."""
         MonitoringCreate(
             user_id=uuid.uuid4(),
             name="Test",
             monitoring_type=MonitoringType.SNOW_DETECTION,
-            extra_info="   ",
+            monitoring_definition="   ",
         )
 
-    def test_non_empty_extra_info_raises_error(self) -> None:
-        """Test that non-empty extra_info raises error for predefined types."""
+    def test_non_empty_monitoring_definition_raises_error(self) -> None:
+        """Test that non-empty monitoring_definition raises error for predefined types."""
         with pytest.raises(ValidationError, match="does not accept custom definitions"):
             MonitoringCreate(
                 user_id=uuid.uuid4(),
                 name="Test",
                 monitoring_type=MonitoringType.SNOW_DETECTION,
-                extra_info="Custom definition",
+                monitoring_definition="Custom definition",
             )
 
     @pytest.mark.parametrize(
@@ -182,7 +184,7 @@ class TestValidatePredefinedTypeDefinition:
                 user_id=uuid.uuid4(),
                 name="Test",
                 monitoring_type=monitoring_type,
-                extra_info="Custom definition",
+                monitoring_definition="Custom definition",
             )
 
 
@@ -205,7 +207,7 @@ class TestValidationExamples:
             user_id=uuid.uuid4(),
             name="Test",
             monitoring_type=MonitoringType.NATURAL_LANGUAGE,
-            extra_info=definition,
+            monitoring_definition=definition,
         )
 
     def test_long_detailed_definition(self) -> None:
@@ -224,5 +226,5 @@ class TestValidationExamples:
             user_id=uuid.uuid4(),
             name="Test",
             monitoring_type=MonitoringType.NATURAL_LANGUAGE,
-            extra_info=definition,
+            monitoring_definition=definition,
         )

@@ -29,7 +29,7 @@ def test_create_monitoring(db_session: Session, test_user: User) -> None:
         monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
         description="Test description",
-        extra_info="Look for snow cover",
+        monitoring_definition="Look for snow cover",
         active=True,
     )
     db_session.add(monitoring)
@@ -381,33 +381,35 @@ def test_monitoring_description_max_length(
     assert len(monitoring.description) == 1000
 
 
-def test_monitoring_extra_info_max_length(db_session: Session, test_user: User) -> None:
-    """Test that extra_info respects max_length=2000."""
-    # Create monitoring with max length extra_info (2000 chars)
-    long_extra_info = "C" * 2000
+def test_monitoring_monitoring_definition_max_length(
+    db_session: Session, test_user: User
+) -> None:
+    """Test that monitoring_definition respects max_length=2000."""
+    # Create monitoring with max length monitoring_definition (2000 chars)
+    long_monitoring_definition = "C" * 2000
     monitoring = Monitoring(
         user_id=test_user.id,
         monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
-        extra_info=long_extra_info,
+        monitoring_definition=long_monitoring_definition,
         active=True,
     )
     db_session.add(monitoring)
     db_session.commit()
     db_session.refresh(monitoring)
 
-    assert monitoring.extra_info == long_extra_info
-    assert len(monitoring.extra_info) == 2000
+    assert monitoring.monitoring_definition == long_monitoring_definition
+    assert len(monitoring.monitoring_definition) == 2000
 
 
 def test_monitoring_minimal_creation(db_session: Session, test_user: User) -> None:
-    """Test creating monitoring with only required fields (description and extra_info null)."""
+    """Test creating monitoring with only required fields (description and monitoring_definition null)."""
     # Create monitoring with only required fields
     monitoring = Monitoring(
         user_id=test_user.id,
         monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Minimal Monitoring",
-        # description and extra_info should default to None
+        # description and monitoring_definition should default to None
     )
     db_session.add(monitoring)
     db_session.commit()
@@ -416,7 +418,7 @@ def test_monitoring_minimal_creation(db_session: Session, test_user: User) -> No
     assert monitoring.id is not None
     assert monitoring.name == "Minimal Monitoring"
     assert monitoring.description is None
-    assert monitoring.extra_info is None
+    assert monitoring.monitoring_definition is None
     assert monitoring.active  # Default value
 
 

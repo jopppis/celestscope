@@ -23,7 +23,7 @@ def get_monitoring_prompt(monitoring: Monitoring) -> str:
 
     For predefined types, returns the fixed prompt from PREDEFINED_PROMPTS.
 
-    For natural Language prompots, returns the user-provided extra_info.
+    For natural Language prompots, returns the user-provided monitoring_definition.
 
     Returns:
         The monitoring prompt to use for interpretation.
@@ -32,10 +32,10 @@ def get_monitoring_prompt(monitoring: Monitoring) -> str:
         PrompotGenerationError: If the prompt cannot be generated.
     """
     if monitoring.monitoring_type == MonitoringType.NATURAL_LANGUAGE:
-        if not monitoring.extra_info:
-            msg = "Natural Language monitoring type requires extra_info"
+        if not monitoring.monitoring_definition:
+            msg = "Natural Language monitoring type requires monitoring_definition"
             raise PrompotGenerationError(msg)
-        return monitoring.extra_info
+        return monitoring.monitoring_definition
 
     if monitoring.monitoring_type in PREDEFINED_PROMPTS:
         return PREDEFINED_PROMPTS[monitoring.monitoring_type]

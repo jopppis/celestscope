@@ -155,7 +155,7 @@ def test_monitoring(db_session: Session, test_user: User) -> Monitoring:
         monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
         active=True,
-        extra_info="Check if anybody seems to be cutting the trees in the forest in large volumes",
+        monitoring_definition="Check if anybody seems to be cutting the trees in the forest in large volumes",
     )
     db_session.add(monitoring)
     db_session.commit()

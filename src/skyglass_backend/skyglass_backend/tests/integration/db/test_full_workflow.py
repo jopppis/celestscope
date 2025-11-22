@@ -51,7 +51,7 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
         monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Snow Monitoring - Alpine Region",
         description="Monitor snow cover changes",
-        extra_info="Alert when snow cover increases significantly",
+        monitoring_definition="Alert when snow cover increases significantly",
         active=True,
     )
     db_session.add(monitoring)

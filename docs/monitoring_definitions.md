@@ -119,14 +119,14 @@ Alert if significant erosion is visible.
 
 ### Natural Language Type
 
-- **Required**: `extra_info` field must be provided
+- **Required**: `monitoring_definition` field must be provided
 - **Length**: 10-2000 characters
 - **Content**: Cannot be empty or only whitespace
 - **Purpose**: Describe what to monitor and when to alert
 
 ### Predefined Types
 
-- **Not Allowed**: `extra_info` field should be empty/None
+- **Not Allowed**: `monitoring_definition` field should be empty/None
 - **Fixed Logic**: Detection logic is predefined and cannot be modified
 
 ## Technical Details
@@ -173,7 +173,7 @@ For predefined types, the fixed prompt replaces `[Your monitoring definition her
 ## FAQ
 
 **Q: Can I use the same monitoring type with different definitions?**
-A: Yes, for Natural Language monitoring. Create multiple monitoring instances with different `extra_info` values. Predefined types always use the same detection logic.
+A: Yes, for Natural Language monitoring. Create multiple monitoring instances with different `monitoring_definition` values. Predefined types always use the same detection logic.
 
 **Q: How specific should my natural language definition be?**
 A: More specific is better. Include visual cues, thresholds, and clear criteria for when to alert.

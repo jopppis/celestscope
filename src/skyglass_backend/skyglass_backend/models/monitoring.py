@@ -36,20 +36,23 @@ class MonitoringType(str, Enum):
 
 
 def validate_monitoring_definition(
-    monitoring_type: MonitoringType, extra_info: str | None, *, allow_none: bool = False
+    monitoring_type: MonitoringType,
+    monitoring_definition: str | None,
+    *,
+    allow_none: bool = False,
 ) -> None:
-    """Validate that monitoring type and extra_info are compatible.
+    """Validate that monitoring type and monitoring_definition are compatible.
 
     Args:
         monitoring_type: The monitoring type
-        extra_info: The extra information/definition
-        allow_none: Whether None extra_info is allowed for natural language (for updates)
+        monitoring_definition: The monitoring definition
+        allow_none: Whether None monitoring_definition is allowed for natural language (for updates)
 
     Raises:
         MonitoringValidationError: If validation fails
     """
     if monitoring_type == MonitoringType.NATURAL_LANGUAGE:
-        if extra_info is None:
+        if monitoring_definition is None:
             if not allow_none:
                 msg = (
                     "Natural Language monitoring type requires a monitoring definition"
@@ -57,7 +60,7 @@ def validate_monitoring_definition(
                 raise MonitoringValidationError(msg)
             return
 
-        trimmed = extra_info.strip()
+        trimmed = monitoring_definition.strip()
         if not trimmed:
             msg = "Natural Language monitoring definition cannot be empty or contain only whitespace"
             raise MonitoringValidationError(msg)
@@ -69,7 +72,7 @@ def validate_monitoring_definition(
         if len(trimmed) > MAX_DEFINITION_LENGTH:
             msg = f"Natural Language monitoring definition cannot exceed {MAX_DEFINITION_LENGTH} characters"
             raise MonitoringValidationError(msg)
-    elif extra_info is not None and extra_info.strip():
+    elif monitoring_definition is not None and monitoring_definition.strip():
         msg = f"{monitoring_type.value} monitoring type does not accept custom definitions"
         raise MonitoringValidationError(msg)
 
@@ -127,7 +130,7 @@ class MonitoringBase(SQLModel):
     name: str = Field(max_length=255)
     description: str | None = Field(default=None, max_length=1000)
     monitoring_type: MonitoringType = Field(index=True)
-    extra_info: str | None = Field(default=None, max_length=2000)
+    monitoring_definition: str | None = Field(default=None, max_length=2000)
     active: bool = Field(default=True)
 
 
@@ -138,8 +141,8 @@ class MonitoringCreate(MonitoringBase):
 
     @model_validator(mode="after")
     def validate_definition(self) -> "MonitoringCreate":
-        """Validate that monitoring type and extra_info are compatible."""
-        validate_monitoring_definition(self.monitoring_type, self.extra_info)
+        """Validate that monitoring type and monitoring_definition are compatible."""
+        validate_monitoring_definition(self.monitoring_type, self.monitoring_definition)
         return self
 
 
@@ -149,12 +152,12 @@ class MonitoringUpdate(SQLModel):
     name: str | None = Field(default=None, max_length=255)
     description: str | None = Field(default=None, max_length=1000)
     monitoring_type: str | None = Field(default=None, max_length=100)
-    extra_info: str | None = Field(default=None, max_length=2000)
+    monitoring_definition: str | None = Field(default=None, max_length=2000)
     active: bool | None = None
 
     @model_validator(mode="after")
     def validate_definition(self) -> "MonitoringUpdate":
-        """Validate that monitoring type and extra_info are compatible when provided."""
+        """Validate that monitoring type and monitoring_definition are compatible when provided."""
         if self.monitoring_type is None:
             return self
 
@@ -164,7 +167,7 @@ class MonitoringUpdate(SQLModel):
             return self
 
         validate_monitoring_definition(
-            monitoring_type, self.extra_info, allow_none=True
+            monitoring_type, self.monitoring_definition, allow_none=True
         )
         return self
 

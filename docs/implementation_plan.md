@@ -31,7 +31,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add PostGIS extension to the database
    - [x] Create monitoring types table with different types of monitorings (generic llm, llm logging, llm snow detection, etc.) each with unique id and description
    - [x] Create monitoring aoi table with id, monitoring_id (fk), geometry (PostGIS Polygon/MultiPolygon), created_at
-   - [x] Create monitoring schema (id, user_id, name, description, monitoring_type, monitoring extra_info (e.g. a question to monitor for llm), active, created_at, updated_at)
+   - [x] Create monitoring schema (id, user_id, name, description, monitoring_type, monitoring_definition (e.g. a question to monitor for llm), active, created_at, updated_at)
    - [x] Implement foreign key relationship between users and monitorings, monitorings and aois, monitorings and monitoring types
    - [x] Create migrations
    - [x] Add necessary tests and indexes

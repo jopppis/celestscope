@@ -65,7 +65,10 @@ def test_interpret_scene_success(
     interpretation_service.llm_provider.analyze_image.assert_called_once()
     call_args = interpretation_service.llm_provider.analyze_image.call_args
     assert call_args.kwargs["image_data"] == b"fake-image-data"
-    assert call_args.kwargs["monitoring_definition"] == test_monitoring.extra_info
+    assert (
+        call_args.kwargs["monitoring_definition"]
+        == test_monitoring.monitoring_definition
+    )
     assert call_args.kwargs["media_type"] == "image/fake"
 
 

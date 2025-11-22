@@ -29,37 +29,39 @@ def user() -> User:
     )
 
 
-def test_natural_language_returns_extra_info(user: User) -> None:
-    """Test that Natural Language type returns the extra_info."""
+def test_natural_language_returns_monitoring_definition(user: User) -> None:
+    """Test that Natural Language type returns the monitoring_definition."""
     monitoring = Monitoring(
         user_id=user.id,
         monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
         active=True,
-        extra_info="Detect construction activity in the area",
+        monitoring_definition="Detect construction activity in the area",
     )
 
     result = get_monitoring_prompt(monitoring)
-    assert result == monitoring.extra_info
+    assert result == monitoring.monitoring_definition
 
 
-def test_natural_language_without_extra_info_raises_error(user: User) -> None:
-    """Test that Natural Language type without extra_info raises ValueError."""
+def test_natural_language_without_monitoring_definition_raises_error(
+    user: User,
+) -> None:
+    """Test that Natural Language type without monitoring_definition raises ValueError."""
     monitoring = Monitoring(
         user_id=user.id,
         monitoring_type=MonitoringType.NATURAL_LANGUAGE,
         name="Test Monitoring",
         active=True,
-        extra_info=None,
+        monitoring_definition=None,
     )
     with pytest.raises(
-        PrompotGenerationError, match="Natural Language.*requires extra_info"
+        PrompotGenerationError, match="Natural Language.*requires monitoring_definition"
     ):
         get_monitoring_prompt(monitoring)
 
-    monitoring.extra_info = ""
+    monitoring.monitoring_definition = ""
     with pytest.raises(
-        PrompotGenerationError, match="Natural Language.*requires extra_info"
+        PrompotGenerationError, match="Natural Language.*requires monitoring_definition"
     ):
         get_monitoring_prompt(monitoring)
 
@@ -116,19 +118,19 @@ def test_military_buildup_detection_returns_fixed_prompt(user: User) -> None:
     assert "military" in result.lower()
 
 
-def test_predefined_types_ignore_extra_info(user: User) -> None:
-    """Test that predefined types ignore extra_info even if provided."""
-    extra_info = "This should be ignored"
+def test_predefined_types_ignore_monitoring_definition(user: User) -> None:
+    """Test that predefined types ignore monitoring_definition even if provided."""
+    monitoring_definition = "This should be ignored"
     monitoring = Monitoring(
         user_id=user.id,
         monitoring_type=MonitoringType.SNOW_DETECTION,
         name="Test Monitoring",
         active=True,
-        extra_info=extra_info,
+        monitoring_definition=monitoring_definition,
     )
     result = get_monitoring_prompt(monitoring)
     assert result == PREDEFINED_PROMPTS[MonitoringType.SNOW_DETECTION]
-    assert extra_info not in result
+    assert monitoring_definition not in result
 
 
 def test_all_predefined_types_have_prompts() -> None:
