@@ -5,10 +5,10 @@ import uuid
 import pytest
 from pydantic import ValidationError
 
-from skyglass_backend.models.monitoring import (
+from skyglass_backend.models.monitoring import MonitoringCreate
+from skyglass_backend.models.monitoring_type import (
     MAX_DEFINITION_LENGTH,
     MIN_DEFINITION_LENGTH,
-    MonitoringCreate,
     MonitoringType,
 )
 

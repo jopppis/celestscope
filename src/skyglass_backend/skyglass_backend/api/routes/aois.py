@@ -10,8 +10,8 @@ from sqlmodel import func, select
 from skyglass_backend.api.deps import CurrentUser, SessionDep
 from skyglass_backend.constants import CRS_WGS_84, MAX_AOI_AREA_KM2
 from skyglass_backend.models import Message
-from skyglass_backend.models.monitoring import (
-    Monitoring,
+from skyglass_backend.models.monitoring import Monitoring
+from skyglass_backend.models.monitoring_aoi import (
     MonitoringAOI,
     MonitoringAOICreate,
     MonitoringAOIPublic,

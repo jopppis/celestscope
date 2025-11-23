@@ -6,10 +6,9 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
-from skyglass_backend.models import Message
+from skyglass_backend.models import Message, MonitoringAOI
 from skyglass_backend.models.monitoring import (
     Monitoring,
-    MonitoringAOI,
     MonitoringCreate,
     MonitoringPublic,
     MonitoringPublicWithRelations,

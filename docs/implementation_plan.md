@@ -197,9 +197,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Write API tests for AOI endpoints
 
 5. **Monitoring Types Endpoints**
-   - [ ] Implement GET /monitoring-types (list available monitoring types)
-   - [ ] Implement GET /monitoring-types/{type} (get type details and description)
-   - [ ] Write API tests for monitoring type endpoints
+   - [x] Implement GET /monitoring-types (list available monitoring types)
+   - [x] Implement GET /monitoring-types/{type} (get type details and description)
+   - [x] Write API tests for monitoring type endpoints
 
 6. **Scene & Interpretation Endpoints**
    - [ ] Implement GET /monitorings/{id}/scenes (list scenes for monitoring)

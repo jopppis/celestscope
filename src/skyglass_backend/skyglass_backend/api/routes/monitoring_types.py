@@ -1,0 +1,56 @@
+"""Monitoring types API endpoints."""
+
+from fastapi import APIRouter, HTTPException
+
+from skyglass_backend.models.monitoring_type import (
+    MonitoringType,
+    MonitoringTypePublic,
+    MonitoringTypesPublic,
+)
+from skyglass_backend.services.monitoring_prompts import PREDEFINED_PROMPTS
+
+router = APIRouter(prefix="/monitoring-types", tags=["monitoring-types"])
+
+
+def get_monitoring_type_info(monitoring_type: MonitoringType) -> MonitoringTypePublic:
+    """Get public information about a monitoring type."""
+    type_names = {
+        MonitoringType.NATURAL_LANGUAGE: "Natural Language",
+        MonitoringType.SNOW_DETECTION: "Snow Detection",
+        MonitoringType.WILDFIRE_DETECTION: "Wildfire Detection",
+        MonitoringType.DEFORESTATION_DETECTION: "Deforestation Detection",
+        MonitoringType.MILITARY_BUILDUP_DETECTION: "Military Buildup Detection",
+    }
+
+    type_descriptions = {
+        MonitoringType.NATURAL_LANGUAGE: "Define custom monitoring criteria using natural language. You can describe what you want to monitor in your own words.",
+        **{mt: PREDEFINED_PROMPTS[mt] for mt in PREDEFINED_PROMPTS},
+    }
+
+    return MonitoringTypePublic(
+        type=monitoring_type.value,
+        name=type_names[monitoring_type],
+        description=type_descriptions[monitoring_type],
+        requires_definition=monitoring_type == MonitoringType.NATURAL_LANGUAGE,
+    )
+
+
+@router.get("/")
+def list_monitoring_types() -> MonitoringTypesPublic:
+    """List all available monitoring types."""
+    types = [get_monitoring_type_info(mt) for mt in MonitoringType]
+    return MonitoringTypesPublic(data=types, count=len(types))
+
+
+@router.get("/{monitoring_type}")
+def get_monitoring_type(monitoring_type: str) -> MonitoringTypePublic:
+    """Get details for a specific monitoring type."""
+    try:
+        mt = MonitoringType(monitoring_type)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Monitoring type '{monitoring_type}' not found",
+        ) from e
+
+    return get_monitoring_type_info(mt)

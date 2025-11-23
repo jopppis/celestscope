@@ -12,11 +12,11 @@ from skyglass_backend.core.config import settings
 from skyglass_backend.models import (
     Interpretation,
     Monitoring,
+    MonitoringAOI,
     Notification,
     Scene,
     User,
 )
-from skyglass_backend.models.monitoring import MonitoringAOI
 from skyglass_backend.models.notification import (
     NotificationCreate,
 )
