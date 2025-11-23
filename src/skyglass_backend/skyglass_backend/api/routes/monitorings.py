@@ -15,7 +15,6 @@ from skyglass_backend.models.monitoring import (
     MonitoringPublicWithRelations,
     MonitoringsPublic,
     MonitoringUpdate,
-    MonitoringValidationError,
 )
 
 router = APIRouter(prefix="/monitorings", tags=["monitorings"])
@@ -74,7 +73,9 @@ def read_monitoring(
 ) -> Monitoring:
     """Get a specific monitoring by id."""
     monitoring = session.exec(
-        select(Monitoring).join(MonitoringAOI).where(Monitoring.id == monitoring_id)
+        select(Monitoring)
+        .join(MonitoringAOI, isouter=True)
+        .where(Monitoring.id == monitoring_id)
     ).first()
     if not monitoring:
         raise HTTPException(status_code=404, detail="Monitoring not found")
@@ -104,15 +105,12 @@ def update_monitoring(
             detail="Not allowed to update this monitoring",
         )
 
-    try:
-        update_data = monitoring_in.model_dump(exclude_unset=True)
-        if update_data:
-            monitoring.sqlmodel_update(update_data)
-            session.add(monitoring)
-            session.commit()
-            session.refresh(monitoring)
-    except MonitoringValidationError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
+    update_data = monitoring_in.model_dump(exclude_unset=True)
+    if update_data:
+        monitoring.sqlmodel_update(update_data)
+        session.add(monitoring)
+        session.commit()
+        session.refresh(monitoring)
 
     return monitoring
 

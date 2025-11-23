@@ -2,7 +2,15 @@
 
 from fastapi import APIRouter
 
-from skyglass_backend.api.routes import items, login, monitorings, private, users, utils
+from skyglass_backend.api.routes import (
+    aois,
+    items,
+    login,
+    monitorings,
+    private,
+    users,
+    utils,
+)
 from skyglass_backend.core.config import settings
 
 api_router = APIRouter()
@@ -11,6 +19,7 @@ api_router.include_router(users.router)
 api_router.include_router(utils.router)
 api_router.include_router(items.router)
 api_router.include_router(monitorings.router)
+api_router.include_router(aois.router)
 
 
 if settings.ENVIRONMENT == "local":

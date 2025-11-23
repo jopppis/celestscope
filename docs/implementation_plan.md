@@ -188,13 +188,13 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Write API tests for monitoring endpoints
 
 4. **Monitoring AOI Endpoints**
-   - [ ] Implement POST /monitorings/{monitoring_id}/aois (add AOI to monitoring)
-   - [ ] Implement GET /monitorings/{monitoring_id}/aois (list AOIs for monitoring)
-   - [ ] Implement GET /aois/{id} (get single AOI with geometry)
-   - [ ] Implement PATCH /aois/{id} (update AOI geometry)
-   - [ ] Implement DELETE /aois/{id} (delete AOI)
-   - [ ] Add validation for AOI geometry (size limits, valid GeoJSON)
-   - [ ] Write API tests for AOI endpoints
+   - [x] Implement POST /monitorings/{monitoring_id}/aois (add AOI to monitoring)
+   - [x] Implement GET /monitorings/{monitoring_id}/aois (list AOIs for monitoring)
+   - [x] Implement GET /aois/{id} (get single AOI with geometry)
+   - [x] Implement PATCH /aois/{id} (update AOI geometry)
+   - [x] Implement DELETE /aois/{id} (delete AOI)
+   - [x] Add validation for AOI geometry (size limits, valid WKT)
+   - [x] Write API tests for AOI endpoints
 
 5. **Monitoring Types Endpoints**
    - [ ] Implement GET /monitoring-types (list available monitoring types)

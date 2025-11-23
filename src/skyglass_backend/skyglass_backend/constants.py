@@ -17,7 +17,11 @@ CRS_WGS_84 = pyproj.CRS("epsg:4326")
 
 # The overlap between S2 tiles is 10 km. Anything larger than that will require
 # reading multiple tiles.
-MAX_PIXELS_S2 = 10_000**2
+PIXEL_SIZE_S2_M = 10
+MAX_AOI_LENGTH_M = 10_000
+MAX_PIXELS_S2 = (MAX_AOI_LENGTH_M / PIXEL_SIZE_S2_M) ** 2
+MAX_AOI_AREA_M2 = MAX_AOI_LENGTH_M**2
+MAX_AOI_AREA_KM2 = MAX_AOI_AREA_M2 * 1e-6
 
 # Number of days to look back when searching for new imagery
 IMAGERY_LOOKBACK_DAYS = 7

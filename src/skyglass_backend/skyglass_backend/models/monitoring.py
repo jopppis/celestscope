@@ -135,6 +135,19 @@ class MonitoringAOIPublic(SQLModel):
         return v
 
 
+class MonitoringAOIUpdate(SQLModel):
+    """Monitoring AOI update model."""
+
+    geometry: str
+
+
+class MonitoringAOIsPublic(SQLModel):
+    """Paginated monitoring AOIs list response model."""
+
+    data: list[MonitoringAOIPublic]
+    count: int
+
+
 # Shared properties
 class MonitoringBase(SQLModel):
     """Base monitoring model."""
