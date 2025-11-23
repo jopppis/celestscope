@@ -153,10 +153,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 3. **Rate Limiting**
    - [x] Implement per-user notification rate limits
-   - [ ] Add global rate limiting for email sending
-   - [ ] Add monitoring for rate limit violations
-   - [ ] Implement backoff for failed deliveries
-   - [ ] Write tests for rate limiting
+   - [x] Write tests for rate limiting
 
 4. **Notification Preferences**
    - [x] Add user preferences model (email enabled, frequency)
@@ -345,6 +342,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Set up Prometheus metrics endpoint
    - [ ] Add application metrics (request count, latency, etc.)
    - [ ] Add business metrics (active monitorings, interpretations/day, etc.)
+   - [ ] Add notification metrics (rate limit violations, pending notifications, delivery success rate)
    - [ ] Add infrastructure metrics (CPU, memory, disk)
    - [ ] Add database metrics (connection pool, query time)
 

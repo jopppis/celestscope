@@ -1,7 +1,7 @@
 """Tests for notification service."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -18,6 +18,7 @@ from skyglass_backend.models import (
     User,
 )
 from skyglass_backend.models.monitoring import MonitoringType
+from skyglass_backend.models.user import NotificationFrequency
 from skyglass_backend.services.notification_service import (
     NotificationService,
     NotificationServiceError,
@@ -319,3 +320,212 @@ def test_send_monitoring_confirmation_email_fails(
             match="Failed to send monitoring confirmation email",
         ):
             notification_service.send_monitoring_confirmation(monitoring, test_user)
+
+
+def test_get_last_notification_time_no_notifications(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+) -> None:
+    """Test getting last notification time when user has no notifications."""
+    last_time = notification_service._get_last_notification_time(db_session, test_user)
+    assert last_time is None
+
+
+def test_get_last_notification_time_with_sent_notification(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+) -> None:
+    """Test getting last notification time with a sent notification."""
+    sent_time = datetime(2024, 1, 15, 12, 0, tzinfo=UTC)
+    notification = Notification(
+        id=uuid.uuid4(),
+        interpretation_id=test_interpretation.id,
+        delivery_status=DeliveryStatus.SENT,
+        sent_at=sent_time,
+        email_subject="Alert",
+        email_body="Alert body",
+    )
+    db_session.add(notification)
+    db_session.commit()
+
+    last_time = notification_service._get_last_notification_time(db_session, test_user)
+    assert last_time == sent_time
+
+
+@pytest.mark.parametrize(
+    "delivery_status",
+    [
+        DeliveryStatus.PENDING,
+        DeliveryStatus.FAILED,
+    ],
+)
+def test_get_last_notification_time_ignores_non_sent(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    delivery_status: DeliveryStatus,
+) -> None:
+    """Test that non-sent notifications (pending/failed) are ignored."""
+    notification_kwargs = {
+        "id": uuid.uuid4(),
+        "interpretation_id": test_interpretation.id,
+        "delivery_status": delivery_status,
+        "email_subject": "Alert",
+        "email_body": "Alert body",
+    }
+
+    if delivery_status == DeliveryStatus.FAILED:
+        notification_kwargs["failed_at"] = datetime.now(UTC)
+        notification_kwargs["failure_reason"] = "SMTP error"
+
+    notification = Notification(**notification_kwargs)
+    db_session.add(notification)
+    db_session.commit()
+
+    last_time = notification_service._get_last_notification_time(db_session, test_user)
+    assert last_time is None
+
+
+def test_get_last_notification_time_returns_latest(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    test_interpretation_alt: Interpretation,
+) -> None:
+    """Test that the most recent notification time is returned."""
+    older_time = datetime(2024, 1, 15, 10, 0, tzinfo=UTC)
+    newer_time = datetime(2024, 1, 15, 12, 0, tzinfo=UTC)
+
+    notification1 = Notification(
+        id=uuid.uuid4(),
+        interpretation_id=test_interpretation.id,
+        delivery_status=DeliveryStatus.SENT,
+        sent_at=older_time,
+        email_subject="Alert",
+        email_body="Alert body",
+    )
+    db_session.add(notification1)
+
+    notification2 = Notification(
+        id=uuid.uuid4(),
+        interpretation_id=test_interpretation_alt.id,
+        delivery_status=DeliveryStatus.SENT,
+        sent_at=newer_time,
+        email_subject="Alert",
+        email_body="Alert body",
+    )
+    db_session.add(notification2)
+    db_session.commit()
+
+    last_time = notification_service._get_last_notification_time(db_session, test_user)
+    assert last_time == newer_time
+
+
+def test_should_send_immediately_email_disabled(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+) -> None:
+    """Test that notification is not sent when email is disabled."""
+    test_user.email_notifications_enabled = False
+    db_session.add(test_user)
+    db_session.commit()
+
+    should_send = notification_service._should_send_immediately(db_session, test_user)
+    assert should_send is False
+
+
+@pytest.mark.parametrize(
+    "frequency",
+    [
+        NotificationFrequency.DAILY_DIGEST,
+        NotificationFrequency.WEEKLY_DIGEST,
+    ],
+)
+def test_should_send_immediately_not_immediate_frequency(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    frequency: NotificationFrequency,
+) -> None:
+    """Test that notification is not sent for non-immediate frequency."""
+    test_user.notification_frequency = frequency
+    db_session.add(test_user)
+    db_session.commit()
+
+    should_send = notification_service._should_send_immediately(db_session, test_user)
+    assert should_send is False
+
+
+def test_should_send_immediately_no_previous_notifications(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+) -> None:
+    """Test that notification is sent when there are no previous notifications."""
+    test_user.email_notifications_enabled = True
+    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    db_session.add(test_user)
+    db_session.commit()
+
+    should_send = notification_service._should_send_immediately(db_session, test_user)
+    assert should_send == True
+
+
+def test_should_send_immediately_rate_limit_cleared(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+) -> None:
+    """Test that notification is sent when rate limit window has passed."""
+    test_user.email_notifications_enabled = True
+    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    db_session.add(test_user)
+
+    old_time = datetime.now(UTC) - timedelta(minutes=20)
+    notification = Notification(
+        id=uuid.uuid4(),
+        interpretation_id=test_interpretation.id,
+        delivery_status=DeliveryStatus.SENT,
+        sent_at=old_time,
+        email_subject="Alert",
+        email_body="Alert body",
+    )
+    db_session.add(notification)
+    db_session.commit()
+
+    should_send = notification_service._should_send_immediately(db_session, test_user)
+    assert should_send == True
+
+
+def test_should_send_immediately_rate_limited(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+) -> None:
+    """Test that notification is not sent when within rate limit window."""
+    test_user.email_notifications_enabled = True
+    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    db_session.add(test_user)
+
+    recent_time = datetime.now(UTC) - timedelta(minutes=5)
+    notification = Notification(
+        id=uuid.uuid4(),
+        interpretation_id=test_interpretation.id,
+        delivery_status=DeliveryStatus.SENT,
+        sent_at=recent_time,
+        email_subject="Alert",
+        email_body="Alert body",
+    )
+    db_session.add(notification)
+    db_session.commit()
+
+    should_send = notification_service._should_send_immediately(db_session, test_user)
+    assert should_send is False

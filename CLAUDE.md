@@ -18,10 +18,8 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - Work by completing tasks from `docs/implementation_plan.md` one task at a time
 - Mark completed tasks in `docs/implementation_plan.md`
 - Add tests for any new functionality
-- Create (base) migrations by running `alembic revision --autogenerate -m "Description"` in repo root
 - Keep timestamps in DB with time zones
 - Add dependencies by calling `uv add package` or `uv add --dev package`
-- Assign PRs to https://github.com/jopppis
 - Do not do excessive composite indexing in the database, we add them as needed
 - Do not leave excessive comments, only extremely important information is permitted
 - NEVER apply migrations without asking
@@ -33,13 +31,15 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - Run tests with `pytest`
 - Run lint with `ruff check`
 - Run type checks with `mypy src/skyglass_backend/`
-- Create migration from SQLModel models with `alembic revision --autogenerate -m "Description"`
+- Create migration from SQLModel models with `alembic revision --autogenerate -m "Description"` in repo root
 - Apply migrations with `alembic upgrade head` in repo root
 - Undo migrations with `alembic downgrade -1` in repo root
 - Take a backup of the database with `docker compose exec db pg_dump -U postgres skyglass > backup.sql`
 
 ### Testing Strategy
 
+- Use fixtures in `conftest.py` to populate items like Monitoring, Image, User, Notification, Interpretation and Scenes
+- Single test should run and assert single thing, for reuse utilize pytest parametrization
 - Unit tests for almost everything (coverage >90%)
 - Integration tests for service interactions
 - End-to-end tests for user workflows
