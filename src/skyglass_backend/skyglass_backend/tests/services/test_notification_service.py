@@ -437,7 +437,7 @@ def test_should_send_immediately_email_disabled(
     db_session.commit()
 
     should_send = notification_service._should_send_immediately(db_session, test_user)
-    assert should_send is False
+    assert should_send == False
 
 
 @pytest.mark.parametrize(
@@ -459,7 +459,7 @@ def test_should_send_immediately_not_immediate_frequency(
     db_session.commit()
 
     should_send = notification_service._should_send_immediately(db_session, test_user)
-    assert should_send is False
+    assert should_send == False
 
 
 def test_should_send_immediately_no_previous_notifications(
@@ -528,4 +528,4 @@ def test_should_send_immediately_rate_limited(
     db_session.commit()
 
     should_send = notification_service._should_send_immediately(db_session, test_user)
-    assert should_send is False
+    assert should_send == False

@@ -290,7 +290,7 @@ def test_process_scene_success(
             assert scene.url == f"s3://test-bucket/scenes/{sample_image_id}.png"
             assert scene.cloud_cover is None
             assert scene.geometry is not None
-            assert scene.processed is True
+            assert scene.processed == True
 
 
 @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")

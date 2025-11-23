@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, cast
 
 from geoalchemy2 import Geometry, WKBElement
 from geoalchemy2.shape import to_shape
+from pydantic import field_validator
 from shapely.geometry import Polygon
 from sqlalchemy import DateTime
 from sqlmodel import Column, Field, Relationship, SQLModel
@@ -122,6 +123,18 @@ class ImagePublic(ImageBase):
     geometry: str
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("geometry", mode="before")
+    @classmethod
+    def convert_geometry(cls, v: WKBElement | str) -> str:
+        """Convert geometry from WKBElement to str.
+
+        Geometries from DB are received as WKBElement from Geolachemy.
+        For FastAPI models we want to convert those to WKT for API endpoints.
+        """
+        if isinstance(v, WKBElement):
+            return str(to_shape(v).wkt)
+        return v
 
 
 class ImagesPublic(SQLModel):

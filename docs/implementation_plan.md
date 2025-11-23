@@ -179,13 +179,13 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Write API tests for user endpoints
 
 3. **Monitoring CRUD Endpoints**
-   - [ ] Implement POST /monitorings (create monitoring)
-   - [ ] Implement GET /monitorings (list user's monitorings)
-   - [ ] Implement GET /monitorings/{id} (get single monitoring)
-   - [ ] Implement PATCH /monitorings/{id} (update monitoring)
-   - [ ] Implement DELETE /monitorings/{id} (delete monitoring)
-   - [ ] Add pagination and filtering
-   - [ ] Write API tests for monitoring endpoints
+   - [x] Implement POST /monitorings (create monitoring)
+   - [x] Implement GET /monitorings (list user's monitorings)
+   - [x] Implement GET /monitorings/{id} (get single monitoring)
+   - [x] Implement PATCH /monitorings/{id} (update monitoring)
+   - [x] Implement DELETE /monitorings/{id} (delete monitoring)
+   - [x] Add pagination and filtering
+   - [x] Write API tests for monitoring endpoints
 
 4. **Monitoring AOI Endpoints**
    - [ ] Implement POST /monitorings/{monitoring_id}/aois (add AOI to monitoring)

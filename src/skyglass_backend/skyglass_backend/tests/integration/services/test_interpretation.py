@@ -58,7 +58,7 @@ def test_interpretation_workflow(
             interpretation.interpretation_text
             == "Snow cover detected in 45% of the monitored area"
         )
-        assert interpretation.alert_triggered is True
+        assert interpretation.alert_triggered == True
         assert interpretation.confidence == 0.88
 
         # Verify we can query interpretation from database

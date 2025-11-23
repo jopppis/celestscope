@@ -94,7 +94,7 @@ def test_structured_response_parsing():
     result = AnalysisResponse(**response_dict)
 
     assert result.interpretation == "Snow cover detected across 80% of the area"
-    assert result.alert is True
+    assert result.alert == True
     assert result.confidence == 0.95
 
 
@@ -138,7 +138,7 @@ def test_analyze_image_success(llm_provider, mock_anthropic_client):
     assert (
         result.interpretation_text == "Clear deforestation detected in northern section"
     )
-    assert result.alert_triggered is True
+    assert result.alert_triggered == True
     assert result.confidence == 0.92
     assert result.model_name == llm_provider.model
     assert result.prompt_version == llm_provider.PROMPT_ID

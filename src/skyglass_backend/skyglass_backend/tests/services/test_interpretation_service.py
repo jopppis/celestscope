@@ -56,7 +56,7 @@ def test_interpret_scene_success(
     # Verify interpretation was created
     assert interpretation.scene_id == test_scene.id
     assert interpretation.interpretation_text == "Snow detected in northern section"
-    assert interpretation.alert_triggered is True
+    assert interpretation.alert_triggered == True
     assert interpretation.confidence == 0.92
     assert interpretation.model_name == "claude-3-5-sonnet"
     assert interpretation.prompt_version == "generic-v1"

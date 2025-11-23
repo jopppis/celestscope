@@ -20,10 +20,10 @@ from skyglass_backend.models.item import (
 router = APIRouter(prefix="/items", tags=["items"])
 
 
-@router.get("/", response_model=ItemsPublic)
+@router.get("/")
 def read_items(
     session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100
-) -> Any:
+) -> ItemsPublic:
     """Retrieve items."""
     if current_user.is_admin:
         count_statement = select(func.count()).select_from(Item)
@@ -49,7 +49,7 @@ def read_items(
 
 
 @router.get("/{id}", response_model=ItemPublic)
-def read_item(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> Any:
+def read_item(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> Item:
     """Get item by ID."""
     item = session.get(Item, id)
     if not item:
@@ -62,7 +62,7 @@ def read_item(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> 
 @router.post("/", response_model=ItemPublic)
 def create_item(
     *, session: SessionDep, current_user: CurrentUser, item_in: ItemCreate
-) -> Any:
+) -> Item:
     """Create new item."""
     item = Item.model_validate(item_in, update={"owner_id": current_user.id})
     session.add(item)
@@ -78,7 +78,7 @@ def update_item(
     current_user: CurrentUser,
     id: uuid.UUID,
     item_in: ItemUpdate,
-) -> Any:
+) -> Item:
     """Update an item."""
     item = session.get(Item, id)
     if not item:
