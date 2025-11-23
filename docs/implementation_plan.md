@@ -187,27 +187,82 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Add pagination and filtering
    - [ ] Write API tests for monitoring endpoints
 
-4. **Scene & Interpretation Endpoints**
+4. **Monitoring AOI Endpoints**
+   - [ ] Implement POST /monitorings/{monitoring_id}/aois (add AOI to monitoring)
+   - [ ] Implement GET /monitorings/{monitoring_id}/aois (list AOIs for monitoring)
+   - [ ] Implement GET /aois/{id} (get single AOI with geometry)
+   - [ ] Implement PATCH /aois/{id} (update AOI geometry)
+   - [ ] Implement DELETE /aois/{id} (delete AOI)
+   - [ ] Add validation for AOI geometry (size limits, valid GeoJSON)
+   - [ ] Write API tests for AOI endpoints
+
+5. **Monitoring Types Endpoints**
+   - [ ] Implement GET /monitoring-types (list available monitoring types)
+   - [ ] Implement GET /monitoring-types/{type} (get type details and description)
+   - [ ] Write API tests for monitoring type endpoints
+
+6. **Scene & Interpretation Endpoints**
    - [ ] Implement GET /monitorings/{id}/scenes (list scenes for monitoring)
+   - [ ] Implement GET /scenes (list all scenes for user's monitorings)
    - [ ] Implement GET /scenes/{id} (get scene with signed URL)
+   - [ ] Implement GET /aois/{aoi_id}/scenes (list scenes for specific AOI)
+   - [ ] Implement GET /scenes/{id}/interpretation (get interpretation for scene)
    - [ ] Implement GET /monitorings/{id}/interpretations (list interpretations)
+   - [ ] Implement GET /interpretations (list all interpretations for user)
    - [ ] Implement GET /interpretations/{id} (get single interpretation)
+   - [ ] Add pagination and filtering (date range, alert status)
    - [ ] Write API tests for scene/interpretation endpoints
 
-5. **Notification Endpoints**
+7. **Notification Endpoints**
    - [ ] Implement GET /notifications (list user's notifications)
    - [ ] Implement GET /notifications/{id} (get single notification)
+   - [ ] Implement GET /monitorings/{id}/notifications (list notifications for monitoring)
+   - [ ] Implement PATCH /notifications/{id}/read (mark notification as read)
+   - [ ] Implement PATCH /notifications/mark-all-read (mark all notifications as read)
+   - [ ] Implement DELETE /notifications/{id} (delete single notification)
+   - [ ] Implement DELETE /notifications/bulk-delete (bulk delete old notifications)
    - [ ] Implement PATCH /users/me/preferences (update notification preferences)
+   - [ ] Add pagination and filtering (read/unread, date range)
    - [ ] Write API tests for notification endpoints
 
-6. **Admin Endpoints**
+8. **User Statistics Endpoints**
+   - [ ] Implement GET /users/me/stats (user statistics: monitoring count, alert count, etc.)
+   - [ ] Implement GET /users/me/monitorings/summary (summary of all monitorings with status)
+   - [ ] Write API tests for statistics endpoints
+
+9. **Health Check Endpoints**
+   - [ ] Implement GET /health (comprehensive health check)
+   - [ ] Implement GET /health/db (database connectivity and status)
+   - [ ] Implement GET /health/storage (S3 storage connectivity)
+   - [ ] Implement GET /health/scheduler (background job scheduler status)
+   - [ ] Implement GET /status (system status: version, uptime, etc.)
+   - [ ] Write API tests for health endpoints
+
+10. **Admin Endpoints**
    - [ ] Implement GET /admin/users (list all users, admin only)
+   - [ ] Implement GET /admin/monitorings (list all monitorings across users)
+   - [ ] Implement GET /admin/scenes (list all scenes with processing status)
+   - [ ] Implement GET /admin/interpretations (list all interpretations)
+   - [ ] Implement GET /admin/notifications (list all notifications with delivery stats)
    - [ ] Implement GET /admin/stats (system statistics)
    - [ ] Implement POST /admin/jobs/trigger (manually trigger background jobs)
+   - [ ] Implement GET /admin/scheduler/jobs (list scheduled jobs)
+   - [ ] Implement POST /admin/scheduler/jobs/{job_id}/run (manually run specific job)
+   - [ ] Implement PATCH /admin/scheduler/jobs/{job_id}/pause (pause scheduled job)
+   - [ ] Implement PATCH /admin/scheduler/jobs/{job_id}/resume (resume scheduled job)
+   - [ ] Implement POST /admin/scenes/{id}/reprocess (manually reprocess scene)
+   - [ ] Implement POST /admin/interpretations/{id}/retry (retry failed interpretation)
    - [ ] Add admin-only access control
    - [ ] Write API tests for admin endpoints
 
-7. **API Documentation**
+11. **GDPR Compliance Endpoints**
+   - [ ] Implement GET /users/me/export (export all user data as JSON)
+   - [ ] Implement GET /monitorings/{id}/export (export monitoring with scenes/interpretations)
+   - [ ] Test data export completeness
+   - [ ] Add proper data formatting for exports
+   - [ ] Write API tests for export endpoints
+
+12. **API Documentation**
    - [ ] Set up OpenAPI/Swagger documentation
    - [ ] Add detailed descriptions for all endpoints
    - [ ] Add request/response examples
