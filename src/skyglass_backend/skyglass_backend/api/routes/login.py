@@ -3,7 +3,7 @@
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.security import OAuth2PasswordRequestForm
 
@@ -15,6 +15,7 @@ from skyglass_backend.api.deps import (
 )
 from skyglass_backend.core import security
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.limiter import limiter
 from skyglass_backend.core.security import get_password_hash
 from skyglass_backend.models import Message
 from skyglass_backend.models.password import NewPassword
@@ -25,12 +26,16 @@ router = APIRouter(tags=["login"])
 
 
 @router.post("/login/access-token")
-def login_access_token(
-    session: SessionDep, form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def login_access_token(
+    request: Request,
+    session: SessionDep,
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
     """OAuth2 compatible token login.
 
     Get an access token for future requests.
+    Rate limited based on LOGIN_RATE_LIMIT setting.
     """
     user = db.user.authenticate(
         session=session, email=form_data.username, password=form_data.password

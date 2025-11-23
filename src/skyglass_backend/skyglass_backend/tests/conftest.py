@@ -117,6 +117,15 @@ def client(_database_setup: None) -> Generator[TestClient]:
         yield c
 
 
+@pytest.fixture(autouse=True)
+def reset_rate_limiter() -> Generator[None]:
+    """Reset rate limiter storage between tests."""
+    from skyglass_backend.core.limiter import limiter
+
+    limiter.reset()
+    return
+
+
 @pytest.fixture(scope="module")
 def superuser_token_headers(client: TestClient) -> dict[str, str]:
     return get_superuser_token_headers(client)

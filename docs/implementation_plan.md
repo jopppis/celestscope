@@ -164,19 +164,19 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ### Backend API Endpoints
 
 1. **Authentication Endpoints**
-   - [ ] Implement user registration endpoint
-   - [ ] Implement login endpoint with JWT generation
-   - [ ] Implement password reset flow
-   - [ ] Implement token refresh endpoint
-   - [ ] Add rate limiting (5 login attempts/minute)
-   - [ ] Write API tests for auth endpoints
+   - [x] Implement user registration endpoint
+   - [x] Implement login endpoint with JWT generation
+   - [x] Implement password reset flow
+   - [x] Implement token refresh endpoint
+   - [x] Add rate limiting (5 login attempts/minute)
+   - [x] Write API tests for auth endpoints
 
 2. **User Management Endpoints**
-   - [ ] Implement GET /users/me endpoint
-   - [ ] Implement PATCH /users/me endpoint (update profile)
-   - [ ] Implement DELETE /users/me endpoint (account deletion)
-   - [ ] Add role-based access control middleware
-   - [ ] Write API tests for user endpoints
+   - [x] Implement GET /users/me endpoint
+   - [x] Implement PATCH /users/me endpoint (update profile)
+   - [x] Implement DELETE /users/me endpoint (account deletion)
+   - [x] Add role-based access control middleware
+   - [x] Write API tests for user endpoints
 
 3. **Monitoring CRUD Endpoints**
    - [ ] Implement POST /monitorings (create monitoring)

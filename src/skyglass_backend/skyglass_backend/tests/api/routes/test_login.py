@@ -118,3 +118,31 @@ def test_reset_password_invalid_token(
     assert "detail" in response
     assert r.status_code == 400
     assert response["detail"] == "Invalid token"
+
+
+def test_login_with_rate_limiting_enabled(client: TestClient) -> None:
+    login_data = {
+        "username": settings.FIRST_SUPERUSER,
+        "password": settings.FIRST_SUPERUSER_PASSWORD,
+    }
+    r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    assert r.status_code == 200
+    assert "access_token" in r.json()
+
+
+def test_login_rate_limit_exceeded(client: TestClient) -> None:
+    login_data = {
+        "username": settings.FIRST_SUPERUSER,
+        "password": settings.FIRST_SUPERUSER_PASSWORD,
+    }
+    for i in range(6):
+        r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+        if i < 5:
+            assert r.status_code == 200, f"Request {i + 1} failed with {r.status_code}"
+            assert "access_token" in r.json()
+        else:
+            assert r.status_code == 429, (
+                f"Expected 429 on request {i + 1}, got {r.status_code}"
+            )
+            response_data = r.json()
+            assert "error" in response_data

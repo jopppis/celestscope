@@ -4,15 +4,19 @@ import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.routing import APIRoute
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from starlette.middleware.cors import CORSMiddleware
 
 from skyglass_backend.api.main import api_router
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.limiter import limiter
 from skyglass_backend.services.scheduler import SchedulerService
 
 logger = logging.getLogger(__name__)
+
 
 scheduler_service: SchedulerService | None = None
 
@@ -44,6 +48,21 @@ skyglass_backend = FastAPI(
     generate_unique_id_function=custom_generate_unique_id,
     lifespan=lifespan,
 )
+
+skyglass_backend.state.limiter = limiter
+
+
+@skyglass_backend.exception_handler(RateLimitExceeded)
+def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded) -> Response:
+    """Add rate limit handler.
+
+    Slowapi docs recommend doing this:
+    skyglass_backend.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    but that raises mypy error so use this alternative way to circumvent the
+    mypy issue.
+    """
+    return _rate_limit_exceeded_handler(request, exc)
+
 
 # Set all CORS enabled origins
 if settings.all_cors_origins:
