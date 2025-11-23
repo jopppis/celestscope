@@ -31,14 +31,12 @@ class STACClient:
     """
 
     def __init__(
-        self,
-        api_url: str,
-        collection_id: str,
+        self, api_url: str, collection_id: str, client: Client | None = None
     ) -> None:
         """Initialize the STAC client."""
         self.api_url = api_url
         self.collection_id = collection_id
-        self._client: Client | None = None
+        self._client = client
 
     @property
     def client(self) -> Client:

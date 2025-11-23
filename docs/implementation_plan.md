@@ -9,10 +9,10 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ✅ Repository structure and documentation
 ✅ Core infrastructure (Docker, DB)
 ✅ FastAPI service with auth
-⏳ DB models and migrations
-⏳ Image acquisition pipeline
-⏳ Scene interpretation in the backend
-⏳ Notification system in the backend
+✅ DB models and migrations
+✅ Image acquisition pipeline
+✅ Scene interpretation in the backend
+✅ Notification system in the backend
 ⏳ Frontend application
 
 ## Phase 1: Foundation & Core Backend
@@ -141,30 +141,26 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Design monitoring confirmation template
    - [x] Add support for embedded images/links to scenes
    - [x] Implement delivery tracking if possible
-   - [ ] Add bounce/complaint handling if possible
    - [x] Consider adding template versioning if not already done
    - [x] Write unit tests for email if not done already
 
 2. **Notification Logic**
-   - [ ] Implement notification triggering based on interpretations
-   - [ ] Add user notification preferences (frequency, types)
-   - [ ] Implement notification batching (avoid spam)
-   - [ ] Add notification history tracking
-   - [ ] Write unit tests for notification logic
+   - [x] Implement notification triggering based on interpretations
+   - [x] Add user notification preferences (frequency, types)
+   - [x] Implement notification batching (avoid spam)
+   - [x] Add notification history tracking
+   - [x] Write unit tests for notification logic
 
 3. **Rate Limiting**
-   - [ ] Implement per-user notification rate limits
+   - [x] Implement per-user notification rate limits
    - [ ] Add global rate limiting for email sending
-   - [ ] Implement backoff for failed deliveries
    - [ ] Add monitoring for rate limit violations
+   - [ ] Implement backoff for failed deliveries
    - [ ] Write tests for rate limiting
 
 4. **Notification Preferences**
-   - [ ] Add user preferences model (email enabled, frequency, quiet hours)
-   - [ ] Implement preference management API endpoints
-   - [ ] Add preference validation
-   - [ ] Create migration for preferences table
-   - [ ] Write tests for preference handling
+   - [x] Add user preferences model (email enabled, frequency)
+   - [x] Write tests for preference handling
 
 ## Phase 2: API & Frontend Development
 

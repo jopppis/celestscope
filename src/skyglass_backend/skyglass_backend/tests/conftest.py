@@ -10,7 +10,6 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlmodel import Session
-from testcontainers.postgres import PostgresContainer
 
 from skyglass_backend.core.config import settings
 from skyglass_backend.db import get_engine, init
@@ -32,6 +31,7 @@ from skyglass_backend.tests.testing_utils.constants import (
     TEST_GEOMETRY_ALT,
     TEST_GEOMETRY_SHAPE,
 )
+from skyglass_backend.tests.testing_utils.db_container import postgres
 from skyglass_backend.tests.testing_utils.user import authentication_token_from_email
 from skyglass_backend.tests.testing_utils.utils import (
     get_superuser_token_headers,
@@ -39,10 +39,6 @@ from skyglass_backend.tests.testing_utils.utils import (
     random_lower_string,
 )
 from skyglass_backend.utils.email import DeliveryStatus
-
-postgres = PostgresContainer(
-    "postgis/postgis:18-3.6@sha256:d081cbea8d605b2c5b70c213bc58ffd5f300aa3095410fae9bbc77279e09bcab"
-)
 
 
 @pytest.fixture(scope="session")
@@ -292,6 +288,24 @@ def test_scene_alt(
 
 
 @pytest.fixture
+def test_scene_no_alert_interpretation(
+    db_session: Session, test_image_alt: Image, test_monitoring_aoi_alt: MonitoringAOI
+) -> Scene:
+    """Create a test scene."""
+    scene = Scene(
+        image_id=test_image_alt.id,
+        monitoring_aoi_id=test_monitoring_aoi_alt.id,
+        url="s3://bucket/scenes/scene_123.tif",
+        geometry=TEST_GEOMETRY_ALT,
+        processed=True,
+    )
+    db_session.add(scene)
+    db_session.commit()
+    db_session.refresh(scene)
+    return scene
+
+
+@pytest.fixture
 def test_interpretation(db_session: Session, test_scene: Scene) -> Interpretation:
     """Create a test interpretation."""
     interpretation = Interpretation(
@@ -320,6 +334,25 @@ def test_interpretation_alt(
         interpretation_text="Significant changes detected (alt).",
         alert_triggered=True,
         confidence=0.95,
+    )
+    db_session.add(interpretation)
+    db_session.commit()
+    db_session.refresh(interpretation)
+    return interpretation
+
+
+@pytest.fixture
+def test_interpretation_no_alert(
+    db_session: Session, test_scene_no_alert_interpretation: Scene
+) -> Interpretation:
+    """Create a test interpretation."""
+    interpretation = Interpretation(
+        scene_id=test_scene_no_alert_interpretation.id,
+        model_name="gpt-4y",
+        prompt_version="v0.22",
+        interpretation_text="Significant changes detected.",
+        alert_triggered=False,
+        confidence=0.01,
     )
     db_session.add(interpretation)
     db_session.commit()

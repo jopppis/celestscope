@@ -9,28 +9,37 @@ from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from skyglass_backend.constants import (
+    DAILY_DIGEST_HOURS,
     IMAGERY_FETCHING_INTERVAL_HOURS,
     IMAGERY_LOOKBACK_DAYS,
+    MAX_NOTIFICATIONS_PER_DIGEST,
     PLANETARY_COMPUTER_S2_COLLECTION,
     PLANETARY_COMPUTER_STAC_API_URL,
+    WEEKLY_DIGEST_HOURS,
 )
+from skyglass_backend.core.config import settings
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import (
     Image,
     Interpretation,
     Monitoring,
     MonitoringAOI,
+    Notification,
     Scene,
+    User,
 )
 from skyglass_backend.models.image import ImageCreate
 from skyglass_backend.models.scene import SceneCreate
+from skyglass_backend.models.user import NotificationFrequency
 from skyglass_backend.services.interpretation_service import InterpretationService
 from skyglass_backend.services.llm.anthropic_provider import AnthropicLLMProvider
+from skyglass_backend.services.notification_service import NotificationService
 from skyglass_backend.services.scene_processing import SceneProcessingService
 from skyglass_backend.services.stac_client import STACClient
+from skyglass_backend.utils.email import DeliveryStatus
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +56,7 @@ class SchedulerService:
         stac_client: STACClient | None = None,
         scene_processing_service: SceneProcessingService | None = None,
         interpretation_service: InterpretationService | None = None,
+        notification_service: NotificationService | None = None,
     ) -> None:
         """Initialize the scheduler service.
 
@@ -54,6 +64,7 @@ class SchedulerService:
             stac_client: STAC client for searching satellite imagery.
             scene_processing_service: Service for processing scenes.
             interpretation_service: Service for interpreting scenes.
+            notification_service: Service for sending notifications.
         """
         self.scheduler = BackgroundScheduler()
         self.stac_client = stac_client or STACClient(
@@ -66,6 +77,7 @@ class SchedulerService:
         self.interpretation_service = interpretation_service or InterpretationService(
             llm_provider=AnthropicLLMProvider()
         )
+        self.notification_service = notification_service or NotificationService()
 
     def start(self) -> None:
         """Start the scheduler."""
@@ -87,6 +99,15 @@ class SchedulerService:
             ),
             id="process_uninterpreted_scenes",
         )
+        self.scheduler.add_job(
+            self.send_pending_notification_digests,
+            trigger=IntervalTrigger(
+                hours=1,
+                start_date=datetime.now(UTC),
+                timezone=UTC,
+            ),
+            id="send_pending_notification_digests",
+        )
         self.scheduler.start()
         logger.info("Scheduler started")
 
@@ -94,6 +115,127 @@ class SchedulerService:
         """Shutdown the scheduler."""
         self.scheduler.shutdown()
         logger.info("Scheduler shut down")
+
+    def send_pending_notification_digests(self, session: Session | None = None) -> None:
+        """Send pending notification digests based on user preferences.
+
+        This job:
+        1. Groups pending notifications by user
+        2. For each user with pending notifications:
+           - If DAILY_DIGEST and 24+ hours since last digest, send digest
+           - If WEEKLY_DIGEST and 7+ days since last digest, send digest
+           - If IMMEDIATE and rate limit cleared (15+ minutes), send digest
+        3. Respects rate limits and user preferences
+        4. Limits digest size to MAX_NOTIFICATIONS_PER_DIGEST
+        """
+        if session is None:
+            with Session(get_engine()) as context_session:
+                self._send_pending_notification_digests(context_session)
+        else:
+            self._send_pending_notification_digests(session)
+
+    def _send_pending_notification_digests(self, session: Session) -> None:
+        """Send pending notification digests for all eligible users."""
+        logger.info("Starting send_pending_notification_digests job")
+
+        users_with_pending = self._get_users_with_pending_notifications(session)
+        logger.info(f"Found {len(users_with_pending)} users with pending notifications")
+
+        for user in users_with_pending:
+            try:
+                self._process_user_pending_notifications(session, user)
+                session.commit()
+            except Exception:
+                logger.exception(
+                    f"Error processing pending notifications for user {user.id}"
+                )
+                session.rollback()
+
+        logger.info("Completed send_pending_notification_digests job")
+
+    def _get_users_with_pending_notifications(self, session: Session) -> list[User]:
+        """Get all users that have pending notifications and email enabled.
+
+        Returns:
+            List of users with pending notifications.
+        """
+        statement = (
+            select(User)
+            .join(Monitoring)
+            .join(MonitoringAOI)
+            .join(Scene)
+            .join(Interpretation)
+            .join(Notification)
+            .where(Notification.delivery_status == DeliveryStatus.PENDING)
+            .where(User.email_notifications_enabled == True)
+            .distinct()
+        )
+        return list(session.exec(statement).all())
+
+    def _process_user_pending_notifications(self, session: Session, user: User) -> None:
+        """Process pending notifications for a single user.
+
+        Args:
+            session: Database session.
+            user: User to process notifications for.
+        """
+        if not self._should_send_digest(session, user):
+            logger.debug(
+                f"Not time to send digest for user {user.id} "
+                f"(frequency: {user.notification_frequency})"
+            )
+            return
+
+        pending_notifications = self.notification_service._get_pending_notifications(
+            session, user
+        )
+
+        if not pending_notifications:
+            logger.debug(f"No pending notifications for user {user.id}")
+            return
+
+        notifications_to_send = pending_notifications[:MAX_NOTIFICATIONS_PER_DIGEST]
+
+        logger.info(
+            f"Sending digest with {len(notifications_to_send)} notifications "
+            f"for user {user.id} (frequency: {user.notification_frequency})"
+        )
+
+        self.notification_service._send_digest_email(
+            session, user, notifications_to_send
+        )
+
+    def _should_send_digest(self, session: Session, user: User) -> bool:
+        """Determine if a digest should be sent for a user.
+
+        Args:
+            session: Database session.
+            user: User to check.
+
+        Returns:
+            True if digest should be sent, False otherwise.
+        """
+        last_notification_time = self.notification_service._get_last_notification_time(
+            session, user
+        )
+
+        if last_notification_time is None:
+            return True
+
+        time_since_last = datetime.now(UTC) - last_notification_time
+        hours_since_last = time_since_last.total_seconds() / 3600
+        minutes_since_last = time_since_last.total_seconds() / 60
+
+        if user.notification_frequency == NotificationFrequency.IMMEDIATE:
+            return minutes_since_last >= settings.EMAIL_RATE_LIMIT_MINUTES
+
+        if user.notification_frequency == NotificationFrequency.DAILY_DIGEST:
+            return hours_since_last >= DAILY_DIGEST_HOURS
+
+        if user.notification_frequency == NotificationFrequency.WEEKLY_DIGEST:
+            return hours_since_last >= WEEKLY_DIGEST_HOURS
+
+        return False
 
     def process_active_monitorings(self, session: Session | None = None) -> None:
         """Process all active monitorings by fetching new images and creating scenes.
@@ -263,14 +405,16 @@ class SchedulerService:
             return
 
         # process scene
-        try:
-            self.scene_processing_service.process_scene(session, scene)
-            logger.info(f"Processed scene {scene.id}")
-        except Exception:
-            logger.exception(
-                f"Error processing scene {scene.id}, leaving unprocessed for retry"
-            )
-            raise
+        self.scene_processing_service.process_scene(session, scene)
+        logger.info(f"Processed scene {scene.id}")
+
+        # interpret scene
+        interpretation = self.interpretation_service.interpret_scene(session, scene)
+        logger.info(f"Interpreted scene {scene.id}")
+
+        if interpretation.alert_triggered:
+            self.notification_service.send_alert_notification(session, interpretation)
+            logger.info(f"Sent notification for interpretation {interpretation.id}")
 
     def process_uninterpreted_scenes(self, session: Session | None = None) -> None:
         """Process uninterpreted scenes by running interpretation analysis.
@@ -297,9 +441,10 @@ class SchedulerService:
         # Find all processed scenes that don't have an interpretation
         uninterpreted_scenes = session.exec(
             select(Scene)
-            .join(Interpretation)
+            .join(Interpretation, isouter=True)
             .where(
                 Scene.processed == True,
+                col(Interpretation.id).is_(None),
             )
         ).all()
 
@@ -307,11 +452,23 @@ class SchedulerService:
 
         for scene in uninterpreted_scenes:
             try:
-                self.interpretation_service.interpret_scene(session, scene)
+                interpretation = self.interpretation_service.interpret_scene(
+                    session, scene
+                )
                 session.commit()
                 logger.info(f"Interpreted scene {scene.id}")
+
+                if interpretation.alert_triggered:
+                    self.notification_service.send_alert_notification(
+                        session, interpretation
+                    )
+                    session.commit()
+                    logger.info(
+                        f"Sent notification for interpretation {interpretation.id}"
+                    )
+
             except Exception:
-                logger.exception(f"Error interpreting scene {scene.id}")
+                logger.exception(f"Error handling uninterpreted scene {scene.id}")
                 session.rollback()
 
         logger.info("Completed process_uninterpreted_scenes job")

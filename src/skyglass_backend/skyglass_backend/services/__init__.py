@@ -5,6 +5,10 @@ from skyglass_backend.services.interpretation_service import (
     InterpretationError,
     InterpretationService,
 )
+from skyglass_backend.services.notification_service import (
+    NotificationService,
+    NotificationServiceError,
+)
 from skyglass_backend.services.scene_processing import (
     S3StorageError,
     SceneProcessingError,
@@ -21,6 +25,8 @@ __all__ = [
     "InterpretationError",
     "InterpretationService",
     "MissingAssetError",
+    "NotificationService",
+    "NotificationServiceError",
     "S3StorageError",
     "STACClient",
     "STACClientError",

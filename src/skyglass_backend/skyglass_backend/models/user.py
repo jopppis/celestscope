@@ -25,6 +25,14 @@ class UserRole(str, enum.Enum):
     ADMIN = "ADMIN"
 
 
+class NotificationFrequency(str, enum.Enum):
+    """Notification frequency enumeration for user preferences."""
+
+    IMMEDIATE = "IMMEDIATE"
+    DAILY_DIGEST = "DAILY_DIGEST"
+    WEEKLY_DIGEST = "WEEKLY_DIGEST"
+
+
 # Shared properties
 class UserBase(SQLModel):
     """Base user model."""
@@ -33,6 +41,10 @@ class UserBase(SQLModel):
     is_active: bool = True
     role: UserRole = Field(default=UserRole.FREE)
     full_name: str | None = Field(default=None, max_length=255)
+    email_notifications_enabled: bool = Field(default=True)
+    notification_frequency: NotificationFrequency = Field(
+        default=NotificationFrequency.IMMEDIATE
+    )
 
 
 class UserCreate(UserBase):

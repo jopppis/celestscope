@@ -1,11 +1,12 @@
 """Service for managing notifications and sending email alerts."""
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 import boto3
 from mypy_boto3_s3 import S3Client
-from sqlmodel import Session
+from sqlmodel import Session, col, select
 
 from skyglass_backend.core.config import settings
 from skyglass_backend.models import (
@@ -15,13 +16,16 @@ from skyglass_backend.models import (
     Scene,
     User,
 )
+from skyglass_backend.models.monitoring import MonitoringAOI
 from skyglass_backend.models.notification import (
     NotificationCreate,
 )
+from skyglass_backend.models.user import NotificationFrequency
 from skyglass_backend.utils.email import (
     DeliveryStatus,
     generate_monitoring_alert_email,
     generate_monitoring_confirmation_email,
+    generate_notification_digest_email,
     send_email,
 )
 
@@ -112,12 +116,89 @@ class NotificationService:
 
         return signed_url
 
+    def _get_last_notification_time(
+        self, session: Session, user: User
+    ) -> datetime | None:
+        """Get the time of the last sent notification for a user.
+
+        Returns:
+            Datetime of last sent notification or None if no notifications sent.
+        """
+        statement = (
+            select(Notification)
+            .join(Interpretation)
+            .join(Scene)
+            .join(MonitoringAOI)
+            .join(Monitoring)
+            .where(Monitoring.user_id == user.id)
+            .where(Notification.delivery_status == DeliveryStatus.SENT)
+            .order_by(col(Notification.sent_at).desc())
+        )
+        last_notification = session.exec(statement).first()
+        return last_notification.sent_at if last_notification else None
+
+    def _should_send_immediately(self, session: Session, user: User) -> bool:
+        """Check if a notification should be sent immediately based on rate limits.
+
+        Args:
+            session: Database session.
+            user: User to check.
+
+        Returns:
+            True if notification should be sent, False if rate limited.
+        """
+        if not user.email_notifications_enabled:
+            return False
+
+        if user.notification_frequency != NotificationFrequency.IMMEDIATE:
+            return False
+
+        last_notification_time = self._get_last_notification_time(session, user)
+        if last_notification_time is None:
+            return True
+
+        time_since_last = datetime.now(UTC) - last_notification_time
+        return time_since_last >= timedelta(minutes=settings.EMAIL_RATE_LIMIT_MINUTES)
+
+    def _get_pending_notifications(
+        self, session: Session, user: User, exclude_id: UUID | None = None
+    ) -> list[Notification]:
+        """Get all pending notifications for a user.
+
+        Args:
+            session: Database session.
+            user: User to get pending notifications for.
+            exclude_id: Optional notification ID to exclude from results.
+
+        Returns:
+            List of pending notifications.
+        """
+        statement = (
+            select(Notification)
+            .join(Interpretation)
+            .join(Scene)
+            .join(MonitoringAOI)
+            .join(Monitoring)
+            .where(Monitoring.user_id == user.id)
+            .where(Notification.delivery_status == DeliveryStatus.PENDING)
+            .order_by(col(Notification.created_at))
+        )
+        if exclude_id is not None:
+            statement = statement.where(Notification.id != exclude_id)
+        return list(session.exec(statement).all())
+
     def send_alert_notification(
         self,
         session: Session,
         interpretation: Interpretation,
     ) -> Notification:
         """Send an alert notification for a triggered interpretation.
+
+        Implements rate limiting and batching:
+        - If user has email_notifications_enabled=False, creates PENDING notification
+        - If IMMEDIATE frequency and rate limit allows, sends immediately
+        - If rate limited, creates PENDING notification and sends digest with all pending
+        - If DAILY/WEEKLY frequency, creates PENDING notification
 
         Args:
             session: Database session.
@@ -140,6 +221,62 @@ class NotificationService:
         monitoring = scene.monitoring_aoi.monitoring
         user = monitoring.user
 
+        notification_create = NotificationCreate(
+            interpretation_id=interpretation.id,
+        )
+        notification = Notification.model_validate(notification_create)
+        session.add(notification)
+        session.flush()
+
+        if not user.email_notifications_enabled:
+            logger.info(
+                f"Email notifications disabled for user {user.id}, notification {notification.id} created as PENDING"
+            )
+            return notification
+
+        should_send = self._should_send_immediately(session, user)
+
+        if should_send:
+            pending_notifications = self._get_pending_notifications(
+                session, user, exclude_id=notification.id
+            )
+
+            if pending_notifications:
+                logger.info(
+                    f"Sending digest email with {len(pending_notifications) + 1} notifications for user {user.id}"
+                )
+                self._send_digest_email(
+                    session, user, [*pending_notifications, notification]
+                )
+            else:
+                logger.info(
+                    f"Sending immediate notification {notification.id} for user {user.id}"
+                )
+                self._send_single_notification(session, notification)
+        else:
+            logger.info(
+                f"Rate limit prevents sending, notification {notification.id} created as PENDING for user {user.id}"
+            )
+
+        return notification
+
+    def _send_single_notification(
+        self, session: Session, notification: Notification
+    ) -> None:
+        """Send a single notification email.
+
+        Args:
+            session: Database session.
+            notification: Notification to send.
+
+        Raises:
+            NotificationServiceError: If email sending fails.
+        """
+        interpretation = notification.interpretation
+        scene = interpretation.scene
+        monitoring = scene.monitoring_aoi.monitoring
+        user = monitoring.user
+
         try:
             signed_scene_image_url = self.generate_signed_scene_url(scene)
         except NotificationServiceError:
@@ -156,14 +293,6 @@ class NotificationService:
             signed_scene_image_url=signed_scene_image_url,
             dashboard_link=dashboard_link,
         )
-
-        notification_create = NotificationCreate(
-            interpretation_id=interpretation.id,
-        )
-
-        notification = Notification.model_validate(notification_create)
-        session.add(notification)
-        session.flush()
 
         try:
             delivery_status = send_email(
@@ -187,11 +316,82 @@ class NotificationService:
             notification.delivery_status = DeliveryStatus.FAILED
             notification.failed_at = datetime.now(UTC)
             notification.failure_reason = str(e)[:1000]
-            session.commit()
+            session.flush()
 
             raise NotificationServiceError(msg) from e
 
-        return notification
+    def _send_digest_email(
+        self, session: Session, user: User, notifications: list[Notification]
+    ) -> None:
+        """Send a digest email with multiple notifications.
+
+        Args:
+            session: Database session.
+            user: User to send digest to.
+            notifications: List of notifications to include in digest.
+
+        Raises:
+            NotificationServiceError: If email sending fails.
+        """
+        interpretations = []
+        signed_scene_urls: dict[UUID, str | None] = {}
+
+        for notification in notifications:
+            if not session.is_modified(notification):
+                session.refresh(notification)
+            interpretation = notification.interpretation
+            interpretations.append(interpretation)
+
+            try:
+                signed_scene_urls[interpretation.id] = self.generate_signed_scene_url(
+                    interpretation.scene
+                )
+            except NotificationServiceError:
+                logger.warning(
+                    f"Failed to generate signed URL for scene {interpretation.scene.id}, continuing without image"
+                )
+
+        dashboard_link = f"{settings.FRONTEND_HOST}/monitorings"
+
+        email_data = generate_notification_digest_email(
+            email_to=user.email,
+            interpretations=interpretations,
+            signed_scene_urls=signed_scene_urls,
+            dashboard_link=dashboard_link,
+        )
+
+        try:
+            delivery_status = send_email(
+                email_to=user.email,
+                subject=email_data.subject,
+                html_content=email_data.html_content,
+            )
+
+            sent_at = datetime.now(UTC)
+
+            for notification in notifications:
+                notification.delivery_status = delivery_status
+
+                if delivery_status == DeliveryStatus.SENT:
+                    notification.sent_at = sent_at
+                else:
+                    notification.failed_at = sent_at
+
+            session.flush()
+
+        except Exception as e:
+            msg = f"Failed to send digest email for user {user.id}: {e!s}"
+            logger.exception(msg)
+
+            failed_at = datetime.now(UTC)
+            for notification in notifications:
+                notification.delivery_status = DeliveryStatus.FAILED
+                notification.failed_at = failed_at
+                notification.failure_reason = str(e)[:1000]
+
+            session.flush()
+
+            raise NotificationServiceError(msg) from e
 
     def send_monitoring_confirmation(
         self,

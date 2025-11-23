@@ -10,37 +10,37 @@ from sqlmodel import Session, select
 
 from skyglass_backend.models import (
     Image,
+    Interpretation,
     Monitoring,
     MonitoringAOI,
     MonitoringType,
+    Notification,
     Scene,
     User,
 )
 from skyglass_backend.models.image import ImageCreate
-from skyglass_backend.services.scheduler import SchedulerService
+from skyglass_backend.models.notification import NotificationCreate
+from skyglass_backend.models.user import NotificationFrequency
+from skyglass_backend.services import (
+    NotificationService,
+    NotificationServiceError,
+    SchedulerService,
+)
 from skyglass_backend.tests.testing_utils.constants import TEST_GEOMETRY
+from skyglass_backend.utils.email import DeliveryStatus
 
 
 @pytest.fixture
-def mock_stac_client():
-    """Create a mock STAC client."""
-    return Mock()
-
-
-@pytest.fixture
-def mock_scene_processing_service():
-    """Create a mock scene processing service."""
-    return Mock()
-
-
-@pytest.fixture
-def scheduler_service(
-    mock_stac_client, mock_scene_processing_service
-) -> SchedulerService:
+def scheduler_service() -> SchedulerService:
     """Create a scheduler service with mocked dependencies."""
+    notification_service = NotificationService(s3_client=Mock())
+    notification_service.generate_signed_scene_url = Mock()
+
     return SchedulerService(
-        stac_client=mock_stac_client,
-        scene_processing_service=mock_scene_processing_service,
+        stac_client=Mock(),
+        scene_processing_service=Mock(),
+        interpretation_service=Mock(),
+        notification_service=notification_service,
     )
 
 
@@ -66,10 +66,11 @@ def test_scheduler_start_and_shutdown(scheduler_service: SchedulerService):
     assert scheduler_service.scheduler.running
 
     jobs = scheduler_service.scheduler.get_jobs()
-    assert len(jobs) == 2
+    assert len(jobs) == 3
     job_ids = {job.id for job in jobs}
     assert "process_active_monitorings" in job_ids
     assert "process_uninterpreted_scenes" in job_ids
+    assert "send_pending_notification_digests" in job_ids
 
     scheduler_service.shutdown()
     assert not scheduler_service.scheduler.running
@@ -113,6 +114,8 @@ def test_process_active_monitorings_with_monitoring(
     )
 
     scheduler_service.stac_client.search_images.return_value = [image_create]
+
+    scheduler_service.notification_service.send_alert_notification = Mock()
 
     scheduler_service.process_active_monitorings()
 
@@ -311,3 +314,396 @@ def test_process_monitoring_without_aois(
     scheduler_service.process_active_monitorings()
 
     scheduler_service.stac_client.search_images.assert_not_called()
+
+
+def test_process_uninterpreted_scenes_sends_notification_on_alert(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_scene: Scene,
+    mock_get_engine: Session,
+):
+    """Test that notifications are sent when interpretation triggers alert."""
+    test_scene.processed = True
+    db_session.add(test_scene)
+    db_session.commit()
+
+    interpretation = Interpretation(
+        scene_id=test_scene.id,
+        model_name="gpt-4y",
+        prompt_version="v0.22",
+        interpretation_text="Significant changes detected.",
+        alert_triggered=True,
+        confidence=0.95,
+    )
+
+    scheduler_service.interpretation_service.interpret_scene = Mock(
+        return_value=interpretation
+    )
+    scheduler_service.notification_service.send_alert_notification = Mock()
+
+    scheduler_service.process_uninterpreted_scenes(db_session)
+
+    scheduler_service.interpretation_service.interpret_scene.assert_called_once()
+    scheduler_service.notification_service.send_alert_notification.assert_called_once()
+
+
+def test_process_uninterpreted_scenes_no_notification_when_no_alert(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_scene_no_alert_interpretation: Scene,
+    mock_get_engine: Session,
+):
+    """Test that no notification is sent when interpretation doesn't trigger alert."""
+    interpretation = Interpretation(
+        scene_id=test_scene_no_alert_interpretation.id,
+        model_name="gpt-4y",
+        prompt_version="v0.22",
+        interpretation_text="No significant changes detected.",
+        alert_triggered=False,
+        confidence=0.2,
+    )
+
+    scheduler_service.interpretation_service.interpret_scene = Mock(
+        return_value=interpretation
+    )
+    scheduler_service.notification_service.send_alert_notification = Mock()
+
+    scheduler_service.process_uninterpreted_scenes(db_session)
+
+    scheduler_service.interpretation_service.interpret_scene.assert_called_once()
+    scheduler_service.notification_service.send_alert_notification.assert_not_called()
+
+
+def test_notification_failure_does_not_rollback_interpretation(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_scene: Scene,
+    mock_get_engine: Session,
+):
+    """Test that notification failures don't rollback the interpretation."""
+    test_scene.processed = True
+    db_session.add(test_scene)
+    db_session.commit()
+
+    interpretation = Interpretation(
+        scene_id=test_scene.id,
+        model_name="gpt-4y",
+        prompt_version="v0.22",
+        interpretation_text="Changes detected.",
+        alert_triggered=True,
+        confidence=0.8,
+    )
+
+    def mock_interpret_scene(*args, **kwargs):
+        db_session.add(interpretation)
+        db_session.flush()
+        return interpretation
+
+    scheduler_service.interpretation_service.interpret_scene = Mock(
+        side_effect=mock_interpret_scene
+    )
+    scheduler_service.notification_service.send_alert_notification = Mock(
+        side_effect=NotificationServiceError("Email failed")
+    )
+
+    scheduler_service.process_uninterpreted_scenes(db_session)
+
+    scheduler_service.interpretation_service.interpret_scene.assert_called_once()
+    scheduler_service.notification_service.send_alert_notification.assert_called_once()
+
+    db_interpretations = db_session.exec(
+        select(Interpretation).join(Scene).where(Scene.id == test_scene.id)
+    ).all()
+
+    assert len(db_interpretations) == 1
+    db_interpretation = db_interpretations[0]
+    assert db_interpretation is not None
+    assert db_interpretation.alert_triggered
+    assert db_interpretation.notification is None
+
+
+def test_send_pending_notification_digests_no_pending(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    mock_get_engine: Session,
+):
+    """Test that job completes successfully when there are no pending notifications."""
+    scheduler_service.notification_service._send_digest_email = Mock()
+    scheduler_service.notification_service._send_single_notification = Mock()
+
+    scheduler_service.send_pending_notification_digests(db_session)
+    scheduler_service.notification_service._send_digest_email.assert_not_called()
+    scheduler_service.notification_service._send_single_notification.assert_not_called()
+
+
+def test_send_pending_notification_digests_daily_timing(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that daily digest is sent after 24 hours."""
+    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notifications_enabled = True
+    db_session.commit()
+
+    notification_create = NotificationCreate(interpretation_id=test_interpretation.id)
+    notification = Notification.model_validate(notification_create)
+    db_session.add(notification)
+    db_session.commit()
+
+    scheduler_service.notification_service._send_digest_email = Mock()
+    scheduler_service.notification_service._send_single_notification = Mock()
+
+    scheduler_service.send_pending_notification_digests(db_session)
+
+    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_digest_email.assert_called_once()
+    call_args = scheduler_service.notification_service._send_digest_email.call_args
+    assert call_args.args[1] == test_user
+    assert len(call_args.args[2]) == 1
+
+
+def test_send_pending_notification_digests_weekly_timing(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that weekly digest is sent after 7 days."""
+    test_user.notification_frequency = NotificationFrequency.WEEKLY_DIGEST
+    test_user.email_notifications_enabled = True
+    db_session.add(test_user)
+    db_session.commit()
+
+    notification_create = NotificationCreate(interpretation_id=test_interpretation.id)
+    notification = Notification.model_validate(notification_create)
+    db_session.add(notification)
+    db_session.commit()
+
+    scheduler_service.notification_service._send_digest_email = Mock()
+    scheduler_service.notification_service._send_single_notification = Mock()
+
+    scheduler_service.send_pending_notification_digests(db_session)
+
+    scheduler_service.notification_service._send_digest_email.assert_called_once()
+    scheduler_service.notification_service._send_single_notification.assert_not_called()
+
+
+def test_send_pending_notification_digests_immediate_rate_limit_cleared(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that IMMEDIATE user's pending notifications are sent after rate limit clears."""
+    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notifications_enabled = True
+    db_session.add(test_user)
+    db_session.commit()
+
+    notification_create = NotificationCreate(interpretation_id=test_interpretation.id)
+    notification = Notification.model_validate(notification_create)
+    db_session.add(notification)
+    db_session.commit()
+
+    scheduler_service.notification_service._send_digest_email = Mock()
+    scheduler_service.notification_service._send_single_notification = Mock()
+
+    scheduler_service.send_pending_notification_digests(db_session)
+
+    scheduler_service.notification_service._send_digest_email.assert_called_once()
+    scheduler_service.notification_service._send_single_notification.assert_not_called()
+
+
+def test_send_pending_notification_digests_rate_limit_not_cleared(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that digest is not sent if rate limit has not cleared."""
+    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notifications_enabled = True
+    db_session.add(test_user)
+    db_session.commit()
+
+    sent_notification_create = NotificationCreate(
+        interpretation_id=test_interpretation.id
+    )
+    sent_notification = Notification.model_validate(sent_notification_create)
+    sent_notification.delivery_status = DeliveryStatus.SENT
+    sent_notification.sent_at = datetime.now(UTC)
+    db_session.add(sent_notification)
+    db_session.commit()
+
+    pending_notification_create = NotificationCreate(
+        interpretation_id=test_interpretation.id
+    )
+    pending_notification = Notification.model_validate(pending_notification_create)
+    db_session.add(pending_notification)
+    db_session.commit()
+
+    scheduler_service.notification_service._send_digest_email = Mock()
+    scheduler_service.notification_service._send_single_notification = Mock()
+
+    scheduler_service.send_pending_notification_digests(db_session)
+
+    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_digest_email.assert_not_called()
+
+
+def test_send_pending_notification_digests_max_notifications(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that digest is limited to MAX_NOTIFICATIONS_PER_DIGEST notifications."""
+    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notifications_enabled = True
+    db_session.add(test_user)
+    db_session.commit()
+
+    for _ in range(60):
+        notification_create = NotificationCreate(
+            interpretation_id=test_interpretation.id
+        )
+        notification = Notification.model_validate(notification_create)
+        db_session.add(notification)
+
+    db_session.commit()
+
+    scheduler_service.notification_service._send_digest_email = Mock()
+    scheduler_service.notification_service._send_single_notification = Mock()
+
+    scheduler_service.send_pending_notification_digests(db_session)
+
+    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_digest_email.assert_called_once()
+    call_args = scheduler_service.notification_service._send_digest_email.call_args
+    assert len(call_args.args[2]) == 50
+
+
+def test_send_pending_notification_digests_email_disabled(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that users with email_notifications_enabled=False are skipped."""
+    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notifications_enabled = False
+    db_session.add(test_user)
+    db_session.commit()
+
+    notification_create = NotificationCreate(interpretation_id=test_interpretation.id)
+    notification = Notification.model_validate(notification_create)
+    db_session.add(notification)
+    db_session.commit()
+
+    scheduler_service.notification_service._send_digest_email = Mock()
+    scheduler_service.notification_service._send_single_notification = Mock()
+
+    scheduler_service.send_pending_notification_digests(db_session)
+
+    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_digest_email.assert_not_called()
+
+
+def test_send_pending_notification_digests_error_handling(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that one user's failure doesn't prevent other users from receiving digests."""
+    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notifications_enabled = True
+    db_session.add(test_user)
+
+    user2 = User(
+        email="user5@example.com",
+        hashed_password="hashed",
+        notification_frequency=NotificationFrequency.DAILY_DIGEST,
+        email_notifications_enabled=True,
+    )
+    db_session.add(user2)
+    db_session.commit()
+
+    monitoring2 = Monitoring(
+        name="Test Monitoring 2",
+        user_id=user2.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
+        monitoring_definition="Detect changes in the area",
+        active=True,
+    )
+    db_session.add(monitoring2)
+    db_session.commit()
+
+    aoi2 = MonitoringAOI(
+        monitoring_id=monitoring2.id,
+        geometry=TEST_GEOMETRY,
+    )
+    db_session.add(aoi2)
+    db_session.commit()
+
+    image2 = Image(
+        product_id="test-image-2",
+        url="https://example.com/test-2.tif",
+        acquisition_datetime=datetime.now(UTC),
+        geometry=TEST_GEOMETRY,
+        cloud_cover=10.0,
+        snow_cover=0.0,
+    )
+    db_session.add(image2)
+    db_session.commit()
+
+    scene2 = Scene(
+        image_id=image2.id,
+        monitoring_aoi_id=aoi2.id,
+        processed=True,
+    )
+    db_session.add(scene2)
+    db_session.commit()
+
+    interp2 = Interpretation(
+        scene_id=scene2.id,
+        model_name="gpt-4o",
+        prompt_version="v0.22",
+        interpretation_text="Test interpretation for user 2",
+        alert_triggered=True,
+        confidence=0.95,
+    )
+    db_session.add(interp2)
+    db_session.commit()
+
+    notification1_create = NotificationCreate(interpretation_id=test_interpretation.id)
+    notification1 = Notification.model_validate(notification1_create)
+    db_session.add(notification1)
+
+    notification2_create = NotificationCreate(interpretation_id=interp2.id)
+    notification2 = Notification.model_validate(notification2_create)
+    db_session.add(notification2)
+    db_session.commit()
+
+    call_count = 0
+
+    def mock_send_digest(session, user, notifications):
+        nonlocal call_count
+        call_count += 1
+        if user.id == test_user.id:
+            raise Exception("Email failed for user 1")
+
+    scheduler_service.notification_service._send_digest_email = mock_send_digest
+
+    scheduler_service.send_pending_notification_digests(db_session)
+
+    assert call_count == 2

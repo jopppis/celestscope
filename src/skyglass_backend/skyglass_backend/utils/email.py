@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 import emails
 from jinja2 import Template
@@ -160,6 +161,56 @@ def generate_monitoring_alert_email(
 
     html_content = render_email_template(
         template_name="monitoring_alert.html",
+        context=context,
+    )
+    return EmailData(html_content=html_content, subject=subject)
+
+
+def generate_notification_digest_email(
+    *,
+    email_to: str,
+    interpretations: list[Interpretation],
+    signed_scene_urls: dict[UUID, str | None],
+    dashboard_link: str | None = None,
+) -> EmailData:
+    """Generate a digest email with multiple alerts."""
+    project_name = settings.PROJECT_NAME
+    alert_count = len(interpretations)
+    subject = f"{project_name} - {alert_count} Alert{'s' if alert_count != 1 else ''} from Your Monitorings"
+
+    alerts = []
+    for interpretation in interpretations:
+        alert_data = {
+            "monitoring_name": interpretation.scene.monitoring_aoi.monitoring.name,
+            "interpretation_text": interpretation.interpretation_text,
+            "acquisition_date": interpretation.scene.image.acquisition_datetime.date().isoformat(),
+        }
+
+        if interpretation.confidence is not None:
+            alert_data["confidence"] = str(round(interpretation.confidence * 100))
+
+        if interpretation.scene.cloud_cover is not None:
+            alert_data["cloud_cover"] = str(
+                round(interpretation.scene.cloud_cover * 100)
+            )
+
+        scene_url = signed_scene_urls.get(interpretation.id)
+        if scene_url:
+            alert_data["scene_image_url"] = scene_url
+
+        alerts.append(alert_data)
+
+    context: dict[str, Any] = {
+        "project_name": project_name,
+        "alert_count": alert_count,
+        "alerts": alerts,
+    }
+
+    if dashboard_link:
+        context["dashboard_link"] = dashboard_link
+
+    html_content = render_email_template(
+        template_name="notification_digest.html",
         context=context,
     )
     return EmailData(html_content=html_content, subject=subject)

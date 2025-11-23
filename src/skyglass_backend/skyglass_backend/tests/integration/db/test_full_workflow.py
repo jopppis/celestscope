@@ -577,3 +577,104 @@ def test_query_unprocessed_scenes_for_active_monitorings(
     assert len(unprocessed_active_scenes) == 1
     assert unprocessed_active_scenes[0] == active_scene
     assert active_scene.monitoring_aoi.monitoring.active
+
+
+def test_notification_relationship_chain_queryable(db_session: Session) -> None:
+    """Test that notifications can be queried through the full relationship chain.
+
+    This verifies: User → Monitoring → AOI → Scene → Interpretation → Notification
+    """
+    # Create user
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+    db_session.commit()
+
+    # Create monitoring
+    monitoring = Monitoring(
+        user_id=user.id,
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
+        name="Test Monitoring",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+
+    # Create AOI
+    aoi = MonitoringAOI(monitoring_id=monitoring.id, geometry=TEST_GEOMETRY)
+    db_session.add(aoi)
+    db_session.commit()
+
+    # Create image and scene
+    image = Image(
+        product_id=f"S2A_TEST_{random_lower_string()}",
+        acquisition_datetime=datetime.now(UTC),
+        geometry=TEST_GEOMETRY,
+        url="https://example.com/test.tif",
+    )
+    db_session.add(image)
+    db_session.commit()
+
+    scene = Scene(
+        image_id=image.id,
+        monitoring_aoi_id=aoi.id,
+        url="s3://bucket/scene.tif",
+        geometry=TEST_GEOMETRY,
+        data_coverage=100.0,
+        processed=True,
+    )
+    db_session.add(scene)
+    db_session.commit()
+
+    # Create interpretation
+    interpretation = Interpretation(
+        scene_id=scene.id,
+        model_name="gpt-4o",
+        prompt_version="v1.0",
+        interpretation_text="Alert detected",
+        alert_triggered=True,
+        confidence=0.95,
+    )
+    db_session.add(interpretation)
+    db_session.commit()
+
+    # Create notification
+    notification = Notification(
+        interpretation_id=interpretation.id,
+        delivery_status=DeliveryStatus.SENT,
+        sent_at=datetime.now(UTC),
+    )
+    db_session.add(notification)
+    db_session.commit()
+
+    # Query notification through full relationship chain
+    statement = (
+        select(Notification)
+        .join(Interpretation)
+        .join(Scene)
+        .join(MonitoringAOI)
+        .join(Monitoring)
+        .where(Monitoring.user_id == user.id)
+    )
+    user_notifications = db_session.exec(statement).all()
+
+    # Verify query works
+    assert len(user_notifications) == 1
+    assert user_notifications[0].id == notification.id
+
+    # Verify relationships traverse correctly
+    retrieved_notification = user_notifications[0]
+    assert retrieved_notification.interpretation.id == interpretation.id
+    assert retrieved_notification.interpretation.scene.id == scene.id
+    assert retrieved_notification.interpretation.scene.monitoring_aoi.id == aoi.id
+    assert (
+        retrieved_notification.interpretation.scene.monitoring_aoi.monitoring.id
+        == monitoring.id
+    )
+    assert (
+        retrieved_notification.interpretation.scene.monitoring_aoi.monitoring.user_id
+        == user.id
+    )
