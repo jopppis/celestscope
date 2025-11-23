@@ -202,16 +202,16 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Write API tests for monitoring type endpoints
 
 6. **Scene & Interpretation Endpoints**
-   - [ ] Implement GET /monitorings/{id}/scenes (list scenes for monitoring)
-   - [ ] Implement GET /scenes (list all scenes for user's monitorings)
-   - [ ] Implement GET /scenes/{id} (get scene with signed URL)
-   - [ ] Implement GET /aois/{aoi_id}/scenes (list scenes for specific AOI)
-   - [ ] Implement GET /scenes/{id}/interpretation (get interpretation for scene)
-   - [ ] Implement GET /monitorings/{id}/interpretations (list interpretations)
-   - [ ] Implement GET /interpretations (list all interpretations for user)
-   - [ ] Implement GET /interpretations/{id} (get single interpretation)
-   - [ ] Add pagination and filtering (date range, alert status)
-   - [ ] Write API tests for scene/interpretation endpoints
+   - [x] Implement GET /monitorings/{id}/scenes (list scenes for monitoring)
+   - [x] Implement GET /scenes (list all scenes for user's monitorings)
+   - [x] Implement GET /scenes/{id} (get scene with signed URL)
+   - [x] Implement GET /aois/{aoi_id}/scenes (list scenes for specific AOI)
+   - [x] Implement GET /scenes/{id}/interpretation (get interpretation for scene)
+   - [x] Implement GET /monitorings/{id}/interpretations (list interpretations)
+   - [x] Implement GET /interpretations (list all interpretations for user)
+   - [x] Implement GET /interpretations/{id} (get single interpretation)
+   - [x] Add pagination and filtering (date range, alert status)
+   - [x] Write API tests for scene/interpretation endpoints
 
 7. **Notification Endpoints**
    - [ ] Implement GET /notifications (list user's notifications)

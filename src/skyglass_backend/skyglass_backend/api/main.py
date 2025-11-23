@@ -4,11 +4,13 @@ from fastapi import APIRouter
 
 from skyglass_backend.api.routes import (
     aois,
+    interpretations,
     items,
     login,
     monitoring_types,
     monitorings,
     private,
+    scenes,
     users,
     utils,
 )
@@ -22,6 +24,8 @@ api_router.include_router(items.router)
 api_router.include_router(monitorings.router)
 api_router.include_router(monitoring_types.router)
 api_router.include_router(aois.router)
+api_router.include_router(scenes.router)
+api_router.include_router(interpretations.router)
 
 
 if settings.ENVIRONMENT == "local":

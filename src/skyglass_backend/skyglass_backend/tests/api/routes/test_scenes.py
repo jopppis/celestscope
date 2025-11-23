@@ -1,0 +1,352 @@
+"""Tests for scene API routes."""
+
+import uuid
+from datetime import UTC, datetime
+from unittest.mock import Mock, patch
+
+from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from skyglass_backend.core.config import settings
+from skyglass_backend.models import Image, Monitoring, MonitoringAOI, Scene, User
+from skyglass_backend.tests.testing_utils.user import authentication_token_from_email
+
+
+def test_read_scenes_for_monitoring(
+    client: TestClient,
+    db_session: Session,
+    test_monitoring: Monitoring,
+    test_scene: Scene,
+    test_user: User,
+) -> None:
+    """Test listing scenes for a monitoring."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/scenes",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["count"] == 1
+    assert len(data["data"]) == 1
+    assert data["data"][0]["id"] == str(test_scene.id)
+
+
+def test_read_scenes_for_monitoring_with_filters(
+    client: TestClient,
+    db_session: Session,
+    test_monitoring: Monitoring,
+    test_scene: Scene,
+    test_image_alt,
+    test_monitoring_aoi: MonitoringAOI,
+    test_user: User,
+) -> None:
+    """Test listing scenes with processed filter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    scene_processed = Scene(
+        image_id=test_image_alt.id,
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        url="s3://bucket/scenes/scene_processed.tif",
+        processed=True,
+    )
+    db_session.add(scene_processed)
+    db_session.commit()
+
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/scenes?processed=true",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["count"] == 1
+    assert data["data"][0]["processed"] == True
+
+
+def test_read_scenes_for_monitoring_not_found(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    """Test listing scenes for non-existent monitoring."""
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{uuid.uuid4()}/scenes",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 404
+    assert r.json()["detail"] == "Monitoring not found"
+
+
+def test_read_scenes_for_monitoring_forbidden(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db_session: Session,
+    test_user: User,
+) -> None:
+    """Test that users cannot list scenes for other users' monitorings."""
+    from skyglass_backend.models import MonitoringType
+
+    other_user = User(
+        email="other@example.com",
+        hashed_password="hashed",
+    )
+    db_session.add(other_user)
+    db_session.commit()
+    db_session.refresh(other_user)
+
+    other_monitoring = Monitoring(
+        user_id=other_user.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
+        name="Other Monitoring",
+        active=True,
+        monitoring_definition="Test",
+    )
+    db_session.add(other_monitoring)
+    db_session.commit()
+
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{other_monitoring.id}/scenes",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 403
+
+
+def test_read_all_scenes_for_user(
+    client: TestClient,
+    db_session: Session,
+    test_scene: Scene,
+    test_user: User,
+) -> None:
+    """Test listing all scenes for user's monitorings."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    r = client.get(
+        f"{settings.API_V1_STR}/scenes",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["count"] >= 1
+    scene_ids = [s["id"] for s in data["data"]]
+    assert str(test_scene.id) in scene_ids
+
+
+def test_read_all_scenes_for_user_with_pagination(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db_session: Session,
+    test_scene: Scene,
+) -> None:
+    """Test pagination for scenes list."""
+    r = client.get(
+        f"{settings.API_V1_STR}/scenes?skip=0&limit=1",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert len(data["data"]) <= 1
+
+
+@patch("skyglass_backend.api.routes.scenes.NotificationService")
+def test_read_scene(
+    mock_service_class: Mock,
+    client: TestClient,
+    db_session: Session,
+    test_scene: Scene,
+    test_user: User,
+) -> None:
+    """Test getting a single scene with signed URL."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    mock_service = Mock()
+    mock_service.generate_signed_scene_url.return_value = (
+        "https://signed-url.example.com"
+    )
+    mock_service_class.return_value = mock_service
+
+    r = client.get(
+        f"{settings.API_V1_STR}/scenes/{test_scene.id}",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["id"] == str(test_scene.id)
+    assert data["signed_url"] == "https://signed-url.example.com"
+
+
+@patch("skyglass_backend.api.routes.scenes.NotificationService")
+def test_read_scene_without_signed_url(
+    mock_service_class: Mock,
+    client: TestClient,
+    db_session: Session,
+    test_scene: Scene,
+    test_user: User,
+) -> None:
+    """Test getting a single scene without signed URL."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    r = client.get(
+        f"{settings.API_V1_STR}/scenes/{test_scene.id}?include_signed_url=false",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["id"] == str(test_scene.id)
+    assert "signed_url" in data
+    assert data["signed_url"] is None
+
+
+def test_read_scene_not_found(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    """Test getting a non-existent scene."""
+    r = client.get(
+        f"{settings.API_V1_STR}/scenes/{uuid.uuid4()}",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 404
+    assert r.json()["detail"] == "Scene not found"
+
+
+def test_read_scene_forbidden(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db_session: Session,
+) -> None:
+    """Test that users cannot access scenes from other users' monitorings."""
+    from skyglass_backend.models import MonitoringType
+    from skyglass_backend.tests.testing_utils.constants import TEST_GEOMETRY
+
+    other_user = User(
+        email="other_scene_user@example.com",
+        hashed_password="hashed",
+    )
+    db_session.add(other_user)
+    db_session.commit()
+    db_session.refresh(other_user)
+
+    other_monitoring = Monitoring(
+        user_id=other_user.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
+        name="Other Monitoring",
+        active=True,
+        monitoring_definition="Test",
+    )
+    db_session.add(other_monitoring)
+    db_session.commit()
+    db_session.refresh(other_monitoring)
+
+    other_aoi = MonitoringAOI(
+        monitoring_id=other_monitoring.id,
+        geometry=TEST_GEOMETRY,
+    )
+    db_session.add(other_aoi)
+    db_session.commit()
+    db_session.refresh(other_aoi)
+
+    other_image = Image(
+        product_id="S2A_OTHER_FORBIDDEN",
+        acquisition_datetime=datetime.now(UTC),
+        geometry=TEST_GEOMETRY,
+        url="https://example.com/other.tif",
+    )
+    db_session.add(other_image)
+    db_session.commit()
+    db_session.refresh(other_image)
+
+    other_scene = Scene(
+        image_id=other_image.id,
+        monitoring_aoi_id=other_aoi.id,
+        url="s3://bucket/scenes/other.tif",
+    )
+    db_session.add(other_scene)
+    db_session.commit()
+
+    r = client.get(
+        f"{settings.API_V1_STR}/scenes/{other_scene.id}",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 403
+
+
+def test_read_scenes_for_aoi(
+    client: TestClient,
+    db_session: Session,
+    test_monitoring_aoi: MonitoringAOI,
+    test_scene: Scene,
+    test_user: User,
+) -> None:
+    """Test listing scenes for a specific AOI."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    r = client.get(
+        f"{settings.API_V1_STR}/aois/{test_monitoring_aoi.id}/scenes",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["count"] == 1
+    assert len(data["data"]) == 1
+    assert data["data"][0]["id"] == str(test_scene.id)
+
+
+def test_read_scenes_for_aoi_not_found(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    """Test listing scenes for non-existent AOI."""
+    r = client.get(
+        f"{settings.API_V1_STR}/aois/{uuid.uuid4()}/scenes",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 404
+    assert r.json()["detail"] == "AOI not found"
+
+
+def test_read_scenes_for_aoi_forbidden(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db_session: Session,
+) -> None:
+    """Test that users cannot list scenes for other users' AOIs."""
+    from skyglass_backend.models import MonitoringType
+    from skyglass_backend.tests.testing_utils.constants import TEST_GEOMETRY
+
+    other_user = User(
+        email="other_aoi_user@example.com",
+        hashed_password="hashed",
+    )
+    db_session.add(other_user)
+    db_session.commit()
+    db_session.refresh(other_user)
+
+    other_monitoring = Monitoring(
+        user_id=other_user.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
+        name="Other Monitoring",
+        active=True,
+        monitoring_definition="Test",
+    )
+    db_session.add(other_monitoring)
+    db_session.commit()
+    db_session.refresh(other_monitoring)
+
+    other_aoi = MonitoringAOI(
+        monitoring_id=other_monitoring.id,
+        geometry=TEST_GEOMETRY,
+    )
+    db_session.add(other_aoi)
+    db_session.commit()
+
+    r = client.get(
+        f"{settings.API_V1_STR}/aois/{other_aoi.id}/scenes",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 403
