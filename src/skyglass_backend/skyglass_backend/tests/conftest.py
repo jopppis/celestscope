@@ -68,6 +68,8 @@ def _database_setup() -> Generator[None]:
 
     # Create initial data (superuser)
     with Session(engine) as session:
+        # first clear the users table to clear persistent container
+        session.exec(text("TRUNCATE TABLE users CASCADE"))
         init.init_db(session)
 
     yield
