@@ -231,12 +231,12 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Write API tests for statistics endpoints
 
 9. **Health Check Endpoints**
-   - [ ] Implement GET /health (comprehensive health check)
-   - [ ] Implement GET /health/db (database connectivity and status)
-   - [ ] Implement GET /health/storage (S3 storage connectivity)
-   - [ ] Implement GET /health/scheduler (background job scheduler status)
-   - [ ] Implement GET /status (system status: version, uptime, etc.)
-   - [ ] Write API tests for health endpoints
+   - [x] Implement GET /health (comprehensive health check)
+   - [x] Implement GET /health/db (database connectivity and status)
+   - [x] Implement GET /health/storage (S3 storage connectivity)
+   - [x] Implement GET /health/scheduler (background job scheduler status)
+   - [x] Implement GET /status (system status: version, uptime, etc.)
+   - [x] Write API tests for health endpoints
 
 10. **Admin Endpoints**
    - [ ] Implement GET /admin/users (list all users, admin only)
