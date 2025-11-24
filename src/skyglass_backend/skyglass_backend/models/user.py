@@ -130,3 +130,33 @@ class UsersPublic(SQLModel):
 
     data: list[UserPublic]
     count: int
+
+
+class UserStats(SQLModel):
+    """User statistics response model."""
+
+    total_monitorings: int
+    active_monitorings: int
+    total_scenes: int
+    total_alerts: int
+    total_notifications: int
+
+
+class MonitoringSummary(SQLModel):
+    """Summary information for a single monitoring."""
+
+    id: uuid.UUID
+    name: str
+    active: bool
+    monitoring_type: str
+    scene_count: int
+    alert_count: int
+    last_scene_date: datetime | None
+    last_alert_date: datetime | None
+
+
+class UserMonitoringsSummary(SQLModel):
+    """Summary of all user monitorings."""
+
+    data: list[MonitoringSummary]
+    count: int

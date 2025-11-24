@@ -12,6 +12,9 @@ from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import verify_password
 from skyglass_backend.models.user import User, UserCreate, UserRole
 from skyglass_backend.tests.testing_utils.constants import EMAIL_TEST_USER
+from skyglass_backend.tests.testing_utils.user import (
+    authentication_token_from_email,
+)
 from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
 
 
@@ -585,3 +588,166 @@ def test_update_user_preferences(
             )
         else:
             assert getattr(user_db, key) == expected_value
+
+
+def test_get_user_stats_empty(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    """Test getting user statistics with no data."""
+    r = client.get(
+        f"{settings.API_V1_STR}/users/me/stats",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 200
+    stats = r.json()
+    assert stats["total_monitorings"] == 0
+    assert stats["active_monitorings"] == 0
+    assert stats["total_scenes"] == 0
+    assert stats["total_alerts"] == 0
+    assert stats["total_notifications"] == 0
+
+
+def test_get_user_stats_with_data(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: object,
+    test_inactive_monitoring: object,
+    test_notification: object,
+) -> None:
+    """Test getting user statistics with data."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    r = client.get(
+        f"{settings.API_V1_STR}/users/me/stats",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    stats = r.json()
+    assert stats["total_monitorings"] == 2
+    assert stats["active_monitorings"] == 1
+    assert stats["total_scenes"] == 1
+    assert stats["total_alerts"] == 1
+    assert stats["total_notifications"] == 1
+
+
+def test_get_user_stats_with_multiple_data(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: object,
+    test_monitoring_alt: object,
+    test_notification: object,
+    test_notification_alt: object,
+) -> None:
+    """Test getting user statistics with multiple records."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    r = client.get(
+        f"{settings.API_V1_STR}/users/me/stats",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    stats = r.json()
+    assert stats["total_monitorings"] == 2
+    assert stats["active_monitorings"] == 2
+    assert stats["total_scenes"] == 2
+    assert stats["total_alerts"] == 2
+    assert stats["total_notifications"] == 2
+
+
+def test_get_user_monitorings_summary_empty(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    """Test getting user monitorings summary with no data."""
+    r = client.get(
+        f"{settings.API_V1_STR}/users/me/monitorings/summary",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 200
+    summary = r.json()
+    assert summary["count"] == 0
+    assert len(summary["data"]) == 0
+
+
+def test_get_user_monitorings_summary_with_data(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: object,
+    test_inactive_monitoring: object,
+    test_interpretation: object,
+) -> None:
+    """Test getting user monitorings summary with data."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    r = client.get(
+        f"{settings.API_V1_STR}/users/me/monitorings/summary",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    summary = r.json()
+    assert summary["count"] == 2
+    assert len(summary["data"]) == 2
+
+    active_monitoring = next(
+        (m for m in summary["data"] if m["name"] == "Test Monitoring"), None
+    )
+    assert active_monitoring is not None
+    assert active_monitoring["active"] is True
+    assert active_monitoring["scene_count"] == 1
+    assert active_monitoring["alert_count"] == 1
+    assert active_monitoring["last_scene_date"] is not None
+    assert active_monitoring["last_alert_date"] is not None
+
+    inactive_monitoring = next(
+        (m for m in summary["data"] if m["name"] == "Inactive Test Monitoring"), None
+    )
+    assert inactive_monitoring is not None
+    assert inactive_monitoring["active"] is False
+    assert inactive_monitoring["scene_count"] == 0
+    assert inactive_monitoring["alert_count"] == 0
+    assert inactive_monitoring["last_scene_date"] is None
+    assert inactive_monitoring["last_alert_date"] is None
+
+
+def test_get_user_monitorings_summary_with_multiple_data(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: object,
+    test_interpretation_alt: object,
+) -> None:
+    """Test getting user monitorings summary with multiple records."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    r = client.get(
+        f"{settings.API_V1_STR}/users/me/monitorings/summary",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    summary = r.json()
+    assert summary["count"] == 2
+    assert len(summary["data"]) == 2
+
+    first_monitoring = next(
+        (m for m in summary["data"] if m["name"] == "Test Monitoring"), None
+    )
+    assert first_monitoring is not None
+    assert first_monitoring["scene_count"] == 1
+    assert first_monitoring["alert_count"] == 1
+
+    second_monitoring = next(
+        (m for m in summary["data"] if m["name"] == "Test Monitoring Alt"), None
+    )
+    assert second_monitoring is not None
+    assert second_monitoring["scene_count"] == 1
+    assert second_monitoring["alert_count"] == 1

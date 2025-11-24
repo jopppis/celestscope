@@ -226,9 +226,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Write API tests for notification endpoints
 
 8. **User Statistics Endpoints**
-   - [ ] Implement GET /users/me/stats (user statistics: monitoring count, alert count, etc.)
-   - [ ] Implement GET /users/me/monitorings/summary (summary of all monitorings with status)
-   - [ ] Write API tests for statistics endpoints
+   - [x] Implement GET /users/me/stats (user statistics: monitoring count, alert count, etc.)
+   - [x] Implement GET /users/me/monitorings/summary (summary of all monitorings with status)
+   - [x] Write API tests for statistics endpoints
 
 9. **Health Check Endpoints**
    - [ ] Implement GET /health (comprehensive health check)

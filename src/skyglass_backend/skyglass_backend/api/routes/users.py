@@ -15,16 +15,26 @@ from skyglass_backend.api.deps import (
 )
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import get_password_hash, verify_password
-from skyglass_backend.models import Message
+from skyglass_backend.models import (
+    Interpretation,
+    Message,
+    Monitoring,
+    MonitoringAOI,
+    Notification,
+    Scene,
+)
 from skyglass_backend.models.item import Item
 from skyglass_backend.models.user import (
+    MonitoringSummary,
     UpdatePassword,
     User,
     UserCreate,
+    UserMonitoringsSummary,
     UserPreferencesUpdate,
     UserPublic,
     UserRegister,
     UsersPublic,
+    UserStats,
     UserUpdate,
     UserUpdateMe,
 )
@@ -129,6 +139,132 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
     session.delete(current_user)
     session.commit()
     return Message(message="User deleted successfully")
+
+
+@router.get("/me/stats", response_model=UserStats)
+def get_user_stats(session: SessionDep, current_user: CurrentUser) -> Any:
+    """Get user statistics."""
+    total_monitorings = session.exec(
+        select(func.count())
+        .select_from(Monitoring)
+        .where(Monitoring.user_id == current_user.id)
+    ).one()
+
+    active_monitorings = session.exec(
+        select(func.count())
+        .select_from(Monitoring)
+        .where(Monitoring.user_id == current_user.id, Monitoring.active == True)
+    ).one()
+
+    total_scenes_stmt = (
+        select(func.count())
+        .select_from(Scene)
+        .join(MonitoringAOI)
+        .join(Monitoring)
+        .where(Monitoring.user_id == current_user.id)
+    )
+    total_scenes = session.exec(total_scenes_stmt).one()
+
+    total_alerts_stmt = (
+        select(func.count())
+        .select_from(Interpretation)
+        .join(Scene)
+        .join(MonitoringAOI)
+        .join(Monitoring)
+        .where(
+            Monitoring.user_id == current_user.id,
+            Interpretation.alert_triggered == True,
+        )
+    )
+    total_alerts = session.exec(total_alerts_stmt).one()
+
+    total_notifications_stmt = (
+        select(func.count())
+        .select_from(Notification)
+        .join(Interpretation)
+        .join(Scene)
+        .join(MonitoringAOI)
+        .join(Monitoring)
+        .where(Monitoring.user_id == current_user.id)
+    )
+    total_notifications = session.exec(total_notifications_stmt).one()
+
+    return UserStats(
+        total_monitorings=total_monitorings,
+        active_monitorings=active_monitorings,
+        total_scenes=total_scenes,
+        total_alerts=total_alerts,
+        total_notifications=total_notifications,
+    )
+
+
+@router.get("/me/monitorings/summary", response_model=UserMonitoringsSummary)
+def get_user_monitorings_summary(session: SessionDep, current_user: CurrentUser) -> Any:
+    """Get summary of all user monitorings with statistics."""
+    monitorings = session.exec(
+        select(Monitoring)
+        .where(Monitoring.user_id == current_user.id)
+        .order_by(col(Monitoring.created_at).desc())
+    ).all()
+
+    summaries = []
+    for monitoring in monitorings:
+        scene_count_stmt = (
+            select(func.count())
+            .select_from(Scene)
+            .join(MonitoringAOI)
+            .where(MonitoringAOI.monitoring_id == monitoring.id)
+        )
+        scene_count = session.exec(scene_count_stmt).one()
+
+        alert_count_stmt = (
+            select(func.count())
+            .select_from(Interpretation)
+            .join(Scene)
+            .join(MonitoringAOI)
+            .where(
+                MonitoringAOI.monitoring_id == monitoring.id,
+                Interpretation.alert_triggered == True,
+            )
+        )
+        alert_count = session.exec(alert_count_stmt).one()
+
+        last_scene_date_stmt = (
+            select(Scene.created_at)
+            .join(MonitoringAOI)
+            .where(MonitoringAOI.monitoring_id == monitoring.id)
+            .order_by(col(Scene.created_at).desc())
+            .limit(1)
+        )
+        last_scene_date = session.exec(last_scene_date_stmt).first()
+
+        last_alert_date_stmt = (
+            select(Interpretation.created_at)
+            .join(Scene)
+            .join(MonitoringAOI)
+            .where(
+                MonitoringAOI.monitoring_id == monitoring.id,
+                Interpretation.alert_triggered == True,
+            )
+            .order_by(col(Interpretation.created_at).desc())
+            .limit(1)
+        )
+        last_alert_date = session.exec(last_alert_date_stmt).first()
+
+        summaries.append(
+            MonitoringSummary(
+                id=monitoring.id,
+                name=monitoring.name,
+                active=monitoring.active,
+                monitoring_type=monitoring.monitoring_type.value,
+                scene_count=scene_count,
+                alert_count=alert_count,
+                last_scene_date=last_scene_date,
+                last_alert_date=last_alert_date,
+            )
+        )
+
+    return UserMonitoringsSummary(data=summaries, count=len(summaries))
 
 
 @router.post("/signup", response_model=UserPublic)
