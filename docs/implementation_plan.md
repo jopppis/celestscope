@@ -261,9 +261,8 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Write API tests for export endpoints
 
 12. **API Documentation**
-   - [ ] Set up OpenAPI/Swagger documentation
+   - [x] Set up OpenAPI/Swagger documentation
    - [ ] Add detailed descriptions for all endpoints
-   - [ ] Add request/response examples
 
 ### Frontend Application ⏳
 
