@@ -1,0 +1,324 @@
+"""Admin endpoints for system management and monitoring."""
+
+import uuid
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlmodel import func, select
+
+from skyglass_backend.api.deps import (
+    SchedulerDep,
+    SessionDep,
+    get_current_active_superuser,
+)
+from skyglass_backend.models import (
+    Image,
+    Interpretation,
+    Monitoring,
+    Notification,
+    Scene,
+    User,
+)
+from skyglass_backend.models.admin import (
+    SchedulerJob,
+    SchedulerJobsPublic,
+    SystemStats,
+)
+from skyglass_backend.models.base import Message
+from skyglass_backend.models.interpretation import InterpretationsPublic
+from skyglass_backend.models.monitoring import MonitoringsPublic
+from skyglass_backend.models.notification import NotificationsPublic
+from skyglass_backend.models.scene import ScenesPublic
+from skyglass_backend.services.interpretation_service import InterpretationService
+from skyglass_backend.services.llm.anthropic_provider import AnthropicLLMProvider
+from skyglass_backend.services.notification_service import NotificationService
+from skyglass_backend.services.scene_processing import SceneProcessingService
+
+router = APIRouter(
+    prefix="/admin",
+    tags=["admin"],
+    dependencies=[Depends(get_current_active_superuser)],
+)
+
+
+@router.get("/monitorings")
+def list_all_monitorings(
+    *,
+    session: SessionDep,
+    skip: int = 0,
+    limit: int = 100,
+    user_id: uuid.UUID | None = None,
+    active: bool | None = None,
+) -> MonitoringsPublic:
+    """List all monitorings across all users (admin only)."""
+    count_statement = select(func.count()).select_from(Monitoring)
+    statement = select(Monitoring)
+
+    if user_id is not None:
+        count_statement = count_statement.where(Monitoring.user_id == user_id)
+        statement = statement.where(Monitoring.user_id == user_id)
+
+    if active is not None:
+        count_statement = count_statement.where(Monitoring.active == active)
+        statement = statement.where(Monitoring.active == active)
+
+    count = session.exec(count_statement).one()
+    statement = (
+        statement.offset(skip).limit(limit).order_by(Monitoring.created_at.desc())  # type: ignore[attr-defined]
+    )
+    monitorings = session.exec(statement).all()
+
+    return MonitoringsPublic(data=monitorings, count=count)
+
+
+@router.get("/scenes")
+def list_all_scenes(  # noqa: PLR0913
+    *,
+    session: SessionDep,
+    skip: int = 0,
+    limit: int = 100,
+    processed: bool | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+) -> ScenesPublic:
+    """List all scenes with processing status (admin only)."""
+    count_statement = select(func.count()).select_from(Scene)
+    statement = select(Scene)
+
+    if processed is not None:
+        count_statement = count_statement.where(Scene.processed == processed)
+        statement = statement.where(Scene.processed == processed)
+
+    if start_date is not None:
+        count_statement = count_statement.where(Scene.created_at >= start_date)
+        statement = statement.where(Scene.created_at >= start_date)
+
+    if end_date is not None:
+        count_statement = count_statement.where(Scene.created_at <= end_date)
+        statement = statement.where(Scene.created_at <= end_date)
+
+    count = session.exec(count_statement).one()
+    statement = (
+        statement.offset(skip).limit(limit).order_by(Scene.created_at.desc())  # type: ignore[attr-defined]
+    )
+    scenes = session.exec(statement).all()
+
+    return ScenesPublic(data=scenes, count=count)
+
+
+@router.get("/interpretations")
+def list_all_interpretations(  # noqa: PLR0913
+    *,
+    session: SessionDep,
+    skip: int = 0,
+    limit: int = 100,
+    alert_triggered: bool | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+) -> InterpretationsPublic:
+    """List all interpretations (admin only)."""
+    count_statement = select(func.count()).select_from(Interpretation)
+    statement = select(Interpretation)
+
+    if alert_triggered is not None:
+        count_statement = count_statement.where(
+            Interpretation.alert_triggered == alert_triggered
+        )
+        statement = statement.where(Interpretation.alert_triggered == alert_triggered)
+
+    if start_date is not None:
+        count_statement = count_statement.where(Interpretation.created_at >= start_date)
+        statement = statement.where(Interpretation.created_at >= start_date)
+
+    if end_date is not None:
+        count_statement = count_statement.where(Interpretation.created_at <= end_date)
+        statement = statement.where(Interpretation.created_at <= end_date)
+
+    count = session.exec(count_statement).one()
+    statement = (
+        statement.offset(skip).limit(limit).order_by(Interpretation.created_at.desc())  # type: ignore[attr-defined]
+    )
+    interpretations = session.exec(statement).all()
+
+    return InterpretationsPublic(data=interpretations, count=count)
+
+
+@router.get("/notifications")
+def list_all_notifications(  # noqa: PLR0913
+    *,
+    session: SessionDep,
+    skip: int = 0,
+    limit: int = 100,
+    delivery_status: str | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+) -> NotificationsPublic:
+    """List all notifications with delivery stats (admin only)."""
+    count_statement = select(func.count()).select_from(Notification)
+    statement = select(Notification)
+
+    if delivery_status is not None:
+        count_statement = count_statement.where(
+            Notification.delivery_status == delivery_status
+        )
+        statement = statement.where(Notification.delivery_status == delivery_status)
+
+    if start_date is not None:
+        count_statement = count_statement.where(Notification.created_at >= start_date)
+        statement = statement.where(Notification.created_at >= start_date)
+
+    if end_date is not None:
+        count_statement = count_statement.where(Notification.created_at <= end_date)
+        statement = statement.where(Notification.created_at <= end_date)
+
+    count = session.exec(count_statement).one()
+    statement = (
+        statement.offset(skip).limit(limit).order_by(Notification.created_at.desc())  # type: ignore[attr-defined]
+    )
+    notifications = session.exec(statement).all()
+
+    return NotificationsPublic(data=notifications, count=count)
+
+
+@router.get("/stats")
+def get_system_stats(
+    session: SessionDep,
+) -> SystemStats:
+    """Get system-wide statistics (admin only)."""
+    total_users = session.exec(select(func.count()).select_from(User)).one()
+    total_monitorings = session.exec(select(func.count()).select_from(Monitoring)).one()
+    active_monitorings = session.exec(
+        select(func.count()).select_from(Monitoring).where(Monitoring.active == True)
+    ).one()
+    total_scenes = session.exec(select(func.count()).select_from(Scene)).one()
+    processed_scenes = session.exec(
+        select(func.count()).select_from(Scene).where(Scene.processed == True)
+    ).one()
+    total_interpretations = session.exec(
+        select(func.count()).select_from(Interpretation)
+    ).one()
+    total_alerts = session.exec(
+        select(func.count())
+        .select_from(Interpretation)
+        .where(Interpretation.alert_triggered == True)
+    ).one()
+    total_notifications = session.exec(
+        select(func.count()).select_from(Notification)
+    ).one()
+    total_images = session.exec(select(func.count()).select_from(Image)).one()
+
+    return SystemStats(
+        total_users=total_users,
+        total_monitorings=total_monitorings,
+        active_monitorings=active_monitorings,
+        total_scenes=total_scenes,
+        processed_scenes=processed_scenes,
+        unprocessed_scenes=total_scenes - processed_scenes,
+        total_interpretations=total_interpretations,
+        total_alerts=total_alerts,
+        total_notifications=total_notifications,
+        total_images=total_images,
+    )
+
+
+@router.get("/scheduler/jobs")
+def list_scheduler_jobs(scheduler: SchedulerDep) -> SchedulerJobsPublic:
+    """List all scheduled jobs (admin only)."""
+    if not scheduler:
+        raise HTTPException(status_code=503, detail="Scheduler service not available")
+
+    jobs = []
+    for job in scheduler.scheduler.get_jobs():
+        next_run_time = job.next_run_time
+        jobs.append(
+            SchedulerJob(
+                id=job.id,
+                name=job.name,
+                next_run_time=next_run_time.isoformat() if next_run_time else None,
+                trigger=str(job.trigger),
+            )
+        )
+    return SchedulerJobsPublic(data=jobs, count=len(jobs))
+
+
+@router.post("/scheduler/jobs/{job_id}/run")
+def run_scheduler_job(
+    job_id: str,
+    session: SessionDep,
+    scheduler: SchedulerDep,
+) -> Message:
+    """Manually run a specific scheduled job (admin only)."""
+    if not scheduler:
+        raise HTTPException(status_code=503, detail="Scheduler service not available")
+
+    job = scheduler.scheduler.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+
+    job.modify(next_run_time=datetime.now())
+
+    return Message(message=f"Job '{job_id}' executed successfully")
+
+
+@router.patch("/scheduler/jobs/{job_id}/pause")
+def pause_scheduler_job(
+    job_id: str,
+    scheduler: SchedulerDep,
+) -> Message:
+    """Pause a scheduled job (admin only)."""
+    if not scheduler:
+        raise HTTPException(status_code=503, detail="Scheduler service not available")
+
+    job = scheduler.scheduler.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+
+    job.pause()
+    return Message(message=f"Job '{job_id}' paused successfully")
+
+
+@router.patch("/scheduler/jobs/{job_id}/resume")
+def resume_scheduler_job(
+    job_id: str,
+    scheduler: SchedulerDep,
+) -> Message:
+    """Resume a paused scheduled job (admin only)."""
+    if not scheduler:
+        raise HTTPException(status_code=503, detail="Scheduler service not available")
+
+    job = scheduler.scheduler.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+
+    job.resume()
+    return Message(message=f"Job '{job_id}' resumed successfully")
+
+
+@router.post("/scenes/{scene_id}/reprocess")
+def reprocess_scene(
+    scene_id: uuid.UUID,
+    session: SessionDep,
+) -> Message:
+    """Manually reprocess a scene (admin only)."""
+    scene = session.get(Scene, scene_id)
+    if not scene:
+        raise HTTPException(status_code=404, detail="Scene not found")
+
+    scene_processing = SceneProcessingService()
+    scene_processing.process_scene(session, scene)
+
+    interpretation_service = InterpretationService(llm_provider=AnthropicLLMProvider())
+
+    if scene.interpretation:
+        session.delete(scene.interpretation)
+        session.flush()
+
+    interpretation = interpretation_service.interpret_scene(session, scene)
+
+    if interpretation.alert_triggered:
+        notification_svc = NotificationService()
+        notification_svc.send_alert_notification(session, interpretation)
+
+    session.commit()
+
+    return Message(message=f"Scene '{scene_id}' reprocessed successfully")

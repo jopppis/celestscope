@@ -18,23 +18,19 @@ from skyglass_backend.services.scheduler import SchedulerService
 logger = logging.getLogger(__name__)
 
 
-scheduler_service: SchedulerService | None = None
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Manage application lifespan events."""
-    global scheduler_service  # noqa: PLW0603
-
     logger.info("Starting application")
-    scheduler_service = SchedulerService()
-    scheduler_service.start()
+    app.state.scheduler = SchedulerService()
+    app.state.scheduler.start()
 
     yield
 
     logger.info("Shutting down application")
-    if scheduler_service:
-        scheduler_service.shutdown()
+    if app.state.scheduler:
+        app.state.scheduler.shutdown()
+    app.state.scheduler = None
 
 
 def custom_generate_unique_id(route: APIRoute) -> str:

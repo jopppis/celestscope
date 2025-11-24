@@ -9,9 +9,10 @@ from fastapi import APIRouter, HTTPException, Request
 from sqlmodel import Session, text
 
 from skyglass_backend import __version__
+from skyglass_backend.api.deps import SchedulerDep
 from skyglass_backend.core.config import settings
 from skyglass_backend.db.engine import get_engine
-from skyglass_backend.models import (
+from skyglass_backend.models.health import (
     DBHealthResponse,
     HealthCheckResponse,
     SchedulerHealthResponse,
@@ -28,7 +29,10 @@ app_start_time = datetime.datetime.now(datetime.UTC)
 
 
 @router.get("/")
-async def health_check(request: Request) -> HealthCheckResponse:
+async def health_check(
+    request: Request,
+    scheduler: SchedulerDep,
+) -> HealthCheckResponse:
     """Comprehensive health check for all system components.
 
     Returns:
@@ -51,7 +55,7 @@ async def health_check(request: Request) -> HealthCheckResponse:
         storage_status = "unhealthy"
 
     try:
-        _check_scheduler(request)
+        _check_scheduler(scheduler)
     except Exception as e:
         logger.warning(f"Scheduler health check failed: {e}")
         scheduler_status = "unhealthy"
@@ -115,11 +119,11 @@ async def health_check_storage() -> StorageHealthResponse:
 
 
 @router.get("/scheduler")
-async def health_check_scheduler(request: Request) -> SchedulerHealthResponse:
+async def health_check_scheduler(scheduler: SchedulerDep) -> SchedulerHealthResponse:
     """Check background job scheduler status.
 
     Args:
-        request: FastAPI request object to access app state.
+        scheduler: Scheduler service dependency.
 
     Returns:
         Scheduler status and job count.
@@ -128,7 +132,7 @@ async def health_check_scheduler(request: Request) -> SchedulerHealthResponse:
         HTTPException: If scheduler check fails.
     """
     try:
-        running, jobs_count = _check_scheduler(request)
+        running, jobs_count = _check_scheduler(scheduler)
         return SchedulerHealthResponse(
             status="healthy" if running else "unhealthy",
             running=running,
@@ -183,11 +187,11 @@ def _check_storage() -> bool:
         return True
 
 
-def _check_scheduler(request: Request) -> tuple[bool, int]:
+def _check_scheduler(scheduler: SchedulerDep) -> tuple[bool, int]:
     """Check scheduler status and get job count.
 
     Args:
-        request: FastAPI request object to access app state.
+        scheduler: Scheduler service dependency.
 
     Returns:
         Tuple of (is_running, jobs_count).
@@ -195,13 +199,11 @@ def _check_scheduler(request: Request) -> tuple[bool, int]:
     Raises:
         Exception: If scheduler is not available.
     """
-    from skyglass_backend.main import scheduler_service  # noqa: PLC0415
-
-    if scheduler_service is None:
+    if scheduler is None:
         raise ValueError("Scheduler service not initialized")
 
-    running = scheduler_service.scheduler.running
-    jobs_count = len(scheduler_service.scheduler.get_jobs())
+    running = scheduler.scheduler.running
+    jobs_count = len(scheduler.scheduler.get_jobs())
 
     return running, jobs_count
 

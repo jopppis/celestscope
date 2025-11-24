@@ -3,6 +3,7 @@
 from sqlmodel import SQLModel
 
 from skyglass_backend.models import (
+    admin,
     health,
     image,
     interpretation,
@@ -16,13 +17,6 @@ from skyglass_backend.models import (
     user,
 )
 from skyglass_backend.models.base import Message
-from skyglass_backend.models.health import (
-    DBHealthResponse,
-    HealthCheckResponse,
-    SchedulerHealthResponse,
-    StorageHealthResponse,
-    SystemStatusResponse,
-)
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.interpretation import Interpretation
 from skyglass_backend.models.monitoring import Monitoring
@@ -33,8 +27,6 @@ from skyglass_backend.models.scene import Scene
 from skyglass_backend.models.user import NotificationFrequency, User, UserRole
 
 __all__ = [
-    "DBHealthResponse",
-    "HealthCheckResponse",
     "Image",
     "Interpretation",
     "Message",
@@ -45,11 +37,9 @@ __all__ = [
     "NotificationFrequency",
     "SQLModel",
     "Scene",
-    "SchedulerHealthResponse",
-    "StorageHealthResponse",
-    "SystemStatusResponse",
     "User",
     "UserRole",
+    "admin",
     "health",
     "image",
     "interpretation",

@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from skyglass_backend.api.routes import (
+    admin,
     aois,
     health,
     interpretations,
@@ -30,6 +31,7 @@ api_router.include_router(aois.router)
 api_router.include_router(scenes.router)
 api_router.include_router(interpretations.router)
 api_router.include_router(notifications.router)
+api_router.include_router(admin.router)
 
 
 if settings.ENVIRONMENT == "local":

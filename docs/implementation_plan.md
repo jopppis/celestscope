@@ -239,21 +239,19 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Write API tests for health endpoints
 
 10. **Admin Endpoints**
-   - [ ] Implement GET /admin/users (list all users, admin only)
-   - [ ] Implement GET /admin/monitorings (list all monitorings across users)
-   - [ ] Implement GET /admin/scenes (list all scenes with processing status)
-   - [ ] Implement GET /admin/interpretations (list all interpretations)
-   - [ ] Implement GET /admin/notifications (list all notifications with delivery stats)
-   - [ ] Implement GET /admin/stats (system statistics)
-   - [ ] Implement POST /admin/jobs/trigger (manually trigger background jobs)
-   - [ ] Implement GET /admin/scheduler/jobs (list scheduled jobs)
-   - [ ] Implement POST /admin/scheduler/jobs/{job_id}/run (manually run specific job)
-   - [ ] Implement PATCH /admin/scheduler/jobs/{job_id}/pause (pause scheduled job)
-   - [ ] Implement PATCH /admin/scheduler/jobs/{job_id}/resume (resume scheduled job)
-   - [ ] Implement POST /admin/scenes/{id}/reprocess (manually reprocess scene)
-   - [ ] Implement POST /admin/interpretations/{id}/retry (retry failed interpretation)
-   - [ ] Add admin-only access control
-   - [ ] Write API tests for admin endpoints
+   - [x] Implement GET /admin/users (list all users, admin only)
+   - [x] Implement GET /admin/monitorings (list all monitorings across users)
+   - [x] Implement GET /admin/scenes (list all scenes with processing status)
+   - [x] Implement GET /admin/interpretations (list all interpretations)
+   - [x] Implement GET /admin/notifications (list all notifications with delivery stats)
+   - [x] Implement GET /admin/stats (system statistics)
+   - [x] Implement GET /admin/scheduler/jobs (list scheduled jobs)
+   - [x] Implement POST /admin/scheduler/jobs/{job_id}/run (manually run specific job)
+   - [x] Implement PATCH /admin/scheduler/jobs/{job_id}/pause (pause scheduled job)
+   - [x] Implement PATCH /admin/scheduler/jobs/{job_id}/resume (resume scheduled job)
+   - [x] Implement POST /admin/scenes/{id}/reprocess (manually reprocess scene)
+   - [x] Add admin-only access control
+   - [x] Write API tests for admin endpoints
 
 11. **GDPR Compliance Endpoints**
    - [ ] Implement GET /users/me/export (export all user data as JSON)
@@ -266,8 +264,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Set up OpenAPI/Swagger documentation
    - [ ] Add detailed descriptions for all endpoints
    - [ ] Add request/response examples
-   - [ ] Document authentication flow
-   - [ ] Document error codes and messages
 
 ### Frontend Application ⏳
 
@@ -348,6 +344,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Implement secure password hashing (bcrypt/argon2)
    - [ ] Add password complexity validation (12+ chars, complexity requirements)
    - [ ] Implement account lockout after failed attempts
+   - [ ] Document authentication flow
    - [ ] Add CAPTCHA for registration/login
    - [ ] Implement session management
    - [ ] Add security audit logging

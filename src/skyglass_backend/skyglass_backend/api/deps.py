@@ -4,7 +4,7 @@ from collections.abc import Generator
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
@@ -15,6 +15,7 @@ from skyglass_backend.core.config import settings
 from skyglass_backend.db import get_engine
 from skyglass_backend.models.token import TokenPayload
 from skyglass_backend.models.user import User
+from skyglass_backend.services.scheduler import SchedulerService
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token"
@@ -29,6 +30,14 @@ def get_db() -> Generator[Session]:
 
 SessionDep = Annotated[Session, Depends(get_db)]
 TokenDep = Annotated[str, Depends(reusable_oauth2)]
+
+
+def get_scheduler_service(request: Request) -> SchedulerService | None:
+    """Get the scheduler service from app state."""
+    return getattr(request.app.state, "scheduler", None)
+
+
+SchedulerDep = Annotated[SchedulerService | None, Depends(get_scheduler_service)]
 
 
 def get_current_user(session: SessionDep, token: TokenDep) -> User:
