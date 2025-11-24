@@ -214,16 +214,16 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Write API tests for scene/interpretation endpoints
 
 7. **Notification Endpoints**
-   - [ ] Implement GET /notifications (list user's notifications)
-   - [ ] Implement GET /notifications/{id} (get single notification)
-   - [ ] Implement GET /monitorings/{id}/notifications (list notifications for monitoring)
-   - [ ] Implement PATCH /notifications/{id}/read (mark notification as read)
-   - [ ] Implement PATCH /notifications/mark-all-read (mark all notifications as read)
-   - [ ] Implement DELETE /notifications/{id} (delete single notification)
-   - [ ] Implement DELETE /notifications/bulk-delete (bulk delete old notifications)
-   - [ ] Implement PATCH /users/me/preferences (update notification preferences)
-   - [ ] Add pagination and filtering (read/unread, date range)
-   - [ ] Write API tests for notification endpoints
+   - [x] Implement GET /notifications (list user's notifications)
+   - [x] Implement GET /notifications/{id} (get single notification)
+   - [x] Implement GET /monitorings/{id}/notifications (list notifications for monitoring)
+   - [x] Implement PATCH /notifications/{id}/read (mark notification as read)
+   - [x] Implement PATCH /notifications/mark-all-read (mark all notifications as read)
+   - [x] Implement DELETE /notifications/{id} (delete single notification)
+   - [x] Implement DELETE /notifications/bulk-delete (bulk delete old notifications)
+   - [x] Implement PATCH /users/me/preferences (update notification preferences)
+   - [x] Add pagination and filtering (read/unread, date range)
+   - [x] Write API tests for notification endpoints
 
 8. **User Statistics Endpoints**
    - [ ] Implement GET /users/me/stats (user statistics: monitoring count, alert count, etc.)

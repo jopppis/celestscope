@@ -3,6 +3,7 @@
 import uuid
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -526,3 +527,61 @@ def test_register_user_returns_timestamps(
     assert "updated_at" in created_user
     assert created_user["created_at"] is not None
     assert created_user["updated_at"] is not None
+
+
+@pytest.mark.parametrize(
+    ("update_data", "expected_values"),
+    [
+        (
+            {
+                "email_notifications_enabled": False,
+                "notification_frequency": "DAILY_DIGEST",
+            },
+            {
+                "email_notifications_enabled": False,
+                "notification_frequency": "DAILY_DIGEST",
+            },
+        ),
+        (
+            {"email_notifications_enabled": True},
+            {"email_notifications_enabled": True},
+        ),
+        (
+            {"notification_frequency": "WEEKLY_DIGEST"},
+            {"notification_frequency": "WEEKLY_DIGEST"},
+        ),
+    ],
+)
+def test_update_user_preferences(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db_session: Session,
+    update_data: dict,
+    expected_values: dict,
+) -> None:
+    """Test updating user notification preferences."""
+    from skyglass_backend.models.user import NotificationFrequency
+
+    r = client.patch(
+        f"{settings.API_V1_STR}/users/me/preferences",
+        headers=normal_user_token_headers,
+        json=update_data,
+    )
+    assert r.status_code == 200
+    updated_user = r.json()
+
+    for key, expected_value in expected_values.items():
+        assert updated_user[key] == expected_value
+
+    user_query = select(User).where(User.email == EMAIL_TEST_USER)
+    user_db = db_session.exec(user_query).first()
+    db_session.refresh(user_db)
+    assert user_db
+
+    for key, expected_value in expected_values.items():
+        if key == "notification_frequency":
+            assert (
+                user_db.notification_frequency == NotificationFrequency[expected_value]
+            )
+        else:
+            assert getattr(user_db, key) == expected_value

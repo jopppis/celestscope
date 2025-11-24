@@ -84,6 +84,13 @@ class UpdatePassword(SQLModel):
     new_password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=40)
 
 
+class UserPreferencesUpdate(SQLModel):
+    """User notification preferences update model."""
+
+    email_notifications_enabled: bool | None = None
+    notification_frequency: NotificationFrequency | None = None
+
+
 class User(UserBase, table=True):
     """User database table model."""
 

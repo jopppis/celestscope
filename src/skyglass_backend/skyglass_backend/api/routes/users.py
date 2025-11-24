@@ -21,6 +21,7 @@ from skyglass_backend.models.user import (
     UpdatePassword,
     User,
     UserCreate,
+    UserPreferencesUpdate,
     UserPublic,
     UserRegister,
     UsersPublic,
@@ -204,3 +205,19 @@ def delete_user(
     session.delete(user)
     session.commit()
     return Message(message="User deleted successfully")
+
+
+@router.patch("/me/preferences", response_model=UserPublic)
+def update_user_preferences(
+    *,
+    session: SessionDep,
+    preferences: UserPreferencesUpdate,
+    current_user: CurrentUser,
+) -> Any:
+    """Update user notification preferences."""
+    user_data = preferences.model_dump(exclude_unset=True)
+    current_user.sqlmodel_update(user_data)
+    session.add(current_user)
+    session.commit()
+    session.refresh(current_user)
+    return current_user

@@ -1,0 +1,303 @@
+"""Notification handling module."""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query
+from sqlmodel import col, func, select
+
+from skyglass_backend.api.deps import CurrentUser, SessionDep
+from skyglass_backend.models import (
+    Interpretation,
+    Message,
+    MonitoringAOI,
+    Notification,
+    Scene,
+)
+from skyglass_backend.models.monitoring import Monitoring
+from skyglass_backend.models.notification import (
+    NotificationPublic,
+    NotificationsPublic,
+)
+
+router = APIRouter(tags=["notifications"])
+
+
+@router.get("/notifications")
+def read_all_notifications_for_user(  # noqa: PLR0913
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    skip: int = 0,
+    limit: int = 100,
+    read: bool | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+) -> NotificationsPublic:
+    """List all notifications for user."""
+    count_statement = (
+        select(func.count())
+        .select_from(Notification)
+        .join(Interpretation)
+        .join(Scene)
+        .join(MonitoringAOI)
+        .join(Monitoring)
+        .where(Monitoring.user_id == current_user.id)
+    )
+    if read is not None:
+        if read:
+            count_statement = count_statement.where(
+                col(Notification.read_at).isnot(None)
+            )
+        else:
+            count_statement = count_statement.where(col(Notification.read_at).is_(None))
+    if start_date is not None:
+        count_statement = count_statement.where(Notification.created_at >= start_date)
+    if end_date is not None:
+        count_statement = count_statement.where(Notification.created_at <= end_date)
+    count = session.exec(count_statement).one()
+
+    statement = (
+        select(Notification)
+        .join(Interpretation)
+        .join(Scene)
+        .join(MonitoringAOI)
+        .join(Monitoring)
+        .where(Monitoring.user_id == current_user.id)
+    )
+    if read is not None:
+        if read:
+            statement = statement.where(col(Notification.read_at).isnot(None))
+        else:
+            statement = statement.where(col(Notification.read_at).is_(None))
+    if start_date is not None:
+        statement = statement.where(Notification.created_at >= start_date)
+    if end_date is not None:
+        statement = statement.where(Notification.created_at <= end_date)
+    statement = (
+        statement.offset(skip)
+        .limit(limit)
+        .order_by(col(Notification.created_at).desc())
+    )
+
+    notifications = session.exec(statement).all()
+
+    return NotificationsPublic(data=notifications, count=count)
+
+
+@router.get("/notifications/{notification_id}", response_model=NotificationPublic)
+def read_notification(
+    notification_id: uuid.UUID,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> Notification:
+    """Get single notification."""
+    notification = session.get(Notification, notification_id)
+    if not notification:
+        raise HTTPException(status_code=404, detail="Notification not found")
+
+    if (
+        not current_user.is_admin
+        and notification.interpretation.scene.monitoring_aoi.monitoring.user_id
+        != current_user.id
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to access this notification",
+        )
+
+    return notification
+
+
+@router.get("/monitorings/{monitoring_id}/notifications")
+def read_notifications_for_monitoring(  # noqa: PLR0913
+    *,
+    session: SessionDep,
+    monitoring_id: uuid.UUID,
+    current_user: CurrentUser,
+    skip: int = 0,
+    limit: int = 100,
+    read: bool | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+) -> NotificationsPublic:
+    """List notifications for monitoring."""
+    monitoring = session.get(Monitoring, monitoring_id)
+    if not monitoring:
+        raise HTTPException(status_code=404, detail="Monitoring not found")
+
+    if not current_user.is_admin and monitoring.user_id != current_user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to access this monitoring",
+        )
+
+    count_statement = (
+        select(func.count())
+        .select_from(Notification)
+        .join(Interpretation)
+        .join(Scene)
+        .join(MonitoringAOI)
+        .where(MonitoringAOI.monitoring_id == monitoring_id)
+    )
+    if read is not None:
+        if read:
+            count_statement = count_statement.where(
+                col(Notification.read_at).isnot(None)
+            )
+        else:
+            count_statement = count_statement.where(col(Notification.read_at).is_(None))
+    if start_date is not None:
+        count_statement = count_statement.where(Notification.created_at >= start_date)
+    if end_date is not None:
+        count_statement = count_statement.where(Notification.created_at <= end_date)
+    count = session.exec(count_statement).one()
+
+    statement = (
+        select(Notification)
+        .join(Interpretation)
+        .join(Scene)
+        .join(MonitoringAOI)
+        .where(MonitoringAOI.monitoring_id == monitoring_id)
+    )
+    if read is not None:
+        if read:
+            statement = statement.where(col(Notification.read_at).isnot(None))
+        else:
+            statement = statement.where(col(Notification.read_at).is_(None))
+    if start_date is not None:
+        statement = statement.where(Notification.created_at >= start_date)
+    if end_date is not None:
+        statement = statement.where(Notification.created_at <= end_date)
+    statement = (
+        statement.offset(skip)
+        .limit(limit)
+        .order_by(col(Notification.created_at).desc())
+    )
+
+    notifications = session.exec(statement).all()
+
+    return NotificationsPublic(data=notifications, count=count)
+
+
+@router.patch(
+    "/notifications/{notification_id}/read", response_model=NotificationPublic
+)
+def mark_notification_as_read(
+    notification_id: uuid.UUID,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> Notification:
+    """Mark notification as read."""
+    notification = session.get(Notification, notification_id)
+    if not notification:
+        raise HTTPException(status_code=404, detail="Notification not found")
+
+    if (
+        not current_user.is_admin
+        and notification.interpretation.scene.monitoring_aoi.monitoring.user_id
+        != current_user.id
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to access this notification",
+        )
+
+    if notification.read_at is None:
+        notification.read_at = datetime.now(UTC)
+        session.add(notification)
+        session.commit()
+        session.refresh(notification)
+
+    return notification
+
+
+@router.patch("/notifications/mark-all-read")
+def mark_all_notifications_as_read(
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> Message:
+    """Mark all notifications as read for current user."""
+    statement = (
+        select(Notification)
+        .join(Interpretation)
+        .join(Scene)
+        .join(MonitoringAOI)
+        .join(Monitoring)
+        .where(Monitoring.user_id == current_user.id)
+        .where(col(Notification.read_at).is_(None))
+    )
+
+    notifications = session.exec(statement).all()
+    count = 0
+    for notification in notifications:
+        notification.read_at = datetime.now(UTC)
+        session.add(notification)
+        count += 1
+
+    session.commit()
+
+    return Message(message=f"Marked {count} notifications as read")
+
+
+@router.delete("/notifications/{notification_id}")
+def delete_notification(
+    notification_id: uuid.UUID,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> Message:
+    """Delete single notification."""
+    notification = session.get(Notification, notification_id)
+    if not notification:
+        raise HTTPException(status_code=404, detail="Notification not found")
+
+    if (
+        not current_user.is_admin
+        and notification.interpretation.scene.monitoring_aoi.monitoring.user_id
+        != current_user.id
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to delete this notification",
+        )
+
+    session.delete(notification)
+    session.commit()
+
+    return Message(message="Notification deleted successfully")
+
+
+@router.delete("/notifications/bulk-delete")
+def bulk_delete_notifications(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    older_than_days: Annotated[int, Query(ge=-1)] = 30,
+) -> Message:
+    """Bulk delete old notifications."""
+    cutoff_date = datetime.now(UTC).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    ) - timedelta(days=older_than_days)
+
+    statement = (
+        select(Notification)
+        .join(Interpretation)
+        .join(Scene)
+        .join(MonitoringAOI)
+        .join(Monitoring)
+        .where(Monitoring.user_id == current_user.id)
+        .where(Notification.created_at < cutoff_date)
+    )
+
+    notifications = session.exec(statement).all()
+    count = len(notifications)
+
+    for notification in notifications:
+        session.delete(notification)
+
+    session.commit()
+
+    return Message(
+        message=f"Deleted {count} notifications older than {older_than_days} days"
+    )
