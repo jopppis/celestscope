@@ -254,11 +254,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Write API tests for admin endpoints
 
 11. **GDPR Compliance Endpoints**
-   - [ ] Implement GET /users/me/export (export all user data as JSON)
-   - [ ] Implement GET /monitorings/{id}/export (export monitoring with scenes/interpretations)
-   - [ ] Test data export completeness
-   - [ ] Add proper data formatting for exports
-   - [ ] Write API tests for export endpoints
+   - [x] Implement GET /users/me/export (export all user data as JSON)
+   - [x] Implement GET /monitorings/{id}/export (export monitoring with scenes/interpretations)
+   - [x] Test data export completeness
+   - [x] Add proper data formatting for exports
+   - [x] Write API tests for export endpoints
 
 12. **API Documentation**
    - [x] Set up OpenAPI/Swagger documentation

@@ -6,7 +6,9 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
-from skyglass_backend.models import Message, MonitoringAOI
+from skyglass_backend.models import Interpretation, Message, MonitoringAOI, Scene
+from skyglass_backend.models.export import MonitoringExport
+from skyglass_backend.models.interpretation import InterpretationPublic
 from skyglass_backend.models.monitoring import (
     Monitoring,
     MonitoringCreate,
@@ -15,6 +17,8 @@ from skyglass_backend.models.monitoring import (
     MonitoringsPublic,
     MonitoringUpdate,
 )
+from skyglass_backend.models.monitoring_aoi import MonitoringAOIPublic
+from skyglass_backend.models.scene import ScenePublic
 
 router = APIRouter(prefix="/monitorings", tags=["monitorings"])
 
@@ -131,3 +135,42 @@ def delete_monitoring(
     session.delete(monitoring)
     session.commit()
     return Message(message="Monitoring deleted successfully")
+
+
+@router.get("/{monitoring_id}/export")
+def export_monitoring_data(
+    monitoring_id: uuid.UUID, session: SessionDep, current_user: CurrentUser
+) -> MonitoringExport:
+    """Export monitoring data with all related scenes and interpretations for GDPR compliance."""
+    monitoring = session.get(Monitoring, monitoring_id)
+    if not monitoring:
+        raise HTTPException(status_code=404, detail="Monitoring not found")
+    if monitoring.user_id != current_user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to export this monitoring",
+        )
+
+    aois_stmt = select(MonitoringAOI).where(
+        MonitoringAOI.monitoring_id == monitoring_id
+    )
+    aois = session.exec(aois_stmt).all()
+    aoi_ids = [a.id for a in aois]
+
+    scenes_stmt = select(Scene).where(col(Scene.monitoring_aoi_id).in_(aoi_ids))
+    scenes = session.exec(scenes_stmt).all()
+    scene_ids = [s.id for s in scenes]
+
+    interpretations_stmt = select(Interpretation).where(
+        col(Interpretation.scene_id).in_(scene_ids)
+    )
+    interpretations = session.exec(interpretations_stmt).all()
+
+    return MonitoringExport(
+        monitoring=MonitoringPublic.model_validate(monitoring),
+        aois=[MonitoringAOIPublic.model_validate(a) for a in aois],
+        scenes=[ScenePublic.model_validate(s) for s in scenes],
+        interpretations=[
+            InterpretationPublic.model_validate(i) for i in interpretations
+        ],
+    )

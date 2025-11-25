@@ -7,9 +7,11 @@ from sqlmodel import Session, select
 
 from skyglass_backend.core.config import settings
 from skyglass_backend.models import (
+    Interpretation,
     Monitoring,
     MonitoringAOI,
     MonitoringType,
+    Scene,
     User,
     UserRole,
 )
@@ -562,3 +564,109 @@ def test_monitoring_timestamps(
     assert "updated_at" in data
     assert data["created_at"] is not None
     assert data["updated_at"] is not None
+
+
+def test_export_monitoring_data_empty(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: object,
+) -> None:
+    """Test exporting monitoring data with no scenes or interpretations."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/export",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    export_data = r.json()
+
+    assert "monitoring" in export_data
+    assert export_data["monitoring"]["id"] == str(test_monitoring.id)
+    assert export_data["aois"] == []
+    assert export_data["scenes"] == []
+    assert export_data["interpretations"] == []
+
+
+def test_export_monitoring_data_with_all_data(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+    test_monitoring_aoi: MonitoringAOI,
+    test_scene: Scene,
+    test_interpretation: Interpretation,
+) -> None:
+    """Test exporting complete monitoring data."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/export",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    export_data = r.json()
+
+    assert export_data["monitoring"]["id"] == str(test_monitoring.id)
+    assert export_data["monitoring"]["name"] == test_monitoring.name
+
+    assert len(export_data["aois"]) == 1
+    assert export_data["aois"][0]["id"] == str(test_monitoring_aoi.id)
+
+    assert len(export_data["scenes"]) == 1
+    assert export_data["scenes"][0]["id"] == str(test_scene.id)
+
+    assert len(export_data["interpretations"]) == 1
+    assert export_data["interpretations"][0]["id"] == str(test_interpretation.id)
+
+
+def test_export_monitoring_data_not_found(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    """Test 404 when exporting non-existent monitoring."""
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{uuid.uuid4()}/export",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 404
+    assert r.json()["detail"] == "Monitoring not found"
+
+
+def test_export_monitoring_data_forbidden(
+    client: TestClient, db_session: Session, test_user: User
+) -> None:
+    """Test that users cannot export other users' monitorings."""
+    other_user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(other_user)
+    db_session.commit()
+    db_session.refresh(other_user)
+
+    other_user_monitoring = Monitoring(
+        user_id=other_user.id,
+        name="Other User Monitoring",
+        monitoring_type=MonitoringType.SNOW_DETECTION,
+        active=True,
+    )
+    db_session.add(other_user_monitoring)
+    db_session.commit()
+    db_session.refresh(other_user_monitoring)
+
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{other_user_monitoring.id}/export",
+        headers=headers,
+    )
+    assert r.status_code == 403
+    assert r.json()["detail"] == "Not allowed to export this monitoring"

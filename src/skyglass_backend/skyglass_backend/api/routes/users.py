@@ -2,6 +2,7 @@
 
 # ruff: noqa ANN401
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -23,7 +24,13 @@ from skyglass_backend.models import (
     Notification,
     Scene,
 )
+from skyglass_backend.models.export import UserDataExport
+from skyglass_backend.models.interpretation import InterpretationPublic
 from skyglass_backend.models.item import Item
+from skyglass_backend.models.monitoring import MonitoringPublic
+from skyglass_backend.models.monitoring_aoi import MonitoringAOIPublic
+from skyglass_backend.models.notification import NotificationPublic
+from skyglass_backend.models.scene import ScenePublic
 from skyglass_backend.models.user import (
     MonitoringSummary,
     UpdatePassword,
@@ -357,3 +364,45 @@ def update_user_preferences(
     session.commit()
     session.refresh(current_user)
     return current_user
+
+
+@router.get("/me/export")
+def export_user_data(session: SessionDep, current_user: CurrentUser) -> UserDataExport:
+    """Export all user data for GDPR compliance."""
+    monitorings_stmt = select(Monitoring).where(Monitoring.user_id == current_user.id)
+    monitorings = session.exec(monitorings_stmt).all()
+    monitoring_ids = [m.id for m in monitorings]
+
+    aois_stmt = select(MonitoringAOI).where(
+        col(MonitoringAOI.monitoring_id).in_(monitoring_ids)
+    )
+    aois = session.exec(aois_stmt).all()
+    aoi_ids = [a.id for a in aois]
+
+    scenes_stmt = select(Scene).where(col(Scene.monitoring_aoi_id).in_(aoi_ids))
+    scenes = session.exec(scenes_stmt).all()
+    scene_ids = [s.id for s in scenes]
+
+    interpretations_stmt = select(Interpretation).where(
+        col(Interpretation.scene_id).in_(scene_ids)
+    )
+    interpretations = session.exec(interpretations_stmt).all()
+    interpretation_ids = [i.id for i in interpretations]
+
+    notifications_stmt = select(Notification).where(
+        col(Notification.interpretation_id).in_(interpretation_ids)
+    )
+    notifications = session.exec(notifications_stmt).all()
+
+    return UserDataExport(
+        user=UserPublic.model_validate(current_user),
+        monitorings=[MonitoringPublic.model_validate(m) for m in monitorings],
+        aois=[MonitoringAOIPublic.model_validate(a) for a in aois],
+        scenes=[ScenePublic.model_validate(s) for s in scenes],
+        interpretations=[
+            InterpretationPublic.model_validate(i) for i in interpretations
+        ],
+        notifications=[NotificationPublic.model_validate(n) for n in notifications],
+        export_timestamp=datetime.now(UTC),
+        export_id=uuid.uuid4(),
+    )

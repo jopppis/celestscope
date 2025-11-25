@@ -10,6 +10,13 @@ from sqlmodel import Session, select
 from skyglass_backend import db
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.security import verify_password
+from skyglass_backend.models import (
+    Interpretation,
+    Monitoring,
+    MonitoringAOI,
+    Notification,
+    Scene,
+)
 from skyglass_backend.models.user import User, UserCreate, UserRole
 from skyglass_backend.tests.testing_utils.constants import EMAIL_TEST_USER
 from skyglass_backend.tests.testing_utils.user import (
@@ -751,3 +758,93 @@ def test_get_user_monitorings_summary_with_multiple_data(
     assert second_monitoring is not None
     assert second_monitoring["scene_count"] == 1
     assert second_monitoring["alert_count"] == 1
+
+
+def test_export_user_data_empty(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    """Test exporting user data with no monitorings."""
+    r = client.get(
+        f"{settings.API_V1_STR}/users/me/export",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 200
+    export_data = r.json()
+
+    assert "user" in export_data
+    assert export_data["user"]["email"] == EMAIL_TEST_USER
+    assert export_data["monitorings"] == []
+    assert export_data["aois"] == []
+    assert export_data["scenes"] == []
+    assert export_data["interpretations"] == []
+    assert export_data["notifications"] == []
+    assert "export_timestamp" in export_data
+    assert "export_id" in export_data
+
+
+def test_export_user_data_with_all_data(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+    test_monitoring_aoi: MonitoringAOI,
+    test_scene: Scene,
+    test_interpretation: Interpretation,
+    test_notification: Notification,
+) -> None:
+    """Test exporting complete user data."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    r = client.get(
+        f"{settings.API_V1_STR}/users/me/export",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    export_data = r.json()
+
+    assert export_data["user"]["email"] == test_user.email
+    assert len(export_data["monitorings"]) == 1
+    assert export_data["monitorings"][0]["id"] == str(test_monitoring.id)
+
+    assert len(export_data["aois"]) == 1
+    assert export_data["aois"][0]["id"] == str(test_monitoring_aoi.id)
+
+    assert len(export_data["scenes"]) == 1
+    assert export_data["scenes"][0]["id"] == str(test_scene.id)
+
+    assert len(export_data["interpretations"]) == 1
+    assert export_data["interpretations"][0]["id"] == str(test_interpretation.id)
+
+    assert len(export_data["notifications"]) == 1
+    assert export_data["notifications"][0]["id"] == str(test_notification.id)
+
+    assert "export_timestamp" in export_data
+    assert "export_id" in export_data
+
+
+def test_export_user_data_with_multiple_monitorings(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_notification: Notification,
+    test_notification_alt: Notification,
+) -> None:
+    """Test exporting user data with multiple monitorings and related data."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    r = client.get(
+        f"{settings.API_V1_STR}/users/me/export",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    export_data = r.json()
+
+    assert len(export_data["monitorings"]) == 2
+    assert len(export_data["aois"]) == 2
+    assert len(export_data["scenes"]) == 2
+    assert len(export_data["interpretations"]) == 2
+    assert len(export_data["notifications"]) == 2
