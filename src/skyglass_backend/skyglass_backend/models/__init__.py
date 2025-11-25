@@ -4,7 +4,8 @@ from sqlmodel import SQLModel
 
 from skyglass_backend.models import (
     admin,
-    export,
+    export_audit,
+    export_responses,
     health,
     image,
     interpretation,
@@ -41,7 +42,8 @@ __all__ = [
     "User",
     "UserRole",
     "admin",
-    "export",
+    "export_audit",
+    "export_responses",
     "health",
     "image",
     "interpretation",

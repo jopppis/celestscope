@@ -3,7 +3,7 @@
 import uuid
 
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from skyglass_backend.core.config import settings
 from skyglass_backend.models import (
@@ -15,6 +15,7 @@ from skyglass_backend.models import (
     User,
     UserRole,
 )
+from skyglass_backend.models.export_audit import DataExport, ExportType
 from skyglass_backend.tests.testing_utils.constants import EMAIL_TEST_USER
 from skyglass_backend.tests.testing_utils.user import authentication_token_from_email
 from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
@@ -670,3 +671,46 @@ def test_export_monitoring_data_forbidden(
     )
     assert r.status_code == 403
     assert r.json()["detail"] == "Not allowed to export this monitoring"
+
+
+def test_monitoring_export_creates_audit_record(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+    test_interpretation: Interpretation,
+) -> None:
+    """Test that exporting monitoring data creates an audit record."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    export_count_before = db_session.exec(
+        select(func.count()).select_from(DataExport)
+    ).one()
+
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/export",
+        headers=headers,
+    )
+    assert r.status_code == 200
+
+    export_count_after = db_session.exec(
+        select(func.count()).select_from(DataExport)
+    ).one()
+    assert export_count_after == export_count_before + 1
+
+    data_export = db_session.exec(
+        select(DataExport)
+        .where(DataExport.user_id == test_user.id)
+        .order_by(DataExport.created_at.desc())
+    ).first()
+    assert data_export is not None
+    assert data_export.export_type == ExportType.MONITORING
+    assert data_export.user_id == test_user.id
+    assert data_export.monitoring_id == test_monitoring.id
+    assert data_export.monitorings_count == 1
+    assert data_export.aois_count == 1
+    assert data_export.scenes_count == 1
+    assert data_export.interpretations_count == 1
+    assert data_export.notifications_count == 0

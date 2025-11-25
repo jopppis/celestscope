@@ -7,8 +7,8 @@ from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
 from skyglass_backend.models import Interpretation, Message, MonitoringAOI, Scene
-from skyglass_backend.models.data_export import DataExport, ExportType
-from skyglass_backend.models.export import MonitoringExport
+from skyglass_backend.models.export_audit import DataExport, ExportType
+from skyglass_backend.models.export_responses import MonitoringExport
 from skyglass_backend.models.interpretation import InterpretationPublic
 from skyglass_backend.models.monitoring import (
     Monitoring,

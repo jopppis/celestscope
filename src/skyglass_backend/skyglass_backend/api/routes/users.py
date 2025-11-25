@@ -24,7 +24,8 @@ from skyglass_backend.models import (
     Notification,
     Scene,
 )
-from skyglass_backend.models.export import UserDataExport
+from skyglass_backend.models.export_audit import DataExport, ExportType
+from skyglass_backend.models.export_responses import UserDataExport
 from skyglass_backend.models.interpretation import InterpretationPublic
 from skyglass_backend.models.item import Item
 from skyglass_backend.models.monitoring import MonitoringPublic
@@ -436,6 +437,19 @@ def export_user_data(session: SessionDep, current_user: CurrentUser) -> UserData
     )
     notifications = session.exec(notifications_stmt).all()
 
+    data_export = DataExport(
+        user_id=current_user.id,
+        export_type=ExportType.USER_FULL,
+        monitorings_count=len(monitorings),
+        aois_count=len(aois),
+        scenes_count=len(scenes),
+        interpretations_count=len(interpretations),
+        notifications_count=len(notifications),
+    )
+    session.add(data_export)
+    session.commit()
+    session.refresh(data_export)
+
     return UserDataExport(
         user=UserPublic.model_validate(current_user),
         monitorings=[MonitoringPublic.model_validate(m) for m in monitorings],
@@ -445,6 +459,6 @@ def export_user_data(session: SessionDep, current_user: CurrentUser) -> UserData
             InterpretationPublic.model_validate(i) for i in interpretations
         ],
         notifications=[NotificationPublic.model_validate(n) for n in notifications],
-        export_timestamp=datetime.now(UTC),
-        export_id=uuid.uuid4(),
+        export_timestamp=data_export.created_at,
+        export_id=data_export.id,
     )

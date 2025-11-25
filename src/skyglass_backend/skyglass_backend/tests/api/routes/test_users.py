@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from skyglass_backend import db
 from skyglass_backend.core.config import settings
@@ -17,6 +17,7 @@ from skyglass_backend.models import (
     Notification,
     Scene,
 )
+from skyglass_backend.models.export_audit import DataExport, ExportType
 from skyglass_backend.models.user import User, UserCreate, UserRole
 from skyglass_backend.tests.testing_utils.constants import EMAIL_TEST_USER
 from skyglass_backend.tests.testing_utils.user import (
@@ -848,3 +849,48 @@ def test_export_user_data_with_multiple_monitorings(
     assert len(export_data["scenes"]) == 2
     assert len(export_data["interpretations"]) == 2
     assert len(export_data["notifications"]) == 2
+
+
+def test_export_creates_audit_record(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_notification: Notification,
+) -> None:
+    """Test that exporting user data creates an audit record."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    export_count_before = db_session.exec(
+        select(func.count()).select_from(DataExport)
+    ).one()
+
+    r = client.get(
+        f"{settings.API_V1_STR}/users/me/export",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    export_data = r.json()
+
+    export_count_after = db_session.exec(
+        select(func.count()).select_from(DataExport)
+    ).one()
+    assert export_count_after == export_count_before + 1
+
+    data_export = db_session.exec(
+        select(DataExport)
+        .where(DataExport.user_id == test_user.id)
+        .order_by(DataExport.created_at.desc())
+    ).first()
+    assert data_export is not None
+    assert data_export.export_type == ExportType.USER_FULL
+    assert data_export.user_id == test_user.id
+    assert data_export.monitoring_id is None
+    assert data_export.monitorings_count == 1
+    assert data_export.aois_count == 1
+    assert data_export.scenes_count == 1
+    assert data_export.interpretations_count == 1
+    assert data_export.notifications_count == 1
+
+    assert str(data_export.id) == export_data["export_id"]
