@@ -75,7 +75,19 @@ def create_aoi(
     aoi_in: MonitoringAOICreate,
     current_user: CurrentUser,
 ) -> MonitoringAOI:
-    """Add AOI to monitoring."""
+    """Add an Area of Interest (AOI) to a monitoring.
+
+    Creates a new AOI defined by a polygon geometry in WKT format. The AOI geometry
+    is validated for proper format, size limits, and topology.
+
+    Returns:
+        MonitoringAOIPublic: Created AOI with generated ID.
+
+    Raises:
+        HTTPException: 404 if monitoring not found.
+        HTTPException: 403 if user doesn't own the monitoring.
+        HTTPException: 400 if geometry is invalid, too large, or monitoring ID mismatch.
+    """
     monitoring = session.get(Monitoring, monitoring_id)
     if not monitoring:
         raise HTTPException(status_code=404, detail="Monitoring not found")
@@ -110,7 +122,25 @@ def read_aois_for_monitoring(
     skip: int = 0,
     limit: int = 100,
 ) -> MonitoringAOIsPublic:
-    """List AOIs for monitoring."""
+    """List all Areas of Interest for a specific monitoring with pagination.
+
+    Retrieves all AOIs associated with a monitoring, including their geometry.
+    Users can only access AOIs for their own monitorings unless they are admins.
+
+    Args:
+        session: Database session dependency.
+        monitoring_id: UUID of the monitoring.
+        current_user: Authenticated user.
+        skip: Number of records to skip for pagination (default: 0).
+        limit: Maximum number of records to return (default: 100).
+
+    Returns:
+        MonitoringAOIsPublic: Paginated list of AOIs with total count.
+
+    Raises:
+        HTTPException: 404 if monitoring not found.
+        HTTPException: 403 if user doesn't have access to this monitoring.
+    """
     monitoring = session.get(Monitoring, monitoring_id)
     if not monitoring:
         raise HTTPException(status_code=404, detail="Monitoring not found")
@@ -143,7 +173,17 @@ def read_aois_for_monitoring(
 def read_aoi(
     aoi_id: uuid.UUID, session: SessionDep, current_user: CurrentUser
 ) -> MonitoringAOI:
-    """Get single AOI with geometry."""
+    """Get a single AOI by ID with geometry details.
+
+    Retrieves complete AOI information including the polygon geometry in WKT format.
+
+    Returns:
+        MonitoringAOIPublic: AOI details with geometry.
+
+    Raises:
+        HTTPException: 404 if AOI not found.
+        HTTPException: 403 if user doesn't own the associated monitoring.
+    """
     aoi = session.get(MonitoringAOI, aoi_id)
     if not aoi:
         raise HTTPException(status_code=404, detail="AOI not found")
@@ -165,7 +205,25 @@ def update_aoi(
     aoi_in: MonitoringAOIUpdate,
     current_user: CurrentUser,
 ) -> MonitoringAOI:
-    """Update AOI geometry."""
+    """Update AOI geometry or other properties.
+
+    Allows modifying the AOI polygon geometry. New geometry is validated for
+    proper format, size constraints, and topology before being saved.
+
+    Args:
+        session: Database session dependency.
+        aoi_id: UUID of the AOI to update.
+        aoi_in: Updated AOI fields (only provided fields are updated).
+        current_user: Authenticated user.
+
+    Returns:
+        MonitoringAOIPublic: Updated AOI.
+
+    Raises:
+        HTTPException: 404 if AOI not found.
+        HTTPException: 403 if user doesn't own the associated monitoring.
+        HTTPException: 400 if new geometry is invalid or too large.
+    """
     aoi = session.get(MonitoringAOI, aoi_id)
     if not aoi:
         raise HTTPException(status_code=404, detail="AOI not found")
@@ -192,7 +250,23 @@ def update_aoi(
 def delete_aoi(
     session: SessionDep, current_user: CurrentUser, aoi_id: uuid.UUID
 ) -> Message:
-    """Delete AOI."""
+    """Delete an AOI and all associated scenes and interpretations.
+
+    Permanently removes the AOI along with all scenes, interpretations, and
+    notifications related to this AOI. This action cannot be undone.
+
+    Args:
+        session: Database session dependency.
+        current_user: Authenticated user.
+        aoi_id: UUID of the AOI to delete.
+
+    Returns:
+        Message: Confirmation of successful deletion.
+
+    Raises:
+        HTTPException: 404 if AOI not found.
+        HTTPException: 403 if user doesn't own the associated monitoring.
+    """
     aoi = session.get(MonitoringAOI, aoi_id)
     if not aoi:
         raise HTTPException(status_code=404, detail="AOI not found")

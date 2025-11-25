@@ -37,14 +37,39 @@ def get_monitoring_type_info(monitoring_type: MonitoringType) -> MonitoringTypeP
 
 @router.get("/")
 def list_monitoring_types() -> MonitoringTypesPublic:
-    """List all available monitoring types."""
+    """List all available monitoring types with their descriptions.
+
+    Returns a list of all predefined monitoring types that users can choose
+    from when creating a new monitoring. Each type includes its name, description,
+    and whether it requires a custom monitoring definition.
+
+    Returns:
+        MonitoringTypesPublic: List of all available monitoring types
+    """
     types = [get_monitoring_type_info(mt) for mt in MonitoringType]
     return MonitoringTypesPublic(data=types, count=len(types))
 
 
 @router.get("/{monitoring_type}")
 def get_monitoring_type(monitoring_type: str) -> MonitoringTypePublic:
-    """Get details for a specific monitoring type."""
+    """Get detailed information for a specific monitoring type.
+
+    Retrieves the full description and configuration requirements for a specific
+    monitoring type.
+
+    Args:
+        monitoring_type: Monitoring type identifier (e.g., 'natural_language', 'snow_detection').
+
+    Returns:
+        MonitoringTypePublic: Detailed information about the monitoring type including:
+            - type: Internal type identifier
+            - name: Human-readable name
+            - description: Full description of what this monitoring type detects
+            - requires_definition: Whether user must provide custom definition
+
+    Raises:
+        HTTPException: 404 if monitoring type does not exist.
+    """
     try:
         mt = MonitoringType(monitoring_type)
     except ValueError as e:

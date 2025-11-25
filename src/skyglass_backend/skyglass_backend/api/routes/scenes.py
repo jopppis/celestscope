@@ -56,7 +56,28 @@ def read_scenes_for_monitoring(  # noqa: PLR0913
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> ScenesPublic:
-    """List scenes for monitoring."""
+    """List all satellite imagery scenes for a monitoring with filtering and pagination.
+
+    Retrieves scenes collected for all AOIs in this monitoring. Can filter by
+    processing status and date range. Scenes are ordered by creation date (newest first).
+
+    Args:
+        session: Database session dependency.
+        monitoring_id: UUID of the monitoring.
+        current_user: Authenticated user.
+        skip: Number of records to skip for pagination (default: 0).
+        limit: Maximum number of records to return (default: 100).
+        processed: Filter by processing status (True/False/None for all).
+        start_date: Filter scenes created after this date.
+        end_date: Filter scenes created before this date.
+
+    Returns:
+        ScenesPublic: Paginated list of scenes with metadata.
+
+    Raises:
+        HTTPException: 404 if monitoring not found.
+        HTTPException: 403 if user doesn't have access to this monitoring.
+    """
     monitoring = session.get(Monitoring, monitoring_id)
     if not monitoring:
         raise HTTPException(status_code=404, detail="Monitoring not found")
@@ -158,7 +179,24 @@ def read_scene(
         bool, Query(description="Include signed URL for scene")
     ] = True,
 ) -> ScenePublicWithSignedURL:
-    """Get scene with signed URL."""
+    """Get detailed scene information with optional signed URL for image access.
+
+    Retrieves scene metadata and optionally generates a time-limited signed URL
+    for downloading the satellite imagery file from S3 storage.
+
+    Args:
+        scene_id: UUID of the scene to retrieve.
+        session: Database session dependency.
+        current_user: Authenticated user.
+        include_signed_url: Whether to generate signed URL for imagery download (default: True).
+
+    Returns:
+        ScenePublicWithSignedURL: Scene details with metadata and optional signed URL.
+
+    Raises:
+        HTTPException: 404 if scene not found.
+        HTTPException: 403 if user doesn't own the associated monitoring.
+    """
     scene = session.get(Scene, scene_id)
     if not scene:
         raise HTTPException(status_code=404, detail="Scene not found")

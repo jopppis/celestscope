@@ -32,10 +32,22 @@ async def login_access_token(
     session: SessionDep,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
-    """OAuth2 compatible token login.
+    """OAuth2 compatible token login, get an access token for future requests.
 
-    Get an access token for future requests.
-    Rate limited based on LOGIN_RATE_LIMIT setting.
+    Authenticates a user with email and password, returning a JWT access token.
+    Rate limited based on LOGIN_RATE_LIMIT setting to prevent brute force attacks.
+
+    Args:
+        request: FastAPI request object.
+        session: Database session dependency.
+        form_data: OAuth2 password request form containing username (email) and password.
+
+    Returns:
+        Token: JWT access token with expiration time set to ACCESS_TOKEN_EXPIRE_MINUTES.
+
+    Raises:
+        HTTPException: 400 if credentials are incorrect or user is inactive.
+        HTTPException: 429 if rate limit is exceeded.
     """
     user = db.user.authenticate(
         session=session, email=form_data.username, password=form_data.password
@@ -54,13 +66,38 @@ async def login_access_token(
 
 @router.post("/login/test-token", response_model=UserPublic)
 def test_token(current_user: CurrentUser) -> CurrentUser:
-    """Test access token."""
+    """Test access token validity and return current user information.
+
+    Verifies that the provided JWT access token is valid and returns the
+    authenticated user's public profile. Useful for checking token validity
+    before making other API calls.
+
+    Args:
+        current_user: Authenticated user from JWT token dependency.
+
+    Returns:
+        UserPublic: Public profile of the authenticated user.
+    """
     return current_user
 
 
 @router.post("/password-recovery/{email}")
 def recover_password(email: str, session: SessionDep) -> Message:
-    """Handle password recovery."""
+    """Initiate password recovery process by sending a reset email.
+
+    Generates a password reset token and sends an email with reset instructions
+    to the specified email address. The reset token is valid for a limited time.
+
+    Args:
+        email: Email address of the user requesting password reset.
+        session: Database session dependency.
+
+    Returns:
+        Message: Confirmation that recovery email was sent.
+
+    Raises:
+        HTTPException: 404 if user with email does not exist.
+    """
     user = db.user.get_user_by_email(session=session, email=email)
 
     if not user:
@@ -82,7 +119,23 @@ def recover_password(email: str, session: SessionDep) -> Message:
 
 @router.post("/reset-password/")
 def reset_password(session: SessionDep, body: NewPassword) -> Message:
-    """Reset password."""
+    """Reset user password using a valid reset token.
+
+    Validates the password reset token and updates the user's password. The token
+    must be valid and not expired. User must be active to reset password.
+
+    Args:
+        session: Database session dependency.
+        body: NewPassword object containing reset token and new password.
+
+    Returns:
+        Message: Confirmation that password was updated successfully.
+
+    Raises:
+        HTTPException: 400 if token is invalid.
+        HTTPException: 404 if user with email does not exist.
+        HTTPException: 400 if user is inactive.
+    """
     email = utils.token.verify_password_reset_token(token=body.token)
     if not email:
         raise HTTPException(status_code=400, detail="Invalid token")
@@ -107,7 +160,23 @@ def reset_password(session: SessionDep, body: NewPassword) -> Message:
     response_class=HTMLResponse,
 )
 def recover_password_html_content(email: str, session: SessionDep) -> HTMLResponse:
-    """HTML Content for Password Recovery."""
+    """Preview HTML content of password recovery email (admin only).
+
+    Generates and returns the HTML content that would be sent in a password recovery
+    email for the specified user. Useful for testing and previewing email templates.
+    Requires admin/superuser privileges.
+
+    Args:
+        email: Email address to generate recovery content for.
+        session: Database session dependency.
+
+    Returns:
+        HTMLResponse: HTML content of the password recovery email with subject header.
+
+    Raises:
+        HTTPException: 404 if user with email does not exist.
+        HTTPException: 403 if not authenticated as admin.
+    """
     user = db.user.get_user_by_email(session=session, email=email)
 
     if not user:

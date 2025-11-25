@@ -184,7 +184,15 @@ def list_all_notifications(  # noqa: PLR0913
 def get_system_stats(
     session: SessionDep,
 ) -> SystemStats:
-    """Get system-wide statistics (admin only)."""
+    """Get system-wide statistics for monitoring platform health (admin only).
+
+    Returns comprehensive statistics across all users including total counts of
+    users, monitorings, scenes, interpretations, alerts, notifications, and images.
+    Useful for system monitoring and capacity planning.
+
+    Returns:
+        SystemStats: Platform-wide statistics with counts for all major entities.
+    """
     total_users = session.exec(select(func.count()).select_from(User)).one()
     total_monitorings = session.exec(select(func.count()).select_from(Monitoring)).one()
     active_monitorings = session.exec(
@@ -299,7 +307,18 @@ def reprocess_scene(
     scene_id: uuid.UUID,
     session: SessionDep,
 ) -> Message:
-    """Manually reprocess a scene (admin only)."""
+    """Manually trigger reprocessing of a scene (admin only).
+
+    Forces reprocessing and re-interpretation of a specific scene. Useful for fixing
+    failed processing, testing new interpretation prompts, or recovering from errors.
+    Creates new interpretation and may trigger new notifications.
+
+    Returns:
+        Message: Confirmation of successful reprocessing.
+
+    Raises:
+        HTTPException: 404 if scene not found.
+    """
     scene = session.get(Scene, scene_id)
     if not scene:
         raise HTTPException(status_code=404, detail="Scene not found")

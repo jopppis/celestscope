@@ -262,7 +262,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 12. **API Documentation**
    - [x] Set up OpenAPI/Swagger documentation
-   - [ ] Add detailed descriptions for all endpoints
+   - [x] Add detailed descriptions for all endpoints
 
 ### Frontend Application ⏳
 

@@ -35,7 +35,23 @@ def read_all_notifications_for_user(  # noqa: PLR0913
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> NotificationsPublic:
-    """List all notifications for user."""
+    """List all notifications for the authenticated user with filtering and pagination.
+
+    Retrieves notification history across all monitorings. Can filter by read status
+    and date range. Ordered by creation date (newest first).
+
+    Args:
+        session: Database session dependency.
+        current_user: Authenticated user.
+        skip: Number of records to skip for pagination (default: 0).
+        limit: Maximum number of records to return (default: 100).
+        read: Filter by read status (True/False/None for all).
+        start_date: Filter notifications created after this date.
+        end_date: Filter notifications created before this date.
+
+    Returns:
+        NotificationsPublic: Paginated list of notifications with email details.
+    """
     count_statement = (
         select(func.count())
         .select_from(Notification)

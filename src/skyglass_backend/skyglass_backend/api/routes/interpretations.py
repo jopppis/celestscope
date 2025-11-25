@@ -23,7 +23,18 @@ def read_interpretation_for_scene(
     session: SessionDep,
     current_user: CurrentUser,
 ) -> Interpretation:
-    """Get interpretation for scene."""
+    """Get LLM interpretation results for a specific scene.
+
+    Retrieves the Vision LLM analysis of the satellite imagery scene, including
+    interpretation text, confidence level, and whether an alert was triggered.
+
+    Returns:
+        InterpretationPublic: LLM interpretation with alert status and confidence.
+
+    Raises:
+        HTTPException: 404 if scene not found or no interpretation exists.
+        HTTPException: 403 if user doesn't have access to this scene.
+    """
     scene = session.get(Scene, scene_id)
     if not scene:
         raise HTTPException(status_code=404, detail="Scene not found")

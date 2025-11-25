@@ -132,7 +132,17 @@ def update_password_me(
 
 @router.get("/me", response_model=UserPublic)
 def read_user_me(current_user: CurrentUser) -> Any:
-    """Get current user."""
+    """Get profile information for the authenticated user.
+
+    Returns the current user's public profile including email, role, preferences,
+    and account status. Requires valid authentication token.
+
+    Args:
+        current_user: Authenticated user from JWT token.
+
+    Returns:
+        UserPublic: Current user's profile information.
+    """
     return current_user
 
 
@@ -150,7 +160,17 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
 
 @router.get("/me/stats", response_model=UserStats)
 def get_user_stats(session: SessionDep, current_user: CurrentUser) -> Any:
-    """Get user statistics."""
+    """Get usage statistics for the authenticated user.
+
+    Returns counts of monitorings, scenes, alerts, and notifications for the user.
+
+    Args:
+        session: Database session dependency.
+        current_user: Authenticated user.
+
+    Returns:
+        UserStats: User activity statistics including counts of monitorings, scenes, alerts, and notifications.
+    """
     total_monitorings = session.exec(
         select(func.count())
         .select_from(Monitoring)
@@ -276,7 +296,21 @@ def get_user_monitorings_summary(session: SessionDep, current_user: CurrentUser)
 
 @router.post("/signup", response_model=UserPublic)
 def register_user(session: SessionDep, user_in: UserRegister) -> Any:
-    """Create new user without the need to be logged in."""
+    """Register a new user account (public endpoint, no authentication required).
+
+    Creates a new user with the FREE tier by default. Email must be unique and
+    password must meet security requirements (minimum 12 characters).
+
+    Args:
+        session: Database session dependency.
+        user_in: User registration data (email, password, full_name).
+
+    Returns:
+        UserPublic: Created user profile.
+
+    Raises:
+        HTTPException: 400 if user with this email already exists.
+    """
     user = db.user.get_user_by_email(session=session, email=user_in.email)
     if user:
         raise HTTPException(
@@ -368,7 +402,15 @@ def update_user_preferences(
 
 @router.get("/me/export")
 def export_user_data(session: SessionDep, current_user: CurrentUser) -> UserDataExport:
-    """Export all user data for GDPR compliance."""
+    """Export all user data for GDPR compliance and data portability.
+
+    Exports complete user data including profile, all monitorings, AOIs, scenes,
+    interpretations, and notifications in structured format. Provides a comprehensive
+    data export for user data rights requests (GDPR).
+
+    Returns:
+        UserDataExport: Complete user data export with all related entities and export metadata.
+    """
     monitorings_stmt = select(Monitoring).where(Monitoring.user_id == current_user.id)
     monitorings = session.exec(monitorings_stmt).all()
     monitoring_ids = [m.id for m in monitorings]

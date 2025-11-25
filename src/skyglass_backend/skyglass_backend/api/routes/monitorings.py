@@ -7,6 +7,7 @@ from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
 from skyglass_backend.models import Interpretation, Message, MonitoringAOI, Scene
+from skyglass_backend.models.data_export import DataExport, ExportType
 from skyglass_backend.models.export import MonitoringExport
 from skyglass_backend.models.interpretation import InterpretationPublic
 from skyglass_backend.models.monitoring import (
@@ -27,7 +28,23 @@ router = APIRouter(prefix="/monitorings", tags=["monitorings"])
 def create_monitoring(
     *, session: SessionDep, monitoring_in: MonitoringCreate, current_user: CurrentUser
 ) -> Monitoring:
-    """Create new monitoring."""
+    """Create a new monitoring for satellite imagery analysis.
+
+    Creates a monitoring configuration that will periodically check satellite imagery
+    for specified conditions. Users must add at least one AOI to the monitoring after
+    creation for it to become active.
+
+    Args:
+        session: Database session dependency.
+        monitoring_in: Monitoring configuration including name, description, type, and definition.
+        current_user: Authenticated user creating the monitoring.
+
+    Returns:
+        MonitoringPublic: Created monitoring with generated ID and timestamps.
+
+    Raises:
+        HTTPException: 403 if trying to create monitoring for another user.
+    """
     if monitoring_in.user_id != current_user.id:
         raise HTTPException(
             status_code=403,
@@ -49,7 +66,21 @@ def read_monitorings(
     limit: int = 100,
     active: bool | None = None,
 ) -> MonitoringsPublic:
-    """Retrieve monitorings for current user."""
+    """Retrieve all monitorings for the authenticated user with pagination and filtering.
+
+    Returns a paginated list of the user's monitorings, ordered by creation date (newest first).
+    Can be filtered by active status.
+
+    Args:
+        session: Database session dependency.
+        current_user: Authenticated user.
+        skip: Number of records to skip for pagination (default: 0).
+        limit: Maximum number of records to return (default: 100).
+        active: Filter by active status. None returns all monitorings.
+
+    Returns:
+        MonitoringsPublic: Paginated list of monitorings with total count.
+    """
     count_statement = (
         select(func.count())
         .select_from(Monitoring)
@@ -74,7 +105,23 @@ def read_monitorings(
 def read_monitoring(
     monitoring_id: uuid.UUID, session: SessionDep, current_user: CurrentUser
 ) -> Monitoring:
-    """Get a specific monitoring by id."""
+    """Get detailed information for a specific monitoring including related AOIs.
+
+    Retrieves a monitoring by ID with all associated Areas of Interest.
+    Users can only access their own monitorings unless they are admins.
+
+    Args:
+        monitoring_id: UUID of the monitoring to retrieve.
+        session: Database session dependency.
+        current_user: Authenticated user.
+
+    Returns:
+        Monitoring: Complete monitoring details including AOIs.
+
+    Raises:
+        HTTPException: 404 if monitoring not found.
+        HTTPException: 403 if user doesn't have access to this monitoring.
+    """
     monitoring = session.exec(
         select(Monitoring)
         .join(MonitoringAOI, isouter=True)
@@ -98,7 +145,24 @@ def update_monitoring(
     monitoring_in: MonitoringUpdate,
     current_user: CurrentUser,
 ) -> Monitoring:
-    """Update a monitoring."""
+    """Update monitoring configuration (name, description, active status, etc).
+
+    Allows users to modify their monitoring settings. Common updates include
+    activating/deactivating monitoring or updating the monitoring definition.
+
+    Args:
+        session: Database session dependency.
+        monitoring_id: UUID of the monitoring to update.
+        monitoring_in: Updated monitoring fields (only provided fields are updated).
+        current_user: Authenticated user.
+
+    Returns:
+        MonitoringPublic: Updated monitoring.
+
+    Raises:
+        HTTPException: 404 if monitoring not found.
+        HTTPException: 403 if user doesn't own this monitoring.
+    """
     monitoring = session.get(Monitoring, monitoring_id)
     if not monitoring:
         raise HTTPException(status_code=404, detail="Monitoring not found")
@@ -122,7 +186,23 @@ def update_monitoring(
 def delete_monitoring(
     session: SessionDep, current_user: CurrentUser, monitoring_id: uuid.UUID
 ) -> Message:
-    """Delete a monitoring."""
+    """Permanently delete a monitoring and all associated data.
+
+    Deletes the monitoring along with all related AOIs, scenes, interpretations,
+    and notifications. This action cannot be undone.
+
+    Args:
+        session: Database session dependency.
+        current_user: Authenticated user.
+        monitoring_id: UUID of the monitoring to delete.
+
+    Returns:
+        Message: Confirmation of successful deletion.
+
+    Raises:
+        HTTPException: 404 if monitoring not found.
+        HTTPException: 403 if user doesn't own this monitoring.
+    """
     monitoring = session.get(Monitoring, monitoring_id)
     if not monitoring:
         raise HTTPException(status_code=404, detail="Monitoring not found")
@@ -141,7 +221,24 @@ def delete_monitoring(
 def export_monitoring_data(
     monitoring_id: uuid.UUID, session: SessionDep, current_user: CurrentUser
 ) -> MonitoringExport:
-    """Export monitoring data with all related scenes and interpretations for GDPR compliance."""
+    """Export complete monitoring data for GDPR compliance and data portability.
+
+    Exports all data associated with a monitoring including configuration, AOIs,
+    scenes, and interpretations in a structured format. Useful for data backup,
+    migration, or GDPR data export requests.
+
+    Args:
+        monitoring_id: UUID of the monitoring to export.
+        session: Database session dependency.
+        current_user: Authenticated user.
+
+    Returns:
+        MonitoringExport: Complete monitoring data export including all related entities.
+
+    Raises:
+        HTTPException: 404 if monitoring not found.
+        HTTPException: 403 if user doesn't own this monitoring.
+    """
     monitoring = session.get(Monitoring, monitoring_id)
     if not monitoring:
         raise HTTPException(status_code=404, detail="Monitoring not found")
@@ -165,6 +262,19 @@ def export_monitoring_data(
         col(Interpretation.scene_id).in_(scene_ids)
     )
     interpretations = session.exec(interpretations_stmt).all()
+
+    data_export = DataExport(
+        user_id=current_user.id,
+        export_type=ExportType.MONITORING,
+        monitoring_id=monitoring_id,
+        monitorings_count=1,
+        aois_count=len(aois),
+        scenes_count=len(scenes),
+        interpretations_count=len(interpretations),
+        notifications_count=0,
+    )
+    session.add(data_export)
+    session.commit()
 
     return MonitoringExport(
         monitoring=MonitoringPublic.model_validate(monitoring),
