@@ -52,59 +52,21 @@ Notice that this live server is not running inside Docker, it's for local develo
 
 Check the file `package.json` to see other available options.
 
-### Removing the frontend
-
-If you are developing an API-only app and want to remove the frontend, you can do it easily:
-
-* Remove the `./frontend` directory.
-
-* In the `docker-compose.yml` file, remove the whole service / section `frontend`.
-
-* In the `docker-compose.override.yml` file, remove the whole service / section `frontend` and `playwright`.
-
-Done, you have a frontend-less (api-only) app. 🤓
-
----
-
-If you want, you can also remove the `FRONTEND` environment variables from:
-
-* `.env`
-* `./scripts/*.sh`
-
-But it would be only to clean them up, leaving them won't really have any effect either way.
-
 ## Generate Client
 
-### Automatically
-
-* Activate the backend virtual environment.
-* From the top level project directory, run the script:
-
 ```bash
-./scripts/generate-client.sh
+make generate-client
 ```
 
 * Commit the changes.
-
-### Manually
-
-* Start the Docker Compose stack.
-
-* Download the OpenAPI JSON file from `http://localhost/api/v1/openapi.json` and copy it to a new file `openapi.json` at the root of the `frontend` directory.
-
-* To generate the frontend client, run:
-
-```bash
-npm run generate-client
-```
 
 * Commit the changes.
 
 Notice that everytime the backend changes (changing the OpenAPI schema), you should follow these steps again to update the frontend client.
 
-## Using a Remote API
+## Using a Remote backend
 
-If you want to use a remote API, you can set the environment variable `VITE_API_URL` to the URL of the remote API. For example, you can set it in the `frontend/.env` file:
+If you want to use a remote API, you can set the environment variable `VITE_API_URL` to the URL of the remote backend. For example, you can set it in the `src/skyglass_frontend/.env` file:
 
 ```env
 VITE_API_URL=https://api.my-domain.example.com
@@ -116,20 +78,20 @@ Then, when you run the frontend, it will use that URL as the base URL for the AP
 
 The frontend code is structured as follows:
 
-* `frontend/src` - The main frontend code.
-* `frontend/src/assets` - Static assets.
-* `frontend/src/client` - The generated OpenAPI client.
-* `frontend/src/components` -  The different components of the frontend.
-* `frontend/src/hooks` - Custom hooks.
-* `frontend/src/routes` - The different routes of the frontend which include the pages.
-* `theme.tsx` - The Chakra UI custom theme.
+* `src/skyglass_frontend/src` - The main frontend code.
+* `src/skyglass_frontend/src/assets` - Static assets.
+* `src/skyglass_frontend/src/client` - The generated OpenAPI client.
+* `src/skyglass_frontend/src/components` -  The different components of the frontend.
+* `src/skyglass_frontend/src/hooks` - Custom hooks.
+* `src/skyglass_frontend/src/routes` - The different routes of the frontend which include the pages.
+* `src/skyglass_frontend/src/theme.tsx` - The Chakra UI custom theme.
 
 ## End-to-End Testing with Playwright
 
 The frontend includes initial end-to-end tests using Playwright. To run the tests, you need to have the Docker Compose stack running. Start the stack with the following command:
 
 ```bash
-docker compose up -d --wait backend
+docker compose up -d --wait skyglass_backend
 ```
 
 Then, you can run the tests with the following command:
