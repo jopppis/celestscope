@@ -246,7 +246,6 @@ export class AdminService {
             }
         });
     }
-
 }
 
 export class AoisService {
@@ -435,7 +434,6 @@ export class AoisService {
             }
         });
     }
-
 }
 
 export class HealthService {
@@ -530,7 +528,6 @@ export class HealthService {
             url: '/api/v1/health/status'
         });
     }
-
 }
 
 export class InterpretationsService {
@@ -647,7 +644,6 @@ export class InterpretationsService {
             }
         });
     }
-
 }
 
 export class ItemsService {
@@ -759,7 +755,6 @@ export class ItemsService {
             }
         });
     }
-
 }
 
 export class LoginService {
@@ -925,7 +920,6 @@ export class LoginService {
             }
         });
     }
-
 }
 
 export class MonitoringsService {
@@ -1150,7 +1144,6 @@ export class MonitoringsService {
             }
         });
     }
-
 }
 
 export class MonitoringTypesService {
@@ -1210,7 +1203,6 @@ export class MonitoringTypesService {
             }
         });
     }
-
 }
 
 export class NotificationsService {
@@ -1387,7 +1379,6 @@ export class NotificationsService {
             }
         });
     }
-
 }
 
 export class PrivateService {
@@ -1410,7 +1401,6 @@ export class PrivateService {
             }
         });
     }
-
 }
 
 export class ScenesService {
@@ -1569,7 +1559,6 @@ export class ScenesService {
             }
         });
     }
-
 }
 
 export class UsersService {
@@ -1864,7 +1853,6 @@ export class UsersService {
             url: '/api/v1/users/me/export'
         });
     }
-
 }
 
 export class UtilsService {
@@ -1901,5 +1889,4 @@ export class UtilsService {
             url: '/api/v1/utils/health-check/'
         });
     }
-
 }
