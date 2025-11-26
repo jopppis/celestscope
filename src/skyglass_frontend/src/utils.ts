@@ -1,3 +1,4 @@
+import { createListCollection } from "@chakra-ui/react"
 import type { ApiError } from "./client"
 import useCustomToast from "./hooks/useCustomToast"
 
@@ -53,3 +54,12 @@ export const handleError = (err: ApiError) => {
   }
   showErrorToast(errorMessage)
 }
+
+export const roleCollection = createListCollection({
+  items: [
+    { value: "FREE", label: "Free" },
+    { value: "PRO", label: "Pro" },
+    { value: "ENTERPRISE", label: "Enterprise" },
+    { value: "ADMIN", label: "Admin" },
+  ],
+})

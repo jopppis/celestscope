@@ -1,16 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Controller, type SubmitHandler, useForm } from "react-hook-form"
 
-import { type UserCreate, UsersService } from "@/client"
+import { type UserCreate, type UserRole, UsersService } from "@/client"
 import type { ApiError } from "@/client/core/ApiError"
 import useCustomToast from "@/hooks/useCustomToast"
-import { emailPattern, handleError } from "@/utils"
+import { emailPattern, handleError, roleCollection } from "@/utils"
 import {
   Button,
   DialogActionTrigger,
   DialogTitle,
   Flex,
   Input,
+  Select,
   Text,
   VStack,
 } from "@chakra-ui/react"
@@ -51,7 +52,7 @@ const AddUser = () => {
       full_name: "",
       password: "",
       confirm_password: "",
-      is_superuser: false,
+      role: "FREE" as UserRole,
       is_active: false,
     },
   })
@@ -170,20 +171,28 @@ const AddUser = () => {
             </VStack>
 
             <Flex mt={4} direction="column" gap={4}>
-              <Controller
-                control={control}
-                name="is_superuser"
-                render={({ field }) => (
-                  <Field disabled={field.disabled} colorPalette="teal">
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={({ checked }) => field.onChange(checked)}
-                    >
-                      Is superuser?
-                    </Checkbox>
-                  </Field>
-                )}
-              />
+              <Field label="Role">
+                <Select.Root
+                  size="md"
+                  collection={roleCollection}
+                  value={[getValues("role") || "FREE"]}
+                  onValueChange={(e) => {
+                    const value = e.value[0] as UserRole
+                    register("role").onChange({ target: { value } })
+                  }}
+                >
+                  <Select.Trigger>
+                    <Select.ValueText placeholder="Select role" />
+                  </Select.Trigger>
+                  <Select.Content>
+                    {roleCollection.items.map((role) => (
+                      <Select.Item item={role} key={role.value}>
+                        {role.label}
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select.Root>
+              </Field>
               <Controller
                 control={control}
                 name="is_active"
