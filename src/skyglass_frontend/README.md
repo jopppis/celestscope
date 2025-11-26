@@ -60,8 +60,6 @@ make generate-client
 
 * Commit the changes.
 
-* Commit the changes.
-
 Notice that everytime the backend changes (changing the OpenAPI schema), you should follow these steps again to update the frontend client.
 
 ## Using a Remote backend
