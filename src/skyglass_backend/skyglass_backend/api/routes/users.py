@@ -300,7 +300,7 @@ def register_user(session: SessionDep, user_in: UserRegister) -> Any:
     """Register a new user account (public endpoint, no authentication required).
 
     Creates a new user with the FREE tier by default. Email must be unique and
-    password must meet security requirements (minimum 12 characters).
+    password must meet security requirements.
 
     Args:
         session: Database session dependency.

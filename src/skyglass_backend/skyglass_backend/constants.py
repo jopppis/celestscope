@@ -2,8 +2,8 @@
 
 import pyproj
 
-# Password requirements
-MIN_PASSWORD_LENGTH = 12
+# Password requirements, need to be synced to frontend as well
+MIN_PASSWORD_LENGTH = 8
 
 # STAC APIs
 PLANETARY_COMPUTER_STAC_API_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
