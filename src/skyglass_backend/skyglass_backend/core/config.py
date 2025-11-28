@@ -50,8 +50,8 @@ class Settings(BaseSettings):
     FIRST_SUPERUSER_PASSWORD: str | None = None
 
     # DB
-    POSTGRES_SERVER: str | None = None
-    POSTGRES_PORT: int | None = None
+    POSTGRES_SERVER: str | None = "db"
+    POSTGRES_PORT: int | None = 5432
     POSTGRES_USER: str | None = None
     POSTGRES_PASSWORD: str | None = None
     POSTGRES_DB: str | None = None
@@ -101,7 +101,7 @@ class Settings(BaseSettings):
     SMTP_USER: str | None = None
     SMTP_PASSWORD: str | None = None
     EMAILS_FROM_EMAIL: EmailStr | None = None
-    EMAILS_FROM_NAME: str | None = None
+    EMAILS_FROM_NAME: str | None = "Skyglass"
     EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 48
     EMAIL_RATE_LIMIT_MINUTES: int = 15
 
