@@ -14,7 +14,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-      - run: docker compose -f docker-compose.yml --project-name ${{ vars.STACK_NAME }} build
       - name: Create .env file
         run: |
           cat > .env << EOF
@@ -38,4 +37,5 @@ jobs:
           STORAGE_S3_SECRET_KEY=${{ secrets.STORAGE_S3_SECRET_KEY }}
           ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }}
           EOF
+      - run: docker compose -f docker-compose.yml --project-name ${{ vars.STACK_NAME }} build
       - run: docker compose -f docker-compose.yml --project-name ${{ vars.STACK_NAME }} up -d
