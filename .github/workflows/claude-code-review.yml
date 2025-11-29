@@ -13,7 +13,8 @@ on:
 jobs:
   claude-review:
     if: github.event.pull_request.assignees[0] == null
-    runs-on: ubuntu-latest
+    # runs-on: ubuntu-latest
+    runs-on: self-hosted-ci
     permissions:
       contents: read
       pull-requests: read
