@@ -12,6 +12,16 @@ jobs:
       - production
     env:
       ENVIRONMENT: production
+      BACKEND_CORS_ORIGINS: ${{ vars.BACKEND_CORS_ORIGINS }}
+      DOMAIN: ${{ vars.DOMAIN }}
+      EMAILS_FROM_EMAIL: ${{ vars.EMAILS_FROM_EMAIL }}
+      STACK_NAME: ${{ vars.STACK_NAME }}
+      STORAGE_S3_ACCESS_KEY: ${{ vars.STORAGE_S3_ACCESS_KEY }}
+      STORAGE_S3_BUCKET: ${{ vars.STORAGE_S3_BUCKET }}
+      POSTGRES_DB: ${{ vars.POSTGRES_DB }}
+      POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+      SMTP_HOST: ${{ vars.SMTP_HOST }}
+      STORAGE_S3_ENDPOINT: ${{ vars.STORAGE_S3_ENDPOINT }}
       FIRST_SUPERUSER: ${{ secrets.FIRST_SUPERUSER }}
       FIRST_SUPERUSER_PASSWORD: ${{ secrets.FIRST_SUPERUSER_PASSWORD }}
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
