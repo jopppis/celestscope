@@ -35,4 +35,5 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
       - run: docker compose -f docker-compose.yml --project-name ${{ vars.STACK_NAME }} build
+      - run: touch .env
       - run: docker compose -f docker-compose.yml --project-name ${{ vars.STACK_NAME }} up -d
