@@ -6,7 +6,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 
 ## Architecture
 
-- **Deployment**: Docker Compose on Hetzner Cloud, local only for now (€17/month)
+- **Deployment**: Docker Compose via Github Actions to Hetzner Cloud
 - **Monolithic Backend**: Single FastAPI service with background tasks for image fetching
 - **Database**: PostgreSQL + PostGIS with Alembic migrations
 
@@ -54,7 +54,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - **Auth**: Role-based access control (FREE/PRO/ENTERPRISE/ADMIN)
 - **Image Fetching**: Background tasks for polling Sentinel-2 STAC API, downloading & preprocessing imagery
 - **Processing**: Cloud masking (SCL), AOI clipping, object storage
-- **Scene Interpretation**: OpenAI Vision API (GPT-4o) integration for analyzing imagery using natural language monitoring definitions
+- **Scene Interpretation**: LLM Vision API integration for analyzing imagery using natural language monitoring definitions
 - **Notification System**: Resend email integration with rate limiting and user preferences
 - **Scheduling**: APScheduler for periodic image fetching tasks
 
@@ -71,7 +71,7 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - **Migrations**: Alembic
 - **Background Tasks**: APScheduler
 - **Storage**: Hetzner S3-compatible
-- **LLM**: OpenAI API
+- **LLM**: Vision API
 - **Email**: Resend
 - **Frontend**: React + Vite
 - **Deployment**: Docker Compose
@@ -92,5 +92,5 @@ Skyglass is a satellite-imagery powered monitoring platform that democratizes ac
 - `src/skyglass_backend/skyglass_backend/alembic` - Migrations
 - `docker-compose.yml` - Service orchestration
 - `docker-compose.override.yml` - Local development overrides
-- `docker-compose.traefik.yml` - Production and staging with Traefik
+- `docker-compose.traefik.yml` - Traefik proxy config
 - `docs/implementation_plan.md` - Development roadmap

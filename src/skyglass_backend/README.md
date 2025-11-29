@@ -52,21 +52,6 @@ docker compose watch
 make watch
 ```
 
-There is also a commented out `command` override, you can uncomment it and comment the default one. It makes the backend container run a process that does "nothing", but keeps the container alive. That allows you to get inside your running container and execute commands inside, for example a Python interpreter to test installed dependencies, or start the development server that reloads when it detects changes.
-
-To get inside the container with a `bash` session you can start the stack with:
-
-```sh
-docker compose watch
-```
-
-and then in another terminal, `exec` inside the running container:
-
-```sh
-docker compose exec skyglass_backend bash
-```
-
-
 ## Backend tests
 
 To test the backend run:
@@ -85,31 +70,18 @@ Then, you can open it in your browser to see the coverage of the tests.
 
 ## Migrations
 
-As during local development your app directory is mounted as a volume inside the container, you can also run the migrations with `alembic` commands inside the container and the migration code will be in your app directory (instead of being only inside the container). So you can add it to your git repository.
+Database migrations are handled with [Alembic](https://alembic.sqlalchemy.org/en/latest/).
 
-Make sure you create a "revision" of your models and that you "upgrade" your database with that revision every time you change them. As this is what will update the tables in your database. Otherwise, your application will have errors.
+Alembic is configured to import SQLModel models from `./skyglass_backend/skyglass_backend/models`.
 
-* Start an interactive session in the backend container:
+Create migration from SQLModel models with `alembic revision --autogenerate -m "Description"` in repo root
 
-```sh
-docker compose exec skyglass_backend bash
-```
+Apply migrations with `alembic upgrade head` in repo root.
 
-* Alembic is already configured to import your SQLModel models from `./skyglass_backend/skyglass_backend/models.py`.
+Undo migrations with `alembic downgrade -1` in repo root.
 
-* After changing a model (for example, adding a column), inside the container, create a revision, e.g.:
+Migrations are automatically ran when the backend starts.
 
-```sh
-alembic revision --autogenerate -m "Add column last_name to User model"
-```
-
-* Commit to the git repository the files generated in the alembic directory.
-
-* After creating the revision, run the migration in the database (this is what will actually change the database):
-
-```sh
-alembic upgrade head
-```
 
 ## Email Templates
 

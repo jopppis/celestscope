@@ -1,5 +1,7 @@
 # Skyglass Frontend Requirements
 
+> **Note**: This document describes the functional and technical requirements for the Skyglass frontend. For the detailed implementation plan with tasks and progress tracking, see [implementation_plan.md](implementation_plan.md).
+
 ## Overview
 
 The Skyglass frontend is a React-based Progressive Web Application (PWA) that provides a user-friendly interface for satellite imagery monitoring. The application consists of a public landing page and an authenticated dashboard for monitoring management.
@@ -432,41 +434,6 @@ The Skyglass frontend is a React-based Progressive Web Application (PWA) that pr
 - Content Security Policy headers
 - Input sanitization
 
-## Implementation Priorities
-
-### Phase 1: Core Infrastructure (Current)
-- [x] Authentication pages
-- [x] Dashboard layout
-- [x] User settings
-- [x] API client generation
-
-### Phase 2: Map and Monitoring Management (Next)
-- [ ] Landing page
-- [ ] Enhanced overview dashboard
-- [ ] Map view with MapLibre GL
-- [ ] AOI drawing and editing
-- [ ] Monitoring wizard
-- [ ] Monitoring list and detail views
-
-### Phase 3: Scene and Interpretation Views
-- [ ] Scenes list and detail views
-- [ ] Scene image viewer with GeoTIFF support
-- [ ] Interpretations list and detail views
-- [ ] Notifications list view
-
-### Phase 4: Enhanced Features
-- [ ] Advanced filtering and search
-- [ ] Data export UI
-- [ ] Admin enhancements
-- [ ] Performance optimizations
-
-### Phase 5: PWA and Mobile
-- [ ] Service worker
-- [ ] Offline support
-- [ ] PWA install flow
-- [ ] Mobile optimization
-- [ ] Touch gesture support
-
 ## Design System
 
 ### Color Palette
@@ -591,13 +558,13 @@ src/
 - Authentication flows
 
 ### E2E Tests (Playwright)
-- [x] Login flow (existing)
-- [x] Signup flow (existing)
-- [x] User settings (existing)
-- [ ] Create monitoring flow
-- [ ] View scenes on map
-- [ ] Filter and search
-- [ ] Admin workflows
+- Login flow
+- Signup flow
+- User settings
+- Create monitoring flow
+- View scenes on map
+- Filter and search
+- Admin workflows
 
 ## Deployment
 

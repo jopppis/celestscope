@@ -4,6 +4,8 @@
 
 This document outlines the phased implementation plan for Skyglass, a satellite-imagery powered monitoring platform. The plan is organized into milestones with specific tasks that should be completed sequentially.
 
+> **Note**: For detailed frontend requirements, specifications, and design decisions, see [frontend_requirements.md](frontend_requirements.md). This document focuses on the implementation tasks and progress tracking.
+
 ## Current Status
 
 ✅ Repository structure and documentation
@@ -17,7 +19,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ## Phase 1: Foundation & Core Backend
 
-### Database Models & Migrations ⏳
+### Database Models & Migrations ✅
 
 **Priority**: High | **Dependencies**: None
 
@@ -69,7 +71,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Test spatial queries with PostGIS
    - [x] Test full chain from monitoring creation to notification
 
-### Image Acquisition Pipeline ⏳
+### Image Acquisition Pipeline ✅
 
 1. **Sentinel-2 STAC API Integration**
    - [x] Create STAC API client service
@@ -96,9 +98,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Implement cleanup of failed/partial processing
    - [x] Write end-to-end tests for complete pipeline
 
-### Scene Interpretation Service ⏳
+### Scene Interpretation Service ✅
 
-1. **Anthropic Integration**
+1. **LLM Vision Integration**
    - [x] Create Anthropic client service
    - [x] Implement Vision LLM integration
    - [x] Add API key management and rotation support
@@ -133,7 +135,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Update interpretation service to use monitoring type-based prompts
    - [x] Write tests for validation and prompt selection
 
-### Notification System ⏳
+### Notification System ✅
 
 1. **Resend Email Integration**
    - [x] Integrate monitoring notification system with existing email funcitonality
@@ -161,7 +163,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ## Phase 2: API & Frontend Development
 
-### Backend API Endpoints
+### Backend API Endpoints ✅
 
 1. **Authentication Endpoints**
    - [x] Implement user registration endpoint
@@ -266,7 +268,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### Frontend Application ⏳
 
-#### Infrastructure (Completed ✅)
+#### Infrastructure ✅
 
 1. **Frontend Setup** ✅
    - [x] Set up React + Vite project structure
@@ -691,6 +693,22 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Test performance on 3G network
     - [ ] Ensure nav menu works on mobile
     - [ ] Test drawer/modal UX on mobile
+
+#### Phase 9: End-to-End Testing
+
+31. **E2E Test Suite with Playwright**
+    - [x] Login flow (existing)
+    - [x] Signup flow (existing)
+    - [x] User settings (existing)
+    - [ ] Create monitoring flow (map wizard)
+    - [ ] View scenes on map
+    - [ ] Filter and search monitorings
+    - [ ] Admin workflows (user management, system stats)
+    - [ ] Scene detail view and download
+    - [ ] Interpretation viewing
+    - [ ] Notification management
+    - [ ] Data export flows
+    - [ ] Error handling scenarios
 
 ## Phase 3: Security & Privacy Hardening
 

@@ -10,7 +10,7 @@ The latest release is supported.
 
 ## Reporting a Vulnerability
 
-If you think you found a vulnerability, and even if you are not sure about it, please report it right away by sending an email to: security@TBA. Please try to be as explicit as possible, describing all the steps and example code to reproduce the security issue.
+If you think you found a vulnerability, and even if you are not sure about it, please report it right away by sending an email to: security[at]vjoe.fi. Please try to be as explicit as possible, describing all the steps and example code to reproduce the security issue.
 
 The issue will be reviewed thoroughly and you will be contacted with further information.
 
