@@ -2,6 +2,8 @@
 
 The project is deployed to remote server using Docker Compose. The project expects you to have a Traefik proxy handling communication to the outside world and HTTPS certificates.
 
+The Traefik proxy can be shared between staging and production environments.
+
 The deployment could be done manually but for convinience the depolyment is handled via Github Actions. There are two environments, `staging` and `production`.
 
 ## Preparation
@@ -122,7 +124,7 @@ The Traefik Docker Compose file expects some environment variables to be defined
 Create `.env` file with content:
 
 ```env
-DOMAIN=dev.sk.vjoe.fi
+DOMAIN=sk.vjoe.fi
 USERNAME=skyglass
 HASHED_PASSWORD='$apr1$dasdas$fsafasfasfasfa'
 EMAIL=jopppis@iki.fi
