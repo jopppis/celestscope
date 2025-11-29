@@ -60,7 +60,6 @@ services:
 
   skyglass_backend:
     image: 'skyglass_backend:latest'
-    container_name: skyglass-backend
     restart: always
     networks:
       - traefik-public
