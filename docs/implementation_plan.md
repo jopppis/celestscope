@@ -17,258 +17,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ✅ Notification system in the backend
 ⏳ Frontend application
 
-## Phase 1: Foundation & Core Backend
+## Frontend Application ⏳
 
-### Database Models & Migrations ✅
-
-**Priority**: High | **Dependencies**: None
-
-1. **Complete User Model**
-   - [x] Finalize user schema with all required fields (id, email, hashed_password, role, created_at, updated_at)
-   - [x] Add password validation (12+ character requirement)
-   - [x] Implement role enum (FREE, PRO, ENTERPRISE, ADMIN)
-   - [x] Create initial migration for users table
-
-2. **Implement Monitoring Model**
-   - [x] Add PostGIS extension to the database
-   - [x] Create monitoring types table with different types of monitorings (generic llm, llm logging, llm snow detection, etc.) each with unique id and description
-   - [x] Create monitoring aoi table with id, monitoring_id (fk), geometry (PostGIS Polygon/MultiPolygon), created_at
-   - [x] Create monitoring schema (id, user_id, name, description, monitoring_type, monitoring_definition (e.g. a question to monitor for llm), active, created_at, updated_at)
-   - [x] Implement foreign key relationship between users and monitorings, monitorings and aois, monitorings and monitoring types
-   - [x] Create migrations
-   - [x] Add necessary tests and indexes
-
-3. **Implement Image Model**
-   - [x] Create image schema (id, product_id, acquisition_datetime, cloud_cover, snow_cover, geometry, url, downloaded, processed, created_at)
-   - [x] Add metadata fields for Sentinel-2 products
-   - [x] Add PostGIS geometry field for image bounds
-   - [x] Create migration for images table
-   - [x] Add indexes for cloud_cover and snow_cover
-   - [x] Add comprehensive test coverage
-
-4. **Implement Scene Model**
-   - [x] Create scene schema (id, image_id, monitoring_id, file_path, optional cloud_cover, data_coverage, processed, updated_at, created_at)
-   - [x] Add foreign key relationships to images and monitorings
-   - [x] Add storage path field for S3 location
-   - [x] Create migration for scenes table
-   - [x] Add tests for the model and relationships
-
-5. **Implement Interpretation Model**
-   - [x] Create interpretation schema (id, scene_id, monitoring_id, interpretation_text, alert_triggered, confidence, created_at)
-   - [x] Add foreign key relationships to scenes and monitorings
-   - [x] Add fields for LLM response metadata
-   - [x] Create migration for interpretations table
-
-6. **Implement Notification Model**
-   - [x] Create notification schema (id, user_id, monitoring_id, interpretation_id, sent_at, delivery_status, email_subject, email_body)
-   - [x] Add foreign key relationships
-   - [x] Add delivery tracking fields
-   - [x] Create migration for notifications table
-
-7. **Integration Testing**
-   - [x] Write integration tests for model relationships
-   - [x] Test cascade deletes
-   - [x] Test spatial queries with PostGIS
-   - [x] Test full chain from monitoring creation to notification
-
-### Image Acquisition Pipeline ✅
-
-1. **Sentinel-2 STAC API Integration**
-   - [x] Create STAC API client service
-   - [x] Implement authentication/API key handling
-   - [x] Implement search by AOI geometry and date range
-   - [x] Implement cloud cover filtering
-   - [x] Add error handling and retries
-
-2. **Image Download Service**
-   - [x] Implement download manager to fetch MonitoringAoi based Scenes from given Image and store the scenes in Hetzner S3 compatible storage
-   - [x] Create sensible storage paths for easy scene exploration
-   - [x] Add tests
-
-3. **Background Task Scheduler**
-   - [x] Configure APScheduler for periodic tasks
-   - [x] Implement image fetch job for active monitorings
-   - [x] Add job status tracking and logging
-   - [x] Implement error handling and alerting for failed jobs
-
-4. **Image Processing Pipeline**
-   - [x] Create pipeline orchestration (find stac items → process)
-   - [x] Implement idempotency checks (avoid reprocessing)
-   - [x] Add monitoring for pipeline performance
-   - [x] Implement cleanup of failed/partial processing
-   - [x] Write end-to-end tests for complete pipeline
-
-### Scene Interpretation Service ✅
-
-1. **LLM Vision Integration**
-   - [x] Create Anthropic client service
-   - [x] Implement Vision LLM integration
-   - [x] Add API key management and rotation support
-   - [x] Add error handling and fallback logic
-   - [x] Make the implementation flexible for OpenAI etc. integration later
-   - [x] Write tests
-
-2. **Prompt Engineering**
-   - [x] Design prompt template for scene interpretation
-   - [x] Implement monitoring definition injection into prompts
-   - [x] Add context about imagery (date, location, cloud cover)
-   - [x] Implement structured output parsing
-   - [x] Create prompt versioning system
-
-3. **Interpretation Logic**
-   - [x] Implement scene interpretation workflow
-   - [x] Implement alert triggering logic based interpretation results
-   - [x] Add interpretation result persistence
-   - [x] Write unit tests for interpretation service
-   - [x] Write necessary integration tests
-
-4. **Image-to-LLM Pipeline**
-   - [x] Implement image encoding for Vision API
-   - [x] Add image size/format validation
-
-5. **Monitoring Definition Language**
-   - [x] Define natural language format for monitoring definitions
-   - [x] Create examples and documentation (docs/monitoring_definitions.md)
-   - [x] Implement validation for monitoring definitions (services/monitoring_validation.py)
-   - [x] Add predefined monitoring types
-   - [x] Create fixed prompts for predefined types (services/monitoring_prompts.py)
-   - [x] Update interpretation service to use monitoring type-based prompts
-   - [x] Write tests for validation and prompt selection
-
-### Notification System ✅
-
-1. **Resend Email Integration**
-   - [x] Integrate monitoring notification system with existing email funcitonality
-   - [x] Design template for monitoring alerts
-   - [x] Design monitoring confirmation template
-   - [x] Add support for embedded images/links to scenes
-   - [x] Implement delivery tracking if possible
-   - [x] Consider adding template versioning if not already done
-   - [x] Write unit tests for email if not done already
-
-2. **Notification Logic**
-   - [x] Implement notification triggering based on interpretations
-   - [x] Add user notification preferences (frequency, types)
-   - [x] Implement notification batching (avoid spam)
-   - [x] Add notification history tracking
-   - [x] Write unit tests for notification logic
-
-3. **Rate Limiting**
-   - [x] Implement per-user notification rate limits
-   - [x] Write tests for rate limiting
-
-4. **Notification Preferences**
-   - [x] Add user preferences model (email enabled, frequency)
-   - [x] Write tests for preference handling
-
-## Phase 2: API & Frontend Development
-
-### Backend API Endpoints ✅
-
-1. **Authentication Endpoints**
-   - [x] Implement user registration endpoint
-   - [x] Implement login endpoint with JWT generation
-   - [x] Implement password reset flow
-   - [x] Implement token refresh endpoint
-   - [x] Add rate limiting (5 login attempts/minute)
-   - [x] Write API tests for auth endpoints
-
-2. **User Management Endpoints**
-   - [x] Implement GET /users/me endpoint
-   - [x] Implement PATCH /users/me endpoint (update profile)
-   - [x] Implement DELETE /users/me endpoint (account deletion)
-   - [x] Add role-based access control middleware
-   - [x] Write API tests for user endpoints
-
-3. **Monitoring CRUD Endpoints**
-   - [x] Implement POST /monitorings (create monitoring)
-   - [x] Implement GET /monitorings (list user's monitorings)
-   - [x] Implement GET /monitorings/{id} (get single monitoring)
-   - [x] Implement PATCH /monitorings/{id} (update monitoring)
-   - [x] Implement DELETE /monitorings/{id} (delete monitoring)
-   - [x] Add pagination and filtering
-   - [x] Write API tests for monitoring endpoints
-
-4. **Monitoring AOI Endpoints**
-   - [x] Implement POST /monitorings/{monitoring_id}/aois (add AOI to monitoring)
-   - [x] Implement GET /monitorings/{monitoring_id}/aois (list AOIs for monitoring)
-   - [x] Implement GET /aois/{id} (get single AOI with geometry)
-   - [x] Implement PATCH /aois/{id} (update AOI geometry)
-   - [x] Implement DELETE /aois/{id} (delete AOI)
-   - [x] Add validation for AOI geometry (size limits, valid WKT)
-   - [x] Write API tests for AOI endpoints
-
-5. **Monitoring Types Endpoints**
-   - [x] Implement GET /monitoring-types (list available monitoring types)
-   - [x] Implement GET /monitoring-types/{type} (get type details and description)
-   - [x] Write API tests for monitoring type endpoints
-
-6. **Scene & Interpretation Endpoints**
-   - [x] Implement GET /monitorings/{id}/scenes (list scenes for monitoring)
-   - [x] Implement GET /scenes (list all scenes for user's monitorings)
-   - [x] Implement GET /scenes/{id} (get scene with signed URL)
-   - [x] Implement GET /aois/{aoi_id}/scenes (list scenes for specific AOI)
-   - [x] Implement GET /scenes/{id}/interpretation (get interpretation for scene)
-   - [x] Implement GET /monitorings/{id}/interpretations (list interpretations)
-   - [x] Implement GET /interpretations (list all interpretations for user)
-   - [x] Implement GET /interpretations/{id} (get single interpretation)
-   - [x] Add pagination and filtering (date range, alert status)
-   - [x] Write API tests for scene/interpretation endpoints
-
-7. **Notification Endpoints**
-   - [x] Implement GET /notifications (list user's notifications)
-   - [x] Implement GET /notifications/{id} (get single notification)
-   - [x] Implement GET /monitorings/{id}/notifications (list notifications for monitoring)
-   - [x] Implement PATCH /notifications/{id}/read (mark notification as read)
-   - [x] Implement PATCH /notifications/mark-all-read (mark all notifications as read)
-   - [x] Implement DELETE /notifications/{id} (delete single notification)
-   - [x] Implement DELETE /notifications/bulk-delete (bulk delete old notifications)
-   - [x] Implement PATCH /users/me/preferences (update notification preferences)
-   - [x] Add pagination and filtering (read/unread, date range)
-   - [x] Write API tests for notification endpoints
-
-8. **User Statistics Endpoints**
-   - [x] Implement GET /users/me/stats (user statistics: monitoring count, alert count, etc.)
-   - [x] Implement GET /users/me/monitorings/summary (summary of all monitorings with status)
-   - [x] Write API tests for statistics endpoints
-
-9. **Health Check Endpoints**
-   - [x] Implement GET /health (comprehensive health check)
-   - [x] Implement GET /health/db (database connectivity and status)
-   - [x] Implement GET /health/storage (S3 storage connectivity)
-   - [x] Implement GET /health/scheduler (background job scheduler status)
-   - [x] Implement GET /status (system status: version, uptime, etc.)
-   - [x] Write API tests for health endpoints
-
-10. **Admin Endpoints**
-   - [x] Implement GET /admin/users (list all users, admin only)
-   - [x] Implement GET /admin/monitorings (list all monitorings across users)
-   - [x] Implement GET /admin/scenes (list all scenes with processing status)
-   - [x] Implement GET /admin/interpretations (list all interpretations)
-   - [x] Implement GET /admin/notifications (list all notifications with delivery stats)
-   - [x] Implement GET /admin/stats (system statistics)
-   - [x] Implement GET /admin/scheduler/jobs (list scheduled jobs)
-   - [x] Implement POST /admin/scheduler/jobs/{job_id}/run (manually run specific job)
-   - [x] Implement PATCH /admin/scheduler/jobs/{job_id}/pause (pause scheduled job)
-   - [x] Implement PATCH /admin/scheduler/jobs/{job_id}/resume (resume scheduled job)
-   - [x] Implement POST /admin/scenes/{id}/reprocess (manually reprocess scene)
-   - [x] Add admin-only access control
-   - [x] Write API tests for admin endpoints
-
-11. **GDPR Compliance Endpoints**
-   - [x] Implement GET /users/me/export (export all user data as JSON)
-   - [x] Implement GET /monitorings/{id}/export (export monitoring with scenes/interpretations)
-   - [x] Test data export completeness
-   - [x] Add proper data formatting for exports
-   - [x] Write API tests for export endpoints
-
-12. **API Documentation**
-   - [x] Set up OpenAPI/Swagger documentation
-   - [x] Add detailed descriptions for all endpoints
-
-### Frontend Application ⏳
-
-#### Infrastructure ✅
+### Infrastructure ✅
 
 1. **Frontend Setup** ✅
    - [x] Set up React + Vite project structure
@@ -301,7 +52,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add admin user management
    - [x] Add role-based access control
 
-#### Phase 1: Core User Experience
+### Core User Experience
 
 1. **Landing Page (Public)** ✅
    - [x] Create public landing page route at `/` (redirect authenticated users to `/dashboard`)
@@ -327,7 +78,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Add loading states and error handling
    - [ ] Make responsive for mobile devices
 
-#### Phase 2: Map and Spatial Features
+### Map and Spatial Features
 
 3. **Map Library Setup**
    - [ ] Install MapLibre GL JS: `npm install maplibre-gl`
@@ -432,7 +183,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Handle loading errors and show fallback
     - [ ] Test with real Sentinel-2 scenes
 
-#### Phase 3: Monitoring Management
+### Monitoring Management
 
 11. **Monitoring List View (`/monitorings`)**
     - [ ] Replace existing Items route with Monitorings route
@@ -499,7 +250,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Navigate back to list on success
     - [ ] Handle errors
 
-#### Phase 4: Scenes and Interpretations
+### Scenes and Interpretations
 
 15. **Scenes List View (`/scenes`)**
     - [ ] Create scenes list route
@@ -558,7 +309,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Add link to monitoring detail
     - [ ] Display created timestamp
 
-#### Phase 5: Notifications and Settings
+### Notifications and Settings
 
 19. **Notifications List View (`/notifications`)**
     - [ ] Create notifications list route (replace or extend existing)
@@ -593,7 +344,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Add explanatory text about what's included
     - [ ] Handle errors and show user-friendly messages
 
-#### Phase 6: Admin Enhancements
+### Admin Enhancements
 
 22. **Admin System Dashboard**
     - [ ] Create admin dashboard route
@@ -632,7 +383,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] View job execution history
     - [ ] Show job logs (if available)
 
-#### Phase 7: Performance and Polish
+### Performance and Polish
 
 26. **Performance Optimization**
     - [ ] Implement code splitting for routes (verify TanStack Router lazy loading)
@@ -668,7 +419,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Add confirmation dialogs for destructive actions
     - [ ] Test error scenarios and edge cases
 
-#### Phase 8: PWA and Mobile Support
+### PWA and Mobile Support
 
 29. **PWA Configuration**
     - [ ] Create manifest.json with app metadata
@@ -692,7 +443,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Ensure nav menu works on mobile
     - [ ] Test drawer/modal UX on mobile
 
-#### Phase 9: End-to-End Testing
+### End-to-End Testing
 
 31. **E2E Test Suite with Playwright**
     - [x] Login flow (existing)
@@ -708,7 +459,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Data export flows
     - [ ] Error handling scenarios
 
-## Phase 3: Security & Privacy Hardening
+## Security & Privacy Hardening
 
 1. **Authentication Security**
    - [ ] Implement secure password hashing (bcrypt/argon2)
@@ -751,7 +502,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Test injection vulnerabilities
    - [ ] Document security findings and fixes
 
-## Phase 4: Observability & Monitoring
+## Observability & Monitoring
 
 1. **Logging Infrastructure**
    - [ ] Configure structured logging (JSON format)
@@ -788,7 +539,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Add external API checks (OpenAI, Resend, STAC)
    - [ ] Add dependency status checks
 
-## Phase 5: Performance Optimization
+## Performance Optimization
 
 1. **Database Optimization**
    - [ ] Analyze slow queries
