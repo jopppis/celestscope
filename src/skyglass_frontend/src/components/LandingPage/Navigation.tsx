@@ -1,8 +1,8 @@
 import { Box, Container, Flex, Text } from "@chakra-ui/react"
-import { Link as RouterLink } from "@tanstack/react-router"
 import { FiGlobe } from "react-icons/fi"
 
 import { Button } from "@/components/ui/button"
+import { getDashboardUrl } from "@/config"
 
 export default function Navigation() {
   return (
@@ -27,12 +27,12 @@ export default function Navigation() {
             </Text>
           </Flex>
           <Flex gap={4} align="center">
-            <RouterLink to="/login">
+            <a href={getDashboardUrl("/login")}>
               <Button variant="ghost" size="md" color="whiteAlpha.900">
                 Log In
               </Button>
-            </RouterLink>
-            <RouterLink to="/signup">
+            </a>
+            <a href={getDashboardUrl("/signup")}>
               <Button
                 size="md"
                 bg="cyan.400"
@@ -42,7 +42,7 @@ export default function Navigation() {
               >
                 Get Started
               </Button>
-            </RouterLink>
+            </a>
           </Flex>
         </Flex>
       </Container>

@@ -1,8 +1,8 @@
 import { Box, Container, Flex, Grid, Heading, Text } from "@chakra-ui/react"
-import { Link as RouterLink } from "@tanstack/react-router"
 import { FiArrowRight, FiRadio } from "react-icons/fi"
 
 import { Button } from "@/components/ui/button"
+import { getDashboardUrl } from "@/config"
 
 import { stats } from "./content"
 
@@ -55,7 +55,7 @@ export default function Hero() {
         </Text>
 
         <Flex gap={4} flexWrap="wrap" justify="center">
-          <RouterLink to="/signup">
+          <a href={getDashboardUrl("/signup")}>
             <Button
               size="xl"
               bg="cyan.400"
@@ -73,7 +73,7 @@ export default function Hero() {
               Start Monitoring Free
               <FiArrowRight style={{ marginLeft: "8px" }} />
             </Button>
-          </RouterLink>
+          </a>
         </Flex>
 
         <Grid
