@@ -161,6 +161,7 @@ On your repository, configure secrets for the environment variables you need, th
 
 The following environment variables are required:
 
+* `BACKEND_CORS_ORIGINS` (e.g. `https://dev.sk.vjoe.fi`), note that FRONTEND_HOST is included automatically
 * `DOMAIN` (e.g. `dev.sk.vjoe.fi`)
 * `STACK_NAME` (e.g. `staging`)
 * `EMAILS_FROM_EMAIL` (e.g. `staging@sk.vjoe.fi`)
