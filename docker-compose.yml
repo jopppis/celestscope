@@ -100,7 +100,7 @@ services:
       # Enable redirection for HTTP and HTTPS
       - traefik.http.routers.skyglass-backend-http.middlewares=https-redirect
 
-  frontend:
+  skyglass_frontend:
     image: 'skyglass_frontend:latest'
     restart: always
     networks:
