@@ -10,6 +10,7 @@ import {
   type UserRegister,
   UsersService,
 } from "@/client"
+import { config } from "@/config"
 import { handleError } from "@/utils"
 
 const isLoggedIn = () => {
@@ -51,7 +52,14 @@ const useAuth = () => {
   const loginMutation = useMutation({
     mutationFn: login,
     onSuccess: () => {
-      navigate({ to: "/" })
+      const { dashboardUrl } = config
+      if (dashboardUrl !== window.location.origin) {
+        // Different domain - redirect to dashboard subdomain
+        window.location.href = dashboardUrl
+      } else {
+        // Same domain
+        navigate({ to: "/" })
+      }
     },
     onError: (err: ApiError) => {
       handleError(err)

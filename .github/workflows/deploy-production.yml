@@ -18,7 +18,7 @@ jobs:
         run: |
           cat > .env << EOF
           ENVIRONMENT=production
-          BACKEND_CORS_ORIGINS=${{ vars.BACKEND_CORS_ORIGINS }}
+          FRONTEND_HOST=${{ vars.FRONTEND_HOST }}
           DOMAIN=${{ vars.DOMAIN }}
           EMAILS_FROM_EMAIL=${{ vars.EMAILS_FROM_EMAIL }}
           STACK_NAME=${{ vars.STACK_NAME }}

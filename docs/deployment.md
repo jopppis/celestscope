@@ -10,7 +10,7 @@ The deployment could be done manually but for convinience the depolyment is hand
 
 * Have a remote server ready and available.
 * Configure the DNS records of your domain to point to the IP of the server you just created.
-* Configure a wildcard subdomain for your domain, so that you can have multiple subdomains for different services, e.g. `*.skyglass.com`. This will be useful for accessing different components, like `dashboard.skyglass.com`, `api.skyglass.com`, `traefik.skyglass.com`, `adminer.skyglass.com`, etc. And also for `staging`, like `dashboard.staging.skyglass.com`, `adminer.staging.skyglass.com`, etc.
+* Configure a wildcard subdomain for your domain, so that you can have multiple subdomains for different services, e.g. `*.skyglass.com`. This will be useful for accessing different components, like `dash.skyglass.com`, `api.skyglass.com`, `traefik.skyglass.com`, `adminer.skyglass.com`, etc. And also for `staging`, like `dash.staging.skyglass.com`, `adminer.staging.skyglass.com`, etc.
 * Install and configure [Docker](https://docs.docker.com/engine/install/) on the remote server (Docker Engine, not Docker Desktop).
 
 ### Install GitHub Actions Runner
@@ -164,7 +164,7 @@ The following environment variables are required:
 * `DOMAIN` (e.g. `dev.sk.vjoe.fi`)
 * `STACK_NAME` (e.g. `staging`)
 * `EMAILS_FROM_EMAIL` (e.g. `staging@sk.vjoe.fi`)
-* `BACKEND_CORS_ORIGINS` (e.g. `https://dashboard.dev.sk.vjoe.fi`)
+* `FRONTEND_HOST` (e.g. `https://dash.dev.sk.vjoe.fi`)
 * `STORAGE_S3_ACCESS_KEY`
 * `STORAGE_S3_BUCKET`
 * `STORAGE_S3_ENDPOINT` (e.g. `https://hel1.your-objectstorage.com`)
@@ -189,7 +189,9 @@ Traefik UI: `https://traefik.example.com`
 
 ### Production
 
-Frontend: `https://dashboard.example.com`
+Landing page: `https://example.com`
+
+Frontend: `https://dash.example.com`
 
 Backend API docs: `https://api.example.com/docs`
 
@@ -199,7 +201,9 @@ Adminer: `https://adminer.example.com`
 
 ### Staging
 
-Frontend: `https://dashboard.dev.example.com`
+Landing page: `https://dev.example.com`
+
+Frontend: `https://dash.dev.example.com`
 
 Backend API docs: `https://api.dev.example.com/docs`
 
