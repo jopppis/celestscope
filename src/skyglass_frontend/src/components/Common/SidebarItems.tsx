@@ -5,6 +5,7 @@ import {
   FiBriefcase,
   FiGlobe,
   FiHome,
+  FiMap,
   FiSettings,
   FiUsers,
 } from "react-icons/fi"
@@ -14,6 +15,7 @@ import type { UserPublic } from "@/client"
 
 const items = [
   { icon: FiHome, title: "Dashboard", path: "/dashboard" },
+  { icon: FiMap, title: "Map", path: "/dashboard/map" },
   { icon: FiBriefcase, title: "Monitorings", path: "/dashboard/monitorings" },
   { icon: FiSettings, title: "User Settings", path: "/dashboard/settings" },
   { icon: FiGlobe, title: "Landing Page", path: "/" },

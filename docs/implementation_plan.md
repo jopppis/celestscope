@@ -69,16 +69,16 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### Map and Spatial Features
 
-3. **Map Library Setup**
-   - [ ] Install MapLibre GL JS: `npm install maplibre-gl`
-   - [ ] Install drawing tools: `npm install @mapbox/mapbox-gl-draw`
-   - [ ] Install geospatial utilities: `npm install @turf/turf`
-   - [ ] Create MapView component wrapper around maplibre-gl
-   - [ ] Set up OpenStreetMap base tiles (free)
-   - [ ] Configure map styles (light/dark mode compatible)
-   - [ ] Add map controls (zoom, navigation, fullscreen)
-   - [ ] Test map rendering performance
-   - [ ] Create useMap hook for map state management
+3. **Map Library Setup** ✅
+   - [x] Install MapLibre GL JS: `npm install maplibre-gl`
+   - [x] Install drawing tools: `npm install @mapbox/mapbox-gl-draw`
+   - [x] Install geospatial utilities: `npm install @turf/turf`
+   - [x] Create MapView component wrapper around maplibre-gl
+   - [x] Set up OpenStreetMap base tiles (free)
+   - [x] Configure map styles (light/dark mode compatible)
+   - [x] Add map controls (zoom, navigation, fullscreen)
+   - [x] Test map rendering performance
+   - [x] Create useMap hook for map state management
 
 4. **Map View Page (`/map`)**
    - [ ] Create map route at `/_layout/map.tsx`
