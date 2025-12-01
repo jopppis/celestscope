@@ -41,6 +41,12 @@ from skyglass_backend.tests.testing_utils.utils import (
 from skyglass_backend.utils.email import DeliveryStatus
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _configure() -> Generator[None]:
+    # Set dummy API key for LLM provider initialization
+    settings.ANTHROPIC_API_KEY = "test-anthropic-api-key"
+
+
 @pytest.fixture(scope="session")
 def _database_setup() -> Generator[None]:
     """Session-scoped fixture to set up the test database once."""
