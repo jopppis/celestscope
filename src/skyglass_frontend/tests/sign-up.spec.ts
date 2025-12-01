@@ -13,7 +13,7 @@ const fillForm = async (
   full_name: string,
   email: string,
   password: string,
-  confirm_password: string,
+  confirm_password: string
 ) => {
   await page.getByPlaceholder("Full Name").fill(full_name)
   await page.getByPlaceholder("Email").fill(email)
@@ -24,7 +24,7 @@ const fillForm = async (
 const verifyInput = async (
   page: Page,
   placeholder: string,
-  options?: OptionsType,
+  options?: OptionsType
 ) => {
   const input = page.getByPlaceholder(placeholder, options)
   await expect(input).toBeVisible()
@@ -71,7 +71,7 @@ test("Sign up with invalid email", async ({ page }) => {
     "Playwright Test",
     "invalid-email",
     "changethis",
-    "changethis",
+    "changethis"
   )
   await page.getByRole("button", { name: "Sign Up" }).click()
 
@@ -111,7 +111,7 @@ test("Sign up with weak password", async ({ page }) => {
   await page.getByRole("button", { name: "Sign Up" }).click()
 
   await expect(
-    page.getByText("Password must be at least 8 characters"),
+    page.getByText("Password must be at least 8 characters")
   ).toBeVisible()
 })
 

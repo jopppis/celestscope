@@ -16,7 +16,11 @@ export default function HowItWorks() {
           >
             Process
           </Text>
-          <Heading fontSize={{ base: "3xl", md: "5xl" }} fontWeight="800" textAlign="center">
+          <Heading
+            fontSize={{ base: "3xl", md: "5xl" }}
+            fontWeight="800"
+            textAlign="center"
+          >
             How Skyglass Works
           </Heading>
         </Flex>

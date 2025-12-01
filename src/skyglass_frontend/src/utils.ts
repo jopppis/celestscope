@@ -29,7 +29,7 @@ export const passwordRules = (isRequired = true) => {
 
 export const confirmPasswordRules = (
   getValues: () => any,
-  isRequired = true,
+  isRequired = true
 ) => {
   const rules: any = {
     validate: (value: string) => {

@@ -1,12 +1,5 @@
-import { IconType } from "react-icons"
-import {
-  FiEye,
-  FiGlobe,
-  FiLayers,
-  FiMap,
-  FiRadio,
-  FiZap,
-} from "react-icons/fi"
+import type { IconType } from "react-icons"
+import { FiEye, FiGlobe, FiLayers, FiMap, FiRadio, FiZap } from "react-icons/fi"
 
 export interface Stat {
   label: string

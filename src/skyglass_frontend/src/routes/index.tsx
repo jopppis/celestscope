@@ -31,7 +31,13 @@ export const Route = createFileRoute("/")({
 
 function LandingPage() {
   return (
-    <Box minH="100vh" bg="gray.950" color="white" position="relative" overflow="hidden">
+    <Box
+      minH="100vh"
+      bg="gray.950"
+      color="white"
+      position="relative"
+      overflow="hidden"
+    >
       <BackgroundEffects />
       <Navigation />
       <Hero />

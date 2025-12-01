@@ -4,7 +4,7 @@ export async function signUpNewUser(
   page: Page,
   name: string,
   email: string,
-  password: string,
+  password: string
 ) {
   await page.goto("/signup")
 
@@ -24,7 +24,7 @@ export async function logInUser(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Log In" }).click()
   await page.waitForURL("/")
   await expect(
-    page.getByText("Welcome back, nice to see you again!"),
+    page.getByText("Welcome back, nice to see you again!")
   ).toBeVisible()
 }
 

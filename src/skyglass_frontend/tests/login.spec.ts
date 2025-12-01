@@ -16,7 +16,7 @@ const fillForm = async (page: Page, email: string, password: string) => {
 const verifyInput = async (
   page: Page,
   placeholder: string,
-  options?: OptionsType,
+  options?: OptionsType
 ) => {
   const input = page.getByPlaceholder(placeholder, options)
   await expect(input).toBeVisible()
@@ -41,7 +41,7 @@ test("Forgot Password link is visible", async ({ page }) => {
   await page.goto("/login")
 
   await expect(
-    page.getByRole("link", { name: "Forgot password?" }),
+    page.getByRole("link", { name: "Forgot password?" })
   ).toBeVisible()
 })
 
@@ -54,7 +54,7 @@ test("Log in with valid email and password ", async ({ page }) => {
   await page.waitForURL("/")
 
   await expect(
-    page.getByText("Welcome back, nice to see you again!"),
+    page.getByText("Welcome back, nice to see you again!")
   ).toBeVisible()
 })
 
@@ -88,7 +88,7 @@ test("Successful log out", async ({ page }) => {
   await page.waitForURL("/")
 
   await expect(
-    page.getByText("Welcome back, nice to see you again!"),
+    page.getByText("Welcome back, nice to see you again!")
   ).toBeVisible()
 
   await page.getByTestId("user-menu").click()
@@ -105,7 +105,7 @@ test("Logged-out user cannot access protected routes", async ({ page }) => {
   await page.waitForURL("/")
 
   await expect(
-    page.getByText("Welcome back, nice to see you again!"),
+    page.getByText("Welcome back, nice to see you again!")
   ).toBeVisible()
 
   await page.getByTestId("user-menu").click()

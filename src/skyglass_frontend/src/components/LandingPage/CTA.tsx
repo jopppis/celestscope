@@ -16,11 +16,22 @@ export default function CTA() {
           borderColor="cyan.400/30"
           textAlign="center"
         >
-          <Heading fontSize={{ base: "3xl", md: "5xl" }} fontWeight="800" mb={6}>
+          <Heading
+            fontSize={{ base: "3xl", md: "5xl" }}
+            fontWeight="800"
+            mb={6}
+          >
             Start Monitoring Today
           </Heading>
-          <Text fontSize="xl" color="whiteAlpha.700" mb={8} maxW="2xl" mx="auto">
-            Join thousands of users monitoring Earth's changes with satellite imagery and AI.
+          <Text
+            fontSize="xl"
+            color="whiteAlpha.700"
+            mb={8}
+            maxW="2xl"
+            mx="auto"
+          >
+            Join thousands of users monitoring Earth's changes with satellite
+            imagery and AI.
           </Text>
           <a href={getDashboardUrl("/signup")}>
             <Button

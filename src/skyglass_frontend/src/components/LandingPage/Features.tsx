@@ -16,12 +16,23 @@ export default function Features() {
           >
             Capabilities
           </Text>
-          <Heading fontSize={{ base: "3xl", md: "5xl" }} fontWeight="800" textAlign="center">
+          <Heading
+            fontSize={{ base: "3xl", md: "5xl" }}
+            fontWeight="800"
+            textAlign="center"
+          >
             Everything You Need to Monitor Earth
           </Heading>
         </Flex>
 
-        <Grid templateColumns={{ base: "1fr", md: "repeat(2, 1fr)", lg: "repeat(3, 1fr)" }} gap={8}>
+        <Grid
+          templateColumns={{
+            base: "1fr",
+            md: "repeat(2, 1fr)",
+            lg: "repeat(3, 1fr)",
+          }}
+          gap={8}
+        >
           {features.map((feature) => (
             <Box
               key={feature.title}

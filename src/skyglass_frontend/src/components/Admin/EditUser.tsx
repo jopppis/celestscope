@@ -15,7 +15,12 @@ import {
 import { useState } from "react"
 import { FaExchangeAlt } from "react-icons/fa"
 
-import { type UserPublic, type UserRole, type UserUpdate, UsersService } from "@/client"
+import {
+  type UserPublic,
+  type UserRole,
+  type UserUpdate,
+  UsersService,
+} from "@/client"
 import type { ApiError } from "@/client/core/ApiError"
 import useCustomToast from "@/hooks/useCustomToast"
 import { emailPattern, handleError, roleCollection } from "@/utils"

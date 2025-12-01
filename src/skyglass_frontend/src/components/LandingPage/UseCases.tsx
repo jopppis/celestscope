@@ -15,7 +15,11 @@ export default function UseCases() {
         >
           Use Cases
         </Text>
-        <Heading fontSize={{ base: "3xl", md: "5xl" }} fontWeight="800" textAlign="center">
+        <Heading
+          fontSize={{ base: "3xl", md: "5xl" }}
+          fontWeight="800"
+          textAlign="center"
+        >
           Trusted By Industries Worldwide
         </Heading>
       </Flex>

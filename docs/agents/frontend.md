@@ -17,6 +17,11 @@ The Skyglass frontend is a React-based Progressive Web Application (PWA) that pr
 - **Testing**: Playwright
 - **Linting**: Biome
 
+## Development Guidelines
+
+- Run lint with: `npm run lint`
+- Build with: `npm run build`
+
 ## Already Implemented Features
 
 - Authentication flow (login, signup, password reset)

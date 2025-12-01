@@ -20,7 +20,8 @@ export default function Footer() {
               </Text>
             </Flex>
             <Text fontSize="sm" color="whiteAlpha.600" lineHeight="1.7">
-              Democratizing access to Earth observation insights through satellite imagery and AI.
+              Democratizing access to Earth observation insights through
+              satellite imagery and AI.
             </Text>
           </Box>
 
@@ -89,8 +90,8 @@ export default function Footer() {
           textAlign="center"
         >
           <Text fontSize="sm" color="whiteAlpha.600">
-            © {new Date().getFullYear()} Skyglass. All rights reserved. Powered by Sentinel-2
-            satellite imagery.
+            © {new Date().getFullYear()} Skyglass. All rights reserved. Powered
+            by Sentinel-2 satellite imagery.
           </Text>
         </Box>
       </Container>

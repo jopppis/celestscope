@@ -8,7 +8,12 @@ import { stats } from "./content"
 
 export default function Hero() {
   return (
-    <Container maxW="7xl" py={{ base: 16, md: 24 }} position="relative" zIndex="1">
+    <Container
+      maxW="7xl"
+      py={{ base: 16, md: 24 }}
+      position="relative"
+      zIndex="1"
+    >
       <Flex direction="column" align="center" textAlign="center" gap={8}>
         <Box
           px={4}
@@ -50,8 +55,8 @@ export default function Hero() {
           lineHeight="1.7"
         >
           Define your areas of interest and receive intelligent alerts when
-          significant events occur. Powered by Sentinel-2 imagery and advanced AI
-          interpretation.
+          significant events occur. Powered by Sentinel-2 imagery and advanced
+          AI interpretation.
         </Text>
 
         <Flex gap={4} flexWrap="wrap" justify="center">

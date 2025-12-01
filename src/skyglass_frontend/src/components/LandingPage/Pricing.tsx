@@ -17,11 +17,21 @@ export default function Pricing() {
         >
           Pricing
         </Text>
-        <Heading fontSize={{ base: "3xl", md: "5xl" }} fontWeight="800" textAlign="center">
+        <Heading
+          fontSize={{ base: "3xl", md: "5xl" }}
+          fontWeight="800"
+          textAlign="center"
+        >
           Choose Your Plan
         </Heading>
-        <Text fontSize="lg" color="whiteAlpha.700" textAlign="center" maxW="2xl">
-          Start free and scale as you grow. All plans include access to Sentinel-2 imagery.
+        <Text
+          fontSize="lg"
+          color="whiteAlpha.700"
+          textAlign="center"
+          maxW="2xl"
+        >
+          Start free and scale as you grow. All plans include access to
+          Sentinel-2 imagery.
         </Text>
       </Flex>
 

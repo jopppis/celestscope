@@ -9,7 +9,7 @@ test("Password Recovery title is visible", async ({ page }) => {
   await page.goto("/recover-password")
 
   await expect(
-    page.getByRole("heading", { name: "Password Recovery" }),
+    page.getByRole("heading", { name: "Password Recovery" })
   ).toBeVisible()
 })
 
@@ -51,7 +51,7 @@ test("User can reset password successfully using the link", async ({
   })
 
   await page.goto(
-    `${process.env.MAILCATCHER_HOST}/messages/${emailData.id}.html`,
+    `${process.env.MAILCATCHER_HOST}/messages/${emailData.id}.html`
   )
 
   const selector = 'a[href*="/reset-password?token="]'
@@ -106,7 +106,7 @@ test("Weak new password validation", async ({ page, request }) => {
   })
 
   await page.goto(
-    `${process.env.MAILCATCHER_HOST}/messages/${emailData.id}.html`,
+    `${process.env.MAILCATCHER_HOST}/messages/${emailData.id}.html`
   )
 
   const selector = 'a[href*="/reset-password?token="]'
@@ -120,6 +120,6 @@ test("Weak new password validation", async ({ page, request }) => {
   await page.getByRole("button", { name: "Reset Password" }).click()
 
   await expect(
-    page.getByText("Password must be at least 8 characters"),
+    page.getByText("Password must be at least 8 characters")
   ).toBeVisible()
 })

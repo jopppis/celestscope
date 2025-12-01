@@ -42,6 +42,22 @@ repos:
           - "types-pillow==10.2.0.20240822"
           - "slowapi==0.1.9"
 
+  - repo: local
+    hooks:
+      - id: biome-check
+        name: Biome Check
+        entry: bash -c 'cd src/skyglass_frontend && npm run lint'
+        language: system
+        files: "^src/skyglass_frontend/.*\\.(jsx?|tsx?|c(js|ts)|m(js|ts)|d\\.(ts|cts|mts)|jsonc?|css|svelte|vue|astro|graphql|gql)$"
+        pass_filenames: false
+
+      - id: typescript-check
+        name: TypeScript Check
+        entry: bash -c 'cd src/skyglass_frontend && npx tsc --noEmit'
+        language: system
+        files: "^src/skyglass_frontend/.*\\.(jsx?|tsx?|c(js|ts)|m(js|ts)|d\\.(ts|cts|mts)|jsonc?|css|svelte|vue|astro|graphql|gql)$"
+        pass_filenames: false
+
 ci:
   autofix_commit_msg: 🎨 [pre-commit.ci] Auto format from pre-commit.com hooks
   autoupdate_commit_msg: ⬆ [pre-commit.ci] pre-commit autoupdate

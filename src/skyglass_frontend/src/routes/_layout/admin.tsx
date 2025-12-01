@@ -82,9 +82,7 @@ function UsersTable() {
               <Table.Cell truncate maxW="sm">
                 {user.email}
               </Table.Cell>
-              <Table.Cell>
-                {user.role || "FREE"}
-              </Table.Cell>
+              <Table.Cell>{user.role || "FREE"}</Table.Cell>
               <Table.Cell>{user.is_active ? "Active" : "Inactive"}</Table.Cell>
               <Table.Cell>
                 <UserActionsMenu

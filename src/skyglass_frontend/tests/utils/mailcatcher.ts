@@ -39,8 +39,8 @@ export function findLastEmail({
   const timeoutPromise = new Promise<never>((_, reject) =>
     setTimeout(
       () => reject(new Error("Timeout while trying to get latest email")),
-      timeout,
-    ),
+      timeout
+    )
   )
 
   const checkEmails = async () => {
