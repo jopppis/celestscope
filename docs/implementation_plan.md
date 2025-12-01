@@ -4,18 +4,8 @@
 
 This document outlines the phased implementation plan for Skyglass, a satellite-imagery powered monitoring platform. The plan is organized into milestones with specific tasks that should be completed sequentially.
 
-> **Note**: For detailed frontend requirements, specifications, and design decisions, see [frontend_requirements.md](frontend_requirements.md). This document focuses on the implementation tasks and progress tracking.
+> **Note**: For detailed frontend requirements, specifications, and design decisions, see [docs/agents/frontend.md](docs/agents/frontend.md). This document focuses on the implementation tasks and progress tracking.
 
-## Current Status
-
-✅ Repository structure and documentation
-✅ Core infrastructure (Docker, DB)
-✅ FastAPI service with auth
-✅ DB models and migrations
-✅ Image acquisition pipeline
-✅ Scene interpretation in the backend
-✅ Notification system in the backend
-⏳ Frontend application
 
 ## Frontend Application ⏳
 
@@ -592,4 +582,4 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - Unit test coverage: >90%
 - Integration tests for all service interactions
 - End-to-end tests for critical user workflows
-- Performance tests for image processing pipeline
+- Performance tests

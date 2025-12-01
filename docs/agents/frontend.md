@@ -6,7 +6,7 @@
 
 The Skyglass frontend is a React-based Progressive Web Application (PWA) that provides a user-friendly interface for satellite imagery monitoring. The application consists of a public landing page and an authenticated dashboard for monitoring management.
 
-## Technical Stack (Existing)
+## Technical Stack
 
 - **Framework**: React 18 + TypeScript + Vite
 - **Routing**: TanStack Router v1.19.1
@@ -459,91 +459,6 @@ The Skyglass frontend is a React-based Progressive Web Application (PWA) that pr
 - Custom components in `/components`
 - Shared UI components in `/components/ui`
 
-## Third-Party Libraries to Add
-
-### Map and Geospatial
-- `maplibre-gl` (^3.x) - Core mapping library
-- `@mapbox/mapbox-gl-draw` (^1.x) - Drawing tools (compatible with MapLibre)
-- `@turf/turf` (^7.x) - Geospatial operations (area calculation, validation)
-- `geotiff` (^2.x) - GeoTIFF parsing
-- `plotty` (^4.x) - Raster rendering
-
-### Visualization
-- `recharts` (^2.x) - Charts for statistics (optional)
-
-### Utilities
-- `date-fns` (^3.x) - Date formatting (if not already using)
-- `clsx` or `classnames` - Conditional class names
-
-## File Structure
-
-```
-src/
-├── client/              # Generated API client
-├── components/
-│   ├── Common/          # Navbar, Sidebar, etc.
-│   ├── ui/              # Reusable UI components
-│   ├── Map/             # Map-related components
-│   │   ├── MapView.tsx
-│   │   ├── AOILayer.tsx
-│   │   ├── SceneLayer.tsx
-│   │   ├── DrawControls.tsx
-│   │   └── MapControls.tsx
-│   ├── Monitoring/      # Monitoring components
-│   │   ├── MonitoringWizard.tsx
-│   │   ├── MonitoringList.tsx
-│   │   ├── MonitoringCard.tsx
-│   │   ├── AddMonitoring.tsx
-│   │   ├── EditMonitoring.tsx
-│   │   └── DeleteMonitoring.tsx
-│   ├── Scene/           # Scene components
-│   │   ├── SceneList.tsx
-│   │   ├── SceneCard.tsx
-│   │   ├── SceneViewer.tsx
-│   │   └── SceneDetail.tsx
-│   ├── Interpretation/  # Interpretation components
-│   │   ├── InterpretationList.tsx
-│   │   └── InterpretationDetail.tsx
-│   ├── Notification/    # Notification components
-│   │   ├── NotificationList.tsx
-│   │   └── NotificationItem.tsx
-│   ├── Landing/         # Landing page components
-│   │   ├── Hero.tsx
-│   │   ├── Features.tsx
-│   │   ├── HowItWorks.tsx
-│   │   └── Pricing.tsx
-│   └── Admin/           # Admin components (extend existing)
-├── hooks/               # Custom hooks
-│   ├── useAuth.ts       # Existing
-│   ├── useMap.ts        # Map state management
-│   ├── useMonitorings.ts
-│   ├── useScenes.ts
-│   └── useNotifications.ts
-├── routes/              # TanStack Router routes
-│   ├── __root.tsx
-│   ├── index.tsx        # Landing page (public)
-│   ├── login.tsx
-│   ├── signup.tsx
-│   ├── _layout.tsx      # Authenticated layout
-│   └── _layout/
-│       ├── index.tsx    # Dashboard overview
-│       ├── map.tsx      # Map view
-│       ├── monitorings.tsx
-│       ├── monitorings.$id.tsx
-│       ├── scenes.tsx
-│       ├── scenes.$id.tsx
-│       ├── interpretations.tsx
-│       ├── notifications.tsx
-│       ├── settings.tsx
-│       └── admin/
-├── utils/               # Utility functions
-│   ├── geospatial.ts    # Geometry validation, area calculation
-│   ├── formatting.ts    # Date, number formatting
-│   └── api.ts           # API helpers
-├── types/               # TypeScript types (if not generated)
-└── main.tsx             # Entry point
-```
-
 ## Testing Strategy
 
 ### Unit Tests
@@ -568,11 +483,7 @@ src/
 
 ## Deployment
 
-- Build: `npm run build`
-- Preview: `npm run preview`
-- Serve via Nginx (existing Dockerfile)
-- Environment variables:
-  - `VITE_API_URL` - Backend API URL
+- Deployed via Docker Compose
 
 ## Open Questions
 
