@@ -1,8 +1,8 @@
 import { Box, Container, Heading, Text } from "@chakra-ui/react"
+import { Link as RouterLink } from "@tanstack/react-router"
 import { FiArrowRight } from "react-icons/fi"
 
 import { Button } from "@/components/ui/button"
-import { getDashboardUrl } from "@/config"
 
 export default function CTA() {
   return (
@@ -33,7 +33,7 @@ export default function CTA() {
             Join thousands of users monitoring Earth's changes with satellite
             imagery and AI.
           </Text>
-          <a href={getDashboardUrl("/signup")}>
+          <RouterLink to="/signup">
             <Button
               size="xl"
               bg="cyan.400"
@@ -47,7 +47,7 @@ export default function CTA() {
               Get Started Free
               <FiArrowRight style={{ marginLeft: "8px" }} />
             </Button>
-          </a>
+          </RouterLink>
         </Box>
       </Container>
     </Box>

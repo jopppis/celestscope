@@ -56,17 +56,16 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Optimize for SEO (meta tags, semantic HTML, schema.org)
    - [x] Ensure responsive design for mobile/tablet/desktop
 
-2. **Enhanced Dashboard Overview**
-   - [ ] Replace placeholder "Items" with Monitoring-focused dashboard
-   - [ ] Create statistics cards component (total monitorings, AOIs, scenes, alerts)
-   - [ ] Add API hook `useUserStats()` calling `GET /users/me/stats`
-   - [ ] Implement recent alerts widget (last 10 alerts)
-   - [ ] Add recent scenes grid with thumbnails
-   - [ ] Create active monitorings summary component
-   - [ ] Add quick action buttons (Create Monitoring, View Map, View Notifications)
-   - [ ] Implement data refresh on mount and interval
-   - [ ] Add loading states and error handling
-   - [ ] Make responsive for mobile devices
+2. **Dashboard Overview** ✅
+   - [x] Create statistics cards component (total monitorings, AOIs, scenes, alerts)
+   - [x] Add API hook `useUserStats()` calling `GET /users/me/stats`
+   - [x] Implement recent alerts widget (last 10 alerts)
+   - [x] Add recent scenes grid with thumbnails
+   - [x] Create active monitorings summary component
+   - [x] Add quick action buttons (Create Monitoring, View Map, View Notifications)
+   - [x] Implement data refresh on mount and interval
+   - [x] Add loading states and error handling
+   - [x] Make responsive for mobile devices
 
 ### Map and Spatial Features
 

@@ -1,0 +1,592 @@
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  Container,
+  Flex,
+  Grid,
+  HStack,
+  Heading,
+  Icon,
+  SimpleGrid,
+  Skeleton,
+  Text,
+  VStack,
+} from "@chakra-ui/react"
+import { useQuery } from "@tanstack/react-query"
+import { Link as RouterLink, createFileRoute } from "@tanstack/react-router"
+import {
+  FiActivity,
+  FiAlertTriangle,
+  FiBell,
+  FiEye,
+  FiLayers,
+  FiMap,
+  FiPlus,
+} from "react-icons/fi"
+
+import { InterpretationsService, ScenesService, UsersService } from "@/client"
+import type {
+  InterpretationPublic,
+  MonitoringSummary,
+  ScenePublic,
+  UserStats,
+} from "@/client"
+import useAuth from "@/hooks/useAuth"
+
+export const Route = createFileRoute("/dashboard/")({
+  component: Dashboard,
+})
+
+function Dashboard() {
+  const { user: currentUser } = useAuth()
+
+  const { data: stats, isLoading: statsLoading } = useQuery<UserStats>({
+    queryKey: ["userStats"],
+    queryFn: () => UsersService.getUserStats(),
+    refetchInterval: 10 * 60 * 1000,
+  })
+
+  const { data: monitorings, isLoading: monitoringsLoading } = useQuery({
+    queryKey: ["monitoringsSummary"],
+    queryFn: () => UsersService.getUserMonitoringsSummary(),
+    refetchInterval: 10 * 60 * 1000,
+  })
+
+  const { data: recentAlerts, isLoading: alertsLoading } = useQuery({
+    queryKey: ["recentAlerts"],
+    queryFn: () =>
+      InterpretationsService.readAllInterpretationsForUser({
+        limit: 5,
+        alertTriggered: true,
+      }),
+    refetchInterval: 10 * 60 * 1000,
+  })
+
+  const { data: recentScenes, isLoading: scenesLoading } = useQuery({
+    queryKey: ["recentScenes"],
+    queryFn: () =>
+      ScenesService.readAllScenesForUser({
+        limit: 6,
+      }),
+    refetchInterval: 10 * 60 * 1000,
+  })
+
+  return (
+    <Box
+      minH="100vh"
+      position="relative"
+      _before={{
+        content: '""',
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: "400px",
+        bgGradient: {
+          base: "linear(to-br, blue.900, purple.900, teal.900)",
+          _dark: "linear(to-br, blue.950, purple.950, teal.950)",
+        },
+        opacity: 0.4,
+        zIndex: -1,
+        filter: "blur(80px)",
+      }}
+    >
+      <Container maxW="7xl" py={8}>
+        <VStack align="stretch" gap={8}>
+          <Box>
+            <Heading
+              size="2xl"
+              fontWeight="700"
+              letterSpacing="tight"
+              bgGradient="linear(to-r, blue.400, teal.300)"
+              bgClip="text"
+              mb={2}
+            >
+              Mission Control
+            </Heading>
+            <Text fontSize="lg" color="gray.500" fontFamily="mono">
+              Welcome back, {currentUser?.full_name || currentUser?.email}
+            </Text>
+          </Box>
+
+          <SimpleGrid columns={{ base: 1, md: 2, lg: 4 }} gap={6}>
+            <StatCard
+              label="Active Monitorings"
+              value={stats?.active_monitorings}
+              total={stats?.total_monitorings}
+              icon={FiActivity}
+              color="blue"
+              isLoading={statsLoading}
+            />
+            <StatCard
+              label="Scenes Processed"
+              value={stats?.total_scenes}
+              icon={FiLayers}
+              color="teal"
+              isLoading={statsLoading}
+            />
+            <StatCard
+              label="Alerts Triggered"
+              value={stats?.total_alerts}
+              icon={FiAlertTriangle}
+              color="orange"
+              isLoading={statsLoading}
+            />
+            <StatCard
+              label="Notifications"
+              value={stats?.total_notifications}
+              icon={FiBell}
+              color="purple"
+              isLoading={statsLoading}
+            />
+          </SimpleGrid>
+
+          <Grid templateColumns={{ base: "1fr", lg: "2fr 1fr" }} gap={6}>
+            <Card.Root
+              bg={{ base: "white", _dark: "gray.800" }}
+              borderWidth="1px"
+              borderColor={{ base: "gray.200", _dark: "gray.700" }}
+              shadow="lg"
+              overflow="hidden"
+              position="relative"
+              _before={{
+                content: '""',
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                height: "4px",
+                bgGradient: "linear(to-r, orange.400, red.500)",
+              }}
+            >
+              <Card.Body p={6}>
+                <Flex justify="space-between" align="center" mb={4}>
+                  <Heading size="lg" fontWeight="600">
+                    Recent Alerts
+                  </Heading>
+                  <RouterLink to="/dashboard/monitorings" search={{ page: 1 }}>
+                    <Button size="sm" variant="ghost" colorPalette="blue">
+                      View All
+                    </Button>
+                  </RouterLink>
+                </Flex>
+                {alertsLoading ? (
+                  <VStack gap={3}>
+                    {[1, 2, 3].map((i) => (
+                      <Skeleton key={i} height="80px" width="100%" />
+                    ))}
+                  </VStack>
+                ) : recentAlerts?.data && recentAlerts.data.length > 0 ? (
+                  <VStack gap={3} align="stretch">
+                    {recentAlerts.data.map((alert: InterpretationPublic) => (
+                      <AlertCard key={alert.id} alert={alert} />
+                    ))}
+                  </VStack>
+                ) : (
+                  <EmptyState
+                    icon={FiAlertTriangle}
+                    message="No recent alerts"
+                    description="Alerts will appear here when triggered by monitoring activities"
+                  />
+                )}
+              </Card.Body>
+            </Card.Root>
+
+            <Card.Root
+              bg={{ base: "white", _dark: "gray.800" }}
+              borderWidth="1px"
+              borderColor={{ base: "gray.200", _dark: "gray.700" }}
+              shadow="lg"
+              overflow="hidden"
+              position="relative"
+              _before={{
+                content: '""',
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                height: "4px",
+                bgGradient: "linear(to-r, blue.400, teal.500)",
+              }}
+            >
+              <Card.Body p={6}>
+                <Heading size="lg" fontWeight="600" mb={4}>
+                  Active Monitorings
+                </Heading>
+                {monitoringsLoading ? (
+                  <VStack gap={3}>
+                    {[1, 2, 3].map((i) => (
+                      <Skeleton key={i} height="70px" width="100%" />
+                    ))}
+                  </VStack>
+                ) : monitorings?.data && monitorings.data.length > 0 ? (
+                  <VStack gap={3} align="stretch">
+                    {monitorings.data
+                      .filter((m: MonitoringSummary) => m.active)
+                      .slice(0, 5)
+                      .map((monitoring: MonitoringSummary) => (
+                        <MonitoringCard
+                          key={monitoring.id}
+                          monitoring={monitoring}
+                        />
+                      ))}
+                  </VStack>
+                ) : (
+                  <EmptyState
+                    icon={FiEye}
+                    message="No active monitorings"
+                    description="Create your first monitoring to get started"
+                  />
+                )}
+              </Card.Body>
+            </Card.Root>
+          </Grid>
+
+          <Card.Root
+            bg={{ base: "white", _dark: "gray.800" }}
+            borderWidth="1px"
+            borderColor={{ base: "gray.200", _dark: "gray.700" }}
+            shadow="lg"
+            overflow="hidden"
+            position="relative"
+            _before={{
+              content: '""',
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: "4px",
+              bgGradient: "linear(to-r, teal.400, green.500)",
+            }}
+          >
+            <Card.Body p={6}>
+              <Flex justify="space-between" align="center" mb={4}>
+                <Heading size="lg" fontWeight="600">
+                  Recent Scenes
+                </Heading>
+                <RouterLink to="/dashboard/monitorings" search={{ page: 1 }}>
+                  <Button size="sm" variant="ghost" colorPalette="blue">
+                    View All
+                  </Button>
+                </RouterLink>
+              </Flex>
+              {scenesLoading ? (
+                <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={4}>
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <Skeleton key={i} height="120px" />
+                  ))}
+                </SimpleGrid>
+              ) : recentScenes?.data && recentScenes.data.length > 0 ? (
+                <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={4}>
+                  {recentScenes.data.map((scene: ScenePublic) => (
+                    <SceneCard key={scene.id} scene={scene} />
+                  ))}
+                </SimpleGrid>
+              ) : (
+                <EmptyState
+                  icon={FiLayers}
+                  message="No scenes yet"
+                  description="Scenes will appear here as they are processed"
+                />
+              )}
+            </Card.Body>
+          </Card.Root>
+
+          <Card.Root
+            bg={{ base: "white", _dark: "gray.800" }}
+            borderWidth="1px"
+            borderColor={{ base: "gray.200", _dark: "gray.700" }}
+            shadow="lg"
+            p={6}
+          >
+            <Heading size="md" mb={4}>
+              Quick Actions
+            </Heading>
+            <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} gap={4}>
+              <RouterLink to="/dashboard/monitorings" search={{ page: 1 }}>
+                <Button size="lg" colorPalette="blue" w="full">
+                  <FiPlus />
+                  Create Monitoring
+                </Button>
+              </RouterLink>
+              <RouterLink to="/dashboard/monitorings" search={{ page: 1 }}>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  colorPalette="teal"
+                  w="full"
+                >
+                  <FiMap />
+                  View Map
+                </Button>
+              </RouterLink>
+              <RouterLink to="/dashboard/monitorings" search={{ page: 1 }}>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  colorPalette="purple"
+                  w="full"
+                >
+                  <FiBell />
+                  Notifications
+                </Button>
+              </RouterLink>
+            </SimpleGrid>
+          </Card.Root>
+        </VStack>
+      </Container>
+    </Box>
+  )
+}
+
+interface StatCardProps {
+  label: string
+  value?: number
+  total?: number
+  icon: React.ElementType
+  color: string
+  isLoading: boolean
+}
+
+function StatCard({
+  label,
+  value,
+  total,
+  icon: IconComponent,
+  color,
+  isLoading,
+}: StatCardProps) {
+  return (
+    <Card.Root
+      bg={{ base: "white", _dark: "gray.800" }}
+      borderWidth="1px"
+      borderColor={{ base: "gray.200", _dark: "gray.700" }}
+      shadow="md"
+      transition="all 0.3s"
+      _hover={{
+        shadow: "xl",
+        transform: "translateY(-2px)",
+      }}
+    >
+      <Card.Body p={6}>
+        <Flex justify="space-between" align="flex-start" mb={3}>
+          <Box
+            p={3}
+            borderRadius="lg"
+            bg={`${color}.50`}
+            _dark={{ bg: `${color}.900` }}
+          >
+            <Icon fontSize="2xl" color={`${color}.500`}>
+              <IconComponent />
+            </Icon>
+          </Box>
+        </Flex>
+        {isLoading ? (
+          <Skeleton height="40px" width="60%" mb={2} />
+        ) : (
+          <Text fontSize="3xl" fontWeight="bold" fontFamily="mono" mb={1}>
+            {value ?? 0}
+            {total !== undefined && (
+              <Text as="span" fontSize="xl" color="gray.500" ml={1}>
+                / {total}
+              </Text>
+            )}
+          </Text>
+        )}
+        <Text fontSize="sm" color="gray.500" fontWeight="500">
+          {label}
+        </Text>
+      </Card.Body>
+    </Card.Root>
+  )
+}
+
+function AlertCard({ alert }: { alert: InterpretationPublic }) {
+  const formattedDate = new Date(alert.created_at).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+
+  return (
+    <Box
+      p={4}
+      borderRadius="md"
+      borderWidth="1px"
+      borderColor={{ base: "orange.200", _dark: "orange.800" }}
+      bg={{ base: "orange.50", _dark: "orange.950" }}
+      transition="all 0.2s"
+      _hover={{
+        shadow: "md",
+        borderColor: { base: "orange.300", _dark: "orange.700" },
+      }}
+    >
+      <Flex justify="space-between" align="flex-start" mb={2}>
+        <HStack>
+          <Icon color="orange.500">
+            <FiAlertTriangle />
+          </Icon>
+          <Badge colorPalette="orange">Alert</Badge>
+          {alert.confidence && (
+            <Badge colorPalette="gray">
+              {Math.round(alert.confidence * 100)}% confidence
+            </Badge>
+          )}
+        </HStack>
+        <Text fontSize="xs" color="gray.500" fontFamily="mono">
+          {formattedDate}
+        </Text>
+      </Flex>
+      <Text fontSize="sm" color="gray.700" _dark={{ color: "gray.300" }}>
+        {alert.interpretation_text.slice(0, 150)}
+        {alert.interpretation_text.length > 150 ? "..." : ""}
+      </Text>
+    </Box>
+  )
+}
+
+function MonitoringCard({ monitoring }: { monitoring: MonitoringSummary }) {
+  return (
+    <Box
+      p={4}
+      borderRadius="md"
+      borderWidth="1px"
+      borderColor={{ base: "gray.200", _dark: "gray.700" }}
+      bg={{ base: "gray.50", _dark: "gray.900" }}
+      transition="all 0.2s"
+      _hover={{
+        shadow: "md",
+        borderColor: { base: "blue.300", _dark: "blue.700" },
+      }}
+    >
+      <Flex justify="space-between" align="flex-start" mb={2}>
+        <Text fontWeight="600" fontSize="sm">
+          {monitoring.name}
+        </Text>
+        <Badge colorPalette="green" size="sm">
+          Active
+        </Badge>
+      </Flex>
+      <HStack fontSize="xs" color="gray.500" fontFamily="mono" gap={4}>
+        <Text>
+          {monitoring.scene_count} scene
+          {monitoring.scene_count !== 1 ? "s" : ""}
+        </Text>
+        <Text>
+          {monitoring.alert_count} alert
+          {monitoring.alert_count !== 1 ? "s" : ""}
+        </Text>
+      </HStack>
+    </Box>
+  )
+}
+
+function SceneCard({ scene }: { scene: ScenePublic }) {
+  const formattedDate = new Date(scene.created_at).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  })
+
+  return (
+    <Card.Root
+      borderWidth="1px"
+      borderColor={{ base: "gray.200", _dark: "gray.700" }}
+      bg={{ base: "gray.50", _dark: "gray.900" }}
+      overflow="hidden"
+      transition="all 0.2s"
+      _hover={{
+        shadow: "lg",
+        transform: "scale(1.02)",
+      }}
+    >
+      <Box
+        h="100px"
+        bg={
+          scene.processed
+            ? { base: "teal.100", _dark: "teal.900" }
+            : { base: "gray.300", _dark: "gray.700" }
+        }
+        position="relative"
+        overflow="hidden"
+        _before={{
+          content: '""',
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          bgGradient: "linear(to-br, transparent, blackAlpha.300)",
+        }}
+      >
+        <Flex
+          position="absolute"
+          top={2}
+          right={2}
+          zIndex={1}
+          gap={2}
+          direction="column"
+          align="flex-end"
+        >
+          <Badge colorPalette={scene.processed ? "green" : "gray"} size="sm">
+            {scene.processed ? "Processed" : "Pending"}
+          </Badge>
+          {scene.cloud_cover !== null && scene.cloud_cover !== undefined && (
+            <Badge colorPalette="blue" size="sm">
+              {Math.round(scene.cloud_cover)}% cloud
+            </Badge>
+          )}
+        </Flex>
+      </Box>
+      <Card.Body p={3}>
+        <Text fontSize="xs" color="gray.500" fontFamily="mono" mb={1}>
+          Scene ID: {scene.image_id.slice(0, 12)}...
+        </Text>
+        <Text fontSize="xs" color="gray.600" _dark={{ color: "gray.400" }}>
+          {formattedDate}
+        </Text>
+      </Card.Body>
+    </Card.Root>
+  )
+}
+
+function EmptyState({
+  icon: IconComponent,
+  message,
+  description,
+}: {
+  icon: React.ElementType
+  message: string
+  description: string
+}) {
+  return (
+    <Flex
+      direction="column"
+      align="center"
+      justify="center"
+      py={12}
+      px={4}
+      textAlign="center"
+    >
+      <Box
+        p={4}
+        borderRadius="full"
+        bg={{ base: "gray.100", _dark: "gray.700" }}
+        mb={4}
+      >
+        <Icon fontSize="3xl" color="gray.400">
+          <IconComponent />
+        </Icon>
+      </Box>
+      <Text fontSize="lg" fontWeight="600" mb={2}>
+        {message}
+      </Text>
+      <Text fontSize="sm" color="gray.500" maxW="sm">
+        {description}
+      </Text>
+    </Flex>
+  )
+}

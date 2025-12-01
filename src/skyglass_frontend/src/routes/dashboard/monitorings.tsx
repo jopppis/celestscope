@@ -36,7 +36,7 @@ function getItemsQueryOptions({ page }: { page: number }) {
   }
 }
 
-export const Route = createFileRoute("/_layout/items")({
+export const Route = createFileRoute("/dashboard/monitorings")({
   component: Items,
   validateSearch: (search) => itemsSearchSchema.parse(search),
 })
@@ -52,7 +52,7 @@ function ItemsTable() {
 
   const setPage = (page: number) =>
     navigate({
-      search: (prev: { [key: string]: string }) => ({ ...prev, page }),
+      search: (prev) => ({ ...prev, page }),
     })
 
   const items = data?.data.slice(0, PER_PAGE) ?? []

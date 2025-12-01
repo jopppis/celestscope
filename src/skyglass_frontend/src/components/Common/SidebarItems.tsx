@@ -1,15 +1,22 @@
 import { Box, Flex, Icon, Text } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link as RouterLink } from "@tanstack/react-router"
-import { FiBriefcase, FiHome, FiSettings, FiUsers } from "react-icons/fi"
+import {
+  FiBriefcase,
+  FiGlobe,
+  FiHome,
+  FiSettings,
+  FiUsers,
+} from "react-icons/fi"
 import type { IconType } from "react-icons/lib"
 
 import type { UserPublic } from "@/client"
 
 const items = [
-  { icon: FiHome, title: "Dashboard", path: "/" },
-  { icon: FiBriefcase, title: "Items", path: "/items" },
-  { icon: FiSettings, title: "User Settings", path: "/settings" },
+  { icon: FiHome, title: "Dashboard", path: "/dashboard" },
+  { icon: FiBriefcase, title: "Monitorings", path: "/dashboard/monitorings" },
+  { icon: FiSettings, title: "User Settings", path: "/dashboard/settings" },
+  { icon: FiGlobe, title: "Landing Page", path: "/" },
 ]
 
 interface SidebarItemsProps {
@@ -28,7 +35,11 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
 
   const finalItems: Item[] =
     currentUser?.role === "ADMIN"
-      ? [...items, { icon: FiUsers, title: "Admin", path: "/admin" }]
+      ? [
+          ...items.slice(0, items.length - 1),
+          { icon: FiUsers, title: "Admin", path: "/dashboard/admin" },
+          items[items.length - 1],
+        ]
       : items
 
   const listItems = finalItems.map(({ icon, title, path }) => (
