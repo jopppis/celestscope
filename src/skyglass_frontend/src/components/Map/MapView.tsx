@@ -1,8 +1,17 @@
 import { Box } from "@chakra-ui/react"
+import { type StyleItem, StyleSwitcherControl } from "map-gl-style-switcher"
+import "map-gl-style-switcher/dist/map-gl-style-switcher.css"
 import maplibregl from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
 import { useTheme } from "next-themes"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
+import MapControls from "./MapControls"
+import {
+  type AOI,
+  type SatelliteScene,
+  updateAOILayer,
+  updateScenesLayer,
+} from "./MapLayers"
 
 interface MapViewProps {
   /** Initial center coordinates [longitude, latitude] */
@@ -15,7 +24,28 @@ interface MapViewProps {
   onMapLoad?: (map: maplibregl.Map) => void
   /** Additional CSS classes */
   className?: string
+  /** Areas of Interest to display */
+  aois?: AOI[]
+  /** Satellite scenes to display */
+  scenes?: SatelliteScene[]
 }
+
+const mapStyles: StyleItem[] = [
+  {
+    id: "osm",
+    name: "OpenStreetMap",
+    styleUrl: "osm",
+    image: "https://jopppis.github.io/skyglass-pages/osm.jpg",
+    description: "OpenStreetMap",
+  },
+  {
+    id: "satellite",
+    name: "Satellite",
+    styleUrl: "satellite",
+    image: "https://jopppis.github.io/skyglass-pages/world_imagery.jpeg",
+    description: "Satellite and aerial imagery from Esri",
+  },
+]
 
 const MapView = ({
   initialCenter = [0, 20],
@@ -23,10 +53,14 @@ const MapView = ({
   height = "600px",
   onMapLoad,
   className,
+  aois = [],
+  scenes = [],
 }: MapViewProps) => {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const { resolvedTheme } = useTheme()
+  const [showAOIs, setShowAOIs] = useState(true)
+  const [showScenes, setShowScenes] = useState(true)
 
   useEffect(() => {
     if (!mapContainer.current || map.current) return
@@ -50,6 +84,25 @@ const MapView = ({
       "top-right"
     )
 
+    const styleSwitcher = new StyleSwitcherControl({
+      styles: mapStyles,
+      theme: "auto",
+      showLabels: true,
+      showImages: true,
+      activeStyleId: "street",
+      onAfterStyleChange: (_from, to) => {
+        if (map.current) {
+          const style =
+            to.id === "satellite"
+              ? getSatelliteStyle()
+              : getMapStyle(resolvedTheme)
+          map.current.setStyle(style)
+        }
+      },
+    })
+
+    map.current.addControl(styleSwitcher, "top-left")
+
     map.current.on("load", () => {
       if (map.current && onMapLoad) {
         onMapLoad(map.current)
@@ -68,15 +121,51 @@ const MapView = ({
     }
   }, [resolvedTheme])
 
+  useEffect(() => {
+    if (!map.current) return
+
+    const update = () => {
+      updateAOILayer(map.current!, aois, showAOIs)
+    }
+
+    if (map.current.isStyleLoaded()) {
+      update()
+    } else {
+      map.current.once("style.load", update)
+    }
+  }, [showAOIs, aois])
+
+  useEffect(() => {
+    if (!map.current) return
+
+    const update = () => {
+      updateScenesLayer(map.current!, scenes, showScenes)
+    }
+
+    if (map.current.isStyleLoaded()) {
+      update()
+    } else {
+      map.current.once("style.load", update)
+    }
+  }, [showScenes, scenes])
+
   return (
-    <Box
-      ref={mapContainer}
-      className={className}
-      height={height}
-      width="100%"
-      borderRadius="md"
-      overflow="hidden"
-    />
+    <Box position="relative" width="100%" height={height}>
+      <Box
+        ref={mapContainer}
+        className={className}
+        height="100%"
+        width="100%"
+        borderRadius="md"
+        overflow="hidden"
+      />
+      <MapControls
+        showAOIs={showAOIs}
+        showScenes={showScenes}
+        onToggleAOIs={setShowAOIs}
+        onToggleScenes={setShowScenes}
+      />
+    </Box>
   )
 }
 
@@ -111,6 +200,30 @@ function getMapStyle(theme: string | undefined): maplibregl.StyleSpecification {
               "raster-saturation": -0.5,
             }
           : {},
+      },
+    ],
+  }
+}
+
+function getSatelliteStyle(): maplibregl.StyleSpecification {
+  return {
+    version: 8,
+    sources: {
+      satellite: {
+        type: "raster",
+        tiles: [
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        ],
+        tileSize: 256,
+        attribution:
+          "Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community",
+      },
+    },
+    layers: [
+      {
+        id: "satellite",
+        type: "raster",
+        source: "satellite",
       },
     ],
   }

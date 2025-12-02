@@ -80,16 +80,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Test map rendering performance
    - [x] Create useMap hook for map state management
 
-4. **Map View Page (`/map`)**
-   - [ ] Create map route at `/_layout/map.tsx`
-   - [ ] Implement fullscreen map layout
-   - [ ] Add sidebar for filters and controls (collapsible)
-   - [ ] Integrate MapView component
-   - [ ] Add layer switcher (street/satellite if available)
-   - [ ] Add geolocation control
-   - [ ] Implement map resize handling
-   - [ ] Add loading states during data fetch
-   - [ ] Handle map initialization errors gracefully
+4. **Map View improvements (`/map`)**
+   - [x] Add layer switcher (street/satellite if available)
+   - [x] Add selectors for showing monitorings, scenes and AOIs
 
 5. **AOI Visualization on Map**
    - [ ] Create AOILayer component
