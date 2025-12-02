@@ -1,19 +1,29 @@
 import MapView from "@/components/Map/MapView"
+import MonitoringWizard from "@/components/Monitoring/MonitoringWizard"
 import { useMap } from "@/hooks/useMap"
-import { Box, Container, Heading, VStack } from "@chakra-ui/react"
+import { Box, Button, Container, Flex, Heading, VStack } from "@chakra-ui/react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useState } from "react"
+import { FiPlus } from "react-icons/fi"
 
 export const Route = createFileRoute("/dashboard/map")({
   component: MapPage,
 })
 
 function MapPage() {
-  const { setMapInstance } = useMap()
+  const { mapInstance, setMapInstance } = useMap()
+  const [isWizardOpen, setIsWizardOpen] = useState(false)
 
   return (
     <Container maxW="full" py={4}>
       <VStack gap={4} align="stretch">
-        <Heading size="lg">Map View</Heading>
+        <Flex justify="space-between" align="center">
+          <Heading size="lg">Map View</Heading>
+          <Button onClick={() => setIsWizardOpen(true)} colorPalette="blue">
+            <FiPlus />
+            Create Monitoring
+          </Button>
+        </Flex>
 
         <Box>
           <MapView
@@ -24,6 +34,12 @@ function MapPage() {
           />
         </Box>
       </VStack>
+
+      <MonitoringWizard
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        map={mapInstance}
+      />
     </Container>
   )
 }

@@ -10,6 +10,7 @@ interface MapState {
 
 interface UseMapReturn {
   mapRef: React.MutableRefObject<maplibregl.Map | null>
+  mapInstance: maplibregl.Map | null
   mapState: MapState
   setMapInstance: (map: maplibregl.Map) => void
   flyTo: (center: LngLatLike, zoom?: number) => void
@@ -27,14 +28,16 @@ interface UseMapReturn {
 
 export const useMap = (): UseMapReturn => {
   const mapRef = useRef<maplibregl.Map | null>(null)
+  const [mapInstance, setMapInstance] = useState<maplibregl.Map | null>(null)
   const [mapState, setMapState] = useState<MapState>({
     zoom: 2,
     center: [0, 20],
     bounds: null,
   })
 
-  const setMapInstance = useCallback((map: maplibregl.Map) => {
+  const handleSetMapInstance = useCallback((map: maplibregl.Map) => {
     mapRef.current = map
+    setMapInstance(map)
 
     const updateMapState = () => {
       setMapState({
@@ -113,8 +116,9 @@ export const useMap = (): UseMapReturn => {
 
   return {
     mapRef,
+    mapInstance,
     mapState,
-    setMapInstance,
+    setMapInstance: handleSetMapInstance,
     flyTo,
     fitBounds,
     addLayer,
