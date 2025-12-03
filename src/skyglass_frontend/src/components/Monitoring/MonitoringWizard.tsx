@@ -10,7 +10,6 @@ import { useForm } from "react-hook-form"
 import { AoisService, MonitoringsService, MonitoringTypesService } from "@/client"
 import { toaster } from "@/components/ui/toaster"
 import {
-  DrawerBackdrop,
   DrawerBody,
   DrawerCloseTrigger,
   DrawerContent,
@@ -39,6 +38,7 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
   const [drawnGeometry, setDrawnGeometry] = useState<GeoJSON.Feature | null>(null)
   const [drawnArea, setDrawnArea] = useState<number>(0)
   const [draw, setDraw] = useState<MapboxDraw | null>(null)
+  const [shouldResetOnClose, setShouldResetOnClose] = useState(false)
   const queryClient = useQueryClient()
 
   const {
@@ -103,6 +103,7 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
             map.fitBounds(bounds, { padding: 50 })
           }
 
+          setShouldResetOnClose(true)
           handleClose()
         } catch (error) {
           toaster.create({
@@ -181,14 +182,22 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
   }
 
   const handleClose = () => {
-    setStep(1)
-    setDrawnGeometry(null)
-    setDrawnArea(0)
-    reset()
-    if (draw) {
-      draw.deleteAll()
+    if (shouldResetOnClose) {
+      setStep(1)
+      setDrawnGeometry(null)
+      setDrawnArea(0)
+      reset()
+      if (draw) {
+        draw.deleteAll()
+      }
+      setShouldResetOnClose(false)
     }
     onClose()
+  }
+
+  const handleCancel = () => {
+    setShouldResetOnClose(true)
+    handleClose()
   }
 
   const handleNext = () => {
@@ -259,8 +268,7 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
   )
 
   return (
-    <DrawerRoot open={isOpen} onOpenChange={(e) => !e.open && handleClose()} size="md">
-      <DrawerBackdrop />
+    <DrawerRoot open={isOpen} size="md">
       <DrawerContent>
         <DrawerHeader>
           <Heading size="lg">Create New Monitoring</Heading>
@@ -268,7 +276,7 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
             Step {step} of 4
           </Text>
         </DrawerHeader>
-        <DrawerCloseTrigger />
+        <DrawerCloseTrigger onClick={handleCancel} />
 
         <DrawerBody>
           <form id="monitoring-form" onSubmit={handleSubmit(onSubmit)}>
@@ -445,7 +453,7 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
 
         <DrawerFooter>
           <Flex justify="space-between" width="100%">
-            <Button variant="outline" onClick={handleClose}>
+            <Button variant="outline" onClick={handleCancel}>
               Cancel
             </Button>
             <Flex gap={2}>
