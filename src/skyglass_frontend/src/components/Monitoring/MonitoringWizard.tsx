@@ -34,7 +34,7 @@ interface MonitoringFormData {
 }
 
 const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
-  const [step, setStep] = useState(1)
+  const [step, setStep] = useState(0)
   const [drawnGeometry, setDrawnGeometry] = useState<GeoJSON.Feature | null>(null)
   const [drawnArea, setDrawnArea] = useState<number>(0)
   const [draw, setDraw] = useState<MapboxDraw | null>(null)
@@ -143,6 +143,9 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
         const feature = e.features[0]
         setDrawnGeometry(feature)
         calculateArea(feature)
+        if (step === 0) {
+          setStep(1)
+        }
       }
     }
 
@@ -157,6 +160,9 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
     const handleDelete = () => {
       setDrawnGeometry(null)
       setDrawnArea(0)
+      if (step > 0) {
+        setStep(0)
+      }
     }
 
     map.on("draw.create", handleCreate as never)
@@ -183,7 +189,7 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
 
   const handleClose = () => {
     if (shouldResetOnClose) {
-      setStep(1)
+      setStep(0)
       setDrawnGeometry(null)
       setDrawnArea(0)
       reset()
@@ -201,7 +207,23 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
   }
 
   const handleNext = () => {
-    if (step === 1) {
+    if (step === 0) {
+      if (!drawnGeometry) {
+        toaster.create({
+          title: "Please draw an Area of Interest on the map",
+          type: "error",
+        })
+        return
+      }
+      if (drawnArea > 1000) {
+        toaster.create({
+          title: "Area too large",
+          description: "Maximum area is 1000 sq km",
+          type: "error",
+        })
+        return
+      }
+    } else if (step === 1) {
       if (!watch("name")) {
         toaster.create({
           title: "Name is required",
@@ -223,22 +245,6 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
       if (requiresDefinition && !watch("monitoring_definition")) {
         toaster.create({
           title: "Monitoring definition is required for this type",
-          type: "error",
-        })
-        return
-      }
-    } else if (step === 3) {
-      if (!drawnGeometry) {
-        toaster.create({
-          title: "Please draw an Area of Interest on the map",
-          type: "error",
-        })
-        return
-      }
-      if (drawnArea > 1000) {
-        toaster.create({
-          title: "Area too large",
-          description: "Maximum area is 1000 sq km",
           type: "error",
         })
         return
@@ -273,13 +279,55 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
         <DrawerHeader>
           <Heading size="lg">Create New Monitoring</Heading>
           <Text color="gray.500" fontSize="sm">
-            Step {step} of 4
+            Step {step + 1} of 4
           </Text>
         </DrawerHeader>
         <DrawerCloseTrigger onClick={handleCancel} />
 
         <DrawerBody>
           <form id="monitoring-form" onSubmit={handleSubmit(onSubmit)}>
+            {step === 0 && (
+              <VStack gap={4} align="stretch">
+                <Box>
+                  <Text fontWeight="medium" mb={2}>
+                    Draw Area of Interest
+                  </Text>
+                  <Text fontSize="sm" color="gray.500" mb={4}>
+                    Use the polygon tool on the map to draw the area you want to monitor.
+                    Maximum area: 1000 sq km.
+                  </Text>
+
+                  {drawnGeometry && (
+                    <Box
+                      p={3}
+                      bg={drawnArea > 1000 ? "red.50" : "green.50"}
+                      _dark={{
+                        bg: drawnArea > 1000 ? "red.900" : "green.900",
+                      }}
+                      borderRadius="md"
+                    >
+                      <Text fontWeight="medium">
+                        Area: {drawnArea.toFixed(2)} sq km
+                      </Text>
+                      {drawnArea > 1000 && (
+                        <Text fontSize="sm" color="red.600" _dark={{ color: "red.300" }}>
+                          Area exceeds maximum limit of 1000 sq km
+                        </Text>
+                      )}
+                    </Box>
+                  )}
+
+                  {!drawnGeometry && (
+                    <Box p={3} bg="gray.50" _dark={{ bg: "gray.800" }} borderRadius="md">
+                      <Text fontSize="sm" color="gray.500">
+                        No area drawn yet. Use the polygon tool on the map to draw an area.
+                      </Text>
+                    </Box>
+                  )}
+                </Box>
+              </VStack>
+            )}
+
             {step === 1 && (
               <VStack gap={4} align="stretch">
                 <Field
@@ -360,48 +408,6 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
 
             {step === 3 && (
               <VStack gap={4} align="stretch">
-                <Box>
-                  <Text fontWeight="medium" mb={2}>
-                    Draw Area of Interest
-                  </Text>
-                  <Text fontSize="sm" color="gray.500" mb={4}>
-                    Use the polygon tool on the map to draw the area you want to monitor.
-                    Maximum area: 1000 sq km.
-                  </Text>
-
-                  {drawnGeometry && (
-                    <Box
-                      p={3}
-                      bg={drawnArea > 1000 ? "red.50" : "green.50"}
-                      _dark={{
-                        bg: drawnArea > 1000 ? "red.900" : "green.900",
-                      }}
-                      borderRadius="md"
-                    >
-                      <Text fontWeight="medium">
-                        Area: {drawnArea.toFixed(2)} sq km
-                      </Text>
-                      {drawnArea > 1000 && (
-                        <Text fontSize="sm" color="red.600" _dark={{ color: "red.300" }}>
-                          Area exceeds maximum limit of 1000 sq km
-                        </Text>
-                      )}
-                    </Box>
-                  )}
-
-                  {!drawnGeometry && (
-                    <Box p={3} bg="gray.50" _dark={{ bg: "gray.800" }} borderRadius="md">
-                      <Text fontSize="sm" color="gray.500">
-                        No area drawn yet. Use the polygon tool on the map to draw an area.
-                      </Text>
-                    </Box>
-                  )}
-                </Box>
-              </VStack>
-            )}
-
-            {step === 4 && (
-              <VStack gap={4} align="stretch">
                 <Heading size="md">Review and Confirm</Heading>
 
                 <Box p={4} bg="gray.50" _dark={{ bg: "gray.800" }} borderRadius="md">
@@ -457,12 +463,12 @@ const MonitoringWizard = ({ isOpen, onClose, map }: MonitoringWizardProps) => {
               Cancel
             </Button>
             <Flex gap={2}>
-              {step > 1 && (
+              {step > 0 && (
                 <Button variant="outline" onClick={handleBack}>
                   Back
                 </Button>
               )}
-              {step < 4 ? (
+              {step < 3 ? (
                 <Button onClick={handleNext}>Next</Button>
               ) : (
                 <Button
