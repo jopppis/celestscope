@@ -1,10 +1,13 @@
 import { Box } from "@chakra-ui/react"
+import { MaplibreTerradrawControl } from "@watergis/maplibre-gl-terradraw"
+import "@watergis/maplibre-gl-terradraw/dist/maplibre-gl-terradraw.css"
+import type { Feature, Polygon } from "geojson"
 import { type StyleItem, StyleSwitcherControl } from "map-gl-style-switcher"
 import "map-gl-style-switcher/dist/map-gl-style-switcher.css"
 import maplibregl from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
 import { useTheme } from "next-themes"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import MapControls from "./MapControls"
 import {
   type AOI,
@@ -28,6 +31,12 @@ interface MapViewProps {
   aois?: AOI[]
   /** Satellite scenes to display */
   scenes?: SatelliteScene[]
+  /** Whether drawing mode is enabled */
+  drawingEnabled?: boolean
+  /** Current drawn geometry from parent (used to clear ref when wizard closes) */
+  drawnGeometry?: Feature<Polygon> | null
+  /** Callback when geometry is drawn/changed */
+  onGeometryChange?: (geometry: Feature<Polygon> | null) => void
 }
 
 const mapStyles: StyleItem[] = [
@@ -55,12 +64,112 @@ const MapView = ({
   className,
   aois = [],
   scenes = [],
+  drawingEnabled = false,
+  drawnGeometry,
+  onGeometryChange,
 }: MapViewProps) => {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
+  const drawControl = useRef<MaplibreTerradrawControl | null>(null)
+  const drawingEnabledRef = useRef(drawingEnabled)
+  const drawnGeometryRef = useRef<Feature<Polygon> | null>(null)
   const { resolvedTheme } = useTheme()
   const [showAOIs, setShowAOIs] = useState(true)
   const [showScenes, setShowScenes] = useState(true)
+
+  drawingEnabledRef.current = drawingEnabled
+
+  const checkForFeatures = useCallback(() => {
+    if (!drawControl.current || !onGeometryChange) return
+
+    const terraDraw = drawControl.current.getTerraDrawInstance()
+    if (terraDraw) {
+      const snapshot = terraDraw.getSnapshot()
+      const polygons = snapshot.filter(
+        (f: Feature) =>
+          f.geometry.type === "Polygon" && f.properties?.mode !== "select"
+      )
+
+      if (polygons.length > 1) {
+        const idsToRemove = polygons.slice(0, -1).map((f) => f.id as string)
+        terraDraw.removeFeatures(idsToRemove)
+      }
+
+      if (polygons.length > 0) {
+        const lastPolygon = polygons[polygons.length - 1] as Feature<Polygon>
+        drawnGeometryRef.current = lastPolygon
+        onGeometryChange(lastPolygon)
+      } else {
+        drawnGeometryRef.current = null
+        onGeometryChange(null)
+      }
+    }
+  }, [onGeometryChange])
+
+  const addDrawControl = useCallback(() => {
+    if (!map.current || drawControl.current) return
+
+    const draw = new MaplibreTerradrawControl({
+      modes: ["polygon", "rectangle", "select", "delete-selection", "delete"],
+      open: true,
+    })
+    map.current.addControl(draw, "top-left")
+    drawControl.current = draw
+
+    const initTerraDraw = () => {
+      const terraDraw = draw.getTerraDrawInstance()
+      if (terraDraw?.enabled) {
+        terraDraw.setMode("polygon")
+        if (drawnGeometryRef.current) {
+          terraDraw.addFeatures([
+            {
+              ...drawnGeometryRef.current,
+              properties: {
+                ...drawnGeometryRef.current.properties,
+                mode: "polygon",
+              },
+            },
+          ])
+        }
+        terraDraw.on("change", checkForFeatures)
+      } else {
+        requestAnimationFrame(initTerraDraw)
+      }
+    }
+    requestAnimationFrame(initTerraDraw)
+  }, [checkForFeatures])
+
+  const saveAndRemoveDrawControl = useCallback(() => {
+    if (!map.current || !drawControl.current) return
+
+    const terraDraw = drawControl.current.getTerraDrawInstance()
+    if (terraDraw) {
+      const snapshot = terraDraw.getSnapshot()
+      const polygons = snapshot.filter(
+        (f: Feature) =>
+          f.geometry.type === "Polygon" && f.properties?.mode !== "select"
+      )
+      if (polygons.length > 0) {
+        drawnGeometryRef.current = polygons[
+          polygons.length - 1
+        ] as Feature<Polygon>
+      }
+    }
+    map.current.removeControl(drawControl.current)
+    drawControl.current = null
+  }, [])
+
+  const removeDrawControl = useCallback(() => {
+    if (!map.current || !drawControl.current) return
+
+    const terraDraw = drawControl.current.getTerraDrawInstance()
+    if (terraDraw) {
+      terraDraw.off("change", checkForFeatures)
+      terraDraw.clear()
+    }
+    map.current.removeControl(drawControl.current)
+    drawControl.current = null
+  }, [checkForFeatures])
 
   useEffect(() => {
     if (!mapContainer.current || map.current) return
@@ -92,11 +201,18 @@ const MapView = ({
       activeStyleId: "street",
       onAfterStyleChange: (_from, to) => {
         if (map.current) {
+          saveAndRemoveDrawControl()
           const style =
             to.id === "satellite"
               ? getSatelliteStyle()
               : getMapStyle(resolvedTheme)
           map.current.setStyle(style)
+
+          map.current.once("idle", () => {
+            if (drawingEnabledRef.current && !drawControl.current) {
+              addDrawControl()
+            }
+          })
         }
       },
     })
@@ -117,9 +233,16 @@ const MapView = ({
 
   useEffect(() => {
     if (map.current && resolvedTheme) {
+      saveAndRemoveDrawControl()
       map.current.setStyle(getMapStyle(resolvedTheme))
+
+      map.current.once("idle", () => {
+        if (drawingEnabledRef.current && !drawControl.current) {
+          addDrawControl()
+        }
+      })
     }
-  }, [resolvedTheme])
+  }, [resolvedTheme, addDrawControl, saveAndRemoveDrawControl])
 
   useEffect(() => {
     if (!map.current) return
@@ -148,6 +271,24 @@ const MapView = ({
       map.current.once("style.load", update)
     }
   }, [showScenes, scenes])
+
+  useEffect(() => {
+    if (!map.current) return
+
+    if (drawingEnabled) {
+      if (!drawControl.current) {
+        addDrawControl()
+      }
+    } else {
+      removeDrawControl()
+    }
+  }, [drawingEnabled, addDrawControl, removeDrawControl])
+
+  useEffect(() => {
+    if (drawnGeometry === null) {
+      drawnGeometryRef.current = null
+    }
+  }, [drawnGeometry])
 
   return (
     <Box position="relative" width="100%" height={height}>
