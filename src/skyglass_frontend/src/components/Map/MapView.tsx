@@ -33,6 +33,8 @@ interface MapViewProps {
   scenes?: SatelliteScene[]
   /** Whether drawing mode is enabled */
   drawingEnabled?: boolean
+  /** Current drawn geometry from parent (used to clear ref when wizard closes) */
+  drawnGeometry?: Feature<Polygon> | null
   /** Callback when geometry is drawn/changed */
   onGeometryChange?: (geometry: Feature<Polygon> | null) => void
 }
@@ -63,12 +65,12 @@ const MapView = ({
   aois = [],
   scenes = [],
   drawingEnabled = false,
+  drawnGeometry,
   onGeometryChange,
 }: MapViewProps) => {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const drawControl = useRef<MaplibreTerradrawControl | null>(null)
-  const checkIntervalRef = useRef<number | null>(null)
   const drawingEnabledRef = useRef(drawingEnabled)
   const drawnGeometryRef = useRef<Feature<Polygon> | null>(null)
   const { resolvedTheme } = useTheme()
@@ -129,15 +131,12 @@ const MapView = ({
             },
           ])
         }
+        terraDraw.on("change", checkForFeatures)
       } else {
         requestAnimationFrame(initTerraDraw)
       }
     }
     requestAnimationFrame(initTerraDraw)
-
-    if (!checkIntervalRef.current) {
-      checkIntervalRef.current = window.setInterval(checkForFeatures, 500)
-    }
   }, [checkForFeatures])
 
   const saveAndRemoveDrawControl = useCallback(() => {
@@ -165,17 +164,12 @@ const MapView = ({
 
     const terraDraw = drawControl.current.getTerraDrawInstance()
     if (terraDraw) {
+      terraDraw.off("change", checkForFeatures)
       terraDraw.clear()
     }
     map.current.removeControl(drawControl.current)
     drawControl.current = null
-    drawnGeometryRef.current = null
-
-    if (checkIntervalRef.current) {
-      clearInterval(checkIntervalRef.current)
-      checkIntervalRef.current = null
-    }
-  }, [])
+  }, [checkForFeatures])
 
   useEffect(() => {
     if (!mapContainer.current || map.current) return
@@ -288,14 +282,13 @@ const MapView = ({
     } else {
       removeDrawControl()
     }
-
-    return () => {
-      if (checkIntervalRef.current) {
-        clearInterval(checkIntervalRef.current)
-        checkIntervalRef.current = null
-      }
-    }
   }, [drawingEnabled, addDrawControl, removeDrawControl])
+
+  useEffect(() => {
+    if (drawnGeometry === null) {
+      drawnGeometryRef.current = null
+    }
+  }, [drawnGeometry])
 
   return (
     <Box position="relative" width="100%" height={height}>

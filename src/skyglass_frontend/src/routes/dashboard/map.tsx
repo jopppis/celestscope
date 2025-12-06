@@ -52,6 +52,7 @@ function MapPage() {
             height="calc(100vh - 250px)"
             onMapLoad={setMapInstance}
             drawingEnabled={drawingEnabled}
+            drawnGeometry={drawnGeometry}
             onGeometryChange={handleGeometryChange}
           />
         </Box>

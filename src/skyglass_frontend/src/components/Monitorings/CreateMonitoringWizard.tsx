@@ -601,14 +601,16 @@ const DrawingModeCard = ({
                   color="blue.700"
                   _dark={{ color: "blue.300" }}
                 >
-                  • Click on the map to add points to your polygon
+                  • Click on the map to add points to polygon or to draw a
+                  rectangle
                 </Text>
                 <Text
                   fontSize="sm"
                   color="blue.700"
                   _dark={{ color: "blue.300" }}
                 >
-                  • Double-click to finish drawing the polygon
+                  • Finish drawing the polygon by click on a vertex or by
+                  pressing Enter
                 </Text>
                 <Text
                   fontSize="sm"
