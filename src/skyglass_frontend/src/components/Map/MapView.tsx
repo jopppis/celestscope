@@ -75,11 +75,15 @@ const MapView = ({
   const drawnGeometryRef = useRef<Feature<Polygon> | null>(null)
   const addDrawControlRef = useRef<(() => void) | null>(null)
   const saveAndRemoveDrawControlRef = useRef<(() => void) | null>(null)
+  const initialCenterRef = useRef(initialCenter)
+  const initialZoomRef = useRef(initialZoom)
+  const onMapLoadRef = useRef(onMapLoad)
   const { resolvedTheme } = useTheme()
   const [showAOIs, setShowAOIs] = useState(true)
   const [showScenes, setShowScenes] = useState(true)
 
   drawingEnabledRef.current = drawingEnabled
+  onMapLoadRef.current = onMapLoad
 
   const checkForFeatures = useCallback(() => {
     if (!drawControl.current || !onGeometryChange) return
@@ -182,8 +186,8 @@ const MapView = ({
     map.current = new maplibregl.Map({
       container: mapContainer.current,
       style: getMapStyle(resolvedTheme),
-      center: initialCenter,
-      zoom: initialZoom,
+      center: initialCenterRef.current,
+      zoom: initialZoomRef.current,
     })
 
     map.current.addControl(new maplibregl.NavigationControl(), "top-right")
@@ -225,8 +229,8 @@ const MapView = ({
     map.current.addControl(styleSwitcher, "top-left")
 
     map.current.on("load", () => {
-      if (map.current && onMapLoad) {
-        onMapLoad(map.current)
+      if (map.current && onMapLoadRef.current) {
+        onMapLoadRef.current(map.current)
       }
     })
 
@@ -234,7 +238,7 @@ const MapView = ({
       map.current?.remove()
       map.current = null
     }
-  }, [resolvedTheme, initialCenter, initialZoom, onMapLoad])
+  }, [resolvedTheme])
 
   useEffect(() => {
     if (map.current && resolvedTheme) {
