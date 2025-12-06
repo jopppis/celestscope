@@ -34,6 +34,7 @@ import {
   FaPlus,
   FaTimes,
 } from "react-icons/fa"
+import { type GeoJSONPolygon, stringify as geojsonToWkt } from "wellknown"
 import {
   DialogBody,
   DialogCloseTrigger,
@@ -126,7 +127,9 @@ const CreateMonitoringWizard = ({
         requestBody: monitoringData,
       })
 
-      const wkt = geojsonToWkt(drawnGeometry.geometry)
+      const wkt = geojsonToWkt(
+        drawnGeometry.geometry as unknown as GeoJSONPolygon
+      )
       await AoisService.createAoi({
         monitoringId: monitoring.id,
         requestBody: {
@@ -658,12 +661,6 @@ const DrawingModeCard = ({
       </VStack>
     </Box>
   )
-}
-
-function geojsonToWkt(geometry: Polygon): string {
-  const coords = geometry.coordinates[0]
-  const wktCoords = coords.map((c) => `${c[0]} ${c[1]}`).join(", ")
-  return `POLYGON((${wktCoords}))`
 }
 
 export default CreateMonitoringWizard
