@@ -1,0 +1,667 @@
+import {
+  AoisService,
+  type MonitoringCreate,
+  type MonitoringType,
+  type MonitoringTypePublic,
+  MonitoringTypesService,
+  MonitoringsService,
+} from "@/client"
+import type { ApiError } from "@/client/core/ApiError"
+import useAuth from "@/hooks/useAuth"
+import useCustomToast from "@/hooks/useCustomToast"
+import { handleError } from "@/utils"
+import {
+  Box,
+  Button,
+  HStack,
+  Input,
+  NativeSelectField,
+  NativeSelectRoot,
+  Text,
+  Textarea,
+  VStack,
+} from "@chakra-ui/react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import * as turf from "@turf/turf"
+import type { Feature, Polygon } from "geojson"
+import { useEffect, useState } from "react"
+import { Controller, useForm } from "react-hook-form"
+import {
+  FaChevronDown,
+  FaChevronLeft,
+  FaChevronRight,
+  FaChevronUp,
+  FaPlus,
+  FaTimes,
+} from "react-icons/fa"
+import {
+  DialogBody,
+  DialogCloseTrigger,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
+} from "../ui/dialog"
+import { Field } from "../ui/field"
+
+interface WizardFormData {
+  name: string
+  description: string
+  monitoring_type: MonitoringType
+  monitoring_definition: string
+}
+
+interface CreateMonitoringWizardProps {
+  drawnGeometry: Feature<Polygon> | null
+  onDrawingModeChange: (enabled: boolean) => void
+  onClose: () => void
+}
+
+const STEPS = ["Basic Info", "Monitoring Type", "Draw AOI", "Review"]
+
+const MIN_NAME_LENGTH = 3
+const MIN_DEFINITION_LENGTH = 20
+const MAX_AOI_AREA_SQ_KM = 100
+
+const CreateMonitoringWizard = ({
+  drawnGeometry,
+  onDrawingModeChange,
+  onClose,
+}: CreateMonitoringWizardProps) => {
+  const [isOpen, setIsOpen] = useState(false)
+  const [currentStep, setCurrentStep] = useState(0)
+  const [areaError, setAreaError] = useState<string | null>(null)
+
+  const queryClient = useQueryClient()
+  const { showSuccessToast } = useCustomToast()
+  const { user } = useAuth()
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm<WizardFormData>({
+    mode: "onBlur",
+    defaultValues: {
+      name: "",
+      description: "",
+      monitoring_type: "natural_language",
+      monitoring_definition: "",
+    },
+  })
+
+  const { data: monitoringTypes } = useQuery({
+    queryKey: ["monitoringTypes"],
+    queryFn: MonitoringTypesService.listMonitoringTypes,
+  })
+
+  const selectedType = watch("monitoring_type")
+  const selectedTypeInfo = monitoringTypes?.data.find(
+    (t: MonitoringTypePublic) => t.type === selectedType
+  )
+
+  const createMonitoringMutation = useMutation({
+    mutationFn: async (data: WizardFormData) => {
+      if (!user?.id || !drawnGeometry) {
+        throw new Error("Missing required data")
+      }
+
+      const monitoringData: MonitoringCreate = {
+        name: data.name,
+        description: data.description || null,
+        monitoring_type: data.monitoring_type,
+        monitoring_definition: selectedTypeInfo?.requires_definition
+          ? data.monitoring_definition
+          : null,
+        active: true,
+        user_id: user.id,
+      }
+
+      const monitoring = await MonitoringsService.createMonitoring({
+        requestBody: monitoringData,
+      })
+
+      const wkt = geojsonToWkt(drawnGeometry.geometry)
+      await AoisService.createAoi({
+        monitoringId: monitoring.id,
+        requestBody: {
+          monitoring_id: monitoring.id,
+          geometry: wkt,
+        },
+      })
+
+      return monitoring
+    },
+    onSuccess: () => {
+      showSuccessToast("Monitoring created successfully.")
+      handleClose()
+    },
+    onError: (err: ApiError) => {
+      handleError(err)
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["monitorings"] })
+      queryClient.invalidateQueries({ queryKey: ["userStats"] })
+    },
+  })
+
+  const handleClose = () => {
+    setIsOpen(false)
+    setCurrentStep(0)
+    setAreaError(null)
+    onClose()
+    reset()
+  }
+
+  useEffect(() => {
+    setAreaError(null)
+
+    if (drawnGeometry) {
+      const areaM2 = turf.area(drawnGeometry)
+      const areaSqKm = areaM2 / 1_000_000
+
+      if (areaSqKm > MAX_AOI_AREA_SQ_KM) {
+        setAreaError(
+          `Area (${areaSqKm.toFixed(1)} km²) exceeds maximum allowed (${MAX_AOI_AREA_SQ_KM} km²)`
+        )
+      }
+    }
+  }, [drawnGeometry])
+
+  useEffect(() => {
+    onDrawingModeChange(isOpen && currentStep === 2)
+  }, [isOpen, currentStep, onDrawingModeChange])
+
+  const canProceed = () => {
+    switch (currentStep) {
+      case 0:
+        return watch("name").trim().length >= MIN_NAME_LENGTH
+      case 1:
+        if (selectedTypeInfo?.requires_definition) {
+          return (
+            watch("monitoring_definition").trim().length >=
+            MIN_DEFINITION_LENGTH
+          )
+        }
+        return true
+      case 2:
+        return drawnGeometry !== null && !areaError
+      case 3:
+        return true
+      default:
+        return false
+    }
+  }
+
+  const handleNext = () => {
+    if (currentStep < STEPS.length - 1) {
+      setCurrentStep(currentStep + 1)
+    }
+  }
+
+  const handleBack = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1)
+    }
+  }
+
+  const onSubmit = (data: WizardFormData) => {
+    createMonitoringMutation.mutate(data)
+  }
+
+  const formValues = watch()
+  const calculatedArea = drawnGeometry
+    ? (turf.area(drawnGeometry) / 1_000_000).toFixed(2)
+    : null
+
+  const isDrawingStep = currentStep === 2
+  const showModal = isOpen && !isDrawingStep
+
+  return (
+    <>
+      <DialogRoot
+        size="lg"
+        placement="center"
+        open={showModal}
+        onOpenChange={({ open }) => {
+          if (!open && !isDrawingStep) handleClose()
+        }}
+      >
+        <DialogTrigger asChild>
+          <Button colorPalette="blue" onClick={() => setIsOpen(true)}>
+            <FaPlus />
+            Create Monitoring
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create New Monitoring</DialogTitle>
+          </DialogHeader>
+
+          <DialogBody>
+            <VStack gap={4} align="stretch">
+              <HStack gap={2} justify="center" mb={4}>
+                {STEPS.map((step, idx) => (
+                  <HStack key={step} gap={1}>
+                    <Box
+                      w="8"
+                      h="8"
+                      borderRadius="full"
+                      bg={
+                        idx < currentStep
+                          ? "green.500"
+                          : idx === currentStep
+                            ? "blue.500"
+                            : "gray.200"
+                      }
+                      color={idx <= currentStep ? "white" : "gray.600"}
+                      display="flex"
+                      alignItems="center"
+                      justifyContent="center"
+                      fontWeight="bold"
+                      fontSize="sm"
+                    >
+                      {idx + 1}
+                    </Box>
+                    {idx < STEPS.length - 1 && (
+                      <Box
+                        w="6"
+                        h="1"
+                        bg={idx < currentStep ? "green.500" : "gray.200"}
+                      />
+                    )}
+                  </HStack>
+                ))}
+              </HStack>
+
+              <Text fontWeight="semibold" fontSize="lg" mb={2}>
+                {STEPS[currentStep]}
+              </Text>
+
+              {currentStep === 0 && (
+                <VStack gap={4} align="stretch">
+                  <Field
+                    required
+                    invalid={!!errors.name}
+                    errorText={errors.name?.message}
+                    label="Monitoring Name"
+                  >
+                    <Input
+                      {...register("name", {
+                        required: "Name is required",
+                        minLength: {
+                          value: MIN_NAME_LENGTH,
+                          message: `Name must be at least ${MIN_NAME_LENGTH} characters`,
+                        },
+                      })}
+                      placeholder="e.g., My Forest Monitoring"
+                    />
+                  </Field>
+
+                  <Field
+                    invalid={!!errors.description}
+                    errorText={errors.description?.message}
+                    label="Description"
+                  >
+                    <Textarea
+                      {...register("description")}
+                      placeholder="Optional description of what you want to monitor"
+                      rows={3}
+                    />
+                  </Field>
+                </VStack>
+              )}
+
+              {currentStep === 1 && (
+                <VStack gap={4} align="stretch">
+                  <Field
+                    required
+                    invalid={!!errors.monitoring_type}
+                    errorText={errors.monitoring_type?.message}
+                    label="Monitoring Type"
+                  >
+                    <Controller
+                      name="monitoring_type"
+                      control={control}
+                      rules={{ required: "Please select a monitoring type" }}
+                      render={({ field }) => (
+                        <NativeSelectRoot>
+                          <NativeSelectField {...field}>
+                            {monitoringTypes?.data.map(
+                              (t: MonitoringTypePublic) => (
+                                <option key={t.type} value={t.type}>
+                                  {t.name}
+                                </option>
+                              )
+                            )}
+                          </NativeSelectField>
+                        </NativeSelectRoot>
+                      )}
+                    />
+                  </Field>
+
+                  {selectedTypeInfo && (
+                    <Box
+                      p={3}
+                      bg="gray.50"
+                      _dark={{ bg: "gray.800" }}
+                      borderRadius="md"
+                    >
+                      <Text
+                        fontSize="sm"
+                        color="gray.600"
+                        _dark={{ color: "gray.400" }}
+                      >
+                        {selectedTypeInfo.description}
+                      </Text>
+                    </Box>
+                  )}
+
+                  {selectedTypeInfo?.requires_definition && (
+                    <Field
+                      required
+                      invalid={!!errors.monitoring_definition}
+                      errorText={errors.monitoring_definition?.message}
+                      label="What do you want to detect?"
+                    >
+                      <Textarea
+                        {...register("monitoring_definition", {
+                          required: selectedTypeInfo?.requires_definition
+                            ? "Please describe what you want to detect"
+                            : false,
+                          minLength: selectedTypeInfo?.requires_definition
+                            ? {
+                                value: MIN_DEFINITION_LENGTH,
+                                message: `Description must be at least ${MIN_DEFINITION_LENGTH} characters`,
+                              }
+                            : undefined,
+                        })}
+                        placeholder="Describe in natural language what changes or events you want to be alerted about..."
+                        rows={4}
+                      />
+                    </Field>
+                  )}
+                </VStack>
+              )}
+
+              {currentStep === 3 && (
+                <VStack gap={4} align="stretch">
+                  <Text
+                    fontSize="sm"
+                    color="gray.600"
+                    _dark={{ color: "gray.400" }}
+                    mb={2}
+                  >
+                    Review your monitoring configuration before creating.
+                  </Text>
+
+                  <Box
+                    p={4}
+                    bg="gray.50"
+                    _dark={{ bg: "gray.800" }}
+                    borderRadius="md"
+                  >
+                    <VStack gap={3} align="stretch">
+                      <Box>
+                        <Text
+                          fontSize="xs"
+                          color="gray.500"
+                          fontWeight="semibold"
+                        >
+                          NAME
+                        </Text>
+                        <Text>{formValues.name}</Text>
+                      </Box>
+
+                      {formValues.description && (
+                        <Box>
+                          <Text
+                            fontSize="xs"
+                            color="gray.500"
+                            fontWeight="semibold"
+                          >
+                            DESCRIPTION
+                          </Text>
+                          <Text>{formValues.description}</Text>
+                        </Box>
+                      )}
+
+                      <Box>
+                        <Text
+                          fontSize="xs"
+                          color="gray.500"
+                          fontWeight="semibold"
+                        >
+                          MONITORING TYPE
+                        </Text>
+                        <Text>
+                          {selectedTypeInfo?.name || formValues.monitoring_type}
+                        </Text>
+                      </Box>
+
+                      {selectedTypeInfo?.requires_definition &&
+                        formValues.monitoring_definition && (
+                          <Box>
+                            <Text
+                              fontSize="xs"
+                              color="gray.500"
+                              fontWeight="semibold"
+                            >
+                              DETECTION CRITERIA
+                            </Text>
+                            <Text>{formValues.monitoring_definition}</Text>
+                          </Box>
+                        )}
+
+                      <Box>
+                        <Text
+                          fontSize="xs"
+                          color="gray.500"
+                          fontWeight="semibold"
+                        >
+                          AREA OF INTEREST
+                        </Text>
+                        <Text>{calculatedArea} km²</Text>
+                      </Box>
+                    </VStack>
+                  </Box>
+                </VStack>
+              )}
+            </VStack>
+          </DialogBody>
+
+          <DialogFooter>
+            <HStack gap={2} justify="space-between" w="full">
+              <Button
+                variant="ghost"
+                onClick={handleBack}
+                disabled={currentStep === 0}
+              >
+                <FaChevronLeft />
+                Back
+              </Button>
+
+              {currentStep < STEPS.length - 1 ? (
+                <Button
+                  colorPalette="blue"
+                  onClick={handleNext}
+                  disabled={!canProceed()}
+                >
+                  Next
+                  <FaChevronRight />
+                </Button>
+              ) : (
+                <Button
+                  colorPalette="green"
+                  onClick={handleSubmit(onSubmit)}
+                  loading={createMonitoringMutation.isPending}
+                  disabled={!canProceed()}
+                >
+                  Create Monitoring
+                </Button>
+              )}
+            </HStack>
+          </DialogFooter>
+
+          <DialogCloseTrigger />
+        </DialogContent>
+      </DialogRoot>
+
+      {isOpen && isDrawingStep && (
+        <DrawingModeCard
+          drawnGeometry={drawnGeometry}
+          calculatedArea={calculatedArea}
+          areaError={areaError}
+          onBack={handleBack}
+          onClose={handleClose}
+          onContinue={handleNext}
+          canContinue={canProceed()}
+        />
+      )}
+    </>
+  )
+}
+
+interface DrawingModeCardProps {
+  drawnGeometry: Feature<Polygon> | null
+  calculatedArea: string | null
+  areaError: string | null
+  onBack: () => void
+  onClose: () => void
+  onContinue: () => void
+  canContinue: boolean
+}
+
+const DrawingModeCard = ({
+  drawnGeometry,
+  calculatedArea,
+  areaError,
+  onBack,
+  onClose,
+  onContinue,
+  canContinue,
+}: DrawingModeCardProps) => {
+  const [showHints, setShowHints] = useState(true)
+
+  return (
+    <Box
+      position="fixed"
+      top="100px"
+      left="50%"
+      transform="translateX(-50%)"
+      zIndex="1000"
+      bg="white"
+      _dark={{ bg: "gray.800" }}
+      borderRadius="xl"
+      boxShadow="xl"
+      p={6}
+      minW="400px"
+      maxW="500px"
+    >
+      <VStack gap={4} align="stretch">
+        <HStack justify="space-between" align="center">
+          <Text fontWeight="semibold" fontSize="lg">
+            Draw AOI
+          </Text>
+          <HStack gap={1}>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => setShowHints(!showHints)}
+              title={showHints ? "Hide hints" : "Show hints"}
+            >
+              {showHints ? <FaChevronUp /> : <FaChevronDown />}
+            </Button>
+            <Button size="xs" variant="ghost" onClick={onClose}>
+              <FaTimes />
+            </Button>
+          </HStack>
+        </HStack>
+
+        {showHints && (
+          <VStack align="stretch" gap={3}>
+            <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
+              Draw a polygon or rectangle on the map to define your monitoring
+              area.
+            </Text>
+            <Box
+              p={3}
+              bg="blue.50"
+              _dark={{ bg: "blue.900" }}
+              borderRadius="md"
+            >
+              <VStack align="stretch" gap={2}>
+                <Text
+                  fontSize="sm"
+                  color="blue.700"
+                  _dark={{ color: "blue.300" }}
+                >
+                  • Click on the map to add points to your polygon
+                </Text>
+                <Text
+                  fontSize="sm"
+                  color="blue.700"
+                  _dark={{ color: "blue.300" }}
+                >
+                  • Double-click to finish drawing the polygon
+                </Text>
+                <Text
+                  fontSize="sm"
+                  color="blue.700"
+                  _dark={{ color: "blue.300" }}
+                >
+                  • Maximum monitored area: {MAX_AOI_AREA_SQ_KM} km²
+                </Text>
+              </VStack>
+            </Box>
+          </VStack>
+        )}
+
+        {drawnGeometry && (
+          <Box
+            p={3}
+            bg={areaError ? "red.50" : "green.50"}
+            _dark={{ bg: areaError ? "red.900" : "green.900" }}
+            borderRadius="md"
+          >
+            <Text
+              fontSize="sm"
+              color={areaError ? "red.600" : "green.600"}
+              _dark={{ color: areaError ? "red.300" : "green.300" }}
+            >
+              {areaError || `Area: ${calculatedArea} km²`}
+            </Text>
+          </Box>
+        )}
+
+        <HStack gap={2} justify="space-between">
+          <Button variant="ghost" onClick={onBack}>
+            <FaChevronLeft />
+            Back
+          </Button>
+          <Button
+            colorPalette="blue"
+            onClick={onContinue}
+            disabled={!canContinue}
+          >
+            Next
+            <FaChevronRight />
+          </Button>
+        </HStack>
+      </VStack>
+    </Box>
+  )
+}
+
+function geojsonToWkt(geometry: Polygon): string {
+  const coords = geometry.coordinates[0]
+  const wktCoords = coords.map((c) => `${c[0]} ${c[1]}`).join(", ")
+  return `POLYGON((${wktCoords}))`
+}
+
+export default CreateMonitoringWizard

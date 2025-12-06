@@ -11,4 +11,17 @@ export default defineConfig({
     },
   },
   plugins: [react(), TanStackRouterVite()],
+  optimizeDeps: {
+    include: [
+      "terra-draw",
+      "terra-draw-maplibre-gl-adapter",
+      "@watergis/maplibre-gl-terradraw",
+    ],
+    esbuildOptions: {
+      target: "es2022",
+    },
+  },
+  esbuild: {
+    target: "es2022",
+  },
 })
