@@ -1,4 +1,3 @@
-import type maplibregl from "maplibre-gl"
 import maplibregl from "maplibre-gl"
 import { wktToGeoJSON } from "./wktUtils"
 

@@ -109,22 +109,21 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Implement lazy loading (only fetch scenes when zoomed in enough)
    - [ ] Test performance with many scenes
 
-7. **Drawing and Creating Monitorings**
-   - [ ] Integrate @mapbox/mapbox-gl-draw plugin
-   - [ ] Add drawing controls to map (draw polygon button)
-   - [ ] Implement polygon drawing mode
-   - [ ] Add real-time area calculation using @turf/area
-   - [ ] Validate AOI size (max based on user tier)
-   - [ ] Show validation errors on map
-   - [ ] Create MonitoringWizard component (modal or drawer)
-   - [ ] Step 1: Basic info form (name, description)
-   - [ ] Step 2: Select monitoring type dropdown (`GET /monitoring-types`)
-   - [ ] Step 3: Draw AOI (or edit existing drawing)
-   - [ ] Step 4: Review and confirm (show summary)
-   - [ ] Submit to `POST /monitorings` and `POST /monitorings/{id}/aois`
-   - [ ] Handle API errors with user-friendly messages
-   - [ ] After creation, zoom to new AOI and close wizard
-   - [ ] Clear drawing mode and refresh map data
+7. **Drawing and Creating Monitorings** ✅
+   - [x] Integrate drawing method
+   - [x] Add drawing controls to map (draw polygon button)
+   - [x] Implement polygon drawing mode
+   - [x] Add real-time area calculation using @turf/area
+   - [x] Validate AOI size (max based on user tier)
+   - [x] Show validation errors on map
+   - [x] Create MonitoringWizard component (modal or drawer)
+   - [x] Step 1: Basic info form (name, description)
+   - [x] Step 2: Select monitoring type dropdown (`GET /monitoring-types`)
+   - [x] Step 3: Draw AOI (or edit existing drawing)
+   - [x] Step 4: Review and confirm (show summary)
+   - [x] Submit to `POST /monitorings` and `POST /monitorings/{id}/aois`
+   - [x] Handle API errors with user-friendly messages
+   - [x] Clear drawing mode and refresh map data
 
 8. **Editing and Deleting AOIs**
    - [ ] Enable edit mode for selected AOI

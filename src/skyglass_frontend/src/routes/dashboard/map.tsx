@@ -1,15 +1,17 @@
-import MapView from "@/components/Map/MapView"
-import type { AOI, SatelliteScene } from "@/components/Map/MapLayers"
-import { useMap } from "@/hooks/useMap"
 import {
+  InterpretationsService,
   MonitoringsService,
   ScenesService,
-  InterpretationsService,
 } from "@/client"
-import { Box, Container, Heading, VStack } from "@chakra-ui/react"
-import { createFileRoute } from "@tanstack/react-router"
+import type { AOI, SatelliteScene } from "@/components/Map/MapLayers"
+import MapView from "@/components/Map/MapView"
+import CreateMonitoringWizard from "@/components/Monitorings/CreateMonitoringWizard"
+import { useMap } from "@/hooks/useMap"
+import { Box, Container, HStack, Heading, VStack } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { useMemo } from "react"
+import { createFileRoute } from "@tanstack/react-router"
+import type { Feature, Polygon } from "geojson"
+import { useCallback, useMemo, useState } from "react"
 
 export const Route = createFileRoute("/dashboard/map")({
   component: MapPage,
@@ -17,6 +19,26 @@ export const Route = createFileRoute("/dashboard/map")({
 
 function MapPage() {
   const { setMapInstance } = useMap()
+  const [drawingEnabled, setDrawingEnabled] = useState(false)
+  const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
+    null
+  )
+
+  const handleDrawingModeChange = useCallback((enabled: boolean) => {
+    setDrawingEnabled(enabled)
+  }, [])
+
+  const handleWizardClose = useCallback(() => {
+    setDrawingEnabled(false)
+    setDrawnGeometry(null)
+  }, [])
+
+  const handleGeometryChange = useCallback(
+    (geometry: Feature<Polygon> | null) => {
+      setDrawnGeometry(geometry)
+    },
+    []
+  )
 
   const { data: monitoringsData } = useQuery({
     queryKey: ["monitorings"],
@@ -109,7 +131,14 @@ function MapPage() {
   return (
     <Container maxW="full" py={4}>
       <VStack gap={4} align="stretch">
-        <Heading size="lg">Map View</Heading>
+        <HStack justify="space-between" align="center">
+          <Heading size="lg">Map View</Heading>
+          <CreateMonitoringWizard
+            drawnGeometry={drawnGeometry}
+            onDrawingModeChange={handleDrawingModeChange}
+            onClose={handleWizardClose}
+          />
+        </HStack>
 
         <Box>
           <MapView
@@ -119,6 +148,9 @@ function MapPage() {
             onMapLoad={setMapInstance}
             aois={aois}
             scenes={scenes}
+            drawingEnabled={drawingEnabled}
+            drawnGeometry={drawnGeometry}
+            onGeometryChange={handleGeometryChange}
           />
         </Box>
       </VStack>
