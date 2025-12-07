@@ -11,25 +11,40 @@ import { Box, Container, HStack, Heading, VStack } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import type { Feature, Polygon } from "geojson"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { parse as wktToGeoJSON } from "wellknown"
+import { z } from "zod"
+
+const mapSearchSchema = z.object({
+  createMonitoring: z.boolean().optional(),
+})
 
 export const Route = createFileRoute("/dashboard/map")({
   component: MapPage,
+  validateSearch: (search) => mapSearchSchema.parse(search),
 })
 
 function MapPage() {
+  const { createMonitoring } = Route.useSearch()
   const { fitBounds: mapFitBounds, setMapInstance } = useMap()
+  const [wizardOpen, setWizardOpen] = useState(false)
   const [drawingEnabled, setDrawingEnabled] = useState(false)
   const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
     null
   )
+
+  useEffect(() => {
+    if (createMonitoring) {
+      setWizardOpen(true)
+    }
+  }, [createMonitoring])
 
   const handleDrawingModeChange = useCallback((enabled: boolean) => {
     setDrawingEnabled(enabled)
   }, [])
 
   const handleWizardClose = useCallback(() => {
+    setWizardOpen(false)
     setDrawingEnabled(false)
     setDrawnGeometry(null)
   }, [])
@@ -163,6 +178,8 @@ function MapPage() {
         <HStack justify="space-between" align="center">
           <Heading size="lg">Map View</Heading>
           <CreateMonitoringWizard
+            isOpen={wizardOpen}
+            onOpenChange={setWizardOpen}
             drawnGeometry={drawnGeometry}
             onDrawingModeChange={handleDrawingModeChange}
             onClose={handleWizardClose}

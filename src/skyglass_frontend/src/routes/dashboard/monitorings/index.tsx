@@ -166,7 +166,7 @@ function Monitorings() {
   const navigate = useNavigate()
 
   const handleCreateMonitoring = () => {
-    navigate({ to: "/dashboard/map" })
+    navigate({ to: "/dashboard/map", search: { createMonitoring: true } })
   }
 
   return (
