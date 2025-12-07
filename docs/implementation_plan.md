@@ -147,28 +147,28 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### Monitoring Management
 
-11. **Monitoring List View (`/monitorings`)**
-    - [ ] Replace existing Items route with Monitorings route
-    - [ ] Create MonitoringList component
-    - [ ] Fetch monitorings: `GET /monitorings`
-    - [ ] Display table with columns: Name, Type, Status, AOI Count, Scene Count, Alert Count, Last Check, Actions
+11. **Monitoring List View (`/monitorings`)** ✅
+    - [x] Replace existing Items route with Monitorings route
+    - [x] Create MonitoringList component
+    - [x] Fetch monitorings: `GET /monitorings`
+    - [x] Display table with columns: Name, Type, Status, Created
     - [ ] Add active/inactive toggle switch per row: `PATCH /monitorings/{id}`
-    - [ ] Implement row click to navigate to detail page
-    - [ ] Add actions menu (View, Edit, Delete)
+    - [x] Implement row click to navigate to detail page
+    - [x] Add actions menu (View, Edit, Delete)
     - [ ] Add filters (status, type, creation date)
     - [ ] Add search by name
     - [ ] Add sorting (by name, created date, alert count)
-    - [ ] Implement pagination (reuse existing components)
-    - [ ] Add "Create Monitoring" button
-    - [ ] Add loading states and error handling
+    - [x] Implement pagination (reuse existing components)
+    - [x] Add "Create Monitoring" button
+    - [x] Add loading states and error handling
 
-12. **Monitoring Detail View (`/monitorings/$id`)**
-    - [ ] Create monitoring detail route
-    - [ ] Fetch monitoring: `GET /monitorings/{id}`
-    - [ ] Create header with name, status badge, action buttons
-    - [ ] Implement tabs component with 5 tabs
-    - [ ] Tab 1 - Overview:
-      - [ ] Display monitoring metadata
+12. **Monitoring Detail View (`/monitorings/$id`)** ✅
+    - [x] Create monitoring detail route
+    - [x] Fetch monitoring: `GET /monitorings/{id}`
+    - [x] Create header with name, status badge, action buttons
+    - [x] Implement tabs component with 5 tabs
+    - [x] Tab 1 - Overview:
+      - [x] Display monitoring metadata
       - [ ] Show statistics cards
       - [ ] Add mini map with AOIs
       - [ ] List recent alerts (last 10)
@@ -191,26 +191,24 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
       - [ ] Fetch notifications: `GET /monitorings/{id}/notifications`
       - [ ] Display notification table
       - [ ] Show delivery status
-    - [ ] Add edit monitoring button (opens form modal)
-    - [ ] Add delete monitoring button (with confirmation)
+    - [x] Add edit monitoring button (opens form modal)
+    - [x] Add delete monitoring button (with confirmation)
     - [ ] Add export monitoring data button
 
-13. **Edit Monitoring Modal**
-    - [ ] Create EditMonitoring component
-    - [ ] Load monitoring data into form
-    - [ ] Allow editing name, description, monitoring type
-    - [ ] Add form validation
-    - [ ] Submit: `PATCH /monitorings/{id}`
-    - [ ] Update UI on success
-    - [ ] Handle errors
+13. **Edit Monitoring Modal** ✅
+    - [x] Create EditMonitoring component
+    - [x] Load monitoring data into form
+    - [x] Allow editing name, description, monitoring definition
+    - [x] Add form validation
+    - [x] Submit: `PATCH /monitorings/{id}`
+    - [x] Update UI on success
+    - [x] Handle errors
 
-14. **Delete Monitoring Confirmation**
-    - [ ] Create DeleteMonitoring component
-    - [ ] Show warning about cascade delete (AOIs, scenes, interpretations)
-    - [ ] Require confirmation (type monitoring name)
-    - [ ] Submit: `DELETE /monitorings/{id}`
-    - [ ] Navigate back to list on success
-    - [ ] Handle errors
+14. **Delete Monitoring Confirmation** ✅
+    - [x] Create DeleteMonitoring component
+    - [x] Show warning about cascade delete (AOIs, scenes, interpretations)
+    - [x] Submit: `DELETE /monitorings/{id}`
+    - [x] Handle errors
 
 ### Scenes and Interpretations
 

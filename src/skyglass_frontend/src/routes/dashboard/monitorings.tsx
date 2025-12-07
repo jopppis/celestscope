@@ -1,8 +1,11 @@
 import {
+  Badge,
+  Button,
   Container,
   EmptyState,
   Flex,
   Heading,
+  HStack,
   Table,
   VStack,
 } from "@chakra-ui/react"
@@ -11,9 +14,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { FiSearch } from "react-icons/fi"
 import { z } from "zod"
 
-import { ItemsService } from "@/client"
-import { ItemActionsMenu } from "@/components/Common/ItemActionsMenu"
-import AddItem from "@/components/Items/AddItem"
+import { MonitoringsService } from "@/client"
+import { MonitoringActionsMenu } from "@/components/Monitorings/MonitoringActionsMenu"
 import PendingItems from "@/components/Pending/PendingItems"
 import {
   PaginationItems,
@@ -22,31 +24,34 @@ import {
   PaginationRoot,
 } from "@/components/ui/pagination.tsx"
 
-const itemsSearchSchema = z.object({
+const monitoringsSearchSchema = z.object({
   page: z.number().catch(1),
 })
 
-const PER_PAGE = 5
+const PER_PAGE = 10
 
-function getItemsQueryOptions({ page }: { page: number }) {
+function getMonitoringsQueryOptions({ page }: { page: number }) {
   return {
     queryFn: () =>
-      ItemsService.readItems({ skip: (page - 1) * PER_PAGE, limit: PER_PAGE }),
-    queryKey: ["items", { page }],
+      MonitoringsService.readMonitorings({
+        skip: (page - 1) * PER_PAGE,
+        limit: PER_PAGE,
+      }),
+    queryKey: ["monitorings", { page }],
   }
 }
 
 export const Route = createFileRoute("/dashboard/monitorings")({
-  component: Items,
-  validateSearch: (search) => itemsSearchSchema.parse(search),
+  component: Monitorings,
+  validateSearch: (search) => monitoringsSearchSchema.parse(search),
 })
 
-function ItemsTable() {
+function MonitoringsTable() {
   const navigate = useNavigate({ from: Route.fullPath })
   const { page } = Route.useSearch()
 
   const { data, isLoading, isPlaceholderData } = useQuery({
-    ...getItemsQueryOptions({ page }),
+    ...getMonitoringsQueryOptions({ page }),
     placeholderData: (prevData) => prevData,
   })
 
@@ -55,14 +60,14 @@ function ItemsTable() {
       search: (prev) => ({ ...prev, page }),
     })
 
-  const items = data?.data.slice(0, PER_PAGE) ?? []
+  const monitorings = data?.data ?? []
   const count = data?.count ?? 0
 
   if (isLoading) {
     return <PendingItems />
   }
 
-  if (items.length === 0) {
+  if (monitorings.length === 0) {
     return (
       <EmptyState.Root>
         <EmptyState.Content>
@@ -70,9 +75,11 @@ function ItemsTable() {
             <FiSearch />
           </EmptyState.Indicator>
           <VStack textAlign="center">
-            <EmptyState.Title>You don't have any items yet</EmptyState.Title>
+            <EmptyState.Title>
+              You don't have any monitorings yet
+            </EmptyState.Title>
             <EmptyState.Description>
-              Add a new item to get started
+              Create a new monitoring to get started
             </EmptyState.Description>
           </VStack>
         </EmptyState.Content>
@@ -80,35 +87,66 @@ function ItemsTable() {
     )
   }
 
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    })
+  }
+
+  const getMonitoringTypeName = (type: string) => {
+    const typeMap: Record<string, string> = {
+      natural_language: "Natural Language",
+      snow_detection: "Snow Detection",
+      wildfire_detection: "Wildfire Detection",
+      deforestation_detection: "Deforestation Detection",
+      military_buildup_detection: "Military Buildup Detection",
+    }
+    return typeMap[type] || type
+  }
+
   return (
     <>
       <Table.Root size={{ base: "sm", md: "md" }}>
         <Table.Header>
           <Table.Row>
-            <Table.ColumnHeader w="sm">ID</Table.ColumnHeader>
-            <Table.ColumnHeader w="sm">Title</Table.ColumnHeader>
-            <Table.ColumnHeader w="sm">Description</Table.ColumnHeader>
-            <Table.ColumnHeader w="sm">Actions</Table.ColumnHeader>
+            <Table.ColumnHeader>Name</Table.ColumnHeader>
+            <Table.ColumnHeader>Type</Table.ColumnHeader>
+            <Table.ColumnHeader>Status</Table.ColumnHeader>
+            <Table.ColumnHeader>Created</Table.ColumnHeader>
+            <Table.ColumnHeader>Actions</Table.ColumnHeader>
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {items?.map((item) => (
-            <Table.Row key={item.id} opacity={isPlaceholderData ? 0.5 : 1}>
-              <Table.Cell truncate maxW="sm">
-                {item.id}
+          {monitorings.map((monitoring) => (
+            <Table.Row
+              key={monitoring.id}
+              opacity={isPlaceholderData ? 0.5 : 1}
+              onClick={() =>
+                navigate({ to: `/dashboard/monitorings/${monitoring.id}` })
+              }
+              cursor="pointer"
+              _hover={{ bg: "gray.50", _dark: { bg: "gray.700" } }}
+            >
+              <Table.Cell truncate maxW="sm" fontWeight="medium">
+                {monitoring.name}
               </Table.Cell>
               <Table.Cell truncate maxW="sm">
-                {item.title}
-              </Table.Cell>
-              <Table.Cell
-                color={!item.description ? "gray" : "inherit"}
-                truncate
-                maxW="30%"
-              >
-                {item.description || "N/A"}
+                {getMonitoringTypeName(monitoring.monitoring_type)}
               </Table.Cell>
               <Table.Cell>
-                <ItemActionsMenu item={item} />
+                <Badge
+                  colorPalette={monitoring.active ? "green" : "gray"}
+                  variant="solid"
+                  size="sm"
+                >
+                  {monitoring.active ? "Active" : "Inactive"}
+                </Badge>
+              </Table.Cell>
+              <Table.Cell>{formatDate(monitoring.created_at)}</Table.Cell>
+              <Table.Cell onClick={(e) => e.stopPropagation()}>
+                <MonitoringActionsMenu monitoring={monitoring} />
               </Table.Cell>
             </Table.Row>
           ))}
@@ -131,14 +169,24 @@ function ItemsTable() {
   )
 }
 
-function Items() {
+function Monitorings() {
+  const navigate = useNavigate()
+
+  const handleCreateMonitoring = () => {
+    navigate({ to: "/dashboard/map" })
+  }
+
   return (
     <Container maxW="full">
       <Heading size="lg" pt={12}>
-        Items Management
+        Monitorings
       </Heading>
-      <AddItem />
-      <ItemsTable />
+      <HStack justifyContent="space-between" mb={4}>
+        <Button colorPalette="blue" onClick={handleCreateMonitoring} mt={4}>
+          Create Monitoring
+        </Button>
+      </HStack>
+      <MonitoringsTable />
     </Container>
   )
 }
