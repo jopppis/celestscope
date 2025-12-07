@@ -1,9 +1,10 @@
 import {
   InterpretationsService,
   MonitoringsService,
+  type ScenePublicWithSignedURL,
   ScenesService,
 } from "@/client"
-import type { AOI, SatelliteScene } from "@/components/Map/MapLayers"
+import type { AOI } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
 import CreateMonitoringWizard from "@/components/Monitorings/CreateMonitoringWizard"
 import { useMap } from "@/hooks/useMap"
@@ -12,13 +13,14 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import type { Feature, Polygon } from "geojson"
 import { useCallback, useMemo, useState } from "react"
+import { parse as wktToGeoJSON } from "wellknown"
 
 export const Route = createFileRoute("/dashboard/map")({
   component: MapPage,
 })
 
 function MapPage() {
-  const { setMapInstance } = useMap()
+  const { fitBounds: mapFitBounds, setMapInstance } = useMap()
   const [drawingEnabled, setDrawingEnabled] = useState(false)
   const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
     null
@@ -40,6 +42,40 @@ function MapPage() {
     []
   )
 
+  const calculateBounds = useCallback((geometries: string[]) => {
+    const coords: [number, number][] = []
+    for (const wkt of geometries) {
+      const geojson = wktToGeoJSON(wkt)
+      if (!geojson || !("coordinates" in geojson)) continue
+
+      const extractCoords = (c: unknown): void => {
+        if (Array.isArray(c)) {
+          if (
+            c.length === 2 &&
+            typeof c[0] === "number" &&
+            typeof c[1] === "number"
+          ) {
+            coords.push([c[0], c[1]])
+          } else {
+            for (const item of c) {
+              extractCoords(item)
+            }
+          }
+        }
+      }
+      extractCoords(geojson.coordinates)
+    }
+
+    if (coords.length === 0) return null
+
+    const lngs = coords.map((c) => c[0])
+    const lats = coords.map((c) => c[1])
+    return [
+      [Math.min(...lngs), Math.min(...lats)],
+      [Math.max(...lngs), Math.max(...lats)],
+    ] as [[number, number], [number, number]]
+  }, [])
+
   const { data: monitoringsData } = useQuery({
     queryKey: ["monitorings"],
     queryFn: () => MonitoringsService.readMonitorings({ limit: 1000 }),
@@ -47,7 +83,10 @@ function MapPage() {
 
   const { data: scenesData } = useQuery({
     queryKey: ["scenes"],
-    queryFn: () => ScenesService.readAllScenesForUser({ limit: 1000 }),
+    queryFn: () =>
+      ScenesService.readAllScenesForUser({
+        limit: 1000,
+      }),
   })
 
   const monitorings = monitoringsData?.data || []
@@ -112,21 +151,56 @@ function MapPage() {
     enabled: sceneIds.length > 0,
   })
 
-  const scenes: SatelliteScene[] = useMemo(() => {
-    if (!scenesData?.data) return []
+  type SceneWithAlert = ScenePublicWithSignedURL & { alertTriggered?: boolean }
 
+  const scenes: SceneWithAlert[] = useMemo(() => {
+    if (!scenesData?.data) return []
     return scenesData.data
       .filter((scene) => scene.geometry)
       .map((scene) => ({
-        id: scene.id,
-        imageId: scene.image_id,
-        geometry: scene.geometry!,
-        processed: scene.processed ?? false,
+        ...scene,
         alertTriggered: interpretationsQueries.data?.get(scene.id),
-        cloudCover: scene.cloud_cover ?? undefined,
-        createdAt: scene.created_at,
       }))
   }, [scenesData, interpretationsQueries.data])
+
+  const handleZoomToAOIs = useCallback(
+    (active: boolean) => {
+      const filteredAOIs = aois.filter((aoi) => aoi.active === active)
+      if (filteredAOIs.length === 0) return
+
+      const geometries = filteredAOIs.map((aoi) => aoi.geometry)
+      const bounds = calculateBounds(geometries)
+
+      if (bounds) {
+        mapFitBounds(bounds, { padding: 50 })
+      }
+    },
+    [aois, calculateBounds, mapFitBounds]
+  )
+
+  const handleZoomToScenes = useCallback(
+    (status: "processed" | "unprocessed" | "alert") => {
+      const filteredScenes = scenes.filter((scene) => {
+        const processed = scene.processed ?? false
+        if (status === "processed") return processed && !scene.alertTriggered
+        if (status === "unprocessed") return !processed
+        if (status === "alert") return scene.alertTriggered
+        return false
+      })
+
+      if (filteredScenes.length === 0) return
+
+      const geometries = filteredScenes
+        .map((scene) => scene.geometry)
+        .filter((g): g is string => g !== null && g !== undefined)
+      const bounds = calculateBounds(geometries)
+
+      if (bounds) {
+        mapFitBounds(bounds, { padding: 50 })
+      }
+    },
+    [scenes, calculateBounds, mapFitBounds]
+  )
 
   return (
     <Container maxW="full" py={4}>
@@ -151,6 +225,8 @@ function MapPage() {
             drawingEnabled={drawingEnabled}
             drawnGeometry={drawnGeometry}
             onGeometryChange={handleGeometryChange}
+            onZoomToAOIs={handleZoomToAOIs}
+            onZoomToScenes={handleZoomToScenes}
           />
         </Box>
       </VStack>

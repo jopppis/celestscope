@@ -12,6 +12,7 @@ import MapControls from "./MapControls"
 import {
   type AOI,
   type SatelliteScene,
+  setupCombinedClickHandler,
   updateAOILayer,
   updateScenesLayer,
 } from "./MapLayers"
@@ -37,6 +38,10 @@ interface MapViewProps {
   drawnGeometry?: Feature<Polygon> | null
   /** Callback when geometry is drawn/changed */
   onGeometryChange?: (geometry: Feature<Polygon> | null) => void
+  /** Callback to zoom to AOIs by status */
+  onZoomToAOIs?: (active: boolean) => void
+  /** Callback to zoom to scenes by status */
+  onZoomToScenes?: (status: "processed" | "unprocessed" | "alert") => void
 }
 
 const mapStyles: StyleItem[] = [
@@ -67,6 +72,8 @@ const MapView = ({
   drawingEnabled = false,
   drawnGeometry,
   onGeometryChange,
+  onZoomToAOIs,
+  onZoomToScenes,
 }: MapViewProps) => {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
@@ -78,12 +85,20 @@ const MapView = ({
   const initialCenterRef = useRef(initialCenter)
   const initialZoomRef = useRef(initialZoom)
   const onMapLoadRef = useRef(onMapLoad)
+  const aoisRef = useRef(aois)
+  const scenesRef = useRef(scenes)
+  const showAOIsRef = useRef(true)
+  const showScenesRef = useRef(true)
   const { resolvedTheme } = useTheme()
   const [showAOIs, setShowAOIs] = useState(true)
   const [showScenes, setShowScenes] = useState(true)
 
   drawingEnabledRef.current = drawingEnabled
   onMapLoadRef.current = onMapLoad
+  aoisRef.current = aois
+  scenesRef.current = scenes
+  showAOIsRef.current = showAOIs
+  showScenesRef.current = showScenes
 
   const checkForFeatures = useCallback(() => {
     if (!drawControl.current || !onGeometryChange) return
@@ -218,6 +233,14 @@ const MapView = ({
           map.current.setStyle(style)
 
           map.current.once("idle", () => {
+            if (map.current) {
+              updateAOILayer(map.current, aoisRef.current, showAOIsRef.current)
+              updateScenesLayer(
+                map.current,
+                scenesRef.current,
+                showScenesRef.current
+              )
+            }
             if (drawingEnabledRef.current && !drawControl.current) {
               addDrawControlRef.current?.()
             }
@@ -229,8 +252,11 @@ const MapView = ({
     map.current.addControl(styleSwitcher, "top-left")
 
     map.current.on("load", () => {
-      if (map.current && onMapLoadRef.current) {
-        onMapLoadRef.current(map.current)
+      if (map.current) {
+        if (onMapLoadRef.current) {
+          onMapLoadRef.current(map.current)
+        }
+        setupCombinedClickHandler(map.current)
       }
     })
 
@@ -246,6 +272,14 @@ const MapView = ({
       map.current.setStyle(getMapStyle(resolvedTheme))
 
       map.current.once("idle", () => {
+        if (map.current) {
+          updateAOILayer(map.current, aoisRef.current, showAOIsRef.current)
+          updateScenesLayer(
+            map.current,
+            scenesRef.current,
+            showScenesRef.current
+          )
+        }
         if (drawingEnabledRef.current && !drawControl.current) {
           addDrawControl()
         }
@@ -314,6 +348,8 @@ const MapView = ({
         showScenes={showScenes}
         onToggleAOIs={setShowAOIs}
         onToggleScenes={setShowScenes}
+        onZoomToAOIs={onZoomToAOIs}
+        onZoomToScenes={onZoomToScenes}
       />
     </Box>
   )

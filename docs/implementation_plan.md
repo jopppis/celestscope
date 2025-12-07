@@ -84,30 +84,25 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add layer switcher (street/satellite if available)
    - [x] Add selectors for showing monitorings, scenes and AOIs
 
-5. **AOI Visualization on Map** ✅
+5. **AOI Visualization on Map**
    - [x] Create AOILayer component
    - [x] Fetch all user monitorings with AOIs: `GET /monitorings`
    - [x] Parse AOI geometries (WKT to GeoJSON using custom wktUtils)
    - [x] Render AOI polygons on map with maplibre
    - [x] Color-code by monitoring status (active=green, inactive=gray)
-   - [ ] Add different patterns/styles for monitoring types
    - [x] Implement polygon click handler
    - [x] Create AOI popup component with monitoring metadata
    - [ ] Add actions in popup (View Details, Edit, Delete)
-   - [ ] Implement zoom-to-AOI functionality
-   - [ ] Optimize rendering for many AOIs (clustering if > 50)
 
-6. **Scene Visualization on Map** ✅
+6. **Scene Visualization on Map**
    - [x] Create SceneLayer component
    - [x] Fetch scenes for all user monitorings: `GET /scenes`
    - [x] Render scene footprints as polygons
    - [x] Color-code by processing status (processed with alert=red, without=green, unprocessed=yellow)
    - [x] Implement scene polygon click handler
    - [x] Create scene popup with metadata (date, cloud cover, processing status)
-   - [ ] Add scene thumbnail preview in popup (fetch from signed URL)
+   - [x] Add scene thumbnail preview in popup (fetch from signed URL)
    - [ ] Add actions in popup (View Full Scene, View Interpretation, Download)
-   - [ ] Implement lazy loading (only fetch scenes when zoomed in enough)
-   - [ ] Test performance with many scenes
 
 7. **Drawing and Creating Monitorings** ✅
    - [x] Integrate drawing method
