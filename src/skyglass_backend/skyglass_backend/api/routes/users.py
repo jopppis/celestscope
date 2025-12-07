@@ -27,7 +27,6 @@ from skyglass_backend.models import (
 from skyglass_backend.models.export_audit import DataExport, ExportType
 from skyglass_backend.models.export_responses import UserDataExport
 from skyglass_backend.models.interpretation import InterpretationPublic
-from skyglass_backend.models.item import Item
 from skyglass_backend.models.monitoring import MonitoringPublic
 from skyglass_backend.models.monitoring_aoi import MonitoringAOIPublic
 from skyglass_backend.models.notification import NotificationPublic
@@ -378,8 +377,6 @@ def delete_user(
         raise HTTPException(
             status_code=403, detail="Admin users are not allowed to delete themselves"
         )
-    statement = delete(Item).where(col(Item.owner_id) == user_id)
-    session.exec(statement)
     session.delete(user)
     session.commit()
     return Message(message="User deleted successfully")
