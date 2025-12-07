@@ -11,6 +11,11 @@ import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 import {
+  MAX_AOI_AREA_SQ_KM,
+  MIN_DEFINITION_LENGTH,
+  MIN_NAME_LENGTH,
+} from "@/utils/monitoring"
+import {
   Box,
   Button,
   HStack,
@@ -61,10 +66,6 @@ interface CreateMonitoringWizardProps {
 }
 
 const STEPS = ["Basic Info", "Monitoring Type", "Draw AOI", "Review"]
-
-const MIN_NAME_LENGTH = 3
-const MIN_DEFINITION_LENGTH = 20
-const MAX_AOI_AREA_SQ_KM = 100
 
 const CreateMonitoringWizard = ({
   drawnGeometry,

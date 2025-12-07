@@ -23,6 +23,7 @@ import {
   PaginationPrevTrigger,
   PaginationRoot,
 } from "@/components/ui/pagination.tsx"
+import { getMonitoringTypeName } from "@/utils/monitoring"
 
 const monitoringsSearchSchema = z.object({
   page: z.number().catch(1),
@@ -93,17 +94,6 @@ function MonitoringsTable() {
       day: "numeric",
       year: "numeric",
     })
-  }
-
-  const getMonitoringTypeName = (type: string) => {
-    const typeMap: Record<string, string> = {
-      natural_language: "Natural Language",
-      snow_detection: "Snow Detection",
-      wildfire_detection: "Wildfire Detection",
-      deforestation_detection: "Deforestation Detection",
-      military_buildup_detection: "Military Buildup Detection",
-    }
-    return typeMap[type] || type
   }
 
   return (

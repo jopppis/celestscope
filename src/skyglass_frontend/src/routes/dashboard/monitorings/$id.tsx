@@ -19,6 +19,7 @@ import { FiArrowLeft } from "react-icons/fi"
 import { MonitoringsService } from "@/client"
 import DeleteMonitoring from "@/components/Monitorings/DeleteMonitoring"
 import EditMonitoring from "@/components/Monitorings/EditMonitoring"
+import { getMonitoringTypeName } from "@/utils/monitoring"
 
 export const Route = createFileRoute("/dashboard/monitorings/$id")({
   component: MonitoringDetail,
@@ -62,17 +63,6 @@ function MonitoringDetail() {
       hour: "2-digit",
       minute: "2-digit",
     })
-  }
-
-  const getMonitoringTypeName = (type: string) => {
-    const typeMap: Record<string, string> = {
-      natural_language: "Natural Language",
-      snow_detection: "Snow Detection",
-      wildfire_detection: "Wildfire Detection",
-      deforestation_detection: "Deforestation Detection",
-      military_buildup_detection: "Military Buildup Detection",
-    }
-    return typeMap[type] || type
   }
 
   return (

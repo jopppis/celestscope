@@ -25,6 +25,7 @@ import {
 } from "@/client"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
+import { MIN_DEFINITION_LENGTH, MIN_NAME_LENGTH } from "@/utils/monitoring"
 import {
   DialogBody,
   DialogCloseTrigger,
@@ -48,9 +49,6 @@ interface MonitoringUpdateForm {
   monitoring_definition?: string
   active: boolean
 }
-
-const MIN_NAME_LENGTH = 3
-const MIN_DEFINITION_LENGTH = 20
 
 const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
   const [isOpen, setIsOpen] = useState(false)
