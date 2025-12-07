@@ -16,7 +16,11 @@ import type { UserPublic } from "@/client"
 const items = [
   { icon: FiHome, title: "Dashboard", path: "/dashboard" },
   { icon: FiMap, title: "Map", path: "/dashboard/map" },
-  { icon: FiBriefcase, title: "Monitorings", path: "/dashboard/monitorings" },
+  {
+    icon: FiBriefcase,
+    title: "Monitorings",
+    path: "/dashboard/monitorings/",
+  },
   { icon: FiSettings, title: "User Settings", path: "/dashboard/settings" },
   { icon: FiGlobe, title: "Landing Page", path: "/" },
 ]
@@ -45,6 +49,7 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
       : items
 
   const listItems = finalItems.map(({ icon, title, path }) => (
+    // @ts-expect-error - TanStack Router strict types don't recognize route defaults
     <RouterLink key={title} to={path} onClick={onClose}>
       <Flex
         gap={4}

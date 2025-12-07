@@ -4,8 +4,8 @@ import {
   Button,
   Container,
   Flex,
-  Heading,
   HStack,
+  Heading,
   Separator,
   Skeleton,
   Tabs,
@@ -34,7 +34,7 @@ function MonitoringDetail() {
   })
 
   const handleBack = () => {
-    navigate({ to: "/dashboard/monitorings" })
+    navigate({ to: "/dashboard/monitorings", search: { page: 1 } })
   }
 
   if (isLoading) {
@@ -55,7 +55,7 @@ function MonitoringDetail() {
   }
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString("en-US", {
+    return new Date(dateString).toLocaleString(undefined, {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -77,13 +77,8 @@ function MonitoringDetail() {
 
   return (
     <Container maxW="full">
-      <Button
-        variant="ghost"
-        onClick={handleBack}
-        mt={12}
-        mb={4}
-        leftIcon={<FiArrowLeft />}
-      >
+      <Button variant="ghost" onClick={handleBack} mt={12} mb={4}>
+        <FiArrowLeft />
         Back to Monitorings
       </Button>
 

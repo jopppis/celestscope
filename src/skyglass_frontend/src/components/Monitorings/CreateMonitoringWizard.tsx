@@ -148,8 +148,13 @@ const CreateMonitoringWizard = ({
       handleError(err)
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["monitorings"] })
-      queryClient.invalidateQueries({ queryKey: ["userStats"] })
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === "monitoring" ||
+          query.queryKey[0] === "monitorings" ||
+          query.queryKey[0] === "monitoringsSummary" ||
+          query.queryKey[0] === "userStats",
+      })
     },
   })
 

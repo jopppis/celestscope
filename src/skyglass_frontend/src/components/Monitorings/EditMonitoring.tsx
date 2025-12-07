@@ -1,20 +1,26 @@
 import {
+  Box,
   Button,
   ButtonGroup,
   DialogActionTrigger,
   Input,
+  NativeSelectField,
+  NativeSelectRoot,
   Text,
   Textarea,
   VStack,
 } from "@chakra-ui/react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { type SubmitHandler, useForm } from "react-hook-form"
+import { Controller, type SubmitHandler, useForm } from "react-hook-form"
 import { FaExchangeAlt } from "react-icons/fa"
 
 import {
   type ApiError,
   type MonitoringPublic,
+  type MonitoringType,
+  type MonitoringTypePublic,
+  MonitoringTypesService,
   MonitoringsService,
 } from "@/client"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -38,9 +44,13 @@ interface EditMonitoringProps {
 interface MonitoringUpdateForm {
   name: string
   description?: string
+  monitoring_type: MonitoringType
   monitoring_definition?: string
   active: boolean
 }
+
+const MIN_NAME_LENGTH = 3
+const MIN_DEFINITION_LENGTH = 20
 
 const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
   const [isOpen, setIsOpen] = useState(false)
@@ -49,6 +59,8 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
   const {
     register,
     handleSubmit,
+    control,
+    watch,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<MonitoringUpdateForm>({
@@ -57,17 +69,38 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
     defaultValues: {
       name: monitoring.name,
       description: monitoring.description ?? undefined,
+      monitoring_type: monitoring.monitoring_type,
       monitoring_definition: monitoring.monitoring_definition ?? undefined,
       active: monitoring.active ?? true,
     },
   })
 
+  const { data: monitoringTypes } = useQuery({
+    queryKey: ["monitoringTypes"],
+    queryFn: MonitoringTypesService.listMonitoringTypes,
+  })
+
+  const selectedType = watch("monitoring_type")
+  const selectedTypeInfo = monitoringTypes?.data.find(
+    (t: MonitoringTypePublic) => t.type === selectedType
+  )
+
   const mutation = useMutation({
-    mutationFn: (data: MonitoringUpdateForm) =>
-      MonitoringsService.updateMonitoring({
+    mutationFn: (data: MonitoringUpdateForm) => {
+      const updateData = {
+        name: data.name,
+        description: data.description || null,
+        monitoring_type: data.monitoring_type,
+        monitoring_definition: selectedTypeInfo?.requires_definition
+          ? data.monitoring_definition
+          : null,
+        active: data.active,
+      }
+      return MonitoringsService.updateMonitoring({
         monitoringId: monitoring.id,
-        requestBody: data,
-      }),
+        requestBody: updateData,
+      })
+    },
     onSuccess: () => {
       showSuccessToast("Monitoring updated successfully.")
       reset()
@@ -77,7 +110,12 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
       handleError(err)
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["monitorings"] })
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === "monitoring" ||
+          query.queryKey[0] === "monitorings" ||
+          query.queryKey[0] === "monitoringsSummary",
+      })
     },
   })
 
@@ -116,6 +154,10 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
                   id="name"
                   {...register("name", {
                     required: "Name is required",
+                    minLength: {
+                      value: MIN_NAME_LENGTH,
+                      message: `Name must be at least ${MIN_NAME_LENGTH} characters`,
+                    },
                   })}
                   placeholder="Name"
                   type="text"
@@ -135,16 +177,73 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
               </Field>
 
               <Field
-                invalid={!!errors.monitoring_definition}
-                errorText={errors.monitoring_definition?.message}
-                label="Monitoring Definition"
+                required
+                invalid={!!errors.monitoring_type}
+                errorText={errors.monitoring_type?.message}
+                label="Monitoring Type"
               >
-                <Textarea
-                  id="monitoring_definition"
-                  {...register("monitoring_definition")}
-                  placeholder="What should be monitored..."
+                <Controller
+                  name="monitoring_type"
+                  control={control}
+                  rules={{ required: "Please select a monitoring type" }}
+                  render={({ field }) => (
+                    <NativeSelectRoot>
+                      <NativeSelectField {...field}>
+                        {monitoringTypes?.data.map(
+                          (t: MonitoringTypePublic) => (
+                            <option key={t.type} value={t.type}>
+                              {t.name}
+                            </option>
+                          )
+                        )}
+                      </NativeSelectField>
+                    </NativeSelectRoot>
+                  )}
                 />
               </Field>
+
+              {selectedTypeInfo && (
+                <Box
+                  p={3}
+                  bg="gray.50"
+                  _dark={{ bg: "gray.800" }}
+                  borderRadius="md"
+                >
+                  <Text
+                    fontSize="sm"
+                    color="gray.600"
+                    _dark={{ color: "gray.400" }}
+                  >
+                    {selectedTypeInfo.description}
+                  </Text>
+                </Box>
+              )}
+
+              {selectedTypeInfo?.requires_definition && (
+                <Field
+                  required
+                  invalid={!!errors.monitoring_definition}
+                  errorText={errors.monitoring_definition?.message}
+                  label="What do you want to detect?"
+                >
+                  <Textarea
+                    id="monitoring_definition"
+                    {...register("monitoring_definition", {
+                      required: selectedTypeInfo?.requires_definition
+                        ? "Please describe what you want to detect"
+                        : false,
+                      minLength: selectedTypeInfo?.requires_definition
+                        ? {
+                            value: MIN_DEFINITION_LENGTH,
+                            message: `Description must be at least ${MIN_DEFINITION_LENGTH} characters`,
+                          }
+                        : undefined,
+                    })}
+                    placeholder="Describe in natural language what changes or events you want to be alerted about..."
+                    rows={4}
+                  />
+                </Field>
+              )}
             </VStack>
           </DialogBody>
 

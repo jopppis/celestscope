@@ -172,7 +172,7 @@ function MapPage() {
         <Box>
           <MapView
             initialCenter={[0, 20]}
-            initialZoom={2}
+            initialZoom={1.2}
             height="calc(100vh - 250px)"
             onMapLoad={setMapInstance}
             aois={aois}

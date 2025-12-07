@@ -222,7 +222,7 @@ const MapView = ({
       theme: "auto",
       showLabels: true,
       showImages: true,
-      activeStyleId: "street",
+      activeStyleId: "osm",
       onAfterStyleChange: (_from, to) => {
         if (map.current) {
           saveAndRemoveDrawControlRef.current?.()

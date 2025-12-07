@@ -40,7 +40,13 @@ const DeleteMonitoring = ({ id }: { id: string }) => {
       showErrorToast("An error occurred while deleting the monitoring")
     },
     onSettled: () => {
-      queryClient.invalidateQueries()
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === "monitoring" ||
+          query.queryKey[0] === "monitorings" ||
+          query.queryKey[0] === "monitoringsSummary" ||
+          query.queryKey[0] === "userStats",
+      })
     },
   })
 
