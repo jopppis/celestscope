@@ -1,0 +1,192 @@
+import { Box, HStack, Text, VStack } from "@chakra-ui/react"
+
+interface AOIFeature {
+  id: string
+  monitoringName: string
+  monitoringType: string
+  active: boolean
+}
+
+interface SceneFeature {
+  id: string
+  imageId: string
+  processed: boolean
+  alertTriggered?: boolean
+  cloudCover?: number
+  createdAt: string
+}
+
+interface PopupContentProps {
+  aois: AOIFeature[]
+  scenes: SceneFeature[]
+}
+
+function formatMonitoringType(type: string): string {
+  return type
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ")
+}
+
+function SceneItem({ scene }: { scene: SceneFeature }) {
+  const getStatusColor = () => {
+    if (!scene.processed) return "yellow.500"
+    if (scene.alertTriggered) return "red.500"
+    return "green.500"
+  }
+
+  const getStatusBg = () => {
+    if (!scene.processed) return "yellow.50"
+    if (scene.alertTriggered) return "red.50"
+    return "green.50"
+  }
+
+  const getStatusText = () => {
+    if (!scene.processed) return "Unprocessed"
+    if (scene.alertTriggered) return "Alert Triggered"
+    return "Processed"
+  }
+
+  return (
+    <VStack
+      align="stretch"
+      gap={2}
+      py={2}
+      borderTopWidth={1}
+      borderColor="gray.200"
+    >
+      <VStack align="stretch" gap={1}>
+        <Text fontSize="sm" fontWeight="semibold" color="gray.800">
+          {scene.id.substring(0, 12)}
+        </Text>
+        <HStack>
+          <Box
+            px={2}
+            py={0.5}
+            borderRadius="full"
+            bg={getStatusBg()}
+            color={getStatusColor()}
+            fontSize="xs"
+            fontWeight="medium"
+          >
+            {scene.alertTriggered && "⚠ "}
+            {!scene.alertTriggered && "● "}
+            {getStatusText()}
+          </Box>
+        </HStack>
+      </VStack>
+
+      <Text fontSize="xs" color="gray.600">
+        {new Date(scene.createdAt).toLocaleString()}
+        {scene.cloudCover !== null &&
+          scene.cloudCover !== undefined &&
+          ` • ${Math.round(scene.cloudCover)}% cloud`}
+      </Text>
+    </VStack>
+  )
+}
+
+export default function PopupContent({ aois, scenes }: PopupContentProps) {
+  return (
+    <VStack
+      align="stretch"
+      gap={2}
+      fontFamily="system-ui, sans-serif"
+      w="280px"
+    >
+      {aois.length > 0 && (
+        <VStack align="stretch" gap={2} mb={scenes.length > 0 ? 2 : 0}>
+          <Text
+            fontSize="xs"
+            fontWeight="semibold"
+            color="gray.600"
+            textTransform="uppercase"
+            letterSpacing="wide"
+            px={1}
+          >
+            Monitoring Areas ({aois.length})
+          </Text>
+          <VStack
+            align="stretch"
+            gap={0}
+            maxH="180px"
+            overflowY="auto"
+            overflowX="hidden"
+          >
+            {aois.map((aoi, index) => (
+              <VStack
+                key={aoi.id}
+                align="stretch"
+                gap={1}
+                py={2}
+                px={1}
+                borderTopWidth={index > 0 ? 1 : 0}
+                borderColor="gray.200"
+              >
+                <VStack align="stretch" gap={1}>
+                  <Text fontSize="sm" fontWeight="semibold" color="gray.800">
+                    {aoi.monitoringName}
+                  </Text>
+                  <HStack>
+                    <Box
+                      px={2}
+                      py={0.5}
+                      borderRadius="full"
+                      bg={aoi.active ? "green.50" : "gray.100"}
+                      color={aoi.active ? "green.600" : "gray.600"}
+                      fontSize="xs"
+                      fontWeight="medium"
+                    >
+                      ● {aoi.active ? "Active" : "Inactive"}
+                    </Box>
+                  </HStack>
+                </VStack>
+                <Text fontSize="xs" color="gray.600">
+                  {formatMonitoringType(aoi.monitoringType)}
+                </Text>
+              </VStack>
+            ))}
+          </VStack>
+        </VStack>
+      )}
+
+      {scenes.length > 0 && (
+        <VStack
+          align="stretch"
+          gap={2}
+          borderTopWidth={aois.length > 0 ? 2 : 0}
+          borderColor="gray.200"
+          pt={aois.length > 0 ? 2 : 0}
+        >
+          <Text
+            fontSize="xs"
+            fontWeight="semibold"
+            color="gray.600"
+            textTransform="uppercase"
+            letterSpacing="wide"
+            px={1}
+          >
+            Scenes ({scenes.length})
+          </Text>
+          <VStack
+            align="stretch"
+            gap={0}
+            maxH="180px"
+            overflowY="auto"
+            overflowX="hidden"
+          >
+            {scenes.map((scene, index) => (
+              <Box
+                key={scene.id}
+                borderTopWidth={index > 0 ? 1 : 0}
+                borderColor="gray.200"
+              >
+                <SceneItem scene={scene} />
+              </Box>
+            ))}
+          </VStack>
+        </VStack>
+      )}
+    </VStack>
+  )
+}
