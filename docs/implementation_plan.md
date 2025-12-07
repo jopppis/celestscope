@@ -85,29 +85,24 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add selectors for showing monitorings, scenes and AOIs
 
 5. **AOI Visualization on Map**
-   - [ ] Create AOILayer component
-   - [ ] Fetch all user monitorings with AOIs: `GET /monitorings`
-   - [ ] Parse AOI geometries (WKT to GeoJSON using @turf/turf)
-   - [ ] Render AOI polygons on map with maplibre
-   - [ ] Color-code by monitoring status (active=green, inactive=gray)
-   - [ ] Add different patterns/styles for monitoring types
-   - [ ] Implement polygon click handler
-   - [ ] Create AOI popup component with monitoring metadata
+   - [x] Create AOILayer component
+   - [x] Fetch all user monitorings with AOIs: `GET /monitorings`
+   - [x] Parse AOI geometries (WKT to GeoJSON using custom wktUtils)
+   - [x] Render AOI polygons on map with maplibre
+   - [x] Color-code by monitoring status (active=green, inactive=gray)
+   - [x] Implement polygon click handler
+   - [x] Create AOI popup component with monitoring metadata
    - [ ] Add actions in popup (View Details, Edit, Delete)
-   - [ ] Implement zoom-to-AOI functionality
-   - [ ] Optimize rendering for many AOIs (clustering if > 50)
 
 6. **Scene Visualization on Map**
-   - [ ] Create SceneLayer component
-   - [ ] Fetch scenes for visible map bounds: `GET /scenes?bbox=...`
-   - [ ] Render scene footprints as polygons
-   - [ ] Color-code by processing status (processed with alert=red, without=green, unprocessed=yellow)
-   - [ ] Implement scene polygon click handler
-   - [ ] Create scene popup with metadata (date, cloud cover, processing status)
-   - [ ] Add scene thumbnail preview in popup (fetch from signed URL)
+   - [x] Create SceneLayer component
+   - [x] Fetch scenes for all user monitorings: `GET /scenes`
+   - [x] Render scene footprints as polygons
+   - [x] Color-code by processing status (processed with alert=red, without=green, unprocessed=yellow)
+   - [x] Implement scene polygon click handler
+   - [x] Create scene popup with metadata (date, cloud cover, processing status)
+   - [x] Add scene thumbnail preview in popup (fetch from signed URL)
    - [ ] Add actions in popup (View Full Scene, View Interpretation, Download)
-   - [ ] Implement lazy loading (only fetch scenes when zoomed in enough)
-   - [ ] Test performance with many scenes
 
 7. **Drawing and Creating Monitorings** ✅
    - [x] Integrate drawing method
@@ -149,20 +144,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Update map layers based on filters (reactive)
    - [ ] Persist filter state in URL query params
    - [ ] Add "Reset Filters" button
-
-10. **GeoTIFF Scene Loading**
-    - [ ] Install GeoTIFF libraries: `npm install geotiff plotty`
-    - [ ] Create SceneViewer component
-    - [ ] Fetch scene signed URL: `GET /scenes/{id}`
-    - [ ] Load Cloud Optimized GeoTIFF (COG) using geotiff.js
-    - [ ] Render raster to canvas using plotty
-    - [ ] Add as overlay on map
-    - [ ] Implement opacity slider
-    - [ ] Add band selector (for multi-band imagery)
-    - [ ] Add color scale/legend
-    - [ ] Implement remove overlay button
-    - [ ] Handle loading errors and show fallback
-    - [ ] Test with real Sentinel-2 scenes
 
 ### Monitoring Management
 
@@ -557,6 +538,20 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Add LLM rate limiting and cost tracking
 - [ ] Use high-quality satellite imagery examples in landing page
 - [ ] Test landing page load performance (target < 3 seconds)
+
+**GeoTIFF Scene Loading**
+    - [ ] Install GeoTIFF libraries: `npm install geotiff plotty`
+    - [ ] Create SceneViewer component
+    - [ ] Fetch scene signed URL: `GET /scenes/{id}`
+    - [ ] Load Cloud Optimized GeoTIFF (COG) using geotiff.js
+    - [ ] Render raster to canvas using plotty
+    - [ ] Add as overlay on map
+    - [ ] Implement opacity slider
+    - [ ] Add band selector (for multi-band imagery)
+    - [ ] Add color scale/legend
+    - [ ] Implement remove overlay button
+    - [ ] Handle loading errors and show fallback
+    - [ ] Test with real Sentinel-2 scenes
 
 ## Development Guidelines
 

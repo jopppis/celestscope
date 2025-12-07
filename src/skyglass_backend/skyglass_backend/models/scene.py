@@ -11,6 +11,8 @@ from shapely.geometry import Polygon
 from sqlalchemy import DateTime, UniqueConstraint
 from sqlmodel import Column, Field, Relationship, SQLModel
 
+from skyglass_backend.models.interpretation import InterpretationPublic
+
 if TYPE_CHECKING:
     from skyglass_backend.models import Image, Interpretation, MonitoringAOI
 
@@ -128,8 +130,21 @@ class ScenePublic(SceneBase):
         return v
 
 
+class ScenePublicWithInterpretation(ScenePublic):
+    """Scene public API response model with interpretation data."""
+
+    interpretation: InterpretationPublic | None = None
+
+
 class ScenesPublic(SQLModel):
     """Paginated scenes list response model."""
 
     data: list[ScenePublic]
+    count: int
+
+
+class ScenesPublicWithInterpretations(SQLModel):
+    """Paginated scenes list response model with interpretations."""
+
+    data: list[ScenePublicWithInterpretation]
     count: int

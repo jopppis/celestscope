@@ -195,6 +195,22 @@ export type MonitoringsPublic = {
 };
 
 /**
+ * Paginated monitorings list response model with AOIs.
+ */
+export type MonitoringsPublicWithAOIs_Input = {
+    data: Array<MonitoringPublicWithRelations>;
+    count: number;
+};
+
+/**
+ * Paginated monitorings list response model with AOIs.
+ */
+export type MonitoringsPublicWithAOIs_Output = {
+    data: Array<MonitoringPublicWithRelations>;
+    count: number;
+};
+
+/**
  * Summary information for a single monitoring.
  */
 export type MonitoringSummary = {
@@ -305,6 +321,23 @@ export type ScenePublic = {
 };
 
 /**
+ * Scene public API response model with interpretation data.
+ */
+export type ScenePublicWithInterpretation = {
+    url?: (string | null);
+    cloud_cover?: (number | null);
+    data_coverage?: (number | null);
+    processed?: boolean;
+    id: string;
+    image_id: string;
+    monitoring_aoi_id: string;
+    geometry: (string | null);
+    created_at: string;
+    updated_at: string;
+    interpretation?: (InterpretationPublic | null);
+};
+
+/**
  * Scene public response model with signed URL.
  */
 export type ScenePublicWithSignedURL = {
@@ -326,6 +359,22 @@ export type ScenePublicWithSignedURL = {
  */
 export type ScenesPublic = {
     data: Array<ScenePublic>;
+    count: number;
+};
+
+/**
+ * Paginated scenes list response model with interpretations.
+ */
+export type ScenesPublicWithInterpretations_Input = {
+    data: Array<ScenePublicWithInterpretation>;
+    count: number;
+};
+
+/**
+ * Paginated scenes list response model with interpretations.
+ */
+export type ScenesPublicWithInterpretations_Output = {
+    data: Array<ScenePublicWithInterpretation>;
     count: number;
 };
 
@@ -735,11 +784,15 @@ export type MonitoringsCreateMonitoringResponse = (MonitoringPublic);
 
 export type MonitoringsReadMonitoringsData = {
     active?: (boolean | null);
+    /**
+     * Include AOIs for each monitoring
+     */
+    includeAois?: boolean;
     limit?: number;
     skip?: number;
 };
 
-export type MonitoringsReadMonitoringsResponse = (MonitoringsPublic);
+export type MonitoringsReadMonitoringsResponse = ((MonitoringsPublic | MonitoringsPublicWithAOIs_Output));
 
 export type MonitoringsReadMonitoringData = {
     monitoringId: string;
@@ -829,6 +882,10 @@ export type PrivateCreateUserResponse = (UserPublic);
 
 export type ScenesReadScenesForMonitoringData = {
     endDate?: (string | null);
+    /**
+     * Include interpretations for each scene
+     */
+    includeInterpretations?: boolean;
     limit?: number;
     monitoringId: string;
     processed?: (boolean | null);
@@ -836,17 +893,21 @@ export type ScenesReadScenesForMonitoringData = {
     startDate?: (string | null);
 };
 
-export type ScenesReadScenesForMonitoringResponse = (ScenesPublic);
+export type ScenesReadScenesForMonitoringResponse = ((ScenesPublic | ScenesPublicWithInterpretations_Output));
 
 export type ScenesReadAllScenesForUserData = {
     endDate?: (string | null);
+    /**
+     * Include interpretations for each scene
+     */
+    includeInterpretations?: boolean;
     limit?: number;
     processed?: (boolean | null);
     skip?: number;
     startDate?: (string | null);
 };
 
-export type ScenesReadAllScenesForUserResponse = (ScenesPublic);
+export type ScenesReadAllScenesForUserResponse = ((ScenesPublic | ScenesPublicWithInterpretations_Output));
 
 export type ScenesReadSceneData = {
     /**
@@ -861,13 +922,17 @@ export type ScenesReadSceneResponse = (ScenePublicWithSignedURL);
 export type ScenesReadScenesForAoiData = {
     aoiId: string;
     endDate?: (string | null);
+    /**
+     * Include interpretations for each scene
+     */
+    includeInterpretations?: boolean;
     limit?: number;
     processed?: (boolean | null);
     skip?: number;
     startDate?: (string | null);
 };
 
-export type ScenesReadScenesForAoiResponse = (ScenesPublic);
+export type ScenesReadScenesForAoiResponse = ((ScenesPublic | ScenesPublicWithInterpretations_Output));
 
 export type UsersReadUsersData = {
     limit?: number;

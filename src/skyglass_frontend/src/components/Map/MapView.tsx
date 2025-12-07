@@ -1,3 +1,4 @@
+import type { ScenePublicWithInterpretation } from "@/client"
 import { Box } from "@chakra-ui/react"
 import { MaplibreTerradrawControl } from "@watergis/maplibre-gl-terradraw"
 import "@watergis/maplibre-gl-terradraw/dist/maplibre-gl-terradraw.css"
@@ -11,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import MapControls from "./MapControls"
 import {
   type AOI,
-  type SatelliteScene,
+  setupCombinedClickHandler,
   updateAOILayer,
   updateScenesLayer,
 } from "./MapLayers"
@@ -30,13 +31,17 @@ interface MapViewProps {
   /** Areas of Interest to display */
   aois?: AOI[]
   /** Satellite scenes to display */
-  scenes?: SatelliteScene[]
+  scenes?: ScenePublicWithInterpretation[]
   /** Whether drawing mode is enabled */
   drawingEnabled?: boolean
   /** Current drawn geometry from parent (used to clear ref when wizard closes) */
   drawnGeometry?: Feature<Polygon> | null
   /** Callback when geometry is drawn/changed */
   onGeometryChange?: (geometry: Feature<Polygon> | null) => void
+  /** Callback to zoom to AOIs by status */
+  onZoomToAOIs?: (active: boolean) => void
+  /** Callback to zoom to scenes by status */
+  onZoomToScenes?: (status: "processed" | "unprocessed" | "alert") => void
 }
 
 const mapStyles: StyleItem[] = [
@@ -67,17 +72,33 @@ const MapView = ({
   drawingEnabled = false,
   drawnGeometry,
   onGeometryChange,
+  onZoomToAOIs,
+  onZoomToScenes,
 }: MapViewProps) => {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const drawControl = useRef<MaplibreTerradrawControl | null>(null)
   const drawingEnabledRef = useRef(drawingEnabled)
   const drawnGeometryRef = useRef<Feature<Polygon> | null>(null)
+  const addDrawControlRef = useRef<(() => void) | null>(null)
+  const saveAndRemoveDrawControlRef = useRef<(() => void) | null>(null)
+  const initialCenterRef = useRef(initialCenter)
+  const initialZoomRef = useRef(initialZoom)
+  const onMapLoadRef = useRef(onMapLoad)
+  const aoisRef = useRef(aois)
+  const scenesRef = useRef(scenes)
+  const showAOIsRef = useRef(true)
+  const showScenesRef = useRef(true)
   const { resolvedTheme } = useTheme()
   const [showAOIs, setShowAOIs] = useState(true)
   const [showScenes, setShowScenes] = useState(true)
 
   drawingEnabledRef.current = drawingEnabled
+  onMapLoadRef.current = onMapLoad
+  aoisRef.current = aois
+  scenesRef.current = scenes
+  showAOIsRef.current = showAOIs
+  showScenesRef.current = showScenes
 
   const checkForFeatures = useCallback(() => {
     if (!drawControl.current || !onGeometryChange) return
@@ -171,14 +192,17 @@ const MapView = ({
     drawControl.current = null
   }, [checkForFeatures])
 
+  addDrawControlRef.current = addDrawControl
+  saveAndRemoveDrawControlRef.current = saveAndRemoveDrawControl
+
   useEffect(() => {
     if (!mapContainer.current || map.current) return
 
     map.current = new maplibregl.Map({
       container: mapContainer.current,
       style: getMapStyle(resolvedTheme),
-      center: initialCenter,
-      zoom: initialZoom,
+      center: initialCenterRef.current,
+      zoom: initialZoomRef.current,
     })
 
     map.current.addControl(new maplibregl.NavigationControl(), "top-right")
@@ -201,7 +225,7 @@ const MapView = ({
       activeStyleId: "street",
       onAfterStyleChange: (_from, to) => {
         if (map.current) {
-          saveAndRemoveDrawControl()
+          saveAndRemoveDrawControlRef.current?.()
           const style =
             to.id === "satellite"
               ? getSatelliteStyle()
@@ -209,8 +233,16 @@ const MapView = ({
           map.current.setStyle(style)
 
           map.current.once("idle", () => {
+            if (map.current) {
+              updateAOILayer(map.current, aoisRef.current, showAOIsRef.current)
+              updateScenesLayer(
+                map.current,
+                scenesRef.current,
+                showScenesRef.current
+              )
+            }
             if (drawingEnabledRef.current && !drawControl.current) {
-              addDrawControl()
+              addDrawControlRef.current?.()
             }
           })
         }
@@ -220,8 +252,11 @@ const MapView = ({
     map.current.addControl(styleSwitcher, "top-left")
 
     map.current.on("load", () => {
-      if (map.current && onMapLoad) {
-        onMapLoad(map.current)
+      if (map.current) {
+        if (onMapLoadRef.current) {
+          onMapLoadRef.current(map.current)
+        }
+        setupCombinedClickHandler(map.current)
       }
     })
 
@@ -229,7 +264,7 @@ const MapView = ({
       map.current?.remove()
       map.current = null
     }
-  }, [])
+  }, [resolvedTheme])
 
   useEffect(() => {
     if (map.current && resolvedTheme) {
@@ -237,6 +272,14 @@ const MapView = ({
       map.current.setStyle(getMapStyle(resolvedTheme))
 
       map.current.once("idle", () => {
+        if (map.current) {
+          updateAOILayer(map.current, aoisRef.current, showAOIsRef.current)
+          updateScenesLayer(
+            map.current,
+            scenesRef.current,
+            showScenesRef.current
+          )
+        }
         if (drawingEnabledRef.current && !drawControl.current) {
           addDrawControl()
         }
@@ -305,6 +348,8 @@ const MapView = ({
         showScenes={showScenes}
         onToggleAOIs={setShowAOIs}
         onToggleScenes={setShowScenes}
+        onZoomToAOIs={onZoomToAOIs}
+        onZoomToScenes={onZoomToScenes}
       />
     </Box>
   )

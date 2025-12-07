@@ -9,8 +9,14 @@ from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
 from skyglass_backend.models import MonitoringAOI, Scene
+from skyglass_backend.models.interpretation import InterpretationPublic
 from skyglass_backend.models.monitoring import Monitoring
-from skyglass_backend.models.scene import ScenePublic, ScenesPublic
+from skyglass_backend.models.scene import (
+    ScenePublic,
+    ScenePublicWithInterpretation,
+    ScenesPublic,
+    ScenesPublicWithInterpretations,
+)
 from skyglass_backend.services.notification_service import (
     NotificationService,
     NotificationServiceError,
@@ -55,7 +61,10 @@ def read_scenes_for_monitoring(  # noqa: PLR0913
     processed: bool | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-) -> ScenesPublic:
+    include_interpretations: Annotated[
+        bool, Query(description="Include interpretations for each scene")
+    ] = False,
+) -> ScenesPublic | ScenesPublicWithInterpretations:
     """List all satellite imagery scenes for a monitoring with filtering and pagination.
 
     Retrieves scenes collected for all AOIs in this monitoring. Can filter by
@@ -70,9 +79,10 @@ def read_scenes_for_monitoring(  # noqa: PLR0913
         processed: Filter by processing status (True/False/None for all).
         start_date: Filter scenes created after this date.
         end_date: Filter scenes created before this date.
+        include_interpretations: Include interpretations for each scene (default: False).
 
     Returns:
-        ScenesPublic: Paginated list of scenes with metadata.
+        ScenesPublic | ScenesPublicWithInterpretations: Paginated list of scenes with metadata.
 
     Raises:
         HTTPException: 404 if monitoring not found.
@@ -119,6 +129,17 @@ def read_scenes_for_monitoring(  # noqa: PLR0913
 
     scenes = session.exec(statement).all()
 
+    if include_interpretations:
+        scene_data = []
+        for scene in scenes:
+            scene_public = ScenePublicWithInterpretation.model_validate(scene)
+            if scene.interpretation:
+                scene_public.interpretation = InterpretationPublic.model_validate(
+                    scene.interpretation
+                )
+            scene_data.append(scene_public)
+        return ScenesPublicWithInterpretations(data=scene_data, count=count)
+
     return ScenesPublic(data=scenes, count=count)
 
 
@@ -132,7 +153,10 @@ def read_all_scenes_for_user(  # noqa: PLR0913
     processed: bool | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-) -> ScenesPublic:
+    include_interpretations: Annotated[
+        bool, Query(description="Include interpretations for each scene")
+    ] = False,
+) -> ScenesPublic | ScenesPublicWithInterpretations:
     """List all scenes for user's monitorings."""
     count_statement = (
         select(func.count())
@@ -166,6 +190,17 @@ def read_all_scenes_for_user(  # noqa: PLR0913
     )
 
     scenes = session.exec(statement).all()
+
+    if include_interpretations:
+        scene_data = []
+        for scene in scenes:
+            scene_public = ScenePublicWithInterpretation.model_validate(scene)
+            if scene.interpretation:
+                scene_public.interpretation = InterpretationPublic.model_validate(
+                    scene.interpretation
+                )
+            scene_data.append(scene_public)
+        return ScenesPublicWithInterpretations(data=scene_data, count=count)
 
     return ScenesPublic(data=scenes, count=count)
 
@@ -229,7 +264,10 @@ def read_scenes_for_aoi(  # noqa: PLR0913
     processed: bool | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-) -> ScenesPublic:
+    include_interpretations: Annotated[
+        bool, Query(description="Include interpretations for each scene")
+    ] = False,
+) -> ScenesPublic | ScenesPublicWithInterpretations:
     """List scenes for specific AOI."""
     aoi = session.get(MonitoringAOI, aoi_id)
     if not aoi:
@@ -264,5 +302,16 @@ def read_scenes_for_aoi(  # noqa: PLR0913
     )
 
     scenes = session.exec(statement).all()
+
+    if include_interpretations:
+        scene_data = []
+        for scene in scenes:
+            scene_public = ScenePublicWithInterpretation.model_validate(scene)
+            if scene.interpretation:
+                scene_public.interpretation = InterpretationPublic.model_validate(
+                    scene.interpretation
+                )
+            scene_data.append(scene_public)
+        return ScenesPublicWithInterpretations(data=scene_data, count=count)
 
     return ScenesPublic(data=scenes, count=count)

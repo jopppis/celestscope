@@ -22,7 +22,9 @@ class MonitoringAOI(SQLModel, table=True):
     __tablename__ = "monitoring_aois"
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    monitoring_id: uuid.UUID = Field(foreign_key="monitorings.id", index=True)
+    monitoring_id: uuid.UUID = Field(
+        foreign_key="monitorings.id", index=True, ondelete="CASCADE"
+    )
     geometry: str = Field(
         sa_column=Column(Geometry(geometry_type="POLYGON", srid=4326), nullable=False)
     )
