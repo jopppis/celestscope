@@ -11,6 +11,11 @@ import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 import {
+  MAX_AOI_AREA_SQ_KM,
+  MIN_DEFINITION_LENGTH,
+  MIN_NAME_LENGTH,
+} from "@/utils/monitoring"
+import {
   Box,
   Button,
   HStack,
@@ -55,6 +60,8 @@ interface WizardFormData {
 }
 
 interface CreateMonitoringWizardProps {
+  isOpen?: boolean
+  onOpenChange?: (open: boolean) => void
   drawnGeometry: Feature<Polygon> | null
   onDrawingModeChange: (enabled: boolean) => void
   onClose: () => void
@@ -62,16 +69,16 @@ interface CreateMonitoringWizardProps {
 
 const STEPS = ["Basic Info", "Monitoring Type", "Draw AOI", "Review"]
 
-const MIN_NAME_LENGTH = 3
-const MIN_DEFINITION_LENGTH = 20
-const MAX_AOI_AREA_SQ_KM = 100
-
 const CreateMonitoringWizard = ({
+  isOpen: externalIsOpen,
+  onOpenChange: externalOnOpenChange,
   drawnGeometry,
   onDrawingModeChange,
   onClose,
 }: CreateMonitoringWizardProps) => {
-  const [isOpen, setIsOpen] = useState(false)
+  const [internalIsOpen, setInternalIsOpen] = useState(false)
+  const isOpen = externalIsOpen ?? internalIsOpen
+  const setIsOpen = externalOnOpenChange ?? setInternalIsOpen
   const [currentStep, setCurrentStep] = useState(0)
   const [areaError, setAreaError] = useState<string | null>(null)
 
@@ -148,8 +155,13 @@ const CreateMonitoringWizard = ({
       handleError(err)
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["monitorings"] })
-      queryClient.invalidateQueries({ queryKey: ["userStats"] })
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === "monitoring" ||
+          query.queryKey[0] === "monitorings" ||
+          query.queryKey[0] === "monitoringsSummary" ||
+          query.queryKey[0] === "userStats",
+      })
     },
   })
 

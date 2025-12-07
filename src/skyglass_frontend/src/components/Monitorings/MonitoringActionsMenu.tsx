@@ -2,15 +2,17 @@ import { IconButton } from "@chakra-ui/react"
 import { BsThreeDotsVertical } from "react-icons/bs"
 import { MenuContent, MenuRoot, MenuTrigger } from "../ui/menu"
 
-import type { ItemPublic } from "@/client"
-import DeleteItem from "../Items/DeleteItem"
-import EditItem from "../Items/EditItem"
+import type { MonitoringPublic } from "@/client"
+import DeleteMonitoring from "./DeleteMonitoring"
+import EditMonitoring from "./EditMonitoring"
 
-interface ItemActionsMenuProps {
-  item: ItemPublic
+interface MonitoringActionsMenuProps {
+  monitoring: MonitoringPublic
 }
 
-export const ItemActionsMenu = ({ item }: ItemActionsMenuProps) => {
+export const MonitoringActionsMenu = ({
+  monitoring,
+}: MonitoringActionsMenuProps) => {
   return (
     <MenuRoot>
       <MenuTrigger asChild>
@@ -19,8 +21,8 @@ export const ItemActionsMenu = ({ item }: ItemActionsMenuProps) => {
         </IconButton>
       </MenuTrigger>
       <MenuContent>
-        <EditItem item={item} />
-        <DeleteItem id={item.id} />
+        <EditMonitoring monitoring={monitoring} />
+        <DeleteMonitoring id={monitoring.id} />
       </MenuContent>
     </MenuRoot>
   )

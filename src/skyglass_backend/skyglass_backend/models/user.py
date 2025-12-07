@@ -13,7 +13,6 @@ from skyglass_backend.constants import MIN_PASSWORD_LENGTH
 
 if TYPE_CHECKING:
     from skyglass_backend.models.export_audit import DataExport
-    from skyglass_backend.models.item import Item
     from skyglass_backend.models.monitoring import Monitoring
 
 
@@ -107,7 +106,6 @@ class User(UserBase, table=True):
         sa_column=Column(DateTime(timezone=True), nullable=False),
         default_factory=lambda: datetime.now(UTC),
     )
-    items: list["Item"] = Relationship(back_populates="owner", cascade_delete=True)
     monitorings: list["Monitoring"] = Relationship(
         back_populates="user", cascade_delete=True
     )

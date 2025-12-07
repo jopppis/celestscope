@@ -60,40 +60,6 @@ export type InterpretationsPublic = {
 };
 
 /**
- * Item creation model.
- */
-export type ItemCreate = {
-    title: string;
-    description?: (string | null);
-};
-
-/**
- * Item public API response model.
- */
-export type ItemPublic = {
-    title: string;
-    description?: (string | null);
-    id: string;
-    owner_id: string;
-};
-
-/**
- * Paginated items list response model.
- */
-export type ItemsPublic = {
-    data: Array<ItemPublic>;
-    count: number;
-};
-
-/**
- * Item update model with optional fields.
- */
-export type ItemUpdate = {
-    title?: (string | null);
-    description?: (string | null);
-};
-
-/**
  * Generic API message model.
  */
 export type Message = {
@@ -717,38 +683,6 @@ export type InterpretationsReadInterpretationData = {
 };
 
 export type InterpretationsReadInterpretationResponse = (InterpretationPublic);
-
-export type ItemsReadItemsData = {
-    limit?: number;
-    skip?: number;
-};
-
-export type ItemsReadItemsResponse = (ItemsPublic);
-
-export type ItemsCreateItemData = {
-    requestBody: ItemCreate;
-};
-
-export type ItemsCreateItemResponse = (ItemPublic);
-
-export type ItemsReadItemData = {
-    id: string;
-};
-
-export type ItemsReadItemResponse = (ItemPublic);
-
-export type ItemsUpdateItemData = {
-    id: string;
-    requestBody: ItemUpdate;
-};
-
-export type ItemsUpdateItemResponse = (ItemPublic);
-
-export type ItemsDeleteItemData = {
-    id: string;
-};
-
-export type ItemsDeleteItemResponse = (Message);
 
 export type LoginLoginAccessTokenData = {
     formData: Body_login_login_access_token;

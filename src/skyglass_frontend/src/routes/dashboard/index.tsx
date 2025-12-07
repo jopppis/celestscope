@@ -404,12 +404,15 @@ function StatCard({
 }
 
 function AlertCard({ alert }: { alert: InterpretationPublic }) {
-  const formattedDate = new Date(alert.created_at).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  })
+  const formattedDate = new Date(alert.created_at).toLocaleDateString(
+    undefined,
+    {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }
+  )
 
   return (
     <Box
@@ -485,11 +488,14 @@ function MonitoringCard({ monitoring }: { monitoring: MonitoringSummary }) {
 }
 
 function SceneCard({ scene }: { scene: ScenePublic }) {
-  const formattedDate = new Date(scene.created_at).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  })
+  const formattedDate = new Date(scene.created_at).toLocaleDateString(
+    undefined,
+    {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }
+  )
 
   return (
     <Card.Root

@@ -22,6 +22,8 @@ import { Route as DashboardSettingsImport } from './routes/dashboard/settings'
 import { Route as DashboardMonitoringsImport } from './routes/dashboard/monitorings'
 import { Route as DashboardMapImport } from './routes/dashboard/map'
 import { Route as DashboardAdminImport } from './routes/dashboard/admin'
+import { Route as DashboardMonitoringsIndexImport } from './routes/dashboard/monitorings/index'
+import { Route as DashboardMonitoringsIdImport } from './routes/dashboard/monitorings/$id'
 
 // Create/Update Routes
 
@@ -80,6 +82,16 @@ const DashboardAdminRoute = DashboardAdminImport.update({
   getParentRoute: () => DashboardRoute,
 } as any)
 
+const DashboardMonitoringsIndexRoute = DashboardMonitoringsIndexImport.update({
+  path: '/',
+  getParentRoute: () => DashboardMonitoringsRoute,
+} as any)
+
+const DashboardMonitoringsIdRoute = DashboardMonitoringsIdImport.update({
+  path: '/$id',
+  getParentRoute: () => DashboardMonitoringsRoute,
+} as any)
+
 // Populate the FileRoutesByPath interface
 
 declare module '@tanstack/react-router' {
@@ -128,6 +140,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIndexImport
       parentRoute: typeof DashboardImport
     }
+    '/dashboard/monitorings/$id': {
+      preLoaderRoute: typeof DashboardMonitoringsIdImport
+      parentRoute: typeof DashboardMonitoringsImport
+    }
+    '/dashboard/monitorings/': {
+      preLoaderRoute: typeof DashboardMonitoringsIndexImport
+      parentRoute: typeof DashboardMonitoringsImport
+    }
   }
 }
 
@@ -138,7 +158,10 @@ export const routeTree = rootRoute.addChildren([
   DashboardRoute.addChildren([
     DashboardAdminRoute,
     DashboardMapRoute,
-    DashboardMonitoringsRoute,
+    DashboardMonitoringsRoute.addChildren([
+      DashboardMonitoringsIdRoute,
+      DashboardMonitoringsIndexRoute,
+    ]),
     DashboardSettingsRoute,
     DashboardIndexRoute,
   ]),
