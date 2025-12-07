@@ -28,6 +28,12 @@ const getSceneColor = (
   return "#22c55e"
 }
 
+// Store event handlers to allow proper cleanup
+const aoiHandlers = {
+  mouseenter: () => {},
+  mouseleave: () => {},
+}
+
 export const updateAOILayer = (
   map: maplibregl.Map,
   aois: AOI[],
@@ -37,7 +43,10 @@ export const updateAOILayer = (
   const layerId = "aois-layer"
   const outlineLayerId = "aois-outline"
 
+  // Remove existing event listeners before removing layers
   if (map.getLayer(layerId)) {
+    map.off("mouseenter", layerId, aoiHandlers.mouseenter)
+    map.off("mouseleave", layerId, aoiHandlers.mouseleave)
     map.removeLayer(layerId)
   }
   if (map.getLayer(outlineLayerId)) {
@@ -108,13 +117,23 @@ export const updateAOILayer = (
       },
     })
 
-    map.on("mouseenter", layerId, () => {
+    // Store handler references for cleanup
+    aoiHandlers.mouseenter = () => {
       map.getCanvas().style.cursor = "pointer"
-    })
-    map.on("mouseleave", layerId, () => {
+    }
+    aoiHandlers.mouseleave = () => {
       map.getCanvas().style.cursor = ""
-    })
+    }
+
+    map.on("mouseenter", layerId, aoiHandlers.mouseenter)
+    map.on("mouseleave", layerId, aoiHandlers.mouseleave)
   }
+}
+
+// Store event handlers to allow proper cleanup
+const sceneHandlers = {
+  mouseenter: () => {},
+  mouseleave: () => {},
 }
 
 export const updateScenesLayer = (
@@ -126,7 +145,10 @@ export const updateScenesLayer = (
   const layerId = "scenes-layer"
   const outlineLayerId = "scenes-outline"
 
+  // Remove existing event listeners before removing layers
   if (map.getLayer(layerId)) {
+    map.off("mouseenter", layerId, sceneHandlers.mouseenter)
+    map.off("mouseleave", layerId, sceneHandlers.mouseleave)
     map.removeLayer(layerId)
   }
   if (map.getLayer(outlineLayerId)) {
@@ -212,12 +234,16 @@ export const updateScenesLayer = (
       },
     })
 
-    map.on("mouseenter", layerId, () => {
+    // Store handler references for cleanup
+    sceneHandlers.mouseenter = () => {
       map.getCanvas().style.cursor = "pointer"
-    })
-    map.on("mouseleave", layerId, () => {
+    }
+    sceneHandlers.mouseleave = () => {
       map.getCanvas().style.cursor = ""
-    })
+    }
+
+    map.on("mouseenter", layerId, sceneHandlers.mouseenter)
+    map.on("mouseleave", layerId, sceneHandlers.mouseleave)
   }
 }
 
