@@ -1,4 +1,4 @@
-import type { ScenePublicWithSignedURL } from "@/client"
+import type { ScenePublicWithInterpretation } from "@/client"
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react"
 import maplibregl from "maplibre-gl"
 import { createRoot } from "react-dom/client"
@@ -13,10 +13,6 @@ export interface AOI {
   active: boolean
   geometry: string
   createdAt: string
-}
-
-export type SatelliteScene = ScenePublicWithSignedURL & {
-  alertTriggered?: boolean
 }
 
 const getAOIColor = (active: boolean): string => {
@@ -123,7 +119,7 @@ export const updateAOILayer = (
 
 export const updateScenesLayer = (
   map: maplibregl.Map,
-  scenes: SatelliteScene[],
+  scenes: ScenePublicWithInterpretation[],
   show: boolean
 ) => {
   const sourceId = "scenes"
@@ -161,11 +157,11 @@ export const updateScenesLayer = (
             createdAt: scene.created_at,
             color: getSceneColor(
               scene.processed ?? false,
-              scene.alertTriggered
+              scene.interpretation?.alert_triggered ?? undefined
             ),
           }
-          if (scene.alertTriggered !== undefined) {
-            properties.alertTriggered = scene.alertTriggered
+          if (scene.interpretation?.alert_triggered !== undefined) {
+            properties.alertTriggered = scene.interpretation.alert_triggered
           }
           if (scene.cloud_cover !== null && scene.cloud_cover !== undefined) {
             properties.cloudCover = scene.cloud_cover

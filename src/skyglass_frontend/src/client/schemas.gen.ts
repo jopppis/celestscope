@@ -837,6 +837,46 @@ export const MonitoringsPublicSchema = {
     description: 'Paginated monitorings list response model.'
 } as const;
 
+export const MonitoringsPublicWithAOIs_InputSchema = {
+    properties: {
+        data: {
+            items: {
+                '$ref': '#/components/schemas/MonitoringPublicWithRelations'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        count: {
+            type: 'integer',
+            title: 'Count'
+        }
+    },
+    type: 'object',
+    required: ['data', 'count'],
+    title: 'MonitoringsPublicWithAOIs',
+    description: 'Paginated monitorings list response model with AOIs.'
+} as const;
+
+export const MonitoringsPublicWithAOIs_OutputSchema = {
+    properties: {
+        data: {
+            items: {
+                '$ref': '#/components/schemas/MonitoringPublicWithRelations'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        count: {
+            type: 'integer',
+            title: 'Count'
+        }
+    },
+    type: 'object',
+    required: ['data', 'count'],
+    title: 'MonitoringsPublicWithAOIs',
+    description: 'Paginated monitorings list response model with AOIs.'
+} as const;
+
 export const NewPasswordSchema = {
     properties: {
         token: {
@@ -846,7 +886,7 @@ export const NewPasswordSchema = {
         new_password: {
             type: 'string',
             maxLength: 40,
-            minLength: 12,
+            minLength: 8,
             title: 'New Password'
         }
     },
@@ -1077,6 +1117,104 @@ export const ScenePublicSchema = {
     description: 'Scene public API response model.'
 } as const;
 
+export const ScenePublicWithInterpretationSchema = {
+    properties: {
+        url: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 1000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Url'
+        },
+        cloud_cover: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Cloud Cover'
+        },
+        data_coverage: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Data Coverage'
+        },
+        processed: {
+            type: 'boolean',
+            title: 'Processed',
+            default: false
+        },
+        id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Id'
+        },
+        image_id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Image Id'
+        },
+        monitoring_aoi_id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Monitoring Aoi Id'
+        },
+        geometry: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Geometry'
+        },
+        created_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Created At'
+        },
+        updated_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updated At'
+        },
+        interpretation: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/InterpretationPublic'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        }
+    },
+    type: 'object',
+    required: ['id', 'image_id', 'monitoring_aoi_id', 'geometry', 'created_at', 'updated_at'],
+    title: 'ScenePublicWithInterpretation',
+    description: 'Scene public API response model with interpretation data.'
+} as const;
+
 export const ScenePublicWithSignedURLSchema = {
     properties: {
         url: {
@@ -1194,6 +1332,46 @@ export const ScenesPublicSchema = {
     required: ['data', 'count'],
     title: 'ScenesPublic',
     description: 'Paginated scenes list response model.'
+} as const;
+
+export const ScenesPublicWithInterpretations_InputSchema = {
+    properties: {
+        data: {
+            items: {
+                '$ref': '#/components/schemas/ScenePublicWithInterpretation'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        count: {
+            type: 'integer',
+            title: 'Count'
+        }
+    },
+    type: 'object',
+    required: ['data', 'count'],
+    title: 'ScenesPublicWithInterpretations',
+    description: 'Paginated scenes list response model with interpretations.'
+} as const;
+
+export const ScenesPublicWithInterpretations_OutputSchema = {
+    properties: {
+        data: {
+            items: {
+                '$ref': '#/components/schemas/ScenePublicWithInterpretation'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        count: {
+            type: 'integer',
+            title: 'Count'
+        }
+    },
+    type: 'object',
+    required: ['data', 'count'],
+    title: 'ScenesPublicWithInterpretations',
+    description: 'Paginated scenes list response model with interpretations.'
 } as const;
 
 export const SchedulerHealthResponseSchema = {
@@ -1387,13 +1565,13 @@ export const UpdatePasswordSchema = {
         current_password: {
             type: 'string',
             maxLength: 40,
-            minLength: 12,
+            minLength: 8,
             title: 'Current Password'
         },
         new_password: {
             type: 'string',
             maxLength: 40,
-            minLength: 12,
+            minLength: 8,
             title: 'New Password'
         }
     },
@@ -1444,7 +1622,7 @@ export const UserCreateSchema = {
         password: {
             type: 'string',
             maxLength: 40,
-            minLength: 12,
+            minLength: 8,
             title: 'Password'
         }
     },
@@ -1631,7 +1809,7 @@ export const UserRegisterSchema = {
         password: {
             type: 'string',
             maxLength: 40,
-            minLength: 12,
+            minLength: 8,
             title: 'Password'
         },
         full_name: {
@@ -1739,7 +1917,7 @@ export const UserUpdateSchema = {
                 {
                     type: 'string',
                     maxLength: 40,
-                    minLength: 12
+                    minLength: 8
                 },
                 {
                     type: 'null'

@@ -116,3 +116,10 @@ class MonitoringsPublic(SQLModel):
 
     data: list[MonitoringPublic]
     count: int
+
+
+class MonitoringsPublicWithAOIs(SQLModel):
+    """Paginated monitorings list response model with AOIs."""
+
+    data: list[MonitoringPublicWithRelations]
+    count: int

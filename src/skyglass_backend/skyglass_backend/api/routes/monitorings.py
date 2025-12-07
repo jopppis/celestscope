@@ -1,8 +1,9 @@
 """Monitoring handling module."""
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
@@ -16,6 +17,7 @@ from skyglass_backend.models.monitoring import (
     MonitoringPublic,
     MonitoringPublicWithRelations,
     MonitoringsPublic,
+    MonitoringsPublicWithAOIs,
     MonitoringUpdate,
 )
 from skyglass_backend.models.monitoring_aoi import MonitoringAOIPublic
@@ -59,17 +61,20 @@ def create_monitoring(
 
 
 @router.get("/")
-def read_monitorings(
+def read_monitorings(  # noqa: PLR0913
     session: SessionDep,
     current_user: CurrentUser,
     skip: int = 0,
     limit: int = 100,
     active: bool | None = None,
-) -> MonitoringsPublic:
+    include_aois: Annotated[
+        bool, Query(description="Include AOIs for each monitoring")
+    ] = False,
+) -> MonitoringsPublic | MonitoringsPublicWithAOIs:
     """Retrieve all monitorings for the authenticated user with pagination and filtering.
 
     Returns a paginated list of the user's monitorings, ordered by creation date (newest first).
-    Can be filtered by active status.
+    Can be filtered by active status. Optionally includes AOIs for each monitoring.
 
     Args:
         session: Database session dependency.
@@ -77,9 +82,10 @@ def read_monitorings(
         skip: Number of records to skip for pagination (default: 0).
         limit: Maximum number of records to return (default: 100).
         active: Filter by active status. None returns all monitorings.
+        include_aois: Include AOIs for each monitoring (default: False).
 
     Returns:
-        MonitoringsPublic: Paginated list of monitorings with total count.
+        MonitoringsPublic | MonitoringsPublicWithAOIs: Paginated list of monitorings with total count.
     """
     count_statement = (
         select(func.count())
@@ -97,6 +103,9 @@ def read_monitorings(
         statement.offset(skip).limit(limit).order_by(col(Monitoring.created_at).desc())
     )
     monitorings = session.exec(statement).all()
+
+    if include_aois:
+        return MonitoringsPublicWithAOIs(data=monitorings, count=count)
 
     return MonitoringsPublic(data=monitorings, count=count)
 

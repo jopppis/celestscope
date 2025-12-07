@@ -963,7 +963,7 @@ export class MonitoringsService {
      * Retrieve all monitorings for the authenticated user with pagination and filtering.
      *
      * Returns a paginated list of the user's monitorings, ordered by creation date (newest first).
-     * Can be filtered by active status.
+     * Can be filtered by active status. Optionally includes AOIs for each monitoring.
      *
      * Args:
      * session: Database session dependency.
@@ -971,14 +971,16 @@ export class MonitoringsService {
      * skip: Number of records to skip for pagination (default: 0).
      * limit: Maximum number of records to return (default: 100).
      * active: Filter by active status. None returns all monitorings.
+     * include_aois: Include AOIs for each monitoring (default: False).
      *
      * Returns:
-     * MonitoringsPublic: Paginated list of monitorings with total count.
+     * MonitoringsPublic | MonitoringsPublicWithAOIs: Paginated list of monitorings with total count.
      * @param data The data for the request.
      * @param data.skip
      * @param data.limit
      * @param data.active
-     * @returns MonitoringsPublic Successful Response
+     * @param data.includeAois Include AOIs for each monitoring
+     * @returns unknown Successful Response
      * @throws ApiError
      */
     public static readMonitorings(data: MonitoringsReadMonitoringsData = {}): CancelablePromise<MonitoringsReadMonitoringsResponse> {
@@ -988,7 +990,8 @@ export class MonitoringsService {
             query: {
                 skip: data.skip,
                 limit: data.limit,
-                active: data.active
+                active: data.active,
+                include_aois: data.includeAois
             },
             errors: {
                 422: 'Validation Error'
@@ -1420,9 +1423,10 @@ export class ScenesService {
      * processed: Filter by processing status (True/False/None for all).
      * start_date: Filter scenes created after this date.
      * end_date: Filter scenes created before this date.
+     * include_interpretations: Include interpretations for each scene (default: False).
      *
      * Returns:
-     * ScenesPublic: Paginated list of scenes with metadata.
+     * ScenesPublic | ScenesPublicWithInterpretations: Paginated list of scenes with metadata.
      *
      * Raises:
      * HTTPException: 404 if monitoring not found.
@@ -1434,7 +1438,8 @@ export class ScenesService {
      * @param data.processed
      * @param data.startDate
      * @param data.endDate
-     * @returns ScenesPublic Successful Response
+     * @param data.includeInterpretations Include interpretations for each scene
+     * @returns unknown Successful Response
      * @throws ApiError
      */
     public static readScenesForMonitoring(data: ScenesReadScenesForMonitoringData): CancelablePromise<ScenesReadScenesForMonitoringResponse> {
@@ -1449,7 +1454,8 @@ export class ScenesService {
                 limit: data.limit,
                 processed: data.processed,
                 start_date: data.startDate,
-                end_date: data.endDate
+                end_date: data.endDate,
+                include_interpretations: data.includeInterpretations
             },
             errors: {
                 422: 'Validation Error'
@@ -1466,7 +1472,8 @@ export class ScenesService {
      * @param data.processed
      * @param data.startDate
      * @param data.endDate
-     * @returns ScenesPublic Successful Response
+     * @param data.includeInterpretations Include interpretations for each scene
+     * @returns unknown Successful Response
      * @throws ApiError
      */
     public static readAllScenesForUser(data: ScenesReadAllScenesForUserData = {}): CancelablePromise<ScenesReadAllScenesForUserResponse> {
@@ -1478,7 +1485,8 @@ export class ScenesService {
                 limit: data.limit,
                 processed: data.processed,
                 start_date: data.startDate,
-                end_date: data.endDate
+                end_date: data.endDate,
+                include_interpretations: data.includeInterpretations
             },
             errors: {
                 422: 'Validation Error'
@@ -1537,7 +1545,8 @@ export class ScenesService {
      * @param data.processed
      * @param data.startDate
      * @param data.endDate
-     * @returns ScenesPublic Successful Response
+     * @param data.includeInterpretations Include interpretations for each scene
+     * @returns unknown Successful Response
      * @throws ApiError
      */
     public static readScenesForAoi(data: ScenesReadScenesForAoiData): CancelablePromise<ScenesReadScenesForAoiResponse> {
@@ -1552,7 +1561,8 @@ export class ScenesService {
                 limit: data.limit,
                 processed: data.processed,
                 start_date: data.startDate,
-                end_date: data.endDate
+                end_date: data.endDate,
+                include_interpretations: data.includeInterpretations
             },
             errors: {
                 422: 'Validation Error'
@@ -1720,7 +1730,7 @@ export class UsersService {
      * Register a new user account (public endpoint, no authentication required).
      *
      * Creates a new user with the FREE tier by default. Email must be unique and
-     * password must meet security requirements (minimum 12 characters).
+     * password must meet security requirements.
      *
      * Args:
      * session: Database session dependency.

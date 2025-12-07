@@ -1,7 +1,6 @@
 import {
-  InterpretationsService,
   MonitoringsService,
-  type ScenePublicWithSignedURL,
+  type ScenePublicWithInterpretation,
   ScenesService,
 } from "@/client"
 import type { AOI } from "@/components/Map/MapLayers"
@@ -77,91 +76,46 @@ function MapPage() {
   }, [])
 
   const { data: monitoringsData } = useQuery({
-    queryKey: ["monitorings"],
-    queryFn: () => MonitoringsService.readMonitorings({ limit: 1000 }),
+    queryKey: ["monitorings", "with-aois"],
+    queryFn: () =>
+      MonitoringsService.readMonitorings({ limit: 1000, includeAois: true }),
   })
 
   const { data: scenesData } = useQuery({
-    queryKey: ["scenes"],
+    queryKey: ["scenes", "with-interpretations"],
     queryFn: () =>
       ScenesService.readAllScenesForUser({
         limit: 1000,
+        includeInterpretations: true,
       }),
   })
 
-  const monitorings = monitoringsData?.data || []
-
-  const monitoringsWithAOIs = useQuery({
-    queryKey: ["monitoringsWithAOIs", monitorings.map((m) => m.id)],
-    queryFn: async () => {
-      const results = await Promise.all(
-        monitorings.map((m) =>
-          MonitoringsService.readMonitoring({ monitoringId: m.id })
-        )
-      )
-      return results
-    },
-    enabled: monitorings.length > 0,
-  })
-
   const aois: AOI[] = useMemo(() => {
-    if (!monitoringsWithAOIs.data) return []
+    if (!monitoringsData?.data) return []
 
     const allAOIs: AOI[] = []
-    for (const monitoring of monitoringsWithAOIs.data) {
-      for (const aoi of monitoring.aois || []) {
-        allAOIs.push({
-          id: aoi.id,
-          monitoringId: monitoring.id,
-          monitoringName: monitoring.name,
-          monitoringType: monitoring.monitoring_type,
-          active: monitoring.active ?? false,
-          geometry: aoi.geometry,
-          createdAt: aoi.created_at,
-        })
+    for (const monitoring of monitoringsData.data) {
+      if ("aois" in monitoring) {
+        for (const aoi of monitoring.aois || []) {
+          allAOIs.push({
+            id: aoi.id,
+            monitoringId: monitoring.id,
+            monitoringName: monitoring.name,
+            monitoringType: monitoring.monitoring_type,
+            active: monitoring.active ?? false,
+            geometry: aoi.geometry,
+            createdAt: aoi.created_at,
+          })
+        }
       }
     }
     return allAOIs
-  }, [monitoringsWithAOIs.data])
+  }, [monitoringsData])
 
-  const sceneIds = useMemo(
-    () => scenesData?.data.map((s) => s.id) || [],
-    [scenesData]
-  )
-
-  const interpretationsQueries = useQuery({
-    queryKey: ["interpretations", sceneIds],
-    queryFn: async () => {
-      const interpretations = await Promise.allSettled(
-        sceneIds.map((sceneId) =>
-          InterpretationsService.readInterpretationForScene({ sceneId })
-        )
-      )
-      const interpretationMap = new Map<string, boolean>()
-      interpretations.forEach((result, index) => {
-        if (result.status === "fulfilled") {
-          interpretationMap.set(
-            sceneIds[index],
-            result.value.alert_triggered ?? false
-          )
-        }
-      })
-      return interpretationMap
-    },
-    enabled: sceneIds.length > 0,
-  })
-
-  type SceneWithAlert = ScenePublicWithSignedURL & { alertTriggered?: boolean }
-
-  const scenes: SceneWithAlert[] = useMemo(() => {
+  const scenes: ScenePublicWithInterpretation[] = useMemo(() => {
     if (!scenesData?.data) return []
-    return scenesData.data
-      .filter((scene) => scene.geometry)
-      .map((scene) => ({
-        ...scene,
-        alertTriggered: interpretationsQueries.data?.get(scene.id),
-      }))
-  }, [scenesData, interpretationsQueries.data])
+    return scenesData.data.filter((scene) => scene.geometry)
+  }, [scenesData])
 
   const handleZoomToAOIs = useCallback(
     (active: boolean) => {
@@ -182,9 +136,10 @@ function MapPage() {
     (status: "processed" | "unprocessed" | "alert") => {
       const filteredScenes = scenes.filter((scene) => {
         const processed = scene.processed ?? false
-        if (status === "processed") return processed && !scene.alertTriggered
+        if (status === "processed")
+          return processed && !scene.interpretation?.alert_triggered
         if (status === "unprocessed") return !processed
-        if (status === "alert") return scene.alertTriggered
+        if (status === "alert") return scene.interpretation?.alert_triggered
         return false
       })
 
