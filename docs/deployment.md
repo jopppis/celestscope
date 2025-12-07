@@ -196,8 +196,6 @@ Backend API docs: `https://api.example.com/docs`
 
 Backend API base URL: `https://api.example.com`
 
-Adminer: `https://adminer.example.com`
-
 ### Staging
 
 Frontend: `https://dev.example.com`
@@ -205,5 +203,3 @@ Frontend: `https://dev.example.com`
 Backend API docs: `https://api.dev.example.com/docs`
 
 Backend API base URL: `https://api.dev.example.com`
-
-Adminer: `https://adminer.dev.example.com`
