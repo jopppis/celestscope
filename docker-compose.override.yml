@@ -45,11 +45,6 @@ services:
     ports:
       - "5432:5432"
 
-  adminer:
-    restart: "no"
-    ports:
-      - "8080:8080"
-
   prestart:
     extra_hosts:
       - "host.docker.internal:host-gateway"
