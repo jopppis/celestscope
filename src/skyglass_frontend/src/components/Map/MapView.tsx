@@ -22,6 +22,8 @@ interface MapViewProps {
   initialCenter?: [number, number]
   /** Initial zoom level */
   initialZoom?: number
+  /** Initial bounds [[west, south], [east, north]] */
+  initialBounds?: [[number, number], [number, number]]
   /** Height of the map container */
   height?: string
   /** Callback when map is loaded */
@@ -42,6 +44,8 @@ interface MapViewProps {
   onZoomToAOIs?: (active: boolean) => void
   /** Callback to zoom to scenes by status */
   onZoomToScenes?: (status: "processed" | "unprocessed" | "alert") => void
+  /** Hide scene controls in map controls */
+  hideSceneControls?: boolean
 }
 
 const mapStyles: StyleItem[] = [
@@ -64,6 +68,7 @@ const mapStyles: StyleItem[] = [
 const MapView = ({
   initialCenter = [0, 20],
   initialZoom = 2,
+  initialBounds,
   height = "600px",
   onMapLoad,
   className,
@@ -74,6 +79,7 @@ const MapView = ({
   onGeometryChange,
   onZoomToAOIs,
   onZoomToScenes,
+  hideSceneControls = false,
 }: MapViewProps) => {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
@@ -84,6 +90,7 @@ const MapView = ({
   const saveAndRemoveDrawControlRef = useRef<(() => void) | null>(null)
   const initialCenterRef = useRef(initialCenter)
   const initialZoomRef = useRef(initialZoom)
+  const initialBoundsRef = useRef(initialBounds)
   const onMapLoadRef = useRef(onMapLoad)
   const aoisRef = useRef(aois)
   const scenesRef = useRef(scenes)
@@ -198,12 +205,20 @@ const MapView = ({
   useEffect(() => {
     if (!mapContainer.current || map.current) return
 
-    map.current = new maplibregl.Map({
+    const mapOptions: maplibregl.MapOptions = {
       container: mapContainer.current,
       style: getMapStyle(resolvedTheme),
-      center: initialCenterRef.current,
-      zoom: initialZoomRef.current,
-    })
+    }
+
+    if (initialBoundsRef.current) {
+      mapOptions.bounds = initialBoundsRef.current
+      mapOptions.fitBoundsOptions = { padding: 50, duration: 0 }
+    } else {
+      mapOptions.center = initialCenterRef.current
+      mapOptions.zoom = initialZoomRef.current
+    }
+
+    map.current = new maplibregl.Map(mapOptions)
 
     map.current.addControl(new maplibregl.NavigationControl(), "top-right")
     map.current.addControl(new maplibregl.FullscreenControl(), "top-right")
@@ -297,7 +312,7 @@ const MapView = ({
     if (map.current.isStyleLoaded()) {
       update()
     } else {
-      map.current.once("style.load", update)
+      map.current.once("idle", update)
     }
   }, [showAOIs, aois])
 
@@ -311,7 +326,7 @@ const MapView = ({
     if (map.current.isStyleLoaded()) {
       update()
     } else {
-      map.current.once("style.load", update)
+      map.current.once("idle", update)
     }
   }, [showScenes, scenes])
 
@@ -320,7 +335,15 @@ const MapView = ({
 
     if (drawingEnabled) {
       if (!drawControl.current) {
-        addDrawControl()
+        if (map.current.isStyleLoaded()) {
+          addDrawControl()
+        } else {
+          map.current.once("idle", () => {
+            if (drawingEnabled && !drawControl.current) {
+              addDrawControl()
+            }
+          })
+        }
       }
     } else {
       removeDrawControl()
@@ -350,6 +373,7 @@ const MapView = ({
         onToggleScenes={setShowScenes}
         onZoomToAOIs={onZoomToAOIs}
         onZoomToScenes={onZoomToScenes}
+        hideSceneControls={hideSceneControls}
       />
     </Box>
   )

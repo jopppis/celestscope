@@ -16,10 +16,11 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { FiArrowLeft } from "react-icons/fi"
 
-import { MonitoringsService } from "@/client"
+import { AoisService, MonitoringsService } from "@/client"
 import DeleteMonitoring from "@/components/Monitorings/DeleteMonitoring"
 import EditMonitoring from "@/components/Monitorings/EditMonitoring"
-import { getMonitoringTypeName } from "@/utils/monitoring"
+import MonitoringAOIs from "@/components/Monitorings/MonitoringAOIs"
+import MonitoringOverview from "@/components/Monitorings/MonitoringOverview"
 
 export const Route = createFileRoute("/dashboard/monitorings/$id")({
   component: MonitoringDetail,
@@ -33,6 +34,14 @@ function MonitoringDetail() {
     queryKey: ["monitoring", id],
     queryFn: () => MonitoringsService.readMonitoring({ monitoringId: id }),
   })
+
+  const { data: aoisData, isLoading: isLoadingAOIs } = useQuery({
+    queryKey: ["aois", id],
+    queryFn: () => AoisService.readAoisForMonitoring({ monitoringId: id }),
+    enabled: !!id,
+  })
+
+  const aois = aoisData?.data ?? []
 
   const handleBack = () => {
     navigate({ to: "/dashboard/monitorings", search: { page: 1 } })
@@ -53,16 +62,6 @@ function MonitoringDetail() {
         <Text mt={12}>Monitoring not found</Text>
       </Container>
     )
-  }
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    })
   }
 
   return (
@@ -86,6 +85,15 @@ function MonitoringDetail() {
           {monitoring.description && (
             <Text color="gray.600">{monitoring.description}</Text>
           )}
+          <HStack gap={4} fontSize="sm" color="gray.500">
+            <Text>
+              Created: {new Date(monitoring.created_at).toLocaleDateString()}
+            </Text>
+            <Text>•</Text>
+            <Text>
+              Updated: {new Date(monitoring.updated_at).toLocaleDateString()}
+            </Text>
+          </HStack>
         </VStack>
 
         <HStack gap={2}>
@@ -107,59 +115,21 @@ function MonitoringDetail() {
 
         <Tabs.Content value="overview">
           <Box p={4}>
-            <VStack align="start" gap={4}>
-              <Box>
-                <Text fontWeight="bold" mb={2}>
-                  Monitoring Type
-                </Text>
-                <Text>{getMonitoringTypeName(monitoring.monitoring_type)}</Text>
-              </Box>
-
-              {monitoring.monitoring_definition && (
-                <Box>
-                  <Text fontWeight="bold" mb={2}>
-                    Monitoring Definition
-                  </Text>
-                  <Text whiteSpace="pre-wrap">
-                    {monitoring.monitoring_definition}
-                  </Text>
-                </Box>
-              )}
-
-              <Box>
-                <Text fontWeight="bold" mb={2}>
-                  Created
-                </Text>
-                <Text>{formatDate(monitoring.created_at)}</Text>
-              </Box>
-
-              <Box>
-                <Text fontWeight="bold" mb={2}>
-                  Last Updated
-                </Text>
-                <Text>{formatDate(monitoring.updated_at)}</Text>
-              </Box>
-
-              {"aois" in monitoring && monitoring.aois && (
-                <Box>
-                  <Text fontWeight="bold" mb={2}>
-                    Number of AOIs
-                  </Text>
-                  <Text>{monitoring.aois.length}</Text>
-                </Box>
-              )}
-            </VStack>
+            <MonitoringOverview
+              monitoring={monitoring}
+              aois={aois}
+              isLoadingAOIs={isLoadingAOIs}
+            />
           </Box>
         </Tabs.Content>
 
         <Tabs.Content value="aois">
           <Box p={4}>
-            <Text color="gray.600">
-              AOI management will be implemented in a future update.
-            </Text>
-            {"aois" in monitoring && monitoring.aois && (
-              <Text mt={2}>Total AOIs: {monitoring.aois.length}</Text>
-            )}
+            <MonitoringAOIs
+              monitoring={monitoring}
+              aois={aois}
+              isLoading={isLoadingAOIs}
+            />
           </Box>
         </Tabs.Content>
 

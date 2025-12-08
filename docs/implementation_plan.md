@@ -169,15 +169,15 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Implement tabs component with 5 tabs
     - [x] Tab 1 - Overview:
       - [x] Display monitoring metadata
-      - [ ] Show statistics cards
-      - [ ] Add mini map with AOIs
-      - [ ] List recent alerts (last 10)
-    - [ ] Tab 2 - AOIs:
-      - [ ] Fetch AOIs: `GET /monitorings/{id}/aois`
-      - [ ] Display AOI list with geometries
-      - [ ] Show mini map for each AOI
-      - [ ] Add "Add AOI" button (opens map in modal)
-      - [ ] Add edit/delete actions per AOI
+      - [x] Show statistics cards
+      - [x] Add mini map with AOIs
+      - [x] List recent alerts (last 10)
+    - [x] Tab 2 - AOIs:
+      - [x] Fetch AOIs: `GET /monitorings/{id}/aois`
+      - [x] Display AOI list with geometries
+      - [x] Show mini map for each AOI
+      - [x] Add "Add AOI" button (opens map in modal)
+      - [x] Add edit/delete actions per AOI
     - [ ] Tab 3 - Scenes:
       - [ ] Fetch scenes: `GET /monitorings/{id}/scenes`
       - [ ] Display scene table with thumbnails

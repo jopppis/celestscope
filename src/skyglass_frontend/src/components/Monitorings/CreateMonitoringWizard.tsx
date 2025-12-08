@@ -11,9 +11,10 @@ import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 import {
-  MAX_AOI_AREA_SQ_KM,
   MIN_DEFINITION_LENGTH,
   MIN_NAME_LENGTH,
+  calculateFormattedArea,
+  validateAOIArea,
 } from "@/utils/monitoring"
 import {
   Box,
@@ -27,7 +28,6 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import * as turf from "@turf/turf"
 import type { Feature, Polygon } from "geojson"
 import { useEffect, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
@@ -51,6 +51,8 @@ import {
   DialogTrigger,
 } from "../ui/dialog"
 import { Field } from "../ui/field"
+import AOIAreaDisplay from "./AOIAreaDisplay"
+import DrawingInstructions from "./DrawingInstructions"
 
 interface WizardFormData {
   name: string
@@ -174,18 +176,8 @@ const CreateMonitoringWizard = ({
   }
 
   useEffect(() => {
-    setAreaError(null)
-
-    if (drawnGeometry) {
-      const areaM2 = turf.area(drawnGeometry)
-      const areaSqKm = areaM2 / 1_000_000
-
-      if (areaSqKm > MAX_AOI_AREA_SQ_KM) {
-        setAreaError(
-          `Area (${areaSqKm.toFixed(1)} km²) exceeds maximum allowed (${MAX_AOI_AREA_SQ_KM} km²)`
-        )
-      }
-    }
+    const error = validateAOIArea(drawnGeometry)
+    setAreaError(error)
   }, [drawnGeometry])
 
   useEffect(() => {
@@ -230,9 +222,7 @@ const CreateMonitoringWizard = ({
   }
 
   const formValues = watch()
-  const calculatedArea = drawnGeometry
-    ? (turf.area(drawnGeometry) / 1_000_000).toFixed(2)
-    : null
+  const calculatedArea = calculateFormattedArea(drawnGeometry)
 
   const isDrawingStep = currentStep === 2
   const showModal = isOpen && !isDrawingStep
@@ -481,7 +471,7 @@ const CreateMonitoringWizard = ({
                         >
                           AREA OF INTEREST
                         </Text>
-                        <Text>{calculatedArea} km²</Text>
+                        <Text>{calculatedArea}</Text>
                       </Box>
                     </VStack>
                   </Box>
@@ -588,72 +578,28 @@ const DrawingModeCard = ({
               size="xs"
               variant="ghost"
               onClick={() => setShowHints(!showHints)}
-              title={showHints ? "Hide hints" : "Show hints"}
+              aria-label={showHints ? "Hide hints" : "Show hints"}
             >
               {showHints ? <FaChevronUp /> : <FaChevronDown />}
             </Button>
-            <Button size="xs" variant="ghost" onClick={onClose}>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={onClose}
+              aria-label="Close drawing mode"
+            >
               <FaTimes />
             </Button>
           </HStack>
         </HStack>
 
-        {showHints && (
-          <VStack align="stretch" gap={3}>
-            <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
-              Draw a polygon or rectangle on the map to define your monitoring
-              area.
-            </Text>
-            <Box
-              p={3}
-              bg="blue.50"
-              _dark={{ bg: "blue.900" }}
-              borderRadius="md"
-            >
-              <VStack align="stretch" gap={2}>
-                <Text
-                  fontSize="sm"
-                  color="blue.700"
-                  _dark={{ color: "blue.300" }}
-                >
-                  • Click on the map to add points to polygon or to draw a
-                  rectangle
-                </Text>
-                <Text
-                  fontSize="sm"
-                  color="blue.700"
-                  _dark={{ color: "blue.300" }}
-                >
-                  • Finish drawing the polygon by click on a vertex or by
-                  pressing Enter
-                </Text>
-                <Text
-                  fontSize="sm"
-                  color="blue.700"
-                  _dark={{ color: "blue.300" }}
-                >
-                  • Maximum monitored area: {MAX_AOI_AREA_SQ_KM} km²
-                </Text>
-              </VStack>
-            </Box>
-          </VStack>
-        )}
+        {showHints && <DrawingInstructions />}
 
         {drawnGeometry && (
-          <Box
-            p={3}
-            bg={areaError ? "red.50" : "green.50"}
-            _dark={{ bg: areaError ? "red.900" : "green.900" }}
-            borderRadius="md"
-          >
-            <Text
-              fontSize="sm"
-              color={areaError ? "red.600" : "green.600"}
-              _dark={{ color: areaError ? "red.300" : "green.300" }}
-            >
-              {areaError || `Area: ${calculatedArea} km²`}
-            </Text>
-          </Box>
+          <AOIAreaDisplay
+            calculatedArea={calculatedArea}
+            areaError={areaError}
+          />
         )}
 
         <HStack gap={2} justify="space-between">
