@@ -194,6 +194,7 @@ function MapPage() {
             onMapLoad={setMapInstance}
             aois={aois}
             scenes={scenes}
+            hideSceneControls={true}
             drawingEnabled={drawingEnabled}
             drawnGeometry={drawnGeometry}
             onGeometryChange={handleGeometryChange}
