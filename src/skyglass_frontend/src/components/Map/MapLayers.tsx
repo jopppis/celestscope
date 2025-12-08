@@ -249,12 +249,20 @@ export const updateScenesLayer = (
 
 export const setupCombinedClickHandler = (map: maplibregl.Map) => {
   const handleClick = (e: maplibregl.MapMouseEvent) => {
-    const aoiFeatures = map.queryRenderedFeatures(e.point, {
-      layers: ["aois-layer"],
-    })
-    const sceneFeatures = map.queryRenderedFeatures(e.point, {
-      layers: ["scenes-layer"],
-    })
+    // Check if layers exist before querying
+    const aoiLayerExists = map.getLayer("aois-layer")
+    const sceneLayerExists = map.getLayer("scenes-layer")
+
+    const aoiFeatures = aoiLayerExists
+      ? map.queryRenderedFeatures(e.point, {
+          layers: ["aois-layer"],
+        })
+      : []
+    const sceneFeatures = sceneLayerExists
+      ? map.queryRenderedFeatures(e.point, {
+          layers: ["scenes-layer"],
+        })
+      : []
 
     if (aoiFeatures.length === 0 && sceneFeatures.length === 0) return
 
