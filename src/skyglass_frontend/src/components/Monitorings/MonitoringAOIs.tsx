@@ -14,6 +14,7 @@ import { FiMapPin, FiPlus } from "react-icons/fi"
 
 import type { MonitoringAOIPublic, MonitoringPublic } from "@/client"
 import MapView from "@/components/Map/MapView"
+import { ErrorBoundary } from "@/components/ui/error-boundary"
 import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
 import { area } from "@turf/area"
 import type { Feature, Polygon } from "geojson"
@@ -151,17 +152,19 @@ const MonitoringAOIs = ({
         </Flex>
 
         <Box>
-          <MapView
-            height="500px"
-            aois={mapAOIs}
-            initialBounds={initialBounds}
-            hideSceneControls={true}
-            drawingEnabled={drawingMode}
-            drawnGeometry={drawnGeometry}
-            onGeometryChange={handleGeometryChange}
-            onMapLoad={handleMapLoad}
-            onZoomToAOIs={handleZoomToAOIs}
-          />
+          <ErrorBoundary>
+            <MapView
+              height="500px"
+              aois={mapAOIs}
+              initialBounds={initialBounds}
+              hideSceneControls={true}
+              drawingEnabled={drawingMode}
+              drawnGeometry={drawnGeometry}
+              onGeometryChange={handleGeometryChange}
+              onMapLoad={handleMapLoad}
+              onZoomToAOIs={handleZoomToAOIs}
+            />
+          </ErrorBoundary>
         </Box>
 
         {aois.length > 0 && (
@@ -240,24 +243,40 @@ const MonitoringAOIs = ({
 
                   {aoi.geometry && (
                     <Box>
-                      <MapView
-                        height="300px"
-                        aois={[
-                          {
-                            id: aoi.id,
-                            monitoringId: monitoring.id,
-                            monitoringName: monitoring.name,
-                            monitoringType: monitoring.monitoring_type,
-                            active: monitoring.active ?? false,
-                            geometry: aoi.geometry,
-                            createdAt: aoi.created_at,
-                          },
-                        ]}
-                        initialBounds={aoiBounds}
-                        hideSceneControls={true}
-                        onMapLoad={handleAOIMapLoad}
-                        onZoomToAOIs={handleZoomToAOI}
-                      />
+                      <ErrorBoundary
+                        fallback={
+                          <Box
+                            p={4}
+                            bg="gray.50"
+                            _dark={{ bg: "gray.900" }}
+                            borderRadius="md"
+                            textAlign="center"
+                          >
+                            <Text fontSize="sm" color="gray.500">
+                              Unable to display map
+                            </Text>
+                          </Box>
+                        }
+                      >
+                        <MapView
+                          height="300px"
+                          aois={[
+                            {
+                              id: aoi.id,
+                              monitoringId: monitoring.id,
+                              monitoringName: monitoring.name,
+                              monitoringType: monitoring.monitoring_type,
+                              active: monitoring.active ?? false,
+                              geometry: aoi.geometry,
+                              createdAt: aoi.created_at,
+                            },
+                          ]}
+                          initialBounds={aoiBounds}
+                          hideSceneControls={true}
+                          onMapLoad={handleAOIMapLoad}
+                          onZoomToAOIs={handleZoomToAOI}
+                        />
+                      </ErrorBoundary>
                     </Box>
                   )}
                 </VStack>

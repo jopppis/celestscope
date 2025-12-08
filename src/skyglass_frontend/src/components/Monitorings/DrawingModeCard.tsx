@@ -36,9 +36,7 @@ const DrawingModeCard = ({
         throw new Error("No geometry drawn")
       }
 
-      const wkt = geojsonToWkt(
-        drawnGeometry.geometry as unknown as GeoJSONPolygon
-      )
+      const wkt = geojsonToWkt(drawnGeometry.geometry as GeoJSONPolygon)
       return await AoisService.createAoi({
         monitoringId: monitoringId,
         requestBody: {
@@ -49,15 +47,11 @@ const DrawingModeCard = ({
     },
     onSuccess: async () => {
       showSuccessToast("AOI added successfully.")
-      // Invalidate and wait for queries to refetch
-      await queryClient.invalidateQueries({ queryKey: ["aois", monitoringId] })
-      await queryClient.invalidateQueries({
-        queryKey: ["monitoring", monitoringId],
-      })
-      // Small delay to ensure map updates before closing drawing mode
-      setTimeout(() => {
-        onClose()
-      }, 100)
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ["aois", monitoringId] }),
+        queryClient.refetchQueries({ queryKey: ["monitoring", monitoringId] }),
+      ])
+      onClose()
     },
     onError: (err: ApiError) => {
       handleError(err)
@@ -91,11 +85,16 @@ const DrawingModeCard = ({
               size="xs"
               variant="ghost"
               onClick={() => setShowHints(!showHints)}
-              title={showHints ? "Hide hints" : "Show hints"}
+              aria-label={showHints ? "Hide hints" : "Show hints"}
             >
               {showHints ? <FaChevronUp /> : <FaChevronDown />}
             </Button>
-            <Button size="xs" variant="ghost" onClick={onClose}>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={onClose}
+              aria-label="Close drawing mode"
+            >
               <FaTimes />
             </Button>
           </HStack>

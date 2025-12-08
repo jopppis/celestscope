@@ -578,11 +578,16 @@ const DrawingModeCard = ({
               size="xs"
               variant="ghost"
               onClick={() => setShowHints(!showHints)}
-              title={showHints ? "Hide hints" : "Show hints"}
+              aria-label={showHints ? "Hide hints" : "Show hints"}
             >
               {showHints ? <FaChevronUp /> : <FaChevronDown />}
             </Button>
-            <Button size="xs" variant="ghost" onClick={onClose}>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={onClose}
+              aria-label="Close drawing mode"
+            >
               <FaTimes />
             </Button>
           </HStack>
