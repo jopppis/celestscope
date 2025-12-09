@@ -178,19 +178,19 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
       - [x] Show mini map for each AOI
       - [x] Add "Add AOI" button (opens map in modal)
       - [x] Add edit/delete actions per AOI
-    - [ ] Tab 3 - Scenes:
-      - [ ] Fetch scenes: `GET /monitorings/{id}/scenes`
-      - [ ] Display scene table with thumbnails
+    - [x] Tab 3 - Scenes:
+      - [x] Fetch scenes: `GET /monitorings/{id}/scenes`
+      - [x] Display scene table with thumbnails
       - [ ] Link to scene detail page
-    - [ ] Tab 4 - Interpretations:
-      - [ ] Fetch interpretations: `GET /monitorings/{id}/interpretations`
-      - [ ] Display interpretation cards
-      - [ ] Show alert badge, confidence, date
+    - [x] Tab 4 - Interpretations:
+      - [x] Fetch interpretations: `GET /monitorings/{id}/interpretations`
+      - [x] Display interpretation cards
+      - [x] Show alert badge, confidence, date
       - [ ] Link to scene and full interpretation
-    - [ ] Tab 5 - Notifications:
-      - [ ] Fetch notifications: `GET /monitorings/{id}/notifications`
-      - [ ] Display notification table
-      - [ ] Show delivery status
+    - [x] Tab 5 - Notifications:
+      - [x] Fetch notifications: `GET /monitorings/{id}/notifications`
+      - [x] Display notification table
+      - [x] Show delivery status
     - [x] Add edit monitoring button (opens form modal)
     - [x] Add delete monitoring button (with confirmation)
     - [ ] Add export monitoring data button

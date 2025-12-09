@@ -21,6 +21,9 @@ import DeleteMonitoring from "@/components/Monitorings/DeleteMonitoring"
 import EditMonitoring from "@/components/Monitorings/EditMonitoring"
 import MonitoringAOIs from "@/components/Monitorings/MonitoringAOIs"
 import MonitoringOverview from "@/components/Monitorings/MonitoringOverview"
+import MonitoringScenes from "@/components/Monitorings/MonitoringScenes"
+import MonitoringInterpretations from "@/components/Monitorings/MonitoringInterpretations"
+import MonitoringNotifications from "@/components/Monitorings/MonitoringNotifications"
 
 export const Route = createFileRoute("/dashboard/monitorings/$id")({
   component: MonitoringDetail,
@@ -135,25 +138,19 @@ function MonitoringDetail() {
 
         <Tabs.Content value="scenes">
           <Box p={4}>
-            <Text color="gray.600">
-              Scene listing will be implemented in a future update.
-            </Text>
+            <MonitoringScenes monitoring={monitoring} />
           </Box>
         </Tabs.Content>
 
         <Tabs.Content value="interpretations">
           <Box p={4}>
-            <Text color="gray.600">
-              Interpretation listing will be implemented in a future update.
-            </Text>
+            <MonitoringInterpretations monitoring={monitoring} />
           </Box>
         </Tabs.Content>
 
         <Tabs.Content value="notifications">
           <Box p={4}>
-            <Text color="gray.600">
-              Notification listing will be implemented in a future update.
-            </Text>
+            <MonitoringNotifications monitoring={monitoring} />
           </Box>
         </Tabs.Content>
       </Tabs.Root>
