@@ -1,15 +1,8 @@
-import {
-  Badge,
-  Box,
-  Skeleton,
-  Table,
-  Text,
-  VStack,
-} from "@chakra-ui/react"
+import { Badge, Box, Skeleton, Table, Text, VStack } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { FiMail } from "react-icons/fi"
 
-import type { MonitoringPublic, DeliveryStatus } from "@/client"
+import type { DeliveryStatus, MonitoringPublic } from "@/client"
 import { NotificationsService } from "@/client"
 
 interface MonitoringNotificationsProps {

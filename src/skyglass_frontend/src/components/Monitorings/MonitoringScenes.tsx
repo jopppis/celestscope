@@ -1,8 +1,6 @@
 import {
   Badge,
   Box,
-  Card,
-  HStack,
   Image,
   Skeleton,
   Table,
@@ -142,7 +140,8 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                   <Text fontSize="sm">{formatDate(scene.created_at)}</Text>
                 </Table.Cell>
                 <Table.Cell>
-                  {scene.cloud_cover !== null && scene.cloud_cover !== undefined ? (
+                  {scene.cloud_cover !== null &&
+                  scene.cloud_cover !== undefined ? (
                     <Text fontSize="sm">
                       {Math.round(scene.cloud_cover * 100)}%
                     </Text>

@@ -91,7 +91,8 @@ const MonitoringInterpretations = ({
                         variant="outline"
                         size="sm"
                       >
-                        {Math.round(interpretation.confidence * 100)}% confidence
+                        {Math.round(interpretation.confidence * 100)}%
+                        confidence
                       </Badge>
                     )}
                 </HStack>

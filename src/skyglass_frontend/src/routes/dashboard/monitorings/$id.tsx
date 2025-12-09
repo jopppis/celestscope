@@ -20,10 +20,10 @@ import { AoisService, MonitoringsService } from "@/client"
 import DeleteMonitoring from "@/components/Monitorings/DeleteMonitoring"
 import EditMonitoring from "@/components/Monitorings/EditMonitoring"
 import MonitoringAOIs from "@/components/Monitorings/MonitoringAOIs"
-import MonitoringOverview from "@/components/Monitorings/MonitoringOverview"
-import MonitoringScenes from "@/components/Monitorings/MonitoringScenes"
 import MonitoringInterpretations from "@/components/Monitorings/MonitoringInterpretations"
 import MonitoringNotifications from "@/components/Monitorings/MonitoringNotifications"
+import MonitoringOverview from "@/components/Monitorings/MonitoringOverview"
+import MonitoringScenes from "@/components/Monitorings/MonitoringScenes"
 
 export const Route = createFileRoute("/dashboard/monitorings/$id")({
   component: MonitoringDetail,

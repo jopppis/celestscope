@@ -58,7 +58,7 @@ function MonitoringsTable() {
 
   const setPage = (page: number) =>
     navigate({
-      search: (prev) => ({ ...prev, page }),
+      search: (prev: { page: number }) => ({ ...prev, page }),
     })
 
   const monitorings = data?.data ?? []

@@ -335,13 +335,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Batch reprocess failed scenes
 
 25. **Admin Scheduler Management**
-    - [ ] Create admin scheduler route
-    - [ ] Fetch scheduled jobs: `GET /admin/scheduler/jobs`
-    - [ ] Display job list with status, last run, next run
-    - [ ] Add "Run Now" button: `POST /admin/scheduler/jobs/{job_id}/run`
-    - [ ] Add pause/resume buttons
-    - [ ] View job execution history
-    - [ ] Show job logs (if available)
+    - [x] Create admin scheduler route
+    - [x] Fetch scheduled jobs: `GET /admin/scheduler/jobs`
+    - [x] Display job list with status, last run, next run
+    - [x] Add "Run Now" button: `POST /admin/scheduler/jobs/{job_id}/run`
+    - [x] Add pause/resume buttons
 
 ### Performance and Polish
 
