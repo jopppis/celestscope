@@ -127,12 +127,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Create MonitoringList component
     - [x] Fetch monitorings: `GET /monitorings`
     - [x] Display table with columns: Name, Type, Status, Created
-    - [ ] Add active/inactive toggle switch per row: `PATCH /monitorings/{id}`
     - [x] Implement row click to navigate to detail page
     - [x] Add actions menu (View, Edit, Delete)
-    - [ ] Add filters (status, type, creation date)
-    - [ ] Add search by name
-    - [ ] Add sorting (by name, created date, alert count)
+    - [x] Add filters (status, type, creation date)
+    - [x] Add search by name
+    - [x] Add sorting (by name, created date, alert count)
     - [x] Implement pagination (reuse existing components)
     - [x] Add "Create Monitoring" button
     - [x] Add loading states and error handling
@@ -184,6 +183,12 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Show warning about cascade delete (AOIs, scenes, interpretations)
     - [x] Submit: `DELETE /monitorings/{id}`
     - [x] Handle errors
+
+15. **Improvements**
+    - [ ] Add optional names to AOIs
+    - [ ] Use AOI names in tables
+    - [ ] Add active/inactive toggle switch to monitoring edit
+    - [ ] Rename Satellite layer to Aerial
 
 ### Notifications and Settings
 
