@@ -171,28 +171,33 @@ const EditUser = ({ user }: EditUserProps) => {
             </VStack>
 
             <Flex mt={4} direction="column" gap={4}>
-              <Field label="Role">
-                <Select.Root
-                  size="md"
-                  collection={roleCollection}
-                  value={[getValues("role") || "FREE"]}
-                  onValueChange={(e) => {
-                    const value = e.value[0] as UserRole
-                    register("role").onChange({ target: { value } })
-                  }}
-                >
-                  <Select.Trigger>
-                    <Select.ValueText placeholder="Select role" />
-                  </Select.Trigger>
-                  <Select.Content>
-                    {roleCollection.items.map((role) => (
-                      <Select.Item item={role} key={role.value}>
-                        {role.label}
-                      </Select.Item>
-                    ))}
-                  </Select.Content>
-                </Select.Root>
-              </Field>
+              <Controller
+                control={control}
+                name="role"
+                render={({ field }) => (
+                  <Field label="Role">
+                    <Select.Root
+                      size="md"
+                      collection={roleCollection}
+                      value={[field.value || "FREE"]}
+                      onValueChange={(e) => {
+                        field.onChange(e.value[0] as UserRole)
+                      }}
+                    >
+                      <Select.Trigger>
+                        <Select.ValueText placeholder="Select role" />
+                      </Select.Trigger>
+                      <Select.Content>
+                        {roleCollection.items.map((role) => (
+                          <Select.Item item={role} key={role.value}>
+                            {role.label}
+                          </Select.Item>
+                        ))}
+                      </Select.Content>
+                    </Select.Root>
+                  </Field>
+                )}
+              />
               <Controller
                 control={control}
                 name="is_active"

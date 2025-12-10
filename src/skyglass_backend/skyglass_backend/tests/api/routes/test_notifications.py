@@ -521,3 +521,87 @@ def test_bulk_delete_notifications_invalid_days(
         headers=normal_user_token_headers,
     )
     assert r.status_code == 422
+
+
+def test_read_all_notifications_with_relations(
+    client: TestClient,
+    db_session: Session,
+    test_notification: Notification,
+    test_interpretation: Interpretation,
+    test_user: User,
+) -> None:
+    """Test listing all notifications with include_relations parameter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    r = client.get(
+        f"{settings.API_V1_STR}/notifications?include_relations=true",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["count"] == 1
+    assert len(data["data"]) == 1
+    notification_data = data["data"][0]
+    assert notification_data["id"] == str(test_notification.id)
+    assert "interpretation" in notification_data
+    assert notification_data["interpretation"] is not None
+    assert notification_data["interpretation"]["id"] == str(test_interpretation.id)
+    assert (
+        notification_data["interpretation"]["interpretation_text"]
+        == test_interpretation.interpretation_text
+    )
+
+
+def test_read_notification_with_relations(
+    client: TestClient,
+    db_session: Session,
+    test_notification: Notification,
+    test_interpretation: Interpretation,
+    test_user: User,
+) -> None:
+    """Test getting single notification with include_relations parameter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    r = client.get(
+        f"{settings.API_V1_STR}/notifications/{test_notification.id}?include_relations=true",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["id"] == str(test_notification.id)
+    assert "interpretation" in data
+    assert data["interpretation"] is not None
+    assert data["interpretation"]["id"] == str(test_interpretation.id)
+    assert (
+        data["interpretation"]["interpretation_text"]
+        == test_interpretation.interpretation_text
+    )
+
+
+def test_read_notifications_for_monitoring_with_relations(
+    client: TestClient,
+    db_session: Session,
+    test_notification: Notification,
+    test_interpretation: Interpretation,
+    test_monitoring: Monitoring,
+    test_user: User,
+) -> None:
+    """Test listing notifications for monitoring with include_relations parameter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/notifications?include_relations=true",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["count"] == 1
+    assert len(data["data"]) == 1
+    notification_data = data["data"][0]
+    assert notification_data["id"] == str(test_notification.id)
+    assert "interpretation" in notification_data
+    assert notification_data["interpretation"] is not None
+    assert notification_data["interpretation"]["id"] == str(test_interpretation.id)

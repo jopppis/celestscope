@@ -178,7 +178,6 @@ const MonitoringOverview = ({
                 height="400px"
                 aois={mapAOIs}
                 initialBounds={initialBounds}
-                hideSceneControls={true}
                 onMapLoad={handleMapLoad}
                 onZoomToAOIs={handleZoomToAOIs}
               />

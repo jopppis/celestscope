@@ -15,17 +15,20 @@ from skyglass_backend.models import (
     Notification,
     Scene,
 )
+from skyglass_backend.models.interpretation import InterpretationPublic
 from skyglass_backend.models.monitoring import Monitoring
 from skyglass_backend.models.notification import (
     NotificationPublic,
+    NotificationPublicWithRelations,
     NotificationsPublic,
+    NotificationsPublicWithRelations,
 )
 
 router = APIRouter(tags=["notifications"])
 
 
 @router.get("/notifications")
-def read_all_notifications_for_user(  # noqa: PLR0913
+def read_all_notifications_for_user(  # noqa: PLR0913, PLR0912
     *,
     session: SessionDep,
     current_user: CurrentUser,
@@ -34,7 +37,10 @@ def read_all_notifications_for_user(  # noqa: PLR0913
     read: bool | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-) -> NotificationsPublic:
+    include_relations: Annotated[
+        bool, Query(description="Include interpretation data for each notification")
+    ] = False,
+) -> NotificationsPublic | NotificationsPublicWithRelations:
     """List all notifications for the authenticated user with filtering and pagination.
 
     Retrieves notification history across all monitorings. Can filter by read status
@@ -48,9 +54,10 @@ def read_all_notifications_for_user(  # noqa: PLR0913
         read: Filter by read status (True/False/None for all).
         start_date: Filter notifications created after this date.
         end_date: Filter notifications created before this date.
+        include_relations: Include interpretation data for each notification (default: False).
 
     Returns:
-        NotificationsPublic: Paginated list of notifications with email details.
+        NotificationsPublic | NotificationsPublicWithRelations: Paginated list of notifications.
     """
     count_statement = (
         select(func.count())
@@ -99,16 +106,48 @@ def read_all_notifications_for_user(  # noqa: PLR0913
 
     notifications = session.exec(statement).all()
 
+    if include_relations:
+        notification_data_with_relations: list[NotificationPublicWithRelations] = []
+        for notification in notifications:
+            notification_public = NotificationPublicWithRelations.model_validate(
+                notification
+            )
+            if notification.interpretation:
+                notification_public.interpretation = (
+                    InterpretationPublic.model_validate(notification.interpretation)
+                )
+            notification_data_with_relations.append(notification_public)
+        return NotificationsPublicWithRelations(
+            data=notification_data_with_relations, count=count
+        )
+
     return NotificationsPublic(data=notifications, count=count)
 
 
-@router.get("/notifications/{notification_id}", response_model=NotificationPublic)
+@router.get("/notifications/{notification_id}")
 def read_notification(
     notification_id: uuid.UUID,
     session: SessionDep,
     current_user: CurrentUser,
-) -> Notification:
-    """Get single notification."""
+    include_relations: Annotated[
+        bool, Query(description="Include interpretation data")
+    ] = False,
+) -> NotificationPublic | NotificationPublicWithRelations:
+    """Get single notification.
+
+    Args:
+        notification_id: UUID of the notification.
+        session: Database session dependency.
+        current_user: Authenticated user.
+        include_relations: Include interpretation data (default: False).
+
+    Returns:
+        NotificationPublic | NotificationPublicWithRelations: Notification details.
+
+    Raises:
+        HTTPException: 404 if notification not found.
+        HTTPException: 403 if user doesn't have access to this notification.
+    """
     notification = session.get(Notification, notification_id)
     if not notification:
         raise HTTPException(status_code=404, detail="Notification not found")
@@ -123,11 +162,21 @@ def read_notification(
             detail="Not allowed to access this notification",
         )
 
-    return notification
+    if include_relations:
+        notification_public = NotificationPublicWithRelations.model_validate(
+            notification
+        )
+        if notification.interpretation:
+            notification_public.interpretation = InterpretationPublic.model_validate(
+                notification.interpretation
+            )
+        return notification_public
+
+    return NotificationPublic.model_validate(notification)
 
 
 @router.get("/monitorings/{monitoring_id}/notifications")
-def read_notifications_for_monitoring(  # noqa: PLR0913
+def read_notifications_for_monitoring(  # noqa: PLR0913, PLR0912
     *,
     session: SessionDep,
     monitoring_id: uuid.UUID,
@@ -137,8 +186,26 @@ def read_notifications_for_monitoring(  # noqa: PLR0913
     read: bool | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-) -> NotificationsPublic:
-    """List notifications for monitoring."""
+    include_relations: Annotated[
+        bool, Query(description="Include interpretation data for each notification")
+    ] = False,
+) -> NotificationsPublic | NotificationsPublicWithRelations:
+    """List notifications for monitoring.
+
+    Args:
+        session: Database session dependency.
+        monitoring_id: UUID of the monitoring.
+        current_user: Authenticated user.
+        skip: Number of records to skip for pagination (default: 0).
+        limit: Maximum number of records to return (default: 100).
+        read: Filter by read status (True/False/None for all).
+        start_date: Filter notifications created after this date.
+        end_date: Filter notifications created before this date.
+        include_relations: Include interpretation data for each notification (default: False).
+
+    Returns:
+        NotificationsPublic | NotificationsPublicWithRelations: Paginated list of notifications.
+    """
     monitoring = session.get(Monitoring, monitoring_id)
     if not monitoring:
         raise HTTPException(status_code=404, detail="Monitoring not found")
@@ -193,6 +260,21 @@ def read_notifications_for_monitoring(  # noqa: PLR0913
     )
 
     notifications = session.exec(statement).all()
+
+    if include_relations:
+        notification_data_with_relations: list[NotificationPublicWithRelations] = []
+        for notification in notifications:
+            notification_public = NotificationPublicWithRelations.model_validate(
+                notification
+            )
+            if notification.interpretation:
+                notification_public.interpretation = (
+                    InterpretationPublic.model_validate(notification.interpretation)
+                )
+            notification_data_with_relations.append(notification_public)
+        return NotificationsPublicWithRelations(
+            data=notification_data_with_relations, count=count
+        )
 
     return NotificationsPublic(data=notifications, count=count)
 

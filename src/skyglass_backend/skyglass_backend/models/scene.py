@@ -11,7 +11,9 @@ from shapely.geometry import Polygon
 from sqlalchemy import DateTime, UniqueConstraint
 from sqlmodel import Column, Field, Relationship, SQLModel
 
+from skyglass_backend.models.image import ImagePublic
 from skyglass_backend.models.interpretation import InterpretationPublic
+from skyglass_backend.models.monitoring_aoi import MonitoringAOIPublic
 
 if TYPE_CHECKING:
     from skyglass_backend.models import Image, Interpretation, MonitoringAOI
@@ -114,6 +116,7 @@ class ScenePublic(SceneBase):
     image_id: uuid.UUID
     monitoring_aoi_id: uuid.UUID
     geometry: str | None
+    signed_url: str | None = Field(default=None)
     created_at: datetime
     updated_at: datetime
 
@@ -130,10 +133,12 @@ class ScenePublic(SceneBase):
         return v
 
 
-class ScenePublicWithInterpretation(ScenePublic):
-    """Scene public API response model with interpretation data."""
+class ScenePublicWithRelations(ScenePublic):
+    """Scene public API response model with related data."""
 
     interpretation: InterpretationPublic | None = None
+    image: ImagePublic | None = None
+    monitoring_aoi: MonitoringAOIPublic | None = None
 
 
 class ScenesPublic(SQLModel):
@@ -143,8 +148,8 @@ class ScenesPublic(SQLModel):
     count: int
 
 
-class ScenesPublicWithInterpretations(SQLModel):
-    """Paginated scenes list response model with interpretations."""
+class ScenesPublicWithRelations(SQLModel):
+    """Paginated scenes list response model with related data."""
 
-    data: list[ScenePublicWithInterpretation]
+    data: list[ScenePublicWithRelations]
     count: int

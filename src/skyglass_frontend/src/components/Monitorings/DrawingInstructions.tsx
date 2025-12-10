@@ -19,6 +19,9 @@ const DrawingInstructions = () => {
           <Text fontSize="sm" color="blue.700" _dark={{ color: "blue.300" }}>
             • Maximum monitored area: {MAX_AOI_AREA_SQ_KM} km²
           </Text>
+          <Text fontSize="sm" color="blue.700" _dark={{ color: "blue.300" }}>
+            • More AOIs can be added to monitoring later
+          </Text>
         </VStack>
       </Box>
     </VStack>

@@ -69,7 +69,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### Map and Spatial Features
 
-3. **Map Library Setup** ✅
+1. **Map Library Setup** ✅
    - [x] Install MapLibre GL JS: `npm install maplibre-gl`
    - [x] Install drawing tools: `npm install @mapbox/mapbox-gl-draw`
    - [x] Install geospatial utilities: `npm install @turf/turf`
@@ -80,11 +80,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Test map rendering performance
    - [x] Create useMap hook for map state management
 
-4. **Map View improvements (`/map`)**
+2. **Map View improvements (`/map`)** ✅
    - [x] Add layer switcher (street/satellite if available)
    - [x] Add selectors for showing monitorings, scenes and AOIs
 
-5. **AOI Visualization on Map**
+3. **AOI Visualization on Map** ✅
    - [x] Create AOILayer component
    - [x] Fetch all user monitorings with AOIs: `GET /monitorings`
    - [x] Parse AOI geometries (WKT to GeoJSON using custom wktUtils)
@@ -92,9 +92,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Color-code by monitoring status (active=green, inactive=gray)
    - [x] Implement polygon click handler
    - [x] Create AOI popup component with monitoring metadata
-   - [ ] Add actions in popup (View Details, Edit, Delete)
+   - [x] Add actions in popup (View Details, Edit, Delete)
 
-6. **Scene Visualization on Map**
+4. **Scene Visualization on Map** ✅
    - [x] Create SceneLayer component
    - [x] Fetch scenes for all user monitorings: `GET /scenes`
    - [x] Render scene footprints as polygons
@@ -102,9 +102,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Implement scene polygon click handler
    - [x] Create scene popup with metadata (date, cloud cover, processing status)
    - [x] Add scene thumbnail preview in popup (fetch from signed URL)
-   - [ ] Add actions in popup (View Full Scene, View Interpretation, Download)
+   - [x] Add actions in popup (View Full Scene, View Interpretation, Download)
 
-7. **Drawing and Creating Monitorings** ✅
+5. **Drawing and Creating Monitorings** ✅
    - [x] Integrate drawing method
    - [x] Add drawing controls to map (draw polygon button)
    - [x] Implement polygon drawing mode
@@ -120,31 +120,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Handle API errors with user-friendly messages
    - [x] Clear drawing mode and refresh map data
 
-8. **Editing and Deleting AOIs**
-   - [ ] Enable edit mode for selected AOI
-   - [ ] Allow moving polygon points
-   - [ ] Recalculate area on edit
-   - [ ] Save geometry changes: `PATCH /aois/{id}`
-   - [ ] Add delete confirmation dialog
-   - [ ] Implement delete: `DELETE /aois/{id}`
-   - [ ] Refresh map after edit/delete
-   - [ ] Handle errors (concurrent edits, permission issues)
-
-9. **Map Filtering Controls**
-   - [ ] Create FilterSidebar component
-   - [ ] Add toggle checkboxes for layer visibility:
-     - [ ] Active monitorings
-     - [ ] Inactive monitorings
-     - [ ] Scenes with alerts
-     - [ ] Scenes without alerts
-     - [ ] Unprocessed scenes
-   - [ ] Add monitoring type filter (multi-select dropdown)
-   - [ ] Add date range picker for scenes
-   - [ ] Add search input for monitoring name
-   - [ ] Update map layers based on filters (reactive)
-   - [ ] Persist filter state in URL query params
-   - [ ] Add "Reset Filters" button
-
 ### Monitoring Management
 
 11. **Monitoring List View (`/monitorings`)** ✅
@@ -152,12 +127,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Create MonitoringList component
     - [x] Fetch monitorings: `GET /monitorings`
     - [x] Display table with columns: Name, Type, Status, Created
-    - [ ] Add active/inactive toggle switch per row: `PATCH /monitorings/{id}`
     - [x] Implement row click to navigate to detail page
     - [x] Add actions menu (View, Edit, Delete)
-    - [ ] Add filters (status, type, creation date)
-    - [ ] Add search by name
-    - [ ] Add sorting (by name, created date, alert count)
+    - [x] Add filters (status, type, creation date)
+    - [x] Add search by name
+    - [x] Add sorting (by name, created date, alert count)
     - [x] Implement pagination (reuse existing components)
     - [x] Add "Create Monitoring" button
     - [x] Add loading states and error handling
@@ -178,22 +152,22 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
       - [x] Show mini map for each AOI
       - [x] Add "Add AOI" button (opens map in modal)
       - [x] Add edit/delete actions per AOI
-    - [ ] Tab 3 - Scenes:
-      - [ ] Fetch scenes: `GET /monitorings/{id}/scenes`
-      - [ ] Display scene table with thumbnails
-      - [ ] Link to scene detail page
-    - [ ] Tab 4 - Interpretations:
-      - [ ] Fetch interpretations: `GET /monitorings/{id}/interpretations`
-      - [ ] Display interpretation cards
-      - [ ] Show alert badge, confidence, date
-      - [ ] Link to scene and full interpretation
-    - [ ] Tab 5 - Notifications:
-      - [ ] Fetch notifications: `GET /monitorings/{id}/notifications`
-      - [ ] Display notification table
-      - [ ] Show delivery status
+    - [x] Tab 3 - Scenes:
+      - [x] Fetch scenes: `GET /monitorings/{id}/scenes`
+      - [x] Display scene table with thumbnails
+      - [x] Link to scene detail page
+    - [x] Tab 4 - Interpretations:
+      - [x] Fetch interpretations: `GET /monitorings/{id}/interpretations`
+      - [x] Display interpretation cards
+      - [x] Show alert badge, confidence, date
+      - [x] Link to scene
+    - [x] Tab 5 - Notifications:
+      - [x] Fetch notifications: `GET /monitorings/{id}/notifications`
+      - [x] Display notification table
+      - [x] Show delivery status
     - [x] Add edit monitoring button (opens form modal)
     - [x] Add delete monitoring button (with confirmation)
-    - [ ] Add export monitoring data button
+    - [x] Add export monitoring data button
 
 13. **Edit Monitoring Modal** ✅
     - [x] Create EditMonitoring component
@@ -210,81 +184,15 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Submit: `DELETE /monitorings/{id}`
     - [x] Handle errors
 
-### Scenes and Interpretations
-
-15. **Scenes List View (`/scenes`)**
-    - [ ] Create scenes list route
-    - [ ] Add view toggle (grid/table)
-    - [ ] Grid view:
-      - [ ] Display scene cards with thumbnails
-      - [ ] Show date, monitoring name, status
-      - [ ] Add hover effects
-    - [ ] Table view:
-      - [ ] Display table with date, monitoring, AOI, cloud cover, processing status, alert
-      - [ ] Add sortable columns
-    - [ ] Fetch scenes: `GET /scenes`
-    - [ ] Add filters (date range, monitoring, AOI, processing status, alert)
-    - [ ] Add sorting options
-    - [ ] Implement pagination
-    - [ ] Click card/row to navigate to scene detail
-    - [ ] Add loading states and error handling
-
-16. **Scene Detail View (`/scenes/$id`)**
-    - [ ] Create scene detail route
-    - [ ] Fetch scene: `GET /scenes/{id}`
-    - [ ] Display scene metadata (acquisition date, product ID, cloud cover, geometry)
-    - [ ] Create full-size image viewer component
-    - [ ] Fetch scene signed URL and display image
-    - [ ] Add zoom/pan controls for image
-    - [ ] Show mini map with scene footprint and AOI overlay
-    - [ ] Display processing information
-    - [ ] If interpretation exists:
-      - [ ] Fetch interpretation: `GET /scenes/{id}/interpretation`
-      - [ ] Display full interpretation text
-      - [ ] Show confidence score, alert status, monitoring definition
-    - [ ] Show related scenes (same AOI, different dates)
-    - [ ] Add download buttons (GeoTIFF, PNG, metadata JSON)
-    - [ ] Add "View on Map" button
-    - [ ] Add "Reprocess" button (admin only)
-
-17. **Interpretations List View (`/interpretations`)**
-    - [ ] Create interpretations list route
-    - [ ] Fetch interpretations: `GET /interpretations`
-    - [ ] Display table with: Monitoring, Scene Date, Summary, Alert Status, Confidence, Created Date, Actions
-    - [ ] Truncate interpretation text in table
-    - [ ] Add filters (monitoring, alert status, date range, confidence)
-    - [ ] Add sorting (date, confidence, monitoring)
-    - [ ] Implement pagination
-    - [ ] Click row to view full interpretation
-    - [ ] Add link to scene detail
-
-18. **Interpretation Detail Modal**
-    - [ ] Create InterpretationDetail component
-    - [ ] Display full interpretation text
-    - [ ] Show confidence score with visual indicator
-    - [ ] Display alert status badge
-    - [ ] Show scene thumbnail
-    - [ ] Show monitoring definition used
-    - [ ] Add link to scene detail
-    - [ ] Add link to monitoring detail
-    - [ ] Display created timestamp
+15. **Improvements**
+    - [ ] Add optional names to AOIs
+    - [ ] Use AOI names in tables
+    - [ ] Add active/inactive toggle switch to monitoring edit
+    - [ ] Rename Satellite layer to Aerial
 
 ### Notifications and Settings
 
-19. **Notifications List View (`/notifications`)**
-    - [ ] Create notifications list route (replace or extend existing)
-    - [ ] Fetch notifications: `GET /notifications`
-    - [ ] Display table with: Subject, Monitoring, Sent Date, Delivery Status, Actions
-    - [ ] Add read/unread indicator
-    - [ ] Add filters (read/unread, date range, monitoring, delivery status)
-    - [ ] Add "Mark All as Read" button: `PATCH /notifications/mark-all-read`
-    - [ ] Add "Bulk Delete" button for old notifications: `DELETE /notifications/bulk-delete`
-    - [ ] Implement pagination
-    - [ ] Click row to view notification detail
-    - [ ] Add mark as read action: `PATCH /notifications/{id}/read`
-    - [ ] Add delete action: `DELETE /notifications/{id}`
-
-20. **Notification Preferences in Settings**
+1.  **Notification Preferences in Settings**
     - [ ] Add new "Notifications" tab in settings page
     - [ ] Fetch current preferences: `GET /users/me` (or add preferences endpoint)
     - [ ] Add email notifications enabled toggle
@@ -295,7 +203,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Show success toast on save
     - [ ] Handle errors
 
-21. **Data Export in Settings**
+2.  **Data Export in Settings**
     - [ ] Add "Data Export" tab in settings page
     - [ ] Add export all user data button (GDPR): `GET /users/me/export`
     - [ ] Add export specific monitoring button: `GET /monitorings/{id}/export`
@@ -306,7 +214,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### Admin Enhancements
 
-22. **Admin System Dashboard**
+1. **Admin System Dashboard**
     - [ ] Create admin dashboard route
     - [ ] Fetch system stats: `GET /admin/stats`
     - [ ] Display statistics cards (total users, monitorings, scenes, interpretations, notifications)
@@ -316,7 +224,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Add refresh button
     - [ ] Make responsive
 
-23. **Admin Monitoring Management**
+2. **Admin Monitoring Management**
     - [ ] Create admin monitorings route
     - [ ] Fetch all monitorings: `GET /admin/monitorings`
     - [ ] Display table with user email, monitoring name, status, etc.
@@ -325,7 +233,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Add delete action with confirmation
     - [ ] View processing history
 
-24. **Admin Scene Management**
+3. **Admin Scene Management**
     - [ ] Create admin scenes route
     - [ ] Fetch all scenes: `GET /admin/scenes`
     - [ ] Display table with processing status, errors
@@ -334,18 +242,16 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] View processing error details
     - [ ] Batch reprocess failed scenes
 
-25. **Admin Scheduler Management**
-    - [ ] Create admin scheduler route
-    - [ ] Fetch scheduled jobs: `GET /admin/scheduler/jobs`
-    - [ ] Display job list with status, last run, next run
-    - [ ] Add "Run Now" button: `POST /admin/scheduler/jobs/{job_id}/run`
-    - [ ] Add pause/resume buttons
-    - [ ] View job execution history
-    - [ ] Show job logs (if available)
+4. **Admin Scheduler Management**
+    - [x] Create admin scheduler route
+    - [x] Fetch scheduled jobs: `GET /admin/scheduler/jobs`
+    - [x] Display job list with status, last run, next run
+    - [x] Add "Run Now" button: `POST /admin/scheduler/jobs/{job_id}/run`
+    - [x] Add pause/resume buttons
 
 ### Performance and Polish
 
-26. **Performance Optimization**
+1. **Performance Optimization**
     - [ ] Implement code splitting for routes (verify TanStack Router lazy loading)
     - [ ] Add lazy loading for map component
     - [ ] Add lazy loading for image viewer
@@ -357,7 +263,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Test page load performance (target < 3 seconds)
     - [ ] Add loading skeletons for better perceived performance
 
-27. **Accessibility Improvements**
+2. **Accessibility Improvements**
     - [ ] Audit with axe DevTools
     - [ ] Ensure keyboard navigation works for all features
     - [ ] Add ARIA labels where needed
@@ -368,7 +274,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Use semantic HTML throughout
     - [ ] Add skip links for navigation
 
-28. **Error Handling and UX Polish**
+3. **Error Handling and UX Polish**
     - [ ] Add error boundary components for route sections
     - [ ] Improve API error messages (user-friendly)
     - [ ] Add retry mechanisms for failed requests
@@ -381,7 +287,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### PWA and Mobile Support
 
-29. **PWA Configuration**
+1. **PWA Configuration**
     - [ ] Create manifest.json with app metadata
     - [ ] Add app icons (multiple sizes)
     - [ ] Set up service worker with Workbox
@@ -392,7 +298,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Test PWA install on iOS Safari
     - [ ] Test offline functionality
 
-30. **Mobile Optimization**
+2. **Mobile Optimization**
     - [ ] Audit all pages on mobile devices (iOS/Android)
     - [ ] Improve touch targets (min 44x44px)
     - [ ] Optimize map touch gestures
@@ -405,7 +311,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### End-to-End Testing
 
-31. **E2E Test Suite with Playwright**
+3. **E2E Test Suite with Playwright**
     - [x] Login flow (existing)
     - [x] Signup flow (existing)
     - [x] User settings (existing)
