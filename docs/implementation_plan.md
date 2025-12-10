@@ -84,7 +84,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add layer switcher (street/satellite if available)
    - [x] Add selectors for showing monitorings, scenes and AOIs
 
-5. **AOI Visualization on Map** ✅
+3. **AOI Visualization on Map** ✅
    - [x] Create AOILayer component
    - [x] Fetch all user monitorings with AOIs: `GET /monitorings`
    - [x] Parse AOI geometries (WKT to GeoJSON using custom wktUtils)
@@ -92,9 +92,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Color-code by monitoring status (active=green, inactive=gray)
    - [x] Implement polygon click handler
    - [x] Create AOI popup component with monitoring metadata
-   - [ ] Add actions in popup (View Details, Edit, Delete)
+   - [x] Add actions in popup (View Details, Edit, Delete)
 
-6. **Scene Visualization on Map**
+4. **Scene Visualization on Map** ✅
    - [x] Create SceneLayer component
    - [x] Fetch scenes for all user monitorings: `GET /scenes`
    - [x] Render scene footprints as polygons
@@ -102,9 +102,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Implement scene polygon click handler
    - [x] Create scene popup with metadata (date, cloud cover, processing status)
    - [x] Add scene thumbnail preview in popup (fetch from signed URL)
-   - [ ] Add actions in popup (View Full Scene, View Interpretation, Download)
+   - [x] Add actions in popup (View Full Scene, View Interpretation, Download)
 
-7. **Drawing and Creating Monitorings** ✅
+5. **Drawing and Creating Monitorings** ✅
    - [x] Integrate drawing method
    - [x] Add drawing controls to map (draw polygon button)
    - [x] Implement polygon drawing mode
@@ -119,31 +119,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Submit to `POST /monitorings` and `POST /monitorings/{id}/aois`
    - [x] Handle API errors with user-friendly messages
    - [x] Clear drawing mode and refresh map data
-
-8. **Editing and Deleting AOIs**
-   - [ ] Enable edit mode for selected AOI
-   - [ ] Allow moving polygon points
-   - [ ] Recalculate area on edit
-   - [ ] Save geometry changes: `PATCH /aois/{id}`
-   - [ ] Add delete confirmation dialog
-   - [ ] Implement delete: `DELETE /aois/{id}`
-   - [ ] Refresh map after edit/delete
-   - [ ] Handle errors (concurrent edits, permission issues)
-
-9. **Map Filtering Controls**
-   - [ ] Create FilterSidebar component
-   - [ ] Add toggle checkboxes for layer visibility:
-     - [ ] Active monitorings
-     - [ ] Inactive monitorings
-     - [ ] Scenes with alerts
-     - [ ] Scenes without alerts
-     - [ ] Unprocessed scenes
-   - [ ] Add monitoring type filter (multi-select dropdown)
-   - [ ] Add date range picker for scenes
-   - [ ] Add search input for monitoring name
-   - [ ] Update map layers based on filters (reactive)
-   - [ ] Persist filter state in URL query params
-   - [ ] Add "Reset Filters" button
 
 ### Monitoring Management
 
@@ -234,7 +209,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### Admin Enhancements
 
-22. **Admin System Dashboard**
+1. **Admin System Dashboard**
     - [ ] Create admin dashboard route
     - [ ] Fetch system stats: `GET /admin/stats`
     - [ ] Display statistics cards (total users, monitorings, scenes, interpretations, notifications)
@@ -244,7 +219,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Add refresh button
     - [ ] Make responsive
 
-23. **Admin Monitoring Management**
+2. **Admin Monitoring Management**
     - [ ] Create admin monitorings route
     - [ ] Fetch all monitorings: `GET /admin/monitorings`
     - [ ] Display table with user email, monitoring name, status, etc.
@@ -253,7 +228,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Add delete action with confirmation
     - [ ] View processing history
 
-24. **Admin Scene Management**
+3. **Admin Scene Management**
     - [ ] Create admin scenes route
     - [ ] Fetch all scenes: `GET /admin/scenes`
     - [ ] Display table with processing status, errors
@@ -262,7 +237,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] View processing error details
     - [ ] Batch reprocess failed scenes
 
-25. **Admin Scheduler Management**
+4. **Admin Scheduler Management**
     - [x] Create admin scheduler route
     - [x] Fetch scheduled jobs: `GET /admin/scheduler/jobs`
     - [x] Display job list with status, last run, next run
@@ -271,7 +246,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### Performance and Polish
 
-26. **Performance Optimization**
+1. **Performance Optimization**
     - [ ] Implement code splitting for routes (verify TanStack Router lazy loading)
     - [ ] Add lazy loading for map component
     - [ ] Add lazy loading for image viewer
@@ -283,7 +258,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Test page load performance (target < 3 seconds)
     - [ ] Add loading skeletons for better perceived performance
 
-27. **Accessibility Improvements**
+2. **Accessibility Improvements**
     - [ ] Audit with axe DevTools
     - [ ] Ensure keyboard navigation works for all features
     - [ ] Add ARIA labels where needed
@@ -294,7 +269,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Use semantic HTML throughout
     - [ ] Add skip links for navigation
 
-28. **Error Handling and UX Polish**
+3. **Error Handling and UX Polish**
     - [ ] Add error boundary components for route sections
     - [ ] Improve API error messages (user-friendly)
     - [ ] Add retry mechanisms for failed requests
@@ -307,7 +282,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### PWA and Mobile Support
 
-29. **PWA Configuration**
+1. **PWA Configuration**
     - [ ] Create manifest.json with app metadata
     - [ ] Add app icons (multiple sizes)
     - [ ] Set up service worker with Workbox
@@ -318,7 +293,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Test PWA install on iOS Safari
     - [ ] Test offline functionality
 
-30. **Mobile Optimization**
+2. **Mobile Optimization**
     - [ ] Audit all pages on mobile devices (iOS/Android)
     - [ ] Improve touch targets (min 44x44px)
     - [ ] Optimize map touch gestures
@@ -331,7 +306,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### End-to-End Testing
 
-31. **E2E Test Suite with Playwright**
+3. **E2E Test Suite with Playwright**
     - [x] Login flow (existing)
     - [x] Signup flow (existing)
     - [x] User settings (existing)

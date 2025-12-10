@@ -8,7 +8,14 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from skyglass_backend.core.config import settings
-from skyglass_backend.models import Image, Monitoring, MonitoringAOI, Scene, User
+from skyglass_backend.models import (
+    Image,
+    Interpretation,
+    Monitoring,
+    MonitoringAOI,
+    Scene,
+    User,
+)
 from skyglass_backend.tests.testing_utils.user import authentication_token_from_email
 
 
@@ -350,3 +357,160 @@ def test_read_scenes_for_aoi_forbidden(
         headers=normal_user_token_headers,
     )
     assert r.status_code == 403
+
+
+def test_read_scenes_for_monitoring_with_relations(
+    client: TestClient,
+    db_session: Session,
+    test_monitoring: Monitoring,
+    test_scene: Scene,
+    test_interpretation: "Interpretation",
+    test_user: User,
+) -> None:
+    """Test listing scenes with include_relations parameter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/scenes?include_relations=true",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["count"] == 1
+    assert len(data["data"]) == 1
+    scene_data = data["data"][0]
+    assert scene_data["id"] == str(test_scene.id)
+    assert "interpretation" in scene_data
+    assert scene_data["interpretation"] is not None
+    assert scene_data["interpretation"]["id"] == str(test_interpretation.id)
+    assert (
+        scene_data["interpretation"]["interpretation_text"]
+        == test_interpretation.interpretation_text
+    )
+    assert "image" in scene_data
+    assert scene_data["image"] is not None
+    assert "monitoring_aoi" in scene_data
+    assert scene_data["monitoring_aoi"] is not None
+
+
+@patch("skyglass_backend.api.routes.scenes.NotificationService")
+def test_read_scenes_for_monitoring_with_relations_and_signed_url(
+    mock_service_class: Mock,
+    client: TestClient,
+    db_session: Session,
+    test_monitoring: Monitoring,
+    test_scene: Scene,
+    test_interpretation: "Interpretation",
+    test_user: User,
+) -> None:
+    """Test listing scenes with both include_relations and include_signed_url."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    mock_service = Mock()
+    mock_service.generate_signed_scene_url.return_value = (
+        "https://signed-url.example.com"
+    )
+    mock_service_class.return_value = mock_service
+
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/scenes?include_relations=true&include_signed_url=true",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["count"] == 1
+    scene_data = data["data"][0]
+    assert scene_data["id"] == str(test_scene.id)
+    assert scene_data["signed_url"] == "https://signed-url.example.com"
+    assert "interpretation" in scene_data
+    assert scene_data["interpretation"] is not None
+
+
+def test_read_all_scenes_with_relations(
+    client: TestClient,
+    db_session: Session,
+    test_scene: Scene,
+    test_interpretation: "Interpretation",
+    test_user: User,
+) -> None:
+    """Test listing all scenes for user with include_relations parameter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    r = client.get(
+        f"{settings.API_V1_STR}/scenes?include_relations=true",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["count"] >= 1
+    scene_ids = [s["id"] for s in data["data"]]
+    assert str(test_scene.id) in scene_ids
+    scene_data = next(s for s in data["data"] if s["id"] == str(test_scene.id))
+    assert "interpretation" in scene_data
+    assert scene_data["interpretation"] is not None
+    assert scene_data["interpretation"]["id"] == str(test_interpretation.id)
+
+
+@patch("skyglass_backend.api.routes.scenes.NotificationService")
+def test_read_scene_with_relations(
+    mock_service_class: Mock,
+    client: TestClient,
+    db_session: Session,
+    test_scene: Scene,
+    test_interpretation: "Interpretation",
+    test_user: User,
+) -> None:
+    """Test getting a single scene with include_relations parameter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    mock_service = Mock()
+    mock_service.generate_signed_scene_url.return_value = (
+        "https://signed-url.example.com"
+    )
+    mock_service_class.return_value = mock_service
+
+    r = client.get(
+        f"{settings.API_V1_STR}/scenes/{test_scene.id}?include_relations=true",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["id"] == str(test_scene.id)
+    assert data["signed_url"] == "https://signed-url.example.com"
+    assert "interpretation" in data
+    assert data["interpretation"] is not None
+    assert data["interpretation"]["id"] == str(test_interpretation.id)
+    assert "image" in data
+    assert data["image"] is not None
+    assert "monitoring_aoi" in data
+    assert data["monitoring_aoi"] is not None
+
+
+def test_read_scenes_for_aoi_with_relations(
+    client: TestClient,
+    db_session: Session,
+    test_monitoring_aoi: MonitoringAOI,
+    test_scene: Scene,
+    test_interpretation: "Interpretation",
+    test_user: User,
+) -> None:
+    """Test listing scenes for AOI with include_relations parameter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    r = client.get(
+        f"{settings.API_V1_STR}/aois/{test_monitoring_aoi.id}/scenes?include_relations=true",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["count"] == 1
+    scene_data = data["data"][0]
+    assert scene_data["id"] == str(test_scene.id)
+    assert "interpretation" in scene_data
+    assert scene_data["interpretation"] is not None
+    assert scene_data["interpretation"]["id"] == str(test_interpretation.id)
