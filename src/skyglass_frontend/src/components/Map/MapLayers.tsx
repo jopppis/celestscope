@@ -247,7 +247,11 @@ export const updateScenesLayer = (
   }
 }
 
-export const setupCombinedClickHandler = (map: maplibregl.Map) => {
+export const setupCombinedClickHandler = (
+  map: maplibregl.Map,
+  onAOIClick?: (monitoringId: string) => void,
+  onSceneClick?: (sceneId: string) => void
+) => {
   const handleClick = (e: maplibregl.MapMouseEvent) => {
     // Check if layers exist before querying
     const aoiLayerExists = map.getLayer("aois-layer")
@@ -269,6 +273,7 @@ export const setupCombinedClickHandler = (map: maplibregl.Map) => {
     // Extract AOI data from features
     const aois = aoiFeatures.map((feature) => ({
       id: feature.properties?.id || "",
+      monitoringId: feature.properties?.monitoringId || "",
       monitoringName: feature.properties?.monitoringName || "Unknown",
       monitoringType: feature.properties?.monitoringType || "",
       active: Boolean(feature.properties?.active),
@@ -292,7 +297,12 @@ export const setupCombinedClickHandler = (map: maplibregl.Map) => {
     const root = createRoot(container)
     root.render(
       <ChakraProvider value={defaultSystem}>
-        <PopupContent aois={aois} scenes={scenes} />
+        <PopupContent
+          aois={aois}
+          scenes={scenes}
+          onAOIClick={onAOIClick}
+          onSceneClick={onSceneClick}
+        />
       </ChakraProvider>
     )
 
@@ -304,7 +314,10 @@ export const setupCombinedClickHandler = (map: maplibregl.Map) => {
 
     // Cleanup React root when popup is closed
     popup.on("close", () => {
-      root.unmount()
+      // Use setTimeout to unmount after current render cycle completes
+      setTimeout(() => {
+        root.unmount()
+      }, 0)
     })
   }
 

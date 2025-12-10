@@ -157,7 +157,6 @@ const MonitoringAOIs = ({
               height="500px"
               aois={mapAOIs}
               initialBounds={initialBounds}
-              hideSceneControls={true}
               drawingEnabled={drawingMode}
               drawnGeometry={drawnGeometry}
               onGeometryChange={handleGeometryChange}
@@ -272,7 +271,6 @@ const MonitoringAOIs = ({
                             },
                           ]}
                           initialBounds={aoiBounds}
-                          hideSceneControls={true}
                           onMapLoad={handleAOIMapLoad}
                           onZoomToAOIs={handleZoomToAOI}
                         />

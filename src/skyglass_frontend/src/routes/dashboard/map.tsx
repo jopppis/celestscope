@@ -9,7 +9,7 @@ import CreateMonitoringWizard from "@/components/Monitorings/CreateMonitoringWiz
 import { useMap } from "@/hooks/useMap"
 import { Box, Container, HStack, Heading, VStack } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import type { Feature, Polygon } from "geojson"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { parse as wktToGeoJSON } from "wellknown"
@@ -26,6 +26,7 @@ export const Route = createFileRoute("/dashboard/map")({
 
 function MapPage() {
   const { createMonitoring } = Route.useSearch()
+  const navigate = useNavigate()
   const { fitBounds: mapFitBounds, setMapInstance } = useMap()
   const [wizardOpen, setWizardOpen] = useState(false)
   const [drawingEnabled, setDrawingEnabled] = useState(false)
@@ -172,6 +173,27 @@ function MapPage() {
     [scenes, calculateBounds, mapFitBounds]
   )
 
+  const handleAOIClick = useCallback(
+    (monitoringId: string) => {
+      navigate({
+        to: "/dashboard/monitorings/$id",
+        params: { id: monitoringId },
+        search: { tab: "overview" },
+      })
+    },
+    [navigate]
+  )
+
+  const handleSceneClick = useCallback(
+    (sceneId: string) => {
+      navigate({
+        to: "/dashboard/scenes/$id",
+        params: { id: sceneId },
+      })
+    },
+    [navigate]
+  )
+
   return (
     <Container maxW="full" py={4}>
       <VStack gap={4} align="stretch">
@@ -194,12 +216,13 @@ function MapPage() {
             onMapLoad={setMapInstance}
             aois={aois}
             scenes={scenes}
-            hideSceneControls={true}
             drawingEnabled={drawingEnabled}
             drawnGeometry={drawnGeometry}
             onGeometryChange={handleGeometryChange}
             onZoomToAOIs={handleZoomToAOIs}
             onZoomToScenes={handleZoomToScenes}
+            onAOIClick={handleAOIClick}
+            onSceneClick={handleSceneClick}
           />
         </Box>
       </VStack>

@@ -69,7 +69,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### Map and Spatial Features
 
-3. **Map Library Setup** ✅
+1. **Map Library Setup** ✅
    - [x] Install MapLibre GL JS: `npm install maplibre-gl`
    - [x] Install drawing tools: `npm install @mapbox/mapbox-gl-draw`
    - [x] Install geospatial utilities: `npm install @turf/turf`
@@ -80,11 +80,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Test map rendering performance
    - [x] Create useMap hook for map state management
 
-4. **Map View improvements (`/map`)**
+2. **Map View improvements (`/map`)** ✅
    - [x] Add layer switcher (street/satellite if available)
    - [x] Add selectors for showing monitorings, scenes and AOIs
 
-5. **AOI Visualization on Map**
+5. **AOI Visualization on Map** ✅
    - [x] Create AOILayer component
    - [x] Fetch all user monitorings with AOIs: `GET /monitorings`
    - [x] Parse AOI geometries (WKT to GeoJSON using custom wktUtils)

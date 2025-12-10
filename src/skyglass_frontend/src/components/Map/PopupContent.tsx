@@ -2,6 +2,7 @@ import { Box, HStack, Text, VStack } from "@chakra-ui/react"
 
 interface AOIFeature {
   id: string
+  monitoringId: string
   monitoringName: string
   monitoringType: string
   active: boolean
@@ -19,6 +20,8 @@ interface SceneFeature {
 interface PopupContentProps {
   aois: AOIFeature[]
   scenes: SceneFeature[]
+  onAOIClick?: (monitoringId: string) => void
+  onSceneClick?: (sceneId: string) => void
 }
 
 function formatMonitoringType(type: string): string {
@@ -28,7 +31,13 @@ function formatMonitoringType(type: string): string {
     .join(" ")
 }
 
-function SceneItem({ scene }: { scene: SceneFeature }) {
+function SceneItem({
+  scene,
+  onClick,
+}: {
+  scene: SceneFeature
+  onClick: () => void
+}) {
   const getStatusColor = () => {
     if (!scene.processed) return "yellow.500"
     if (scene.alertTriggered) return "red.500"
@@ -54,6 +63,9 @@ function SceneItem({ scene }: { scene: SceneFeature }) {
       py={2}
       borderTopWidth={1}
       borderColor="gray.200"
+      cursor="pointer"
+      _hover={{ bg: "gray.50" }}
+      onClick={onClick}
     >
       <VStack align="stretch" gap={1}>
         <Text fontSize="sm" fontWeight="semibold" color="gray.800">
@@ -86,7 +98,20 @@ function SceneItem({ scene }: { scene: SceneFeature }) {
   )
 }
 
-export default function PopupContent({ aois, scenes }: PopupContentProps) {
+export default function PopupContent({
+  aois,
+  scenes,
+  onAOIClick,
+  onSceneClick,
+}: PopupContentProps) {
+  const handleAOIClick = (monitoringId: string) => {
+    onAOIClick?.(monitoringId)
+  }
+
+  const handleSceneClick = (sceneId: string) => {
+    onSceneClick?.(sceneId)
+  }
+
   return (
     <VStack
       align="stretch"
@@ -122,6 +147,9 @@ export default function PopupContent({ aois, scenes }: PopupContentProps) {
                 px={1}
                 borderTopWidth={index > 0 ? 1 : 0}
                 borderColor="gray.200"
+                cursor="pointer"
+                _hover={{ bg: "gray.50" }}
+                onClick={() => handleAOIClick(aoi.monitoringId)}
               >
                 <VStack align="stretch" gap={1}>
                   <Text fontSize="sm" fontWeight="semibold" color="gray.800">
@@ -181,7 +209,10 @@ export default function PopupContent({ aois, scenes }: PopupContentProps) {
                 borderTopWidth={index > 0 ? 1 : 0}
                 borderColor="gray.200"
               >
-                <SceneItem scene={scene} />
+                <SceneItem
+                  scene={scene}
+                  onClick={() => handleSceneClick(scene.id)}
+                />
               </Box>
             ))}
           </VStack>

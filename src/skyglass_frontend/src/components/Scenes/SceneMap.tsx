@@ -75,7 +75,7 @@ const SceneMap = ({ scene }: SceneMapProps) => {
             aois={aois}
             scenes={scenes}
             initialBounds={initialBounds || undefined}
-            hideSceneControls={false}
+            showScenesLayer={true}
           />
         </Card.Body>
       </Card.Root>
