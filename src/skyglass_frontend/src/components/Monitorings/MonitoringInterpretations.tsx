@@ -8,6 +8,7 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { FiBox } from "react-icons/fi"
 
 import type { MonitoringPublic } from "@/client"
@@ -20,6 +21,8 @@ interface MonitoringInterpretationsProps {
 const MonitoringInterpretations = ({
   monitoring,
 }: MonitoringInterpretationsProps) => {
+  const navigate = useNavigate()
+
   const { data: interpretationsData, isLoading } = useQuery({
     queryKey: ["interpretations", "monitoring", monitoring.id],
     queryFn: () =>
@@ -39,6 +42,10 @@ const MonitoringInterpretations = ({
       hour: "2-digit",
       minute: "2-digit",
     })
+  }
+
+  const handleInterpretationClick = (sceneId: string) => {
+    navigate({ to: "/dashboard/scenes/$id", params: { id: sceneId } })
   }
 
   if (isLoading) {
@@ -68,7 +75,12 @@ const MonitoringInterpretations = ({
       </Text>
 
       {interpretations.map((interpretation) => (
-        <Card.Root key={interpretation.id}>
+        <Card.Root
+          key={interpretation.id}
+          cursor="pointer"
+          _hover={{ bg: "gray.50", _dark: { bg: "gray.800" } }}
+          onClick={() => handleInterpretationClick(interpretation.scene_id)}
+        >
           <Card.Body>
             <VStack align="stretch" gap={3}>
               <HStack justify="space-between" flexWrap="wrap" gap={2}>

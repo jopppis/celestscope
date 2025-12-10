@@ -1,6 +1,6 @@
 import {
   MonitoringsService,
-  type ScenePublicWithInterpretation,
+  type ScenePublicWithRelations,
   ScenesService,
 } from "@/client"
 import type { AOI } from "@/components/Map/MapLayers"
@@ -97,11 +97,11 @@ function MapPage() {
   })
 
   const { data: scenesData } = useQuery({
-    queryKey: ["scenes", "with-interpretations"],
+    queryKey: ["scenes", "with-relations"],
     queryFn: () =>
       ScenesService.readAllScenesForUser({
         limit: 1000,
-        includeInterpretations: true,
+        includeRelations: true,
       }),
   })
 
@@ -127,7 +127,7 @@ function MapPage() {
     return allAOIs
   }, [monitoringsData])
 
-  const scenes: ScenePublicWithInterpretation[] = useMemo(() => {
+  const scenes: ScenePublicWithRelations[] = useMemo(() => {
     if (!scenesData?.data) return []
     return scenesData.data.filter((scene) => scene.geometry)
   }, [scenesData])

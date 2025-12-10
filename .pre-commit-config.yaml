@@ -3,7 +3,9 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: ^src/skyglass_frontend/src/client/
       - id: end-of-file-fixer
+        exclude: ^src/skyglass_frontend/src/client/
       - id: check-merge-conflict
       - id: check-yaml
       - id: check-toml

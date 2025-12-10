@@ -181,19 +181,19 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Tab 3 - Scenes:
       - [x] Fetch scenes: `GET /monitorings/{id}/scenes`
       - [x] Display scene table with thumbnails
-      - [ ] Link to scene detail page
+      - [x] Link to scene detail page
     - [x] Tab 4 - Interpretations:
       - [x] Fetch interpretations: `GET /monitorings/{id}/interpretations`
       - [x] Display interpretation cards
       - [x] Show alert badge, confidence, date
-      - [ ] Link to scene and full interpretation
+      - [x] Link to scene
     - [x] Tab 5 - Notifications:
       - [x] Fetch notifications: `GET /monitorings/{id}/notifications`
       - [x] Display notification table
       - [x] Show delivery status
     - [x] Add edit monitoring button (opens form modal)
     - [x] Add delete monitoring button (with confirmation)
-    - [ ] Add export monitoring data button
+    - [x] Add export monitoring data button
 
 13. **Edit Monitoring Modal** ✅
     - [x] Create EditMonitoring component
@@ -210,81 +210,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Submit: `DELETE /monitorings/{id}`
     - [x] Handle errors
 
-### Scenes and Interpretations
-
-15. **Scenes List View (`/scenes`)**
-    - [ ] Create scenes list route
-    - [ ] Add view toggle (grid/table)
-    - [ ] Grid view:
-      - [ ] Display scene cards with thumbnails
-      - [ ] Show date, monitoring name, status
-      - [ ] Add hover effects
-    - [ ] Table view:
-      - [ ] Display table with date, monitoring, AOI, cloud cover, processing status, alert
-      - [ ] Add sortable columns
-    - [ ] Fetch scenes: `GET /scenes`
-    - [ ] Add filters (date range, monitoring, AOI, processing status, alert)
-    - [ ] Add sorting options
-    - [ ] Implement pagination
-    - [ ] Click card/row to navigate to scene detail
-    - [ ] Add loading states and error handling
-
-16. **Scene Detail View (`/scenes/$id`)**
-    - [ ] Create scene detail route
-    - [ ] Fetch scene: `GET /scenes/{id}`
-    - [ ] Display scene metadata (acquisition date, product ID, cloud cover, geometry)
-    - [ ] Create full-size image viewer component
-    - [ ] Fetch scene signed URL and display image
-    - [ ] Add zoom/pan controls for image
-    - [ ] Show mini map with scene footprint and AOI overlay
-    - [ ] Display processing information
-    - [ ] If interpretation exists:
-      - [ ] Fetch interpretation: `GET /scenes/{id}/interpretation`
-      - [ ] Display full interpretation text
-      - [ ] Show confidence score, alert status, monitoring definition
-    - [ ] Show related scenes (same AOI, different dates)
-    - [ ] Add download buttons (GeoTIFF, PNG, metadata JSON)
-    - [ ] Add "View on Map" button
-    - [ ] Add "Reprocess" button (admin only)
-
-17. **Interpretations List View (`/interpretations`)**
-    - [ ] Create interpretations list route
-    - [ ] Fetch interpretations: `GET /interpretations`
-    - [ ] Display table with: Monitoring, Scene Date, Summary, Alert Status, Confidence, Created Date, Actions
-    - [ ] Truncate interpretation text in table
-    - [ ] Add filters (monitoring, alert status, date range, confidence)
-    - [ ] Add sorting (date, confidence, monitoring)
-    - [ ] Implement pagination
-    - [ ] Click row to view full interpretation
-    - [ ] Add link to scene detail
-
-18. **Interpretation Detail Modal**
-    - [ ] Create InterpretationDetail component
-    - [ ] Display full interpretation text
-    - [ ] Show confidence score with visual indicator
-    - [ ] Display alert status badge
-    - [ ] Show scene thumbnail
-    - [ ] Show monitoring definition used
-    - [ ] Add link to scene detail
-    - [ ] Add link to monitoring detail
-    - [ ] Display created timestamp
-
 ### Notifications and Settings
 
-19. **Notifications List View (`/notifications`)**
-    - [ ] Create notifications list route (replace or extend existing)
-    - [ ] Fetch notifications: `GET /notifications`
-    - [ ] Display table with: Subject, Monitoring, Sent Date, Delivery Status, Actions
-    - [ ] Add read/unread indicator
-    - [ ] Add filters (read/unread, date range, monitoring, delivery status)
-    - [ ] Add "Mark All as Read" button: `PATCH /notifications/mark-all-read`
-    - [ ] Add "Bulk Delete" button for old notifications: `DELETE /notifications/bulk-delete`
-    - [ ] Implement pagination
-    - [ ] Click row to view notification detail
-    - [ ] Add mark as read action: `PATCH /notifications/{id}/read`
-    - [ ] Add delete action: `DELETE /notifications/{id}`
-
-20. **Notification Preferences in Settings**
+1.  **Notification Preferences in Settings**
     - [ ] Add new "Notifications" tab in settings page
     - [ ] Fetch current preferences: `GET /users/me` (or add preferences endpoint)
     - [ ] Add email notifications enabled toggle
@@ -295,7 +223,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [ ] Show success toast on save
     - [ ] Handle errors
 
-21. **Data Export in Settings**
+2.  **Data Export in Settings**
     - [ ] Add "Data Export" tab in settings page
     - [ ] Add export all user data button (GDPR): `GET /users/me/export`
     - [ ] Add export specific monitoring button: `GET /monitorings/{id}/export`

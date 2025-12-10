@@ -1,33 +1,138 @@
 import {
   Badge,
   Box,
+  HStack,
   Image,
+  Input,
   Skeleton,
   Table,
   Text,
   VStack,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { FiImage } from "react-icons/fi"
+import { getRouteApi, useNavigate } from "@tanstack/react-router"
+import { useMemo, useState } from "react"
+import { FiChevronDown, FiChevronUp, FiImage } from "react-icons/fi"
 
-import type { MonitoringPublic } from "@/client"
+import type { MonitoringPublic, ScenePublicWithRelations } from "@/client"
 import { ScenesService } from "@/client"
+
+const route = getRouteApi("/dashboard/monitorings/$id")
+import {
+  DialogBody,
+  DialogCloseTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogRoot,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 interface MonitoringScenesProps {
   monitoring: MonitoringPublic
 }
 
 const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
+  const [selectedImage, setSelectedImage] = useState<string | null>(null)
+  const navigate = useNavigate({ from: "/dashboard/monitorings/$id" })
+  const search = route.useSearch()
+
+  const searchQuery = search.scenesSearch ?? ""
+  const statusFilter = search.scenesStatus ?? "all"
+  const satelliteFilter = search.scenesSatellite ?? "all"
+  const sortBy = search.scenesSortBy ?? "acquisition_time"
+  const sortOrder = search.scenesSortOrder ?? "desc"
+
+  const updateFilters = (updates: Partial<typeof search>) => {
+    navigate({
+      search: (prev) => ({ ...prev, ...updates }),
+    })
+  }
+
   const { data: scenesData, isLoading } = useQuery({
-    queryKey: ["scenes", "monitoring", monitoring.id],
+    queryKey: [
+      "scenes",
+      "monitoring",
+      "with-relations",
+      "with-signed-url",
+      monitoring.id,
+    ],
     queryFn: () =>
       ScenesService.readScenesForMonitoring({
         monitoringId: monitoring.id,
         limit: 100,
+        includeRelations: true,
+        includeSignedUrl: true,
       }),
   })
 
-  const scenes = scenesData?.data ?? []
+  const allScenes = (scenesData?.data ?? []) as ScenePublicWithRelations[]
+
+  // Get unique satellites for filter dropdown
+  const uniqueSatellites = useMemo(() => {
+    const satellites = new Set(
+      allScenes
+        .map((scene) => scene.image?.satellite_platform)
+        .filter((platform): platform is string => !!platform)
+    )
+    return Array.from(satellites).sort()
+  }, [allScenes])
+
+  const filteredAndSortedScenes = useMemo(() => {
+    let filtered = allScenes
+
+    // Filter by search query (AOI ID)
+    if (searchQuery) {
+      filtered = filtered.filter((scene) =>
+        scene.monitoring_aoi?.id
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase())
+      )
+    }
+
+    // Filter by status
+    if (statusFilter !== "all") {
+      if (statusFilter === "processed") {
+        filtered = filtered.filter((scene) => scene.processed)
+      } else if (statusFilter === "unprocessed") {
+        filtered = filtered.filter((scene) => !scene.processed)
+      } else if (statusFilter === "alert") {
+        filtered = filtered.filter(
+          (scene) =>
+            scene.processed && scene.interpretation?.alert_triggered === true
+        )
+      }
+    }
+
+    // Filter by satellite
+    if (satelliteFilter !== "all") {
+      filtered = filtered.filter(
+        (scene) => scene.image?.satellite_platform === satelliteFilter
+      )
+    }
+
+    // Sort
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortBy === "acquisition_time") {
+        const dateA = new Date(
+          a.image?.acquisition_datetime || a.created_at
+        ).getTime()
+        const dateB = new Date(
+          b.image?.acquisition_datetime || b.created_at
+        ).getTime()
+        return sortOrder === "asc" ? dateA - dateB : dateB - dateA
+      }
+      if (sortBy === "cloud_cover") {
+        const cloudA = a.cloud_cover ?? 0
+        const cloudB = b.cloud_cover ?? 0
+        return sortOrder === "asc" ? cloudA - cloudB : cloudB - cloudA
+      }
+      return 0
+    })
+
+    return sorted
+  }, [allScenes, searchQuery, statusFilter, satelliteFilter, sortBy, sortOrder])
+
+  const scenes = filteredAndSortedScenes
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString(undefined, {
@@ -52,9 +157,14 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     }
     if (hasAlert) {
       return (
-        <Badge colorPalette="red" variant="solid" size="sm">
-          Alert
-        </Badge>
+        <HStack gap={1}>
+          <Badge colorPalette="green" variant="solid" size="sm">
+            Processed
+          </Badge>
+          <Badge colorPalette="red" variant="solid" size="sm">
+            Alert
+          </Badge>
+        </HStack>
       )
     }
     return (
@@ -62,6 +172,23 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
         Processed
       </Badge>
     )
+  }
+
+  const handleRowClick = (sceneId: string) => {
+    navigate({ to: "/dashboard/scenes/$id", params: { id: sceneId } })
+  }
+
+  const handleSort = (column: "acquisition_time" | "cloud_cover") => {
+    if (sortBy === column) {
+      updateFilters({ scenesSortOrder: sortOrder === "asc" ? "desc" : "asc" })
+    } else {
+      updateFilters({ scenesSortBy: column, scenesSortOrder: "desc" })
+    }
+  }
+
+  const getSortIcon = (column: "acquisition_time" | "cloud_cover") => {
+    if (sortBy !== column) return null
+    return sortOrder === "asc" ? <FiChevronUp /> : <FiChevronDown />
   }
 
   if (isLoading) {
@@ -74,91 +201,232 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     )
   }
 
-  if (scenes.length === 0) {
-    return (
-      <Box p={8} textAlign="center" color="gray.500">
-        <FiImage size={48} style={{ margin: "0 auto" }} />
-        <Text mt={2}>No scenes found for this monitoring</Text>
-      </Box>
-    )
-  }
-
   return (
     <VStack align="stretch" gap={4}>
-      <Text fontSize="lg" fontWeight="semibold">
-        {scenes.length} {scenes.length === 1 ? "Scene" : "Scenes"}
-      </Text>
+      <HStack justify="space-between" align="center" flexWrap="wrap" gap={2}>
+        <Text fontSize="lg" fontWeight="semibold">
+          {scenes.length} {scenes.length === 1 ? "Scene" : "Scenes"}
+          {scenes.length !== allScenes.length && (
+            <Text as="span" fontSize="sm" color="gray.500" ml={2}>
+              (filtered from {allScenes.length})
+            </Text>
+          )}
+        </Text>
+      </HStack>
 
-      <Box overflowX="auto">
-        <Table.Root variant="outline" size="sm">
-          <Table.Header>
-            <Table.Row>
-              <Table.ColumnHeader>Preview</Table.ColumnHeader>
-              <Table.ColumnHeader>Image ID</Table.ColumnHeader>
-              <Table.ColumnHeader>Created</Table.ColumnHeader>
-              <Table.ColumnHeader>Cloud Cover</Table.ColumnHeader>
-              <Table.ColumnHeader>Status</Table.ColumnHeader>
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {scenes.map((scene) => (
-              <Table.Row key={scene.id}>
-                <Table.Cell>
-                  <Box width="60px" height="60px">
-                    {scene.url ? (
-                      <Image
-                        src={scene.url}
-                        alt={`Scene ${scene.image_id}`}
-                        width="100%"
-                        height="100%"
-                        objectFit="cover"
-                        borderRadius="md"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <Box
-                        width="100%"
-                        height="100%"
-                        bg="gray.100"
-                        _dark={{ bg: "gray.700" }}
-                        borderRadius="md"
-                        display="flex"
-                        alignItems="center"
-                        justifyContent="center"
-                      >
-                        <FiImage size={24} />
-                      </Box>
-                    )}
-                  </Box>
-                </Table.Cell>
-                <Table.Cell>
-                  <Text fontSize="sm" fontFamily="mono">
-                    {scene.image_id}
-                  </Text>
-                </Table.Cell>
-                <Table.Cell>
-                  <Text fontSize="sm">{formatDate(scene.created_at)}</Text>
-                </Table.Cell>
-                <Table.Cell>
-                  {scene.cloud_cover !== null &&
-                  scene.cloud_cover !== undefined ? (
-                    <Text fontSize="sm">
-                      {Math.round(scene.cloud_cover * 100)}%
-                    </Text>
-                  ) : (
-                    <Text fontSize="sm" color="gray.500">
-                      N/A
-                    </Text>
-                  )}
-                </Table.Cell>
-                <Table.Cell>
-                  {getProcessingStatusBadge(scene.processed)}
-                </Table.Cell>
+      <HStack gap={2} flexWrap="wrap">
+        <Input
+          placeholder="Search by AOI..."
+          value={searchQuery}
+          onChange={(e) =>
+            updateFilters({ scenesSearch: e.target.value || undefined })
+          }
+          maxW="250px"
+          size="sm"
+        />
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            updateFilters({
+              scenesStatus:
+                e.target.value !== "all" ? e.target.value : undefined,
+            })
+          }
+          style={{
+            maxWidth: "150px",
+            padding: "0.5rem",
+            borderRadius: "0.375rem",
+            borderWidth: "1px",
+            fontSize: "0.875rem",
+          }}
+        >
+          <option value="all">All Status</option>
+          <option value="processed">Processed</option>
+          <option value="unprocessed">Not Processed</option>
+          <option value="alert">Alert</option>
+        </select>
+        <select
+          value={satelliteFilter}
+          onChange={(e) =>
+            updateFilters({
+              scenesSatellite:
+                e.target.value !== "all" ? e.target.value : undefined,
+            })
+          }
+          style={{
+            maxWidth: "180px",
+            padding: "0.5rem",
+            borderRadius: "0.375rem",
+            borderWidth: "1px",
+            fontSize: "0.875rem",
+          }}
+        >
+          <option value="all">All Satellites</option>
+          {uniqueSatellites.map((satellite) => (
+            <option key={satellite} value={satellite}>
+              {satellite}
+            </option>
+          ))}
+        </select>
+      </HStack>
+
+      {allScenes.length === 0 ? (
+        <Box p={8} textAlign="center" color="gray.500">
+          <FiImage size={48} style={{ margin: "0 auto" }} />
+          <Text mt={2}>No scenes found for this monitoring</Text>
+        </Box>
+      ) : scenes.length === 0 ? (
+        <Box p={8} textAlign="center" color="gray.500">
+          <FiImage size={48} style={{ margin: "0 auto" }} />
+          <Text mt={2}>No scenes match the current filters</Text>
+        </Box>
+      ) : (
+        <Box overflowX="auto">
+          <Table.Root variant="outline" size="sm">
+            <Table.Header>
+              <Table.Row>
+                <Table.ColumnHeader>Preview</Table.ColumnHeader>
+                <Table.ColumnHeader>AOI ID</Table.ColumnHeader>
+                <Table.ColumnHeader
+                  cursor="pointer"
+                  onClick={() => handleSort("acquisition_time")}
+                  _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+                >
+                  <HStack gap={1}>
+                    <Text>Acquisition Time</Text>
+                    {getSortIcon("acquisition_time")}
+                  </HStack>
+                </Table.ColumnHeader>
+                <Table.ColumnHeader>Satellite</Table.ColumnHeader>
+                <Table.ColumnHeader
+                  cursor="pointer"
+                  onClick={() => handleSort("cloud_cover")}
+                  _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+                >
+                  <HStack gap={1}>
+                    <Text>Cloud Cover</Text>
+                    {getSortIcon("cloud_cover")}
+                  </HStack>
+                </Table.ColumnHeader>
+                <Table.ColumnHeader>Status</Table.ColumnHeader>
               </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Root>
-      </Box>
+            </Table.Header>
+            <Table.Body>
+              {scenes.map((scene) => (
+                <Table.Row
+                  key={scene.id}
+                  cursor="pointer"
+                  _hover={{ bg: "gray.50", _dark: { bg: "gray.800" } }}
+                  onClick={() => handleRowClick(scene.id)}
+                >
+                  <Table.Cell>
+                    <Box
+                      width="100px"
+                      height="100px"
+                      cursor={scene.signed_url ? "pointer" : "default"}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        scene.signed_url && setSelectedImage(scene.signed_url)
+                      }}
+                      _hover={scene.signed_url ? { opacity: 0.8 } : {}}
+                      transition="opacity 0.2s"
+                    >
+                      {scene.signed_url ? (
+                        <Image
+                          src={scene.signed_url}
+                          alt={`Scene ${scene.image?.acquisition_datetime || scene.created_at}`}
+                          width="100%"
+                          height="100%"
+                          objectFit="cover"
+                          borderRadius="md"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <Box
+                          width="100%"
+                          height="100%"
+                          bg="gray.100"
+                          _dark={{ bg: "gray.700" }}
+                          borderRadius="md"
+                          display="flex"
+                          alignItems="center"
+                          justifyContent="center"
+                        >
+                          <FiImage size={24} />
+                        </Box>
+                      )}
+                    </Box>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Text fontSize="sm" fontFamily="mono">
+                      {scene.monitoring_aoi?.id
+                        ? scene.monitoring_aoi.id.substring(0, 8)
+                        : "N/A"}
+                    </Text>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Text fontSize="sm">
+                      {scene.image?.acquisition_datetime
+                        ? formatDate(scene.image.acquisition_datetime)
+                        : "N/A"}
+                    </Text>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Text fontSize="sm">
+                      {scene.image?.satellite_platform || "N/A"}
+                    </Text>
+                  </Table.Cell>
+                  <Table.Cell>
+                    {scene.cloud_cover !== null &&
+                    scene.cloud_cover !== undefined ? (
+                      <Text fontSize="sm">
+                        {Math.round(scene.cloud_cover * 100)}%
+                      </Text>
+                    ) : (
+                      <Text fontSize="sm" color="gray.500">
+                        N/A
+                      </Text>
+                    )}
+                  </Table.Cell>
+                  <Table.Cell>
+                    {getProcessingStatusBadge(
+                      scene.processed,
+                      scene.interpretation?.alert_triggered
+                    )}
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Root>
+        </Box>
+      )}
+
+      <DialogRoot
+        open={selectedImage !== null}
+        onOpenChange={(e: { open: boolean }) =>
+          !e.open && setSelectedImage(null)
+        }
+        size="xl"
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Scene Image</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            {selectedImage && (
+              <Image
+                src={selectedImage}
+                alt="Enlarged scene"
+                width="100%"
+                height="auto"
+                maxHeight="80vh"
+                objectFit="contain"
+              />
+            )}
+          </DialogBody>
+          <DialogCloseTrigger />
+        </DialogContent>
+      </DialogRoot>
     </VStack>
   )
 }

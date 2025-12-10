@@ -32,7 +32,7 @@ export class AdminService {
             }
         });
     }
-
+    
     /**
      * List All Scenes
      * List all scenes with processing status (admin only).
@@ -61,7 +61,7 @@ export class AdminService {
             }
         });
     }
-
+    
     /**
      * List All Interpretations
      * List all interpretations (admin only).
@@ -90,7 +90,7 @@ export class AdminService {
             }
         });
     }
-
+    
     /**
      * List All Notifications
      * List all notifications with delivery stats (admin only).
@@ -119,7 +119,7 @@ export class AdminService {
             }
         });
     }
-
+    
     /**
      * Get System Stats
      * Get system-wide statistics for monitoring platform health (admin only).
@@ -139,7 +139,7 @@ export class AdminService {
             url: '/api/v1/admin/stats'
         });
     }
-
+    
     /**
      * List Scheduler Jobs
      * List all scheduled jobs (admin only).
@@ -152,7 +152,7 @@ export class AdminService {
             url: '/api/v1/admin/scheduler/jobs'
         });
     }
-
+    
     /**
      * Run Scheduler Job
      * Manually run a specific scheduled job (admin only).
@@ -173,7 +173,7 @@ export class AdminService {
             }
         });
     }
-
+    
     /**
      * Pause Scheduler Job
      * Pause a scheduled job (admin only).
@@ -194,7 +194,7 @@ export class AdminService {
             }
         });
     }
-
+    
     /**
      * Resume Scheduler Job
      * Resume a paused scheduled job (admin only).
@@ -215,7 +215,7 @@ export class AdminService {
             }
         });
     }
-
+    
     /**
      * Reprocess Scene
      * Manually trigger reprocessing of a scene (admin only).
@@ -283,7 +283,7 @@ export class AoisService {
             }
         });
     }
-
+    
     /**
      * Read Aois For Monitoring
      * List all Areas of Interest for a specific monitoring with pagination.
@@ -327,7 +327,7 @@ export class AoisService {
             }
         });
     }
-
+    
     /**
      * Read Aoi
      * Get a single AOI by ID with geometry details.
@@ -357,7 +357,7 @@ export class AoisService {
             }
         });
     }
-
+    
     /**
      * Update Aoi
      * Update AOI geometry or other properties.
@@ -398,7 +398,7 @@ export class AoisService {
             }
         });
     }
-
+    
     /**
      * Delete Aoi
      * Delete an AOI and all associated scenes and interpretations.
@@ -452,7 +452,7 @@ export class HealthService {
             url: '/api/v1/health/'
         });
     }
-
+    
     /**
      * Health Check Db
      * Check database connectivity and status.
@@ -471,7 +471,7 @@ export class HealthService {
             url: '/api/v1/health/db'
         });
     }
-
+    
     /**
      * Health Check Storage
      * Check S3 storage connectivity.
@@ -490,7 +490,7 @@ export class HealthService {
             url: '/api/v1/health/storage'
         });
     }
-
+    
     /**
      * Health Check Scheduler
      * Check background job scheduler status.
@@ -512,7 +512,7 @@ export class HealthService {
             url: '/api/v1/health/scheduler'
         });
     }
-
+    
     /**
      * System Status
      * Get system status information.
@@ -561,7 +561,7 @@ export class InterpretationsService {
             }
         });
     }
-
+    
     /**
      * Read Interpretations For Monitoring
      * List interpretations for monitoring.
@@ -594,7 +594,7 @@ export class InterpretationsService {
             }
         });
     }
-
+    
     /**
      * Read All Interpretations For User
      * List all interpretations for user.
@@ -623,7 +623,7 @@ export class InterpretationsService {
             }
         });
     }
-
+    
     /**
      * Read Interpretation
      * Get single interpretation.
@@ -681,7 +681,7 @@ export class LoginService {
             }
         });
     }
-
+    
     /**
      * Test Token
      * Test access token validity and return current user information.
@@ -704,7 +704,7 @@ export class LoginService {
             url: '/api/v1/login/test-token'
         });
     }
-
+    
     /**
      * Recover Password
      * Initiate password recovery process by sending a reset email.
@@ -738,7 +738,7 @@ export class LoginService {
             }
         });
     }
-
+    
     /**
      * Reset Password
      * Reset user password using a valid reset token.
@@ -773,7 +773,7 @@ export class LoginService {
             }
         });
     }
-
+    
     /**
      * Recover Password Html Content
      * Preview HTML content of password recovery email (admin only).
@@ -846,7 +846,7 @@ export class MonitoringsService {
             }
         });
     }
-
+    
     /**
      * Read Monitorings
      * Retrieve all monitorings for the authenticated user with pagination and filtering.
@@ -887,7 +887,7 @@ export class MonitoringsService {
             }
         });
     }
-
+    
     /**
      * Read Monitoring
      * Get detailed information for a specific monitoring including related AOIs.
@@ -923,7 +923,7 @@ export class MonitoringsService {
             }
         });
     }
-
+    
     /**
      * Update Monitoring
      * Update monitoring configuration (name, description, active status, etc).
@@ -963,7 +963,7 @@ export class MonitoringsService {
             }
         });
     }
-
+    
     /**
      * Delete Monitoring
      * Permanently delete a monitoring and all associated data.
@@ -999,7 +999,7 @@ export class MonitoringsService {
             }
         });
     }
-
+    
     /**
      * Export Monitoring Data
      * Export complete monitoring data for GDPR compliance and data portability.
@@ -1058,7 +1058,7 @@ export class MonitoringTypesService {
             url: '/api/v1/monitoring-types/'
         });
     }
-
+    
     /**
      * Get Monitoring Type
      * Get detailed information for a specific monitoring type.
@@ -1113,16 +1113,18 @@ export class NotificationsService {
      * read: Filter by read status (True/False/None for all).
      * start_date: Filter notifications created after this date.
      * end_date: Filter notifications created before this date.
+     * include_relations: Include interpretation data for each notification (default: False).
      *
      * Returns:
-     * NotificationsPublic: Paginated list of notifications with email details.
+     * NotificationsPublic | NotificationsPublicWithRelations: Paginated list of notifications.
      * @param data The data for the request.
      * @param data.skip
      * @param data.limit
      * @param data.read
      * @param data.startDate
      * @param data.endDate
-     * @returns NotificationsPublic Successful Response
+     * @param data.includeRelations Include interpretation data for each notification
+     * @returns unknown Successful Response
      * @throws ApiError
      */
     public static readAllNotificationsForUser(data: NotificationsReadAllNotificationsForUserData = {}): CancelablePromise<NotificationsReadAllNotificationsForUserResponse> {
@@ -1134,20 +1136,35 @@ export class NotificationsService {
                 limit: data.limit,
                 read: data.read,
                 start_date: data.startDate,
-                end_date: data.endDate
+                end_date: data.endDate,
+                include_relations: data.includeRelations
             },
             errors: {
                 422: 'Validation Error'
             }
         });
     }
-
+    
     /**
      * Read Notification
      * Get single notification.
+     *
+     * Args:
+     * notification_id: UUID of the notification.
+     * session: Database session dependency.
+     * current_user: Authenticated user.
+     * include_relations: Include interpretation data (default: False).
+     *
+     * Returns:
+     * NotificationPublic | NotificationPublicWithRelations: Notification details.
+     *
+     * Raises:
+     * HTTPException: 404 if notification not found.
+     * HTTPException: 403 if user doesn't have access to this notification.
      * @param data The data for the request.
      * @param data.notificationId
-     * @returns NotificationPublic Successful Response
+     * @param data.includeRelations Include interpretation data
+     * @returns unknown Successful Response
      * @throws ApiError
      */
     public static readNotification(data: NotificationsReadNotificationData): CancelablePromise<NotificationsReadNotificationResponse> {
@@ -1157,12 +1174,15 @@ export class NotificationsService {
             path: {
                 notification_id: data.notificationId
             },
+            query: {
+                include_relations: data.includeRelations
+            },
             errors: {
                 422: 'Validation Error'
             }
         });
     }
-
+    
     /**
      * Delete Notification
      * Delete single notification.
@@ -1183,10 +1203,24 @@ export class NotificationsService {
             }
         });
     }
-
+    
     /**
      * Read Notifications For Monitoring
      * List notifications for monitoring.
+     *
+     * Args:
+     * session: Database session dependency.
+     * monitoring_id: UUID of the monitoring.
+     * current_user: Authenticated user.
+     * skip: Number of records to skip for pagination (default: 0).
+     * limit: Maximum number of records to return (default: 100).
+     * read: Filter by read status (True/False/None for all).
+     * start_date: Filter notifications created after this date.
+     * end_date: Filter notifications created before this date.
+     * include_relations: Include interpretation data for each notification (default: False).
+     *
+     * Returns:
+     * NotificationsPublic | NotificationsPublicWithRelations: Paginated list of notifications.
      * @param data The data for the request.
      * @param data.monitoringId
      * @param data.skip
@@ -1194,7 +1228,8 @@ export class NotificationsService {
      * @param data.read
      * @param data.startDate
      * @param data.endDate
-     * @returns NotificationsPublic Successful Response
+     * @param data.includeRelations Include interpretation data for each notification
+     * @returns unknown Successful Response
      * @throws ApiError
      */
     public static readNotificationsForMonitoring(data: NotificationsReadNotificationsForMonitoringData): CancelablePromise<NotificationsReadNotificationsForMonitoringResponse> {
@@ -1209,14 +1244,15 @@ export class NotificationsService {
                 limit: data.limit,
                 read: data.read,
                 start_date: data.startDate,
-                end_date: data.endDate
+                end_date: data.endDate,
+                include_relations: data.includeRelations
             },
             errors: {
                 422: 'Validation Error'
             }
         });
     }
-
+    
     /**
      * Mark Notification As Read
      * Mark notification as read.
@@ -1237,7 +1273,7 @@ export class NotificationsService {
             }
         });
     }
-
+    
     /**
      * Mark All Notifications As Read
      * Mark all notifications as read for current user.
@@ -1250,7 +1286,7 @@ export class NotificationsService {
             url: '/api/v1/notifications/mark-all-read'
         });
     }
-
+    
     /**
      * Bulk Delete Notifications
      * Bulk delete old notifications.
@@ -1312,10 +1348,11 @@ export class ScenesService {
      * processed: Filter by processing status (True/False/None for all).
      * start_date: Filter scenes created after this date.
      * end_date: Filter scenes created before this date.
-     * include_interpretations: Include interpretations for each scene (default: False).
+     * include_relations: Include interpretations and image data for each scene (default: False).
+     * include_signed_url: Include signed URLs for scene images (default: False).
      *
      * Returns:
-     * ScenesPublic | ScenesPublicWithInterpretations: Paginated list of scenes with metadata.
+     * ScenesPublic | ScenesPublicWithRelations: Paginated list of scenes with metadata.
      *
      * Raises:
      * HTTPException: 404 if monitoring not found.
@@ -1327,7 +1364,8 @@ export class ScenesService {
      * @param data.processed
      * @param data.startDate
      * @param data.endDate
-     * @param data.includeInterpretations Include interpretations for each scene
+     * @param data.includeRelations Include interpretations and image data for each scene
+     * @param data.includeSignedUrl Include signed URLs for scene images
      * @returns unknown Successful Response
      * @throws ApiError
      */
@@ -1344,14 +1382,15 @@ export class ScenesService {
                 processed: data.processed,
                 start_date: data.startDate,
                 end_date: data.endDate,
-                include_interpretations: data.includeInterpretations
+                include_relations: data.includeRelations,
+                include_signed_url: data.includeSignedUrl
             },
             errors: {
                 422: 'Validation Error'
             }
         });
     }
-
+    
     /**
      * Read All Scenes For User
      * List all scenes for user's monitorings.
@@ -1361,7 +1400,8 @@ export class ScenesService {
      * @param data.processed
      * @param data.startDate
      * @param data.endDate
-     * @param data.includeInterpretations Include interpretations for each scene
+     * @param data.includeRelations Include interpretations and image data for each scene
+     * @param data.includeSignedUrl Include signed URLs for scene images
      * @returns unknown Successful Response
      * @throws ApiError
      */
@@ -1375,14 +1415,15 @@ export class ScenesService {
                 processed: data.processed,
                 start_date: data.startDate,
                 end_date: data.endDate,
-                include_interpretations: data.includeInterpretations
+                include_relations: data.includeRelations,
+                include_signed_url: data.includeSignedUrl
             },
             errors: {
                 422: 'Validation Error'
             }
         });
     }
-
+    
     /**
      * Read Scene
      * Get detailed scene information with optional signed URL for image access.
@@ -1395,9 +1436,10 @@ export class ScenesService {
      * session: Database session dependency.
      * current_user: Authenticated user.
      * include_signed_url: Whether to generate signed URL for imagery download (default: True).
+     * include_relations: Include interpretations, image, and monitoring AOI data (default: False).
      *
      * Returns:
-     * ScenePublicWithSignedURL: Scene details with metadata and optional signed URL.
+     * ScenePublic | ScenePublicWithRelations: Scene details with metadata and optional signed URL.
      *
      * Raises:
      * HTTPException: 404 if scene not found.
@@ -1405,7 +1447,8 @@ export class ScenesService {
      * @param data The data for the request.
      * @param data.sceneId
      * @param data.includeSignedUrl Include signed URL for scene
-     * @returns ScenePublicWithSignedURL Successful Response
+     * @param data.includeRelations Include interpretations, image, and monitoring AOI data
+     * @returns unknown Successful Response
      * @throws ApiError
      */
     public static readScene(data: ScenesReadSceneData): CancelablePromise<ScenesReadSceneResponse> {
@@ -1416,14 +1459,15 @@ export class ScenesService {
                 scene_id: data.sceneId
             },
             query: {
-                include_signed_url: data.includeSignedUrl
+                include_signed_url: data.includeSignedUrl,
+                include_relations: data.includeRelations
             },
             errors: {
                 422: 'Validation Error'
             }
         });
     }
-
+    
     /**
      * Read Scenes For Aoi
      * List scenes for specific AOI.
@@ -1434,7 +1478,8 @@ export class ScenesService {
      * @param data.processed
      * @param data.startDate
      * @param data.endDate
-     * @param data.includeInterpretations Include interpretations for each scene
+     * @param data.includeRelations Include interpretations and image data for each scene
+     * @param data.includeSignedUrl Include signed URLs for scene images
      * @returns unknown Successful Response
      * @throws ApiError
      */
@@ -1451,7 +1496,8 @@ export class ScenesService {
                 processed: data.processed,
                 start_date: data.startDate,
                 end_date: data.endDate,
-                include_interpretations: data.includeInterpretations
+                include_relations: data.includeRelations,
+                include_signed_url: data.includeSignedUrl
             },
             errors: {
                 422: 'Validation Error'
@@ -1483,7 +1529,7 @@ export class UsersService {
             }
         });
     }
-
+    
     /**
      * Create User
      * Create new user.
@@ -1503,7 +1549,7 @@ export class UsersService {
             }
         });
     }
-
+    
     /**
      * Read User Me
      * Get profile information for the authenticated user.
@@ -1525,7 +1571,7 @@ export class UsersService {
             url: '/api/v1/users/me'
         });
     }
-
+    
     /**
      * Delete User Me
      * Delete own user.
@@ -1538,7 +1584,7 @@ export class UsersService {
             url: '/api/v1/users/me'
         });
     }
-
+    
     /**
      * Update User Me
      * Update own user.
@@ -1558,7 +1604,7 @@ export class UsersService {
             }
         });
     }
-
+    
     /**
      * Update Password Me
      * Update own password.
@@ -1578,7 +1624,7 @@ export class UsersService {
             }
         });
     }
-
+    
     /**
      * Get User Stats
      * Get usage statistics for the authenticated user.
@@ -1600,7 +1646,7 @@ export class UsersService {
             url: '/api/v1/users/me/stats'
         });
     }
-
+    
     /**
      * Get User Monitorings Summary
      * Get summary of all user monitorings with statistics.
@@ -1613,7 +1659,7 @@ export class UsersService {
             url: '/api/v1/users/me/monitorings/summary'
         });
     }
-
+    
     /**
      * Register User
      * Register a new user account (public endpoint, no authentication required).
@@ -1646,7 +1692,7 @@ export class UsersService {
             }
         });
     }
-
+    
     /**
      * Read User By Id
      * Get a specific user by id.
@@ -1667,7 +1713,7 @@ export class UsersService {
             }
         });
     }
-
+    
     /**
      * Update User
      * Update a user.
@@ -1691,7 +1737,7 @@ export class UsersService {
             }
         });
     }
-
+    
     /**
      * Delete User
      * Delete a user.
@@ -1712,7 +1758,7 @@ export class UsersService {
             }
         });
     }
-
+    
     /**
      * Update User Preferences
      * Update user notification preferences.
@@ -1732,7 +1778,7 @@ export class UsersService {
             }
         });
     }
-
+    
     /**
      * Export User Data
      * Export all user data for GDPR compliance and data portability.
@@ -1775,7 +1821,7 @@ export class UtilsService {
             }
         });
     }
-
+    
     /**
      * Health Check
      * Health check endpoint.

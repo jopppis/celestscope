@@ -9,13 +9,15 @@ from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
 from skyglass_backend.models import MonitoringAOI, Scene
+from skyglass_backend.models.image import ImagePublic
 from skyglass_backend.models.interpretation import InterpretationPublic
 from skyglass_backend.models.monitoring import Monitoring
+from skyglass_backend.models.monitoring_aoi import MonitoringAOIPublic
 from skyglass_backend.models.scene import (
     ScenePublic,
-    ScenePublicWithInterpretation,
+    ScenePublicWithRelations,
     ScenesPublic,
-    ScenesPublicWithInterpretations,
+    ScenesPublicWithRelations,
 )
 from skyglass_backend.services.notification_service import (
     NotificationService,
@@ -23,12 +25,6 @@ from skyglass_backend.services.notification_service import (
 )
 
 router = APIRouter(tags=["scenes"])
-
-
-class ScenePublicWithSignedURL(ScenePublic):
-    """Scene public response model with signed URL."""
-
-    signed_url: str | None = None
 
 
 def _get_signed_url(scene: Scene) -> str | None:
@@ -51,7 +47,7 @@ def _get_signed_url(scene: Scene) -> str | None:
 
 
 @router.get("/monitorings/{monitoring_id}/scenes")
-def read_scenes_for_monitoring(  # noqa: PLR0913
+def read_scenes_for_monitoring(  # noqa: PLR0913, PLR0912
     *,
     session: SessionDep,
     monitoring_id: uuid.UUID,
@@ -61,10 +57,13 @@ def read_scenes_for_monitoring(  # noqa: PLR0913
     processed: bool | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-    include_interpretations: Annotated[
-        bool, Query(description="Include interpretations for each scene")
+    include_relations: Annotated[
+        bool, Query(description="Include interpretations and image data for each scene")
     ] = False,
-) -> ScenesPublic | ScenesPublicWithInterpretations:
+    include_signed_url: Annotated[
+        bool, Query(description="Include signed URLs for scene images")
+    ] = False,
+) -> ScenesPublic | ScenesPublicWithRelations:
     """List all satellite imagery scenes for a monitoring with filtering and pagination.
 
     Retrieves scenes collected for all AOIs in this monitoring. Can filter by
@@ -79,10 +78,11 @@ def read_scenes_for_monitoring(  # noqa: PLR0913
         processed: Filter by processing status (True/False/None for all).
         start_date: Filter scenes created after this date.
         end_date: Filter scenes created before this date.
-        include_interpretations: Include interpretations for each scene (default: False).
+        include_relations: Include interpretations and image data for each scene (default: False).
+        include_signed_url: Include signed URLs for scene images (default: False).
 
     Returns:
-        ScenesPublic | ScenesPublicWithInterpretations: Paginated list of scenes with metadata.
+        ScenesPublic | ScenesPublicWithRelations: Paginated list of scenes with metadata.
 
     Raises:
         HTTPException: 404 if monitoring not found.
@@ -129,22 +129,38 @@ def read_scenes_for_monitoring(  # noqa: PLR0913
 
     scenes = session.exec(statement).all()
 
-    if include_interpretations:
-        scene_data = []
+    if include_relations:
+        scene_data_with_relations: list[ScenePublicWithRelations] = []
         for scene in scenes:
-            scene_public = ScenePublicWithInterpretation.model_validate(scene)
+            scene_public = ScenePublicWithRelations.model_validate(scene)
             if scene.interpretation:
                 scene_public.interpretation = InterpretationPublic.model_validate(
                     scene.interpretation
                 )
-            scene_data.append(scene_public)
-        return ScenesPublicWithInterpretations(data=scene_data, count=count)
+            if scene.image:
+                scene_public.image = ImagePublic.model_validate(scene.image)
+            if scene.monitoring_aoi:
+                scene_public.monitoring_aoi = MonitoringAOIPublic.model_validate(
+                    scene.monitoring_aoi
+                )
+            if include_signed_url:
+                scene_public.signed_url = _get_signed_url(scene)
+            scene_data_with_relations.append(scene_public)
+        return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
+
+    if include_signed_url:
+        scene_data_with_url: list[ScenePublic] = []
+        for scene in scenes:
+            scene_with_url = ScenePublic.model_validate(scene)
+            scene_with_url.signed_url = _get_signed_url(scene)
+            scene_data_with_url.append(scene_with_url)
+        return ScenesPublic(data=scene_data_with_url, count=count)
 
     return ScenesPublic(data=scenes, count=count)
 
 
 @router.get("/scenes")
-def read_all_scenes_for_user(  # noqa: PLR0913
+def read_all_scenes_for_user(  # noqa: PLR0913, PLR0912
     *,
     session: SessionDep,
     current_user: CurrentUser,
@@ -153,10 +169,13 @@ def read_all_scenes_for_user(  # noqa: PLR0913
     processed: bool | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-    include_interpretations: Annotated[
-        bool, Query(description="Include interpretations for each scene")
+    include_relations: Annotated[
+        bool, Query(description="Include interpretations and image data for each scene")
     ] = False,
-) -> ScenesPublic | ScenesPublicWithInterpretations:
+    include_signed_url: Annotated[
+        bool, Query(description="Include signed URLs for scene images")
+    ] = False,
+) -> ScenesPublic | ScenesPublicWithRelations:
     """List all scenes for user's monitorings."""
     count_statement = (
         select(func.count())
@@ -191,16 +210,32 @@ def read_all_scenes_for_user(  # noqa: PLR0913
 
     scenes = session.exec(statement).all()
 
-    if include_interpretations:
-        scene_data = []
+    if include_relations:
+        scene_data_with_relations: list[ScenePublicWithRelations] = []
         for scene in scenes:
-            scene_public = ScenePublicWithInterpretation.model_validate(scene)
+            scene_public = ScenePublicWithRelations.model_validate(scene)
             if scene.interpretation:
                 scene_public.interpretation = InterpretationPublic.model_validate(
                     scene.interpretation
                 )
-            scene_data.append(scene_public)
-        return ScenesPublicWithInterpretations(data=scene_data, count=count)
+            if scene.image:
+                scene_public.image = ImagePublic.model_validate(scene.image)
+            if scene.monitoring_aoi:
+                scene_public.monitoring_aoi = MonitoringAOIPublic.model_validate(
+                    scene.monitoring_aoi
+                )
+            if include_signed_url:
+                scene_public.signed_url = _get_signed_url(scene)
+            scene_data_with_relations.append(scene_public)
+        return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
+
+    if include_signed_url:
+        scene_data_with_url: list[ScenePublic] = []
+        for scene in scenes:
+            scene_with_url = ScenePublic.model_validate(scene)
+            scene_with_url.signed_url = _get_signed_url(scene)
+            scene_data_with_url.append(scene_with_url)
+        return ScenesPublic(data=scene_data_with_url, count=count)
 
     return ScenesPublic(data=scenes, count=count)
 
@@ -213,7 +248,11 @@ def read_scene(
     include_signed_url: Annotated[
         bool, Query(description="Include signed URL for scene")
     ] = True,
-) -> ScenePublicWithSignedURL:
+    include_relations: Annotated[
+        bool,
+        Query(description="Include interpretations, image, and monitoring AOI data"),
+    ] = False,
+) -> ScenePublic | ScenePublicWithRelations:
     """Get detailed scene information with optional signed URL for image access.
 
     Retrieves scene metadata and optionally generates a time-limited signed URL
@@ -224,9 +263,10 @@ def read_scene(
         session: Database session dependency.
         current_user: Authenticated user.
         include_signed_url: Whether to generate signed URL for imagery download (default: True).
+        include_relations: Include interpretations, image, and monitoring AOI data (default: False).
 
     Returns:
-        ScenePublicWithSignedURL: Scene details with metadata and optional signed URL.
+        ScenePublic | ScenePublicWithRelations: Scene details with metadata and optional signed URL.
 
     Raises:
         HTTPException: 404 if scene not found.
@@ -245,7 +285,23 @@ def read_scene(
             detail="Not allowed to access this scene",
         )
 
-    scene_data = ScenePublicWithSignedURL.model_validate(scene)
+    if include_relations:
+        scene_public = ScenePublicWithRelations.model_validate(scene)
+        if scene.interpretation:
+            scene_public.interpretation = InterpretationPublic.model_validate(
+                scene.interpretation
+            )
+        if scene.image:
+            scene_public.image = ImagePublic.model_validate(scene.image)
+        if scene.monitoring_aoi:
+            scene_public.monitoring_aoi = MonitoringAOIPublic.model_validate(
+                scene.monitoring_aoi
+            )
+        if include_signed_url:
+            scene_public.signed_url = _get_signed_url(scene)
+        return scene_public
+
+    scene_data = ScenePublic.model_validate(scene)
 
     if include_signed_url:
         scene_data.signed_url = _get_signed_url(scene)
@@ -254,7 +310,7 @@ def read_scene(
 
 
 @router.get("/aois/{aoi_id}/scenes")
-def read_scenes_for_aoi(  # noqa: PLR0913
+def read_scenes_for_aoi(  # noqa: PLR0913, PLR0912
     *,
     session: SessionDep,
     aoi_id: uuid.UUID,
@@ -264,10 +320,13 @@ def read_scenes_for_aoi(  # noqa: PLR0913
     processed: bool | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-    include_interpretations: Annotated[
-        bool, Query(description="Include interpretations for each scene")
+    include_relations: Annotated[
+        bool, Query(description="Include interpretations and image data for each scene")
     ] = False,
-) -> ScenesPublic | ScenesPublicWithInterpretations:
+    include_signed_url: Annotated[
+        bool, Query(description="Include signed URLs for scene images")
+    ] = False,
+) -> ScenesPublic | ScenesPublicWithRelations:
     """List scenes for specific AOI."""
     aoi = session.get(MonitoringAOI, aoi_id)
     if not aoi:
@@ -303,15 +362,31 @@ def read_scenes_for_aoi(  # noqa: PLR0913
 
     scenes = session.exec(statement).all()
 
-    if include_interpretations:
-        scene_data = []
+    if include_relations:
+        scene_data_with_relations: list[ScenePublicWithRelations] = []
         for scene in scenes:
-            scene_public = ScenePublicWithInterpretation.model_validate(scene)
+            scene_public = ScenePublicWithRelations.model_validate(scene)
             if scene.interpretation:
                 scene_public.interpretation = InterpretationPublic.model_validate(
                     scene.interpretation
                 )
-            scene_data.append(scene_public)
-        return ScenesPublicWithInterpretations(data=scene_data, count=count)
+            if scene.image:
+                scene_public.image = ImagePublic.model_validate(scene.image)
+            if scene.monitoring_aoi:
+                scene_public.monitoring_aoi = MonitoringAOIPublic.model_validate(
+                    scene.monitoring_aoi
+                )
+            if include_signed_url:
+                scene_public.signed_url = _get_signed_url(scene)
+            scene_data_with_relations.append(scene_public)
+        return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
+
+    if include_signed_url:
+        scene_data_with_url: list[ScenePublic] = []
+        for scene in scenes:
+            scene_with_url = ScenePublic.model_validate(scene)
+            scene_with_url.signed_url = _get_signed_url(scene)
+            scene_data_with_url.append(scene_with_url)
+        return ScenesPublic(data=scene_data_with_url, count=count)
 
     return ScenesPublic(data=scenes, count=count)

@@ -131,6 +131,157 @@ export const HealthCheckResponseSchema = {
     description: 'Health check response model.'
 } as const;
 
+export const ImagePublicSchema = {
+    properties: {
+        product_id: {
+            type: 'string',
+            maxLength: 255,
+            title: 'Product Id'
+        },
+        acquisition_datetime: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Acquisition Datetime'
+        },
+        geometry: {
+            type: 'string',
+            title: 'Geometry'
+        },
+        url: {
+            type: 'string',
+            maxLength: 1000,
+            title: 'Url'
+        },
+        stored: {
+            type: 'boolean',
+            title: 'Stored',
+            default: false
+        },
+        processed: {
+            type: 'boolean',
+            title: 'Processed',
+            default: false
+        },
+        processing_version: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 50
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Processing Version'
+        },
+        relative_orbit_number: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Relative Orbit Number'
+        },
+        satellite_platform: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 50
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Satellite Platform'
+        },
+        instrument: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 50
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Instrument'
+        },
+        tile_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 10
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Tile Id'
+        },
+        data_coverage: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Data Coverage'
+        },
+        cloud_cover: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Cloud Cover'
+        },
+        snow_cover: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Snow Cover'
+        },
+        id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Id'
+        },
+        created_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Created At'
+        },
+        updated_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updated At'
+        }
+    },
+    type: 'object',
+    required: ['product_id', 'acquisition_datetime', 'geometry', 'url', 'id', 'created_at', 'updated_at'],
+    title: 'ImagePublic',
+    description: 'Image public API response model.'
+} as const;
+
 export const InterpretationPublicSchema = {
     properties: {
         interpretation_text: {
@@ -866,6 +1017,96 @@ export const NotificationPublicSchema = {
     description: 'Notification public API response model.'
 } as const;
 
+export const NotificationPublicWithRelationsSchema = {
+    properties: {
+        delivery_status: {
+            '$ref': '#/components/schemas/DeliveryStatus',
+            default: 'pending'
+        },
+        id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Id'
+        },
+        interpretation_id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Interpretation Id'
+        },
+        sent_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Sent At'
+        },
+        failed_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Failed At'
+        },
+        failure_reason: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Failure Reason'
+        },
+        read_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Read At'
+        },
+        created_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Created At'
+        },
+        updated_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updated At'
+        },
+        interpretation: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/InterpretationPublic'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        }
+    },
+    type: 'object',
+    required: ['id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'created_at', 'updated_at'],
+    title: 'NotificationPublicWithRelations',
+    description: 'Notification public API response model with related data.'
+} as const;
+
 export const NotificationsPublicSchema = {
     properties: {
         data: {
@@ -884,6 +1125,46 @@ export const NotificationsPublicSchema = {
     required: ['data', 'count'],
     title: 'NotificationsPublic',
     description: 'Paginated notifications list response model.'
+} as const;
+
+export const NotificationsPublicWithRelations_InputSchema = {
+    properties: {
+        data: {
+            items: {
+                '$ref': '#/components/schemas/NotificationPublicWithRelations'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        count: {
+            type: 'integer',
+            title: 'Count'
+        }
+    },
+    type: 'object',
+    required: ['data', 'count'],
+    title: 'NotificationsPublicWithRelations',
+    description: 'Paginated notifications list response model with related data.'
+} as const;
+
+export const NotificationsPublicWithRelations_OutputSchema = {
+    properties: {
+        data: {
+            items: {
+                '$ref': '#/components/schemas/NotificationPublicWithRelations'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        count: {
+            type: 'integer',
+            title: 'Count'
+        }
+    },
+    type: 'object',
+    required: ['data', 'count'],
+    title: 'NotificationsPublicWithRelations',
+    description: 'Paginated notifications list response model with related data.'
 } as const;
 
 export const PrivateUserCreateSchema = {
@@ -983,6 +1264,17 @@ export const ScenePublicSchema = {
             ],
             title: 'Geometry'
         },
+        signed_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Signed Url'
+        },
         created_at: {
             type: 'string',
             format: 'date-time',
@@ -1000,7 +1292,7 @@ export const ScenePublicSchema = {
     description: 'Scene public API response model.'
 } as const;
 
-export const ScenePublicWithInterpretationSchema = {
+export const ScenePublicWithRelationsSchema = {
     properties: {
         url: {
             anyOf: [
@@ -1070,6 +1362,17 @@ export const ScenePublicWithInterpretationSchema = {
                 }
             ],
             title: 'Geometry'
+        },
+        signed_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Signed Url'
         },
         created_at: {
             type: 'string',
@@ -1090,111 +1393,32 @@ export const ScenePublicWithInterpretationSchema = {
                     type: 'null'
                 }
             ]
+        },
+        image: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/ImagePublic'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        monitoring_aoi: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/MonitoringAOIPublic'
+                },
+                {
+                    type: 'null'
+                }
+            ]
         }
     },
     type: 'object',
     required: ['id', 'image_id', 'monitoring_aoi_id', 'geometry', 'created_at', 'updated_at'],
-    title: 'ScenePublicWithInterpretation',
-    description: 'Scene public API response model with interpretation data.'
-} as const;
-
-export const ScenePublicWithSignedURLSchema = {
-    properties: {
-        url: {
-            anyOf: [
-                {
-                    type: 'string',
-                    maxLength: 1000
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Url'
-        },
-        cloud_cover: {
-            anyOf: [
-                {
-                    type: 'number',
-                    maximum: 100,
-                    minimum: 0
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Cloud Cover'
-        },
-        data_coverage: {
-            anyOf: [
-                {
-                    type: 'number',
-                    maximum: 100,
-                    minimum: 0
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Data Coverage'
-        },
-        processed: {
-            type: 'boolean',
-            title: 'Processed',
-            default: false
-        },
-        id: {
-            type: 'string',
-            format: 'uuid',
-            title: 'Id'
-        },
-        image_id: {
-            type: 'string',
-            format: 'uuid',
-            title: 'Image Id'
-        },
-        monitoring_aoi_id: {
-            type: 'string',
-            format: 'uuid',
-            title: 'Monitoring Aoi Id'
-        },
-        geometry: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Geometry'
-        },
-        created_at: {
-            type: 'string',
-            format: 'date-time',
-            title: 'Created At'
-        },
-        updated_at: {
-            type: 'string',
-            format: 'date-time',
-            title: 'Updated At'
-        },
-        signed_url: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Signed Url'
-        }
-    },
-    type: 'object',
-    required: ['id', 'image_id', 'monitoring_aoi_id', 'geometry', 'created_at', 'updated_at'],
-    title: 'ScenePublicWithSignedURL',
-    description: 'Scene public response model with signed URL.'
+    title: 'ScenePublicWithRelations',
+    description: 'Scene public API response model with related data.'
 } as const;
 
 export const ScenesPublicSchema = {
@@ -1217,11 +1441,11 @@ export const ScenesPublicSchema = {
     description: 'Paginated scenes list response model.'
 } as const;
 
-export const ScenesPublicWithInterpretations_InputSchema = {
+export const ScenesPublicWithRelations_InputSchema = {
     properties: {
         data: {
             items: {
-                '$ref': '#/components/schemas/ScenePublicWithInterpretation'
+                '$ref': '#/components/schemas/ScenePublicWithRelations'
             },
             type: 'array',
             title: 'Data'
@@ -1233,15 +1457,15 @@ export const ScenesPublicWithInterpretations_InputSchema = {
     },
     type: 'object',
     required: ['data', 'count'],
-    title: 'ScenesPublicWithInterpretations',
-    description: 'Paginated scenes list response model with interpretations.'
+    title: 'ScenesPublicWithRelations',
+    description: 'Paginated scenes list response model with related data.'
 } as const;
 
-export const ScenesPublicWithInterpretations_OutputSchema = {
+export const ScenesPublicWithRelations_OutputSchema = {
     properties: {
         data: {
             items: {
-                '$ref': '#/components/schemas/ScenePublicWithInterpretation'
+                '$ref': '#/components/schemas/ScenePublicWithRelations'
             },
             type: 'array',
             title: 'Data'
@@ -1253,8 +1477,8 @@ export const ScenesPublicWithInterpretations_OutputSchema = {
     },
     type: 'object',
     required: ['data', 'count'],
-    title: 'ScenesPublicWithInterpretations',
-    description: 'Paginated scenes list response model with interpretations.'
+    title: 'ScenesPublicWithRelations',
+    description: 'Paginated scenes list response model with related data.'
 } as const;
 
 export const SchedulerHealthResponseSchema = {

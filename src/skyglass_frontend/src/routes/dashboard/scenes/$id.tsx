@@ -1,0 +1,131 @@
+import {
+  Badge,
+  Box,
+  Button,
+  Container,
+  Flex,
+  HStack,
+  Heading,
+  Image,
+  Separator,
+  Skeleton,
+  Text,
+  VStack,
+} from "@chakra-ui/react"
+import { useQuery } from "@tanstack/react-query"
+import { createFileRoute } from "@tanstack/react-router"
+import { FiArrowLeft } from "react-icons/fi"
+
+import { ScenesService } from "@/client"
+import SceneMap from "@/components/Scenes/SceneMap"
+import SceneMetadata from "@/components/Scenes/SceneMetadata"
+
+export const Route = createFileRoute("/dashboard/scenes/$id")({
+  component: SceneDetail,
+})
+
+function SceneDetail() {
+  const { id } = Route.useParams()
+
+  const { data: scene, isLoading } = useQuery({
+    queryKey: ["scene", "with-relations", "with-signed-url", id],
+    queryFn: () =>
+      ScenesService.readScene({
+        sceneId: id,
+        includeSignedUrl: true,
+        includeRelations: true,
+      }),
+  })
+
+  const handleBack = () => {
+    window.history.back()
+  }
+
+  if (isLoading) {
+    return (
+      <Container maxW="full">
+        <Skeleton height="40px" width="300px" mt={12} mb={4} />
+        <Skeleton height="200px" />
+      </Container>
+    )
+  }
+
+  if (!scene) {
+    return (
+      <Container maxW="full">
+        <Text mt={12}>Scene not found</Text>
+      </Container>
+    )
+  }
+
+  return (
+    <Container maxW="full">
+      <Button variant="ghost" onClick={handleBack} mt={12} mb={4}>
+        <FiArrowLeft />
+        Back
+      </Button>
+
+      <Flex justifyContent="space-between" alignItems="start" mb={6}>
+        <VStack align="start" gap={2}>
+          <HStack>
+            <Heading size="xl">Scene Details</Heading>
+            <Badge
+              colorPalette={scene.processed ? "green" : "yellow"}
+              variant="solid"
+            >
+              {scene.processed ? "Processed" : "Not Processed"}
+            </Badge>
+          </HStack>
+          <HStack gap={4} fontSize="sm" color="gray.500">
+            <Text>
+              Created: {new Date(scene.created_at).toLocaleDateString()}
+            </Text>
+            <Text>•</Text>
+            <Text>
+              Updated: {new Date(scene.updated_at).toLocaleDateString()}
+            </Text>
+          </HStack>
+        </VStack>
+      </Flex>
+
+      <Separator mb={6} />
+
+      <VStack align="stretch" gap={6}>
+        <Box>
+          <Heading size="md" mb={4}>
+            Scene Image
+          </Heading>
+          {scene.signed_url ? (
+            <Image
+              src={scene.signed_url}
+              alt="Scene"
+              width="100%"
+              maxHeight="600px"
+              objectFit="contain"
+              borderRadius="md"
+              border="1px solid"
+              borderColor="gray.200"
+              _dark={{ borderColor: "gray.700" }}
+            />
+          ) : (
+            <Box
+              height="400px"
+              bg="gray.100"
+              _dark={{ bg: "gray.700" }}
+              borderRadius="md"
+              display="flex"
+              alignItems="center"
+              justifyContent="center"
+            >
+              <Text color="gray.500">No image available</Text>
+            </Box>
+          )}
+        </Box>
+
+        <SceneMetadata scene={scene} />
+
+        <SceneMap scene={scene} />
+      </VStack>
+    </Container>
+  )
+}

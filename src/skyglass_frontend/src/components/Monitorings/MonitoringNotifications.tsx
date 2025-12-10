@@ -1,9 +1,25 @@
-import { Badge, Box, Skeleton, Table, Text, VStack } from "@chakra-ui/react"
+import {
+  Badge,
+  Box,
+  HStack,
+  Skeleton,
+  Table,
+  Text,
+  VStack,
+} from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { FiMail } from "react-icons/fi"
+import { getRouteApi, useNavigate } from "@tanstack/react-router"
+import { useMemo } from "react"
+import { FiChevronDown, FiChevronUp, FiMail } from "react-icons/fi"
 
-import type { DeliveryStatus, MonitoringPublic } from "@/client"
+import type {
+  DeliveryStatus,
+  MonitoringPublic,
+  NotificationPublicWithRelations,
+} from "@/client"
 import { NotificationsService } from "@/client"
+
+const route = getRouteApi("/dashboard/monitorings/$id")
 
 interface MonitoringNotificationsProps {
   monitoring: MonitoringPublic
@@ -12,16 +28,85 @@ interface MonitoringNotificationsProps {
 const MonitoringNotifications = ({
   monitoring,
 }: MonitoringNotificationsProps) => {
+  const navigate = useNavigate({ from: "/dashboard/monitorings/$id" })
+  const search = route.useSearch()
+
+  const statusFilter = search.notificationsStatus ?? "all"
+  const sortBy = search.notificationsSortBy ?? "date"
+  const sortOrder = search.notificationsSortOrder ?? "desc"
+
+  const updateFilters = (updates: Partial<typeof search>) => {
+    navigate({
+      search: (prev) => ({ ...prev, ...updates }),
+    })
+  }
+
   const { data: notificationsData, isLoading } = useQuery({
-    queryKey: ["notifications", "monitoring", monitoring.id],
+    queryKey: ["notifications", "monitoring", "with-relations", monitoring.id],
     queryFn: () =>
       NotificationsService.readNotificationsForMonitoring({
         monitoringId: monitoring.id,
         limit: 100,
+        includeRelations: true,
       }),
   })
 
-  const notifications = notificationsData?.data ?? []
+  const allNotifications = (notificationsData?.data ??
+    []) as NotificationPublicWithRelations[]
+
+  const filteredAndSortedNotifications = useMemo(() => {
+    let filtered = allNotifications
+
+    // Filter by delivery status
+    if (statusFilter !== "all") {
+      filtered = filtered.filter(
+        (notification) => notification.delivery_status === statusFilter
+      )
+    }
+
+    // Sort
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortBy === "date") {
+        const dateA = new Date(a.created_at).getTime()
+        const dateB = new Date(b.created_at).getTime()
+        return sortOrder === "asc" ? dateA - dateB : dateB - dateA
+      }
+      if (sortBy === "sent") {
+        const dateA = a.sent_at ? new Date(a.sent_at).getTime() : 0
+        const dateB = b.sent_at ? new Date(b.sent_at).getTime() : 0
+        return sortOrder === "asc" ? dateA - dateB : dateB - dateA
+      }
+      return 0
+    })
+
+    return sorted
+  }, [allNotifications, statusFilter, sortBy, sortOrder])
+
+  const notifications = filteredAndSortedNotifications
+
+  const handleNotificationClick = (sceneId: string | undefined) => {
+    if (sceneId) {
+      navigate({ to: "/dashboard/scenes/$id", params: { id: sceneId } })
+    }
+  }
+
+  const handleSort = (column: "date" | "sent") => {
+    if (sortBy === column) {
+      updateFilters({
+        notificationsSortOrder: sortOrder === "asc" ? "desc" : "asc",
+      })
+    } else {
+      updateFilters({
+        notificationsSortBy: column,
+        notificationsSortOrder: "desc",
+      })
+    }
+  }
+
+  const getSortIcon = (column: "date" | "sent") => {
+    if (sortBy !== column) return null
+    return sortOrder === "asc" ? <FiChevronUp /> : <FiChevronDown />
+  }
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return "N/A"
@@ -73,77 +158,137 @@ const MonitoringNotifications = ({
     )
   }
 
-  if (notifications.length === 0) {
-    return (
-      <Box p={8} textAlign="center" color="gray.500">
-        <FiMail size={48} style={{ margin: "0 auto" }} />
-        <Text mt={2}>No notifications sent for this monitoring</Text>
-      </Box>
-    )
-  }
-
   return (
     <VStack align="stretch" gap={4}>
-      <Text fontSize="lg" fontWeight="semibold">
-        {notifications.length}{" "}
-        {notifications.length === 1 ? "Notification" : "Notifications"}
-      </Text>
+      <HStack justify="space-between" align="center" flexWrap="wrap" gap={2}>
+        <Text fontSize="lg" fontWeight="semibold">
+          {notifications.length}{" "}
+          {notifications.length === 1 ? "Notification" : "Notifications"}
+          {notifications.length !== allNotifications.length && (
+            <Text as="span" fontSize="sm" color="gray.500" ml={2}>
+              (filtered from {allNotifications.length})
+            </Text>
+          )}
+        </Text>
+      </HStack>
 
-      <Box overflowX="auto">
-        <Table.Root variant="outline" size="sm">
-          <Table.Header>
-            <Table.Row>
-              <Table.ColumnHeader>Status</Table.ColumnHeader>
-              <Table.ColumnHeader>Created</Table.ColumnHeader>
-              <Table.ColumnHeader>Sent</Table.ColumnHeader>
-              <Table.ColumnHeader>Read</Table.ColumnHeader>
-              <Table.ColumnHeader>Interpretation</Table.ColumnHeader>
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {notifications.map((notification) => (
-              <Table.Row key={notification.id}>
-                <Table.Cell>
-                  {getDeliveryStatusBadge(notification.delivery_status)}
-                </Table.Cell>
-                <Table.Cell>
-                  <Text fontSize="sm">
-                    {formatDate(notification.created_at)}
-                  </Text>
-                </Table.Cell>
-                <Table.Cell>
-                  <Text fontSize="sm">{formatDate(notification.sent_at)}</Text>
-                </Table.Cell>
-                <Table.Cell>
-                  {notification.read_at ? (
-                    <Badge colorPalette="blue" variant="outline" size="sm">
-                      Read
-                    </Badge>
-                  ) : (
-                    <Badge colorPalette="gray" variant="subtle" size="sm">
-                      Unread
-                    </Badge>
-                  )}
-                </Table.Cell>
-                <Table.Cell>
-                  <Text fontSize="xs" fontFamily="mono" color="gray.600">
-                    {notification.interpretation_id.slice(0, 8)}
-                  </Text>
-                </Table.Cell>
+      <HStack gap={2} flexWrap="wrap">
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            updateFilters({
+              notificationsStatus:
+                e.target.value !== "all" ? e.target.value : undefined,
+            })
+          }
+          style={{
+            maxWidth: "150px",
+            padding: "0.5rem",
+            borderRadius: "0.375rem",
+            borderWidth: "1px",
+            fontSize: "0.875rem",
+          }}
+        >
+          <option value="all">All Statuses</option>
+          <option value="sent">Sent</option>
+          <option value="pending">Pending</option>
+          <option value="failed">Failed</option>
+        </select>
+      </HStack>
+
+      {allNotifications.length === 0 ? (
+        <Box p={8} textAlign="center" color="gray.500">
+          <FiMail size={48} style={{ margin: "0 auto" }} />
+          <Text mt={2}>No notifications sent for this monitoring</Text>
+        </Box>
+      ) : notifications.length === 0 ? (
+        <Box p={8} textAlign="center" color="gray.500">
+          <FiMail size={48} style={{ margin: "0 auto" }} />
+          <Text mt={2}>No notifications match the current filters</Text>
+        </Box>
+      ) : (
+        <Box overflowX="auto">
+          <Table.Root variant="outline" size="sm">
+            <Table.Header>
+              <Table.Row>
+                <Table.ColumnHeader>Status</Table.ColumnHeader>
+                <Table.ColumnHeader
+                  cursor="pointer"
+                  onClick={() => handleSort("date")}
+                  _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+                >
+                  <HStack gap={1}>
+                    <Text>Created</Text>
+                    {getSortIcon("date")}
+                  </HStack>
+                </Table.ColumnHeader>
+                <Table.ColumnHeader
+                  cursor="pointer"
+                  onClick={() => handleSort("sent")}
+                  _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+                >
+                  <HStack gap={1}>
+                    <Text>Sent</Text>
+                    {getSortIcon("sent")}
+                  </HStack>
+                </Table.ColumnHeader>
+                <Table.ColumnHeader>Interpretation</Table.ColumnHeader>
               </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Root>
-      </Box>
-
-      {notifications.some((n) => n.delivery_status === "failed") && (
-        <Box p={4} bg="red.50" _dark={{ bg: "red.900/20" }} borderRadius="md">
-          <Text fontSize="sm" color="red.700" _dark={{ color: "red.300" }}>
-            Some notifications failed to deliver. Check the failed notifications
-            for more details.
-          </Text>
+            </Table.Header>
+            <Table.Body>
+              {notifications.map((notification) => (
+                <Table.Row
+                  key={notification.id}
+                  cursor={
+                    notification.interpretation?.scene_id
+                      ? "pointer"
+                      : "default"
+                  }
+                  _hover={
+                    notification.interpretation?.scene_id
+                      ? { bg: "gray.50", _dark: { bg: "gray.800" } }
+                      : {}
+                  }
+                  onClick={() =>
+                    handleNotificationClick(
+                      notification.interpretation?.scene_id
+                    )
+                  }
+                >
+                  <Table.Cell>
+                    {getDeliveryStatusBadge(notification.delivery_status)}
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Text fontSize="sm">
+                      {formatDate(notification.created_at)}
+                    </Text>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Text fontSize="sm">
+                      {formatDate(notification.sent_at)}
+                    </Text>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Text fontSize="xs" fontFamily="mono" color="gray.600">
+                      {notification.interpretation_id.slice(0, 8)}
+                    </Text>
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Root>
         </Box>
       )}
+
+      {notifications.length > 0 &&
+        notifications.some((n) => n.delivery_status === "failed") && (
+          <Box p={4} bg="red.50" _dark={{ bg: "red.900/20" }} borderRadius="md">
+            <Text fontSize="sm" color="red.700" _dark={{ color: "red.300" }}>
+              Some notifications failed to deliver. Check the failed
+              notifications for more details.
+            </Text>
+          </Box>
+        )}
     </VStack>
   )
 }

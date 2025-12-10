@@ -1,4 +1,4 @@
-import type { ScenePublicWithInterpretation } from "@/client"
+import type { ScenePublicWithRelations } from "@/client"
 import { Box } from "@chakra-ui/react"
 import { MaplibreTerradrawControl } from "@watergis/maplibre-gl-terradraw"
 import "@watergis/maplibre-gl-terradraw/dist/maplibre-gl-terradraw.css"
@@ -33,7 +33,7 @@ interface MapViewProps {
   /** Areas of Interest to display */
   aois?: AOI[]
   /** Satellite scenes to display */
-  scenes?: ScenePublicWithInterpretation[]
+  scenes?: ScenePublicWithRelations[]
   /** Whether drawing mode is enabled */
   drawingEnabled?: boolean
   /** Current drawn geometry from parent (used to clear ref when wizard closes) */

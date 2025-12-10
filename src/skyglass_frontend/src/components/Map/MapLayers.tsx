@@ -1,4 +1,4 @@
-import type { ScenePublicWithInterpretation } from "@/client"
+import type { ScenePublicWithRelations } from "@/client"
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react"
 import maplibregl from "maplibre-gl"
 import { createRoot } from "react-dom/client"
@@ -138,7 +138,7 @@ const sceneHandlers = {
 
 export const updateScenesLayer = (
   map: maplibregl.Map,
-  scenes: ScenePublicWithInterpretation[],
+  scenes: ScenePublicWithRelations[],
   show: boolean
 ) => {
   const sourceId = "scenes"
