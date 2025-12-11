@@ -332,10 +332,21 @@ function MonitoringsTable() {
               ))}
             </Table.Body>
           </Table.Root>
-          <Flex justifyContent="flex-end" mt={4}>
+          <Flex
+            justify="space-between"
+            align="center"
+            flexWrap="wrap"
+            gap={2}
+            mt={4}
+          >
+            <Text fontSize="sm" color="gray.500">
+              Showing {monitorings.length} of {count}{" "}
+              {count === 1 ? "monitoring" : "monitorings"}
+            </Text>
             <PaginationRoot
               count={count}
               pageSize={PER_PAGE}
+              page={page}
               onPageChange={({ page }) => setPage(page)}
             >
               <Flex>

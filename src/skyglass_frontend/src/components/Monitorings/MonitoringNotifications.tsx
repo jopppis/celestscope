@@ -1,6 +1,7 @@
 import {
   Badge,
   Box,
+  Flex,
   HStack,
   Skeleton,
   Table,
@@ -208,7 +209,7 @@ const MonitoringNotifications = ({
         </Box>
       ) : (
         <Box overflowX="auto">
-          <Table.Root variant="outline" size="sm">
+          <Table.Root size="sm">
             <Table.Header>
               <Table.Row>
                 <Table.ColumnHeader>Status</Table.ColumnHeader>
@@ -278,6 +279,21 @@ const MonitoringNotifications = ({
             </Table.Body>
           </Table.Root>
         </Box>
+      )}
+
+      {notifications.length > 0 && (
+        <Flex
+          justify="space-between"
+          align="center"
+          flexWrap="wrap"
+          gap={2}
+          mt={4}
+        >
+          <Text fontSize="sm" color="gray.500">
+            Showing {notifications.length} of {allNotifications.length}{" "}
+            {allNotifications.length === 1 ? "notification" : "notifications"}
+          </Text>
+        </Flex>
       )}
 
       {notifications.length > 0 &&

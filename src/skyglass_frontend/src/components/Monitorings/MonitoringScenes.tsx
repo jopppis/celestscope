@@ -1,6 +1,7 @@
 import {
   Badge,
   Box,
+  Flex,
   HStack,
   Image,
   Input,
@@ -24,8 +25,16 @@ import {
   DialogRoot,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  PaginationItems,
+  PaginationNextTrigger,
+  PaginationPrevTrigger,
+  PaginationRoot,
+} from "@/components/ui/pagination"
 
 const route = getRouteApi("/dashboard/monitorings/$id")
+
+const PER_PAGE = 20
 
 interface MonitoringScenesProps {
   monitoring: MonitoringPublic
@@ -33,6 +42,7 @@ interface MonitoringScenesProps {
 
 const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
   const navigate = useNavigate({ from: "/dashboard/monitorings/$id" })
   const search = route.useSearch()
 
@@ -59,7 +69,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     queryFn: () =>
       ScenesService.readScenesForMonitoring({
         monitoringId: monitoring.id,
-        limit: 100,
+        limit: 1000,
         includeRelations: true,
         includeSignedUrl: true,
       }),
@@ -135,7 +145,14 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     return sorted
   }, [allScenes, searchQuery, statusFilter, satelliteFilter, sortBy, sortOrder])
 
-  const scenes = filteredAndSortedScenes
+  // Paginate filtered results
+  const paginatedScenes = useMemo(() => {
+    const startIndex = (page - 1) * PER_PAGE
+    return filteredAndSortedScenes.slice(startIndex, startIndex + PER_PAGE)
+  }, [filteredAndSortedScenes, page])
+
+  const scenes = paginatedScenes
+  const count = filteredAndSortedScenes.length
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString(undefined, {
@@ -208,8 +225,8 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     <VStack align="stretch" gap={4}>
       <HStack justify="space-between" align="center" flexWrap="wrap" gap={2}>
         <Text fontSize="lg" fontWeight="semibold">
-          {scenes.length} {scenes.length === 1 ? "Scene" : "Scenes"}
-          {scenes.length !== allScenes.length && (
+          {count} {count === 1 ? "Scene" : "Scenes"}
+          {count !== allScenes.length && (
             <Text as="span" fontSize="sm" color="gray.500" ml={2}>
               (filtered from {allScenes.length})
             </Text>
@@ -285,7 +302,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
         </Box>
       ) : (
         <Box overflowX="auto">
-          <Table.Root variant="outline" size="sm">
+          <Table.Root size="sm">
             <Table.Header>
               <Table.Row>
                 <Table.ColumnHeader>Preview</Table.ColumnHeader>
@@ -400,6 +417,35 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
             </Table.Body>
           </Table.Root>
         </Box>
+      )}
+
+      {count > 0 && (
+        <Flex
+          justify="space-between"
+          align="center"
+          flexWrap="wrap"
+          gap={2}
+          mt={4}
+        >
+          <Text fontSize="sm" color="gray.500">
+            Showing {scenes.length} of {count}{" "}
+            {count === 1 ? "scene" : "scenes"}
+          </Text>
+          {count > PER_PAGE && (
+            <PaginationRoot
+              count={count}
+              pageSize={PER_PAGE}
+              page={page}
+              onPageChange={({ page }) => setPage(page)}
+            >
+              <Flex>
+                <PaginationPrevTrigger />
+                <PaginationItems />
+                <PaginationNextTrigger />
+              </Flex>
+            </PaginationRoot>
+          )}
+        </Flex>
       )}
 
       <DialogRoot

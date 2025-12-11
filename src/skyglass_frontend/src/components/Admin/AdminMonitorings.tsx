@@ -12,8 +12,14 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
-import { FiEdit, FiRefreshCw, FiTrash2 } from "react-icons/fi"
+import { useMemo, useState } from "react"
+import {
+  FiChevronDown,
+  FiChevronUp,
+  FiEdit,
+  FiRefreshCw,
+  FiTrash2,
+} from "react-icons/fi"
 
 import {
   AdminService,
@@ -46,6 +52,10 @@ const AdminMonitorings = () => {
   const [page, setPage] = useState(1)
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [sortBy, setSortBy] = useState<"name" | "created" | "user_id">(
+    "created"
+  )
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc")
   const [selectedMonitoring, setSelectedMonitoring] =
     useState<MonitoringPublic | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -141,13 +151,58 @@ const AdminMonitorings = () => {
     }
   }
 
-  const filteredMonitorings = monitorings?.data?.filter((monitoring) => {
-    const matchesSearch =
-      monitoring.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      monitoring.user_id.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredAndSortedMonitorings = useMemo(() => {
+    let filtered = monitorings?.data ?? []
 
-    return matchesSearch
-  })
+    // Filter by search query
+    if (searchQuery) {
+      filtered = filtered.filter((monitoring) => {
+        const matchesName = monitoring.name
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase())
+        const matchesUserId = monitoring.user_id
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase())
+        return matchesName || matchesUserId
+      })
+    }
+
+    // Sort
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortBy === "name") {
+        return sortOrder === "asc"
+          ? a.name.localeCompare(b.name)
+          : b.name.localeCompare(a.name)
+      }
+      if (sortBy === "created") {
+        const dateA = new Date(a.created_at).getTime()
+        const dateB = new Date(b.created_at).getTime()
+        return sortOrder === "asc" ? dateA - dateB : dateB - dateA
+      }
+      if (sortBy === "user_id") {
+        return sortOrder === "asc"
+          ? a.user_id.localeCompare(b.user_id)
+          : b.user_id.localeCompare(a.user_id)
+      }
+      return 0
+    })
+
+    return sorted
+  }, [monitorings?.data, searchQuery, sortBy, sortOrder])
+
+  const handleSort = (column: "name" | "created" | "user_id") => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc")
+    } else {
+      setSortBy(column)
+      setSortOrder("desc")
+    }
+  }
+
+  const getSortIcon = (column: "name" | "created" | "user_id") => {
+    if (sortBy !== column) return null
+    return sortOrder === "asc" ? <FiChevronUp /> : <FiChevronDown />
+  }
 
   const count = monitorings?.count ?? 0
 
@@ -200,87 +255,117 @@ const AdminMonitorings = () => {
             <Skeleton key={i} height="60px" />
           ))}
         </VStack>
-      ) : filteredMonitorings && filteredMonitorings.length > 0 ? (
+      ) : filteredAndSortedMonitorings &&
+        filteredAndSortedMonitorings.length > 0 ? (
         <Box overflowX="auto">
-          <Table.Root variant="outline" size="sm">
+          <Table.Root size="sm">
             <Table.Header>
               <Table.Row>
-                <Table.ColumnHeader>Name</Table.ColumnHeader>
-                <Table.ColumnHeader>User ID</Table.ColumnHeader>
+                <Table.ColumnHeader
+                  cursor="pointer"
+                  onClick={() => handleSort("name")}
+                  _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+                >
+                  <HStack gap={1}>
+                    <Text>Name</Text>
+                    {getSortIcon("name")}
+                  </HStack>
+                </Table.ColumnHeader>
+                <Table.ColumnHeader
+                  cursor="pointer"
+                  onClick={() => handleSort("user_id")}
+                  _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+                >
+                  <HStack gap={1}>
+                    <Text>User ID</Text>
+                    {getSortIcon("user_id")}
+                  </HStack>
+                </Table.ColumnHeader>
                 <Table.ColumnHeader>Type</Table.ColumnHeader>
                 <Table.ColumnHeader>Status</Table.ColumnHeader>
-                <Table.ColumnHeader>Created</Table.ColumnHeader>
+                <Table.ColumnHeader
+                  cursor="pointer"
+                  onClick={() => handleSort("created")}
+                  _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+                >
+                  <HStack gap={1}>
+                    <Text>Created</Text>
+                    {getSortIcon("created")}
+                  </HStack>
+                </Table.ColumnHeader>
                 <Table.ColumnHeader>Actions</Table.ColumnHeader>
               </Table.Row>
             </Table.Header>
             <Table.Body>
-              {filteredMonitorings.map((monitoring: MonitoringPublic) => (
-                <Table.Row
-                  key={monitoring.id}
-                  opacity={isPlaceholderData ? 0.5 : 1}
-                >
-                  <Table.Cell>
-                    <Text fontWeight="medium" fontSize="sm">
-                      {monitoring.name}
-                    </Text>
-                    {monitoring.description && (
-                      <Text
-                        fontSize="xs"
-                        color="gray.600"
-                        _dark={{ color: "gray.400" }}
-                      >
-                        {monitoring.description}
+              {filteredAndSortedMonitorings.map(
+                (monitoring: MonitoringPublic) => (
+                  <Table.Row
+                    key={monitoring.id}
+                    opacity={isPlaceholderData ? 0.5 : 1}
+                  >
+                    <Table.Cell>
+                      <Text fontWeight="medium" fontSize="sm">
+                        {monitoring.name}
                       </Text>
-                    )}
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Text fontSize="xs" fontFamily="mono">
-                      {monitoring.user_id.slice(0, 8)}...
-                    </Text>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Badge colorPalette="blue" size="sm">
-                      {monitoring.monitoring_type}
-                    </Badge>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Badge
-                      colorPalette={monitoring.active ? "green" : "gray"}
-                      size="sm"
-                    >
-                      {monitoring.active ? "Active" : "Inactive"}
-                    </Badge>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Text fontSize="xs">
-                      {new Date(monitoring.created_at).toLocaleDateString()}
-                    </Text>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <HStack gap={1}>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        colorPalette={monitoring.active ? "gray" : "green"}
-                        onClick={() => handleToggleActive(monitoring)}
-                        disabled={updateMonitoringMutation.isPending}
+                      {monitoring.description && (
+                        <Text
+                          fontSize="xs"
+                          color="gray.600"
+                          _dark={{ color: "gray.400" }}
+                        >
+                          {monitoring.description}
+                        </Text>
+                      )}
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text fontSize="xs" fontFamily="mono">
+                        {monitoring.user_id.slice(0, 8)}...
+                      </Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Badge colorPalette="blue" size="sm">
+                        {monitoring.monitoring_type}
+                      </Badge>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Badge
+                        colorPalette={monitoring.active ? "green" : "gray"}
+                        size="sm"
                       >
-                        <FiEdit />
-                        {monitoring.active ? "Deactivate" : "Activate"}
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        colorPalette="red"
-                        onClick={() => handleDeleteClick(monitoring)}
-                      >
-                        <FiTrash2 />
-                        Delete
-                      </Button>
-                    </HStack>
-                  </Table.Cell>
-                </Table.Row>
-              ))}
+                        {monitoring.active ? "Active" : "Inactive"}
+                      </Badge>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text fontSize="xs">
+                        {new Date(monitoring.created_at).toLocaleDateString()}
+                      </Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <HStack gap={1}>
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          colorPalette={monitoring.active ? "gray" : "green"}
+                          onClick={() => handleToggleActive(monitoring)}
+                          disabled={updateMonitoringMutation.isPending}
+                        >
+                          <FiEdit />
+                          {monitoring.active ? "Deactivate" : "Activate"}
+                        </Button>
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          colorPalette="red"
+                          onClick={() => handleDeleteClick(monitoring)}
+                        >
+                          <FiTrash2 />
+                          Delete
+                        </Button>
+                      </HStack>
+                    </Table.Cell>
+                  </Table.Row>
+                )
+              )}
             </Table.Body>
           </Table.Root>
         </Box>
@@ -292,7 +377,8 @@ const AdminMonitorings = () => {
 
       <Flex justify="space-between" align="center" flexWrap="wrap" gap={2}>
         <Text fontSize="sm" color="gray.500">
-          Showing {filteredMonitorings?.length ?? 0} of {count} monitoring
+          Showing {filteredAndSortedMonitorings?.length ?? 0} of {count}{" "}
+          monitoring
           {count !== 1 ? "s" : ""}
         </Text>
         <PaginationRoot
