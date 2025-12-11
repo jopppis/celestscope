@@ -6,6 +6,7 @@ interface AOIFeature {
   monitoringName: string
   monitoringType: string
   active: boolean
+  name: string
 }
 
 interface SceneFeature {
@@ -152,9 +153,16 @@ export default function PopupContent({
                 onClick={() => handleAOIClick(aoi.monitoringId)}
               >
                 <VStack align="stretch" gap={1}>
-                  <Text fontSize="sm" fontWeight="semibold" color="gray.800">
-                    {aoi.monitoringName}
-                  </Text>
+                  <VStack align="stretch" gap={0}>
+                    <Text fontSize="sm" fontWeight="semibold" color="gray.800">
+                      {aoi.name}
+                    </Text>
+                    {aoi.name !== aoi.monitoringName && (
+                      <Text fontSize="xs" color="gray.500">
+                        {aoi.monitoringName}
+                      </Text>
+                    )}
+                  </VStack>
                   <HStack>
                     <Box
                       px={2}

@@ -29,6 +29,7 @@ const SceneMap = ({ scene }: SceneMapProps) => {
         active: true,
         geometry: sceneWithRelations.monitoring_aoi.geometry,
         createdAt: sceneWithRelations.monitoring_aoi.created_at,
+        name: sceneWithRelations.monitoring_aoi.name,
       },
     ]
   }, [sceneWithRelations])

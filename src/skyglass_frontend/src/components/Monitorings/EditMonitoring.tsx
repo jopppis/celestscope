@@ -3,15 +3,17 @@ import {
   Button,
   ButtonGroup,
   DialogActionTrigger,
+  HStack,
   Input,
   NativeSelectField,
   NativeSelectRoot,
+  Switch,
   Text,
   Textarea,
   VStack,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Controller, type SubmitHandler, useForm } from "react-hook-form"
 import { FaExchangeAlt } from "react-icons/fa"
 
@@ -82,6 +84,18 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
   const selectedTypeInfo = monitoringTypes?.data.find(
     (t: MonitoringTypePublic) => t.type === selectedType
   )
+
+  useEffect(() => {
+    if (isOpen) {
+      reset({
+        name: monitoring.name,
+        description: monitoring.description ?? undefined,
+        monitoring_type: monitoring.monitoring_type,
+        monitoring_definition: monitoring.monitoring_definition ?? undefined,
+        active: monitoring.active ?? true,
+      })
+    }
+  }, [isOpen, monitoring, reset])
 
   const mutation = useMutation({
     mutationFn: (data: MonitoringUpdateForm) => {
@@ -171,6 +185,31 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
                   id="description"
                   {...register("description")}
                   placeholder="Description"
+                />
+              </Field>
+
+              <Field label="Status">
+                <Controller
+                  name="active"
+                  control={control}
+                  render={({ field }) => (
+                    <HStack>
+                      <Switch.Root
+                        checked={field.value}
+                        onCheckedChange={(details) =>
+                          field.onChange(details.checked)
+                        }
+                      >
+                        <Switch.HiddenInput />
+                        <Switch.Control>
+                          <Switch.Thumb />
+                        </Switch.Control>
+                        <Switch.Label>
+                          {field.value ? "Active" : "Inactive"}
+                        </Switch.Label>
+                      </Switch.Root>
+                    </HStack>
+                  )}
                 />
               </Field>
 

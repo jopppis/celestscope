@@ -8,7 +8,7 @@ from geoalchemy2 import Geometry, WKBElement
 from geoalchemy2.shape import to_shape
 from pydantic import field_validator
 from shapely.geometry import Polygon
-from sqlalchemy import DateTime
+from sqlalchemy import DateTime, String
 from sqlmodel import Column, Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
@@ -25,6 +25,7 @@ class MonitoringAOI(SQLModel, table=True):
     monitoring_id: uuid.UUID = Field(
         foreign_key="monitorings.id", index=True, ondelete="CASCADE"
     )
+    name: str = Field(sa_column=Column(String(length=100), nullable=False))
     geometry: str = Field(
         sa_column=Column(Geometry(geometry_type="POLYGON", srid=4326), nullable=False)
     )
@@ -52,6 +53,7 @@ class MonitoringAOICreate(SQLModel):
     """Monitoring AOI creation model."""
 
     monitoring_id: uuid.UUID
+    name: str
     geometry: str
 
 
@@ -60,6 +62,7 @@ class MonitoringAOIPublic(SQLModel):
 
     id: uuid.UUID
     monitoring_id: uuid.UUID
+    name: str
     geometry: str
     created_at: datetime
 
@@ -79,7 +82,8 @@ class MonitoringAOIPublic(SQLModel):
 class MonitoringAOIUpdate(SQLModel):
     """Monitoring AOI update model."""
 
-    geometry: str
+    name: str | None = None
+    geometry: str | None = None
 
 
 class MonitoringAOIsPublic(SQLModel):

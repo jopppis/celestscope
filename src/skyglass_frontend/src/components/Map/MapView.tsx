@@ -28,6 +28,8 @@ interface MapViewProps {
   height?: string
   /** Callback when map is loaded */
   onMapLoad?: (map: maplibregl.Map) => void
+  /** Callback when map center or zoom changes */
+  onMapMove?: (center: [number, number], zoom: number) => void
   /** Additional CSS classes */
   className?: string
   /** Areas of Interest to display */
@@ -62,7 +64,7 @@ const mapStyles: StyleItem[] = [
   },
   {
     id: "satellite",
-    name: "Satellite",
+    name: "Aerial",
     styleUrl: "satellite",
     image: "https://jopppis.github.io/skyglass-pages/world_imagery.jpeg",
     description: "Satellite and aerial imagery from Esri",
@@ -75,6 +77,7 @@ const MapView = ({
   initialBounds,
   height = "600px",
   onMapLoad,
+  onMapMove,
   className,
   aois = [],
   scenes = [],
@@ -98,6 +101,9 @@ const MapView = ({
   const initialZoomRef = useRef(initialZoom)
   const initialBoundsRef = useRef(initialBounds)
   const onMapLoadRef = useRef(onMapLoad)
+  const onMapMoveRef = useRef(onMapMove)
+  const onAOIClickRef = useRef(onAOIClick)
+  const onSceneClickRef = useRef(onSceneClick)
   const aoisRef = useRef(aois)
   const scenesRef = useRef(scenes)
   const showAOIsRef = useRef(true)
@@ -109,6 +115,9 @@ const MapView = ({
 
   drawingEnabledRef.current = drawingEnabled
   onMapLoadRef.current = onMapLoad
+  onMapMoveRef.current = onMapMove
+  onAOIClickRef.current = onAOIClick
+  onSceneClickRef.current = onSceneClick
   aoisRef.current = aois
   scenesRef.current = scenes
   showAOIsRef.current = showAOIs
@@ -279,7 +288,19 @@ const MapView = ({
         if (onMapLoadRef.current) {
           onMapLoadRef.current(map.current)
         }
-        setupCombinedClickHandler(map.current, onAOIClick, onSceneClick)
+        setupCombinedClickHandler(
+          map.current,
+          onAOIClickRef.current,
+          onSceneClickRef.current
+        )
+      }
+    })
+
+    map.current.on("moveend", () => {
+      if (map.current && onMapMoveRef.current) {
+        const center = map.current.getCenter()
+        const zoom = map.current.getZoom()
+        onMapMoveRef.current([center.lng, center.lat], zoom)
       }
     })
 

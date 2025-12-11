@@ -3,32 +3,47 @@ import type { ApiError } from "@/client/core/ApiError"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 import { calculateFormattedArea, validateAOIArea } from "@/utils/monitoring"
-import { Box, Button, HStack, Text, VStack } from "@chakra-ui/react"
+import { Box, Button, HStack, Input, Text, VStack } from "@chakra-ui/react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { Feature, Polygon } from "geojson"
 import { useState } from "react"
 import { FaChevronDown, FaChevronUp, FaPlus, FaTimes } from "react-icons/fa"
 import { type GeoJSONPolygon, stringify as geojsonToWkt } from "wellknown"
+import { Field } from "../ui/field"
 import AOIAreaDisplay from "./AOIAreaDisplay"
 import DrawingInstructions from "./DrawingInstructions"
 
 interface DrawingModeCardProps {
   monitoringId: string
+  monitoringName: string
   drawnGeometry: Feature<Polygon> | null
   onClose: () => void
 }
 
 const DrawingModeCard = ({
   monitoringId,
+  monitoringName,
   drawnGeometry,
   onClose,
 }: DrawingModeCardProps) => {
   const [showHints, setShowHints] = useState(true)
+  const [aoiName, setAoiName] = useState("")
+  const [nameError, setNameError] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
 
   const calculatedArea = calculateFormattedArea(drawnGeometry)
   const areaError = validateAOIArea(drawnGeometry)
+
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    setAoiName(value)
+    if (value.length > 100) {
+      setNameError("AOI name must not exceed 100 characters")
+    } else {
+      setNameError(null)
+    }
+  }
 
   const createAOIMutation = useMutation({
     mutationFn: async () => {
@@ -41,6 +56,7 @@ const DrawingModeCard = ({
         monitoringId: monitoringId,
         requestBody: {
           monitoring_id: monitoringId,
+          name: aoiName || monitoringName,
           geometry: wkt,
         },
       })
@@ -58,7 +74,7 @@ const DrawingModeCard = ({
     },
   })
 
-  const canAdd = drawnGeometry !== null && !areaError
+  const canAdd = drawnGeometry !== null && !areaError && !nameError
 
   return (
     <Box
@@ -100,7 +116,25 @@ const DrawingModeCard = ({
           </HStack>
         </HStack>
 
-        {showHints && <DrawingInstructions />}
+        {showHints && (
+          <>
+            <DrawingInstructions />
+
+            <Field
+              invalid={!!nameError}
+              errorText={nameError || undefined}
+              label="AOI Name"
+              helperText="Leave empty to use monitoring name"
+            >
+              <Input
+                value={aoiName}
+                onChange={handleNameChange}
+                placeholder={monitoringName}
+                maxLength={100}
+              />
+            </Field>
+          </>
+        )}
 
         {drawnGeometry && (
           <AOIAreaDisplay

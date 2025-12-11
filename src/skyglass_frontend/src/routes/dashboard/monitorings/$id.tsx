@@ -73,7 +73,7 @@ function MonitoringDetail() {
   const aois = aoisData?.data ?? []
 
   const handleBack = () => {
-    navigate({ to: "/dashboard/monitorings", search: { page: 1 } })
+    window.history.back()
   }
 
   const handleTabChange = (details: { value: string | null }) => {
@@ -155,7 +155,7 @@ function MonitoringDetail() {
     <Container maxW="full">
       <Button variant="ghost" onClick={handleBack} mt={12} mb={4}>
         <FiArrowLeft />
-        Back to Monitorings
+        Back
       </Button>
 
       <Flex justifyContent="space-between" alignItems="start" mb={6}>

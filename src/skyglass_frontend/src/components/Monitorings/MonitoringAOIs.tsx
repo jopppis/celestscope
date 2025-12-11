@@ -23,6 +23,7 @@ import { useCallback, useRef, useState } from "react"
 import { parse as wktToGeoJSON } from "wellknown"
 import DeleteAOI from "./DeleteAOI"
 import DrawingModeCard from "./DrawingModeCard"
+import RenameAOI from "./RenameAOI"
 
 interface MonitoringAOIsProps {
   monitoring: MonitoringPublic
@@ -78,6 +79,7 @@ const MonitoringAOIs = ({
       active: monitoring.active ?? false,
       geometry: aoi.geometry,
       createdAt: aoi.created_at,
+      name: aoi.name,
     })) ?? []
 
   const handleMapLoad = (map: maplibregl.Map) => {
@@ -223,13 +225,20 @@ const MonitoringAOIs = ({
                   <VStack align="start" gap={1}>
                     <HStack>
                       <FiMapPin />
-                      <Heading size="sm">AOI {aoi.id.slice(0, 8)}</Heading>
+                      <Heading size="sm">{aoi.name}</Heading>
                     </HStack>
                     <Text fontSize="sm" color="gray.500">
                       Created {formatDate(aoi.created_at)}
                     </Text>
                   </VStack>
-                  <DeleteAOI aoiId={aoi.id} monitoringId={monitoring.id} />
+                  <HStack gap={1}>
+                    <RenameAOI
+                      aoiId={aoi.id}
+                      monitoringId={monitoring.id}
+                      currentName={aoi.name}
+                    />
+                    <DeleteAOI aoiId={aoi.id} monitoringId={monitoring.id} />
+                  </HStack>
                 </Flex>
               </Card.Header>
               <Card.Body>
@@ -268,6 +277,7 @@ const MonitoringAOIs = ({
                               active: monitoring.active ?? false,
                               geometry: aoi.geometry,
                               createdAt: aoi.created_at,
+                              name: aoi.name,
                             },
                           ]}
                           initialBounds={aoiBounds}
@@ -287,6 +297,7 @@ const MonitoringAOIs = ({
       {drawingMode && (
         <DrawingModeCard
           monitoringId={monitoring.id}
+          monitoringName={monitoring.name}
           drawnGeometry={drawnGeometry}
           onClose={handleCloseDrawing}
         />

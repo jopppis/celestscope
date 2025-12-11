@@ -16,8 +16,6 @@ import { FiChevronDown, FiChevronUp, FiImage } from "react-icons/fi"
 
 import type { MonitoringPublic, ScenePublicWithRelations } from "@/client"
 import { ScenesService } from "@/client"
-
-const route = getRouteApi("/dashboard/monitorings/$id")
 import {
   DialogBody,
   DialogCloseTrigger,
@@ -26,6 +24,8 @@ import {
   DialogRoot,
   DialogTitle,
 } from "@/components/ui/dialog"
+
+const route = getRouteApi("/dashboard/monitorings/$id")
 
 interface MonitoringScenesProps {
   monitoring: MonitoringPublic
@@ -80,13 +80,16 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
   const filteredAndSortedScenes = useMemo(() => {
     let filtered = allScenes
 
-    // Filter by search query (AOI ID)
+    // Filter by search query (AOI ID or name)
     if (searchQuery) {
-      filtered = filtered.filter((scene) =>
-        scene.monitoring_aoi?.id
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase())
-      )
+      filtered = filtered.filter((scene) => {
+        const query = searchQuery.toLowerCase()
+        const idMatch = scene.monitoring_aoi?.id?.toLowerCase().includes(query)
+        const nameMatch = scene.monitoring_aoi?.name
+          ?.toLowerCase()
+          .includes(query)
+        return idMatch || nameMatch
+      })
     }
 
     // Filter by status
@@ -286,7 +289,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
             <Table.Header>
               <Table.Row>
                 <Table.ColumnHeader>Preview</Table.ColumnHeader>
-                <Table.ColumnHeader>AOI ID</Table.ColumnHeader>
+                <Table.ColumnHeader>AOI</Table.ColumnHeader>
                 <Table.ColumnHeader
                   cursor="pointer"
                   onClick={() => handleSort("acquisition_time")}
@@ -358,10 +361,8 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                     </Box>
                   </Table.Cell>
                   <Table.Cell>
-                    <Text fontSize="sm" fontFamily="mono">
-                      {scene.monitoring_aoi?.id
-                        ? scene.monitoring_aoi.id.substring(0, 8)
-                        : "N/A"}
+                    <Text fontSize="sm">
+                      {scene.monitoring_aoi?.name || "N/A"}
                     </Text>
                   </Table.Cell>
                   <Table.Cell>

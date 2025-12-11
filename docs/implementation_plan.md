@@ -184,11 +184,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Submit: `DELETE /monitorings/{id}`
     - [x] Handle errors
 
-15. **Improvements**
-    - [ ] Add optional names to AOIs
-    - [ ] Use AOI names in tables
-    - [ ] Add active/inactive toggle switch to monitoring edit
-    - [ ] Rename Satellite layer to Aerial
+15. **Improvements** ✅
+    - [x] Add optional names to AOIs
+    - [x] Use AOI names in tables
+    - [x] Add active/inactive toggle switch to monitoring edit
+    - [x] Rename Satellite layer to Aerial
 
 ### Notifications and Settings
 

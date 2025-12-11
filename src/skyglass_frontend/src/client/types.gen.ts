@@ -94,6 +94,7 @@ export type Message = {
  */
 export type MonitoringAOICreate = {
     monitoring_id: string;
+    name: string;
     geometry: string;
 };
 
@@ -103,6 +104,7 @@ export type MonitoringAOICreate = {
 export type MonitoringAOIPublic = {
     id: string;
     monitoring_id: string;
+    name: string;
     geometry: string;
     created_at: string;
 };
@@ -119,7 +121,8 @@ export type MonitoringAOIsPublic = {
  * Monitoring AOI update model.
  */
 export type MonitoringAOIUpdate = {
-    geometry: string;
+    name?: (string | null);
+    geometry?: (string | null);
 };
 
 /**

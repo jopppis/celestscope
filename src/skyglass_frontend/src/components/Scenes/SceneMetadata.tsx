@@ -56,10 +56,10 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
               {sceneWithRelations?.monitoring_aoi && (
                 <Box>
                   <Text fontSize="sm" color="gray.500">
-                    AOI ID
+                    AOI
                   </Text>
-                  <Text fontSize="sm" fontFamily="mono">
-                    {sceneWithRelations.monitoring_aoi.id}
+                  <Text fontSize="sm">
+                    {sceneWithRelations.monitoring_aoi.name}
                   </Text>
                 </Box>
               )}

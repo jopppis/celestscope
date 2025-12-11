@@ -59,6 +59,7 @@ interface WizardFormData {
   description: string
   monitoring_type: MonitoringType
   monitoring_definition: string
+  aoi_name: string
 }
 
 interface CreateMonitoringWizardProps {
@@ -102,6 +103,7 @@ const CreateMonitoringWizard = ({
       description: "",
       monitoring_type: "natural_language",
       monitoring_definition: "",
+      aoi_name: "",
     },
   })
 
@@ -143,6 +145,7 @@ const CreateMonitoringWizard = ({
         monitoringId: monitoring.id,
         requestBody: {
           monitoring_id: monitoring.id,
+          name: data.aoi_name || data.name,
           geometry: wkt,
         },
       })
@@ -187,17 +190,21 @@ const CreateMonitoringWizard = ({
   const canProceed = () => {
     switch (currentStep) {
       case 0:
-        return watch("name").trim().length >= MIN_NAME_LENGTH
+        return (
+          watch("name").trim().length >= MIN_NAME_LENGTH &&
+          watch("name").length <= 100 &&
+          !errors.name
+        )
       case 1:
         if (selectedTypeInfo?.requires_definition) {
           return (
             watch("monitoring_definition").trim().length >=
-            MIN_DEFINITION_LENGTH
+              MIN_DEFINITION_LENGTH && !errors.monitoring_definition
           )
         }
         return true
       case 2:
-        return drawnGeometry !== null && !areaError
+        return drawnGeometry !== null && !areaError && !errors.aoi_name
       case 3:
         return true
       default:
@@ -302,6 +309,10 @@ const CreateMonitoringWizard = ({
                         minLength: {
                           value: MIN_NAME_LENGTH,
                           message: `Name must be at least ${MIN_NAME_LENGTH} characters`,
+                        },
+                        maxLength: {
+                          value: 100,
+                          message: "Name must not exceed 100 characters",
                         },
                       })}
                       placeholder="e.g., My Forest Monitoring"
@@ -471,6 +482,9 @@ const CreateMonitoringWizard = ({
                         >
                           AREA OF INTEREST
                         </Text>
+                        <Text fontWeight="medium">
+                          {formValues.aoi_name || formValues.name}
+                        </Text>
                         <Text>{calculatedArea}</Text>
                       </Box>
                     </VStack>
@@ -526,6 +540,9 @@ const CreateMonitoringWizard = ({
           onClose={handleClose}
           onContinue={handleNext}
           canContinue={canProceed()}
+          register={register}
+          errors={errors}
+          monitoringName={watch("name")}
         />
       )}
     </>
@@ -540,6 +557,9 @@ interface DrawingModeCardProps {
   onClose: () => void
   onContinue: () => void
   canContinue: boolean
+  register: ReturnType<typeof useForm<WizardFormData>>["register"]
+  errors: ReturnType<typeof useForm<WizardFormData>>["formState"]["errors"]
+  monitoringName: string
 }
 
 const DrawingModeCard = ({
@@ -550,6 +570,9 @@ const DrawingModeCard = ({
   onClose,
   onContinue,
   canContinue,
+  register,
+  errors,
+  monitoringName,
 }: DrawingModeCardProps) => {
   const [showHints, setShowHints] = useState(true)
 
@@ -593,7 +616,28 @@ const DrawingModeCard = ({
           </HStack>
         </HStack>
 
-        {showHints && <DrawingInstructions />}
+        {showHints && (
+          <>
+            <DrawingInstructions />
+
+            <Field
+              invalid={!!errors.aoi_name}
+              errorText={errors.aoi_name?.message}
+              label="AOI Name"
+              helperText="Leave empty to use monitoring name"
+            >
+              <Input
+                {...register("aoi_name", {
+                  maxLength: {
+                    value: 100,
+                    message: "AOI name must not exceed 100 characters",
+                  },
+                })}
+                placeholder={monitoringName || "e.g., Northern Forest Area"}
+              />
+            </Field>
+          </>
+        )}
 
         {drawnGeometry && (
           <AOIAreaDisplay

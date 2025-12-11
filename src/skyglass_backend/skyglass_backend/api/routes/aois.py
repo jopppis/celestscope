@@ -234,7 +234,8 @@ def update_aoi(
             detail="Not allowed to update this AOI",
         )
 
-    validate_geometry(aoi_in.geometry)
+    if aoi_in.geometry is not None:
+        validate_geometry(aoi_in.geometry)
 
     update_data = aoi_in.model_dump(exclude_unset=True)
     if update_data:

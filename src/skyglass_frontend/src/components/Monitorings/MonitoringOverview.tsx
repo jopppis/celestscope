@@ -74,6 +74,7 @@ const MonitoringOverview = ({
       active: monitoring.active ?? false,
       geometry: aoi.geometry,
       createdAt: aoi.created_at,
+      name: aoi.name,
     })) ?? []
 
   const initialBounds = calculateBoundsFromGeometries(mapAOIs)

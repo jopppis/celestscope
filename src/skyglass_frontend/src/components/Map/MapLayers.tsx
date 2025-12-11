@@ -13,6 +13,7 @@ export interface AOI {
   active: boolean
   geometry: string
   createdAt: string
+  name: string
 }
 
 const getAOIColor = (active: boolean): string => {
@@ -77,6 +78,7 @@ export const updateAOILayer = (
               monitoringType: aoi.monitoringType,
               active: aoi.active,
               createdAt: aoi.createdAt,
+              name: aoi.name,
               color: getAOIColor(aoi.active),
             },
           }
@@ -277,6 +279,7 @@ export const setupCombinedClickHandler = (
       monitoringName: feature.properties?.monitoringName || "Unknown",
       monitoringType: feature.properties?.monitoringType || "",
       active: Boolean(feature.properties?.active),
+      name: feature.properties?.name,
     }))
 
     // Extract scene data from features

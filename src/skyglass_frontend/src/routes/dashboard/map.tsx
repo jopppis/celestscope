@@ -17,6 +17,9 @@ import { z } from "zod"
 
 const mapSearchSchema = z.object({
   createMonitoring: z.boolean().optional(),
+  zoom: z.number().optional(),
+  lat: z.number().optional(),
+  lng: z.number().optional(),
 })
 
 export const Route = createFileRoute("/dashboard/map")({
@@ -25,7 +28,7 @@ export const Route = createFileRoute("/dashboard/map")({
 })
 
 function MapPage() {
-  const { createMonitoring } = Route.useSearch()
+  const { createMonitoring, zoom, lat, lng } = Route.useSearch()
   const navigate = useNavigate()
   const { fitBounds: mapFitBounds, setMapInstance } = useMap()
   const [wizardOpen, setWizardOpen] = useState(false)
@@ -33,6 +36,10 @@ function MapPage() {
   const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
     null
   )
+
+  const initialCenter: [number, number] =
+    lat !== undefined && lng !== undefined ? [lng, lat] : [0, 20]
+  const initialZoom = zoom ?? 1.2
 
   useEffect(() => {
     if (createMonitoring) {
@@ -121,6 +128,7 @@ function MapPage() {
             active: monitoring.active ?? false,
             geometry: aoi.geometry,
             createdAt: aoi.created_at,
+            name: aoi.name,
           })
         }
       }
@@ -194,6 +202,22 @@ function MapPage() {
     [navigate]
   )
 
+  const handleMapMove = useCallback(
+    (center: [number, number], zoom: number) => {
+      navigate({
+        to: "/dashboard/map",
+        search: (prev) => ({
+          ...prev,
+          lng: Math.round(center[0] * 100000) / 100000,
+          lat: Math.round(center[1] * 100000) / 100000,
+          zoom: Math.round(zoom * 100) / 100,
+        }),
+        replace: true,
+      })
+    },
+    [navigate]
+  )
+
   return (
     <Container maxW="full" py={4}>
       <VStack gap={4} align="stretch">
@@ -210,10 +234,11 @@ function MapPage() {
 
         <Box>
           <MapView
-            initialCenter={[0, 20]}
-            initialZoom={1.2}
+            initialCenter={initialCenter}
+            initialZoom={initialZoom}
             height="calc(100vh - 250px)"
             onMapLoad={setMapInstance}
+            onMapMove={handleMapMove}
             aois={aois}
             scenes={scenes}
             drawingEnabled={drawingEnabled}

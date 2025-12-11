@@ -379,13 +379,17 @@ export const MonitoringAOICreateSchema = {
             format: 'uuid',
             title: 'Monitoring Id'
         },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
         geometry: {
             type: 'string',
             title: 'Geometry'
         }
     },
     type: 'object',
-    required: ['monitoring_id', 'geometry'],
+    required: ['monitoring_id', 'name', 'geometry'],
     title: 'MonitoringAOICreate',
     description: 'Monitoring AOI creation model.'
 } as const;
@@ -402,6 +406,10 @@ export const MonitoringAOIPublicSchema = {
             format: 'uuid',
             title: 'Monitoring Id'
         },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
         geometry: {
             type: 'string',
             title: 'Geometry'
@@ -413,20 +421,37 @@ export const MonitoringAOIPublicSchema = {
         }
     },
     type: 'object',
-    required: ['id', 'monitoring_id', 'geometry', 'created_at'],
+    required: ['id', 'monitoring_id', 'name', 'geometry', 'created_at'],
     title: 'MonitoringAOIPublic',
     description: 'Monitoring AOI public API response model.'
 } as const;
 
 export const MonitoringAOIUpdateSchema = {
     properties: {
+        name: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Name'
+        },
         geometry: {
-            type: 'string',
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
             title: 'Geometry'
         }
     },
     type: 'object',
-    required: ['geometry'],
     title: 'MonitoringAOIUpdate',
     description: 'Monitoring AOI update model.'
 } as const;
