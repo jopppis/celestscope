@@ -9,6 +9,7 @@ import {
   HStack,
   Heading,
   Icon,
+  Image,
   SimpleGrid,
   Skeleton,
   Text,
@@ -26,13 +27,13 @@ import {
   FiPlus,
 } from "react-icons/fi"
 
-import { InterpretationsService, ScenesService, UsersService } from "@/client"
 import type {
   InterpretationPublic,
   MonitoringSummary,
   ScenePublic,
   UserStats,
 } from "@/client"
+import { InterpretationsService, ScenesService, UsersService } from "@/client"
 import useAuth from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/dashboard/")({
@@ -69,6 +70,7 @@ function Dashboard() {
     queryFn: () =>
       ScenesService.readAllScenesForUser({
         limit: 6,
+        includeSignedUrl: true,
       }),
     refetchInterval: 10 * 60 * 1000,
   })
@@ -162,16 +164,9 @@ function Dashboard() {
               }}
             >
               <Card.Body p={6}>
-                <Flex justify="space-between" align="center" mb={4}>
-                  <Heading size="lg" fontWeight="600">
-                    Recent Alerts
-                  </Heading>
-                  <RouterLink to="/dashboard/monitorings" search={{ page: 1 }}>
-                    <Button size="sm" variant="ghost" colorPalette="blue">
-                      View All
-                    </Button>
-                  </RouterLink>
-                </Flex>
+                <Heading size="lg" fontWeight="600">
+                  Recent Alerts
+                </Heading>
                 {alertsLoading ? (
                   <VStack gap={3}>
                     {[1, 2, 3].map((i) => (
@@ -262,16 +257,9 @@ function Dashboard() {
             }}
           >
             <Card.Body p={6}>
-              <Flex justify="space-between" align="center" mb={4}>
-                <Heading size="lg" fontWeight="600">
-                  Recent Scenes
-                </Heading>
-                <RouterLink to="/dashboard/monitorings" search={{ page: 1 }}>
-                  <Button size="sm" variant="ghost" colorPalette="blue">
-                    View All
-                  </Button>
-                </RouterLink>
-              </Flex>
+              <Heading size="lg" fontWeight="600" mb={4}>
+                Recent Scenes
+              </Heading>
               {scenesLoading ? (
                 <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={4}>
                   {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -304,14 +292,17 @@ function Dashboard() {
             <Heading size="md" mb={4}>
               Quick Actions
             </Heading>
-            <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} gap={4}>
-              <RouterLink to="/dashboard/monitorings" search={{ page: 1 }}>
+            <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+              <RouterLink
+                to="/dashboard/map"
+                search={{ createMonitoring: true }}
+              >
                 <Button size="lg" colorPalette="blue" w="full">
                   <FiPlus />
                   Create Monitoring
                 </Button>
               </RouterLink>
-              <RouterLink to="/dashboard/monitorings" search={{ page: 1 }}>
+              <RouterLink to="/dashboard/map">
                 <Button
                   size="lg"
                   variant="outline"
@@ -320,17 +311,6 @@ function Dashboard() {
                 >
                   <FiMap />
                   View Map
-                </Button>
-              </RouterLink>
-              <RouterLink to="/dashboard/monitorings" search={{ page: 1 }}>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  colorPalette="purple"
-                  w="full"
-                >
-                  <FiBell />
-                  Notifications
                 </Button>
               </RouterLink>
             </SimpleGrid>
@@ -370,32 +350,32 @@ function StatCard({
         transform: "translateY(-2px)",
       }}
     >
-      <Card.Body p={6}>
-        <Flex justify="space-between" align="flex-start" mb={3}>
+      <Card.Body p={4}>
+        <Flex justify="space-between" align="flex-start" mb={2}>
           <Box
-            p={3}
-            borderRadius="lg"
+            p={2}
+            borderRadius="md"
             bg={`${color}.50`}
             _dark={{ bg: `${color}.900` }}
           >
-            <Icon fontSize="2xl" color={`${color}.500`}>
+            <Icon fontSize="xl" color={`${color}.500`}>
               <IconComponent />
             </Icon>
           </Box>
         </Flex>
         {isLoading ? (
-          <Skeleton height="40px" width="60%" mb={2} />
+          <Skeleton height="32px" width="60%" mb={1} />
         ) : (
-          <Text fontSize="3xl" fontWeight="bold" fontFamily="mono" mb={1}>
+          <Text fontSize="2xl" fontWeight="bold" fontFamily="mono" mb={0.5}>
             {value ?? 0}
             {total !== undefined && (
-              <Text as="span" fontSize="xl" color="gray.500" ml={1}>
+              <Text as="span" fontSize="lg" color="gray.500" ml={1}>
                 / {total}
               </Text>
             )}
           </Text>
         )}
-        <Text fontSize="sm" color="gray.500" fontWeight="500">
+        <Text fontSize="xs" color="gray.500" fontWeight="500">
           {label}
         </Text>
       </Card.Body>
@@ -415,75 +395,90 @@ function AlertCard({ alert }: { alert: InterpretationPublic }) {
   )
 
   return (
-    <Box
-      p={4}
-      borderRadius="md"
-      borderWidth="1px"
-      borderColor={{ base: "orange.200", _dark: "orange.800" }}
-      bg={{ base: "orange.50", _dark: "orange.950" }}
-      transition="all 0.2s"
-      _hover={{
-        shadow: "md",
-        borderColor: { base: "orange.300", _dark: "orange.700" },
-      }}
+    <RouterLink
+      to="/dashboard/scenes/$id"
+      params={{ id: alert.scene_id }}
+      style={{ textDecoration: "none" }}
     >
-      <Flex justify="space-between" align="flex-start" mb={2}>
-        <HStack>
-          <Icon color="orange.500">
-            <FiAlertTriangle />
-          </Icon>
-          <Badge colorPalette="orange">Alert</Badge>
-          {alert.confidence && (
-            <Badge colorPalette="gray">
-              {Math.round(alert.confidence * 100)}% confidence
-            </Badge>
-          )}
-        </HStack>
-        <Text fontSize="xs" color="gray.500" fontFamily="mono">
-          {formattedDate}
+      <Box
+        p={4}
+        borderRadius="md"
+        borderWidth="1px"
+        borderColor={{ base: "orange.200", _dark: "orange.800" }}
+        bg={{ base: "orange.50", _dark: "orange.950" }}
+        transition="all 0.2s"
+        cursor="pointer"
+        _hover={{
+          shadow: "md",
+          borderColor: { base: "orange.300", _dark: "orange.700" },
+        }}
+      >
+        <Flex justify="space-between" align="flex-start" mb={2}>
+          <HStack>
+            <Icon color="orange.500">
+              <FiAlertTriangle />
+            </Icon>
+            <Badge colorPalette="orange">Alert</Badge>
+            {alert.confidence && (
+              <Badge colorPalette="gray">
+                {Math.round(alert.confidence * 100)}% confidence
+              </Badge>
+            )}
+          </HStack>
+          <Text fontSize="xs" color="gray.500" fontFamily="mono">
+            {formattedDate}
+          </Text>
+        </Flex>
+        <Text fontSize="sm" color="gray.700" _dark={{ color: "gray.300" }}>
+          {alert.interpretation_text.slice(0, 150)}
+          {alert.interpretation_text.length > 150 ? "..." : ""}
         </Text>
-      </Flex>
-      <Text fontSize="sm" color="gray.700" _dark={{ color: "gray.300" }}>
-        {alert.interpretation_text.slice(0, 150)}
-        {alert.interpretation_text.length > 150 ? "..." : ""}
-      </Text>
-    </Box>
+      </Box>
+    </RouterLink>
   )
 }
 
 function MonitoringCard({ monitoring }: { monitoring: MonitoringSummary }) {
   return (
-    <Box
-      p={4}
-      borderRadius="md"
-      borderWidth="1px"
-      borderColor={{ base: "gray.200", _dark: "gray.700" }}
-      bg={{ base: "gray.50", _dark: "gray.900" }}
-      transition="all 0.2s"
-      _hover={{
-        shadow: "md",
-        borderColor: { base: "blue.300", _dark: "blue.700" },
-      }}
+    <RouterLink
+      to="/dashboard/monitorings/$id"
+      params={{ id: monitoring.id }}
+      search={{ tab: "overview" }}
+      style={{ textDecoration: "none" }}
     >
-      <Flex justify="space-between" align="flex-start" mb={2}>
-        <Text fontWeight="600" fontSize="sm">
-          {monitoring.name}
-        </Text>
-        <Badge colorPalette="green" size="sm">
-          Active
-        </Badge>
-      </Flex>
-      <HStack fontSize="xs" color="gray.500" fontFamily="mono" gap={4}>
-        <Text>
-          {monitoring.scene_count} scene
-          {monitoring.scene_count !== 1 ? "s" : ""}
-        </Text>
-        <Text>
-          {monitoring.alert_count} alert
-          {monitoring.alert_count !== 1 ? "s" : ""}
-        </Text>
-      </HStack>
-    </Box>
+      <Box
+        p={4}
+        borderRadius="md"
+        borderWidth="1px"
+        borderColor={{ base: "gray.200", _dark: "gray.700" }}
+        bg={{ base: "gray.50", _dark: "gray.900" }}
+        transition="all 0.2s"
+        cursor="pointer"
+        _hover={{
+          shadow: "md",
+          borderColor: { base: "blue.300", _dark: "blue.700" },
+        }}
+      >
+        <Flex justify="space-between" align="flex-start" mb={2}>
+          <Text fontWeight="600" fontSize="sm">
+            {monitoring.name}
+          </Text>
+          <Badge colorPalette="green" size="sm">
+            Active
+          </Badge>
+        </Flex>
+        <HStack fontSize="xs" color="gray.500" fontFamily="mono" gap={4}>
+          <Text>
+            {monitoring.scene_count} scene
+            {monitoring.scene_count !== 1 ? "s" : ""}
+          </Text>
+          <Text>
+            {monitoring.alert_count} alert
+            {monitoring.alert_count !== 1 ? "s" : ""}
+          </Text>
+        </HStack>
+      </Box>
+    </RouterLink>
   )
 }
 
@@ -498,64 +493,81 @@ function SceneCard({ scene }: { scene: ScenePublic }) {
   )
 
   return (
-    <Card.Root
-      borderWidth="1px"
-      borderColor={{ base: "gray.200", _dark: "gray.700" }}
-      bg={{ base: "gray.50", _dark: "gray.900" }}
-      overflow="hidden"
-      transition="all 0.2s"
-      _hover={{
-        shadow: "lg",
-        transform: "scale(1.02)",
-      }}
+    <RouterLink
+      to="/dashboard/scenes/$id"
+      params={{ id: scene.id }}
+      style={{ textDecoration: "none" }}
     >
-      <Box
-        h="100px"
-        bg={
-          scene.processed
-            ? { base: "teal.100", _dark: "teal.900" }
-            : { base: "gray.300", _dark: "gray.700" }
-        }
-        position="relative"
+      <Card.Root
+        borderWidth="1px"
+        borderColor={{ base: "gray.200", _dark: "gray.700" }}
+        bg={{ base: "gray.50", _dark: "gray.900" }}
         overflow="hidden"
-        _before={{
-          content: '""',
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          bgGradient: "linear(to-br, transparent, blackAlpha.300)",
+        transition="all 0.2s"
+        cursor="pointer"
+        _hover={{
+          shadow: "lg",
+          transform: "scale(1.02)",
         }}
       >
-        <Flex
-          position="absolute"
-          top={2}
-          right={2}
-          zIndex={1}
-          gap={2}
-          direction="column"
-          align="flex-end"
-        >
-          <Badge colorPalette={scene.processed ? "green" : "gray"} size="sm">
-            {scene.processed ? "Processed" : "Pending"}
-          </Badge>
-          {scene.cloud_cover !== null && scene.cloud_cover !== undefined && (
-            <Badge colorPalette="blue" size="sm">
-              {Math.round(scene.cloud_cover)}% cloud
-            </Badge>
+        <Box h="100px" position="relative" overflow="hidden">
+          {scene.signed_url ? (
+            <Image
+              src={scene.signed_url}
+              alt={`Scene ${scene.image_id}`}
+              width="100%"
+              height="100%"
+              objectFit="cover"
+              loading="lazy"
+            />
+          ) : (
+            <Box
+              h="100%"
+              bg={
+                scene.processed
+                  ? { base: "teal.100", _dark: "teal.900" }
+                  : { base: "gray.300", _dark: "gray.700" }
+              }
+              _before={{
+                content: '""',
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                bgGradient: "linear(to-br, transparent, blackAlpha.300)",
+              }}
+            />
           )}
-        </Flex>
-      </Box>
-      <Card.Body p={3}>
-        <Text fontSize="xs" color="gray.500" fontFamily="mono" mb={1}>
-          Scene ID: {scene.image_id.slice(0, 12)}...
-        </Text>
-        <Text fontSize="xs" color="gray.600" _dark={{ color: "gray.400" }}>
-          {formattedDate}
-        </Text>
-      </Card.Body>
-    </Card.Root>
+          <Flex
+            position="absolute"
+            top={2}
+            right={2}
+            zIndex={1}
+            gap={2}
+            direction="column"
+            align="flex-end"
+          >
+            <Badge colorPalette={scene.processed ? "green" : "gray"} size="sm">
+              {scene.processed ? "Processed" : "Pending"}
+            </Badge>
+            {scene.cloud_cover !== null && scene.cloud_cover !== undefined && (
+              <Badge colorPalette="blue" size="sm">
+                {Math.round(scene.cloud_cover)}% cloud
+              </Badge>
+            )}
+          </Flex>
+        </Box>
+        <Card.Body p={3}>
+          <Text fontSize="xs" color="gray.500" fontFamily="mono" mb={1}>
+            Scene ID: {scene.image_id.slice(0, 12)}...
+          </Text>
+          <Text fontSize="xs" color="gray.600" _dark={{ color: "gray.400" }}>
+            {formattedDate}
+          </Text>
+        </Card.Body>
+      </Card.Root>
+    </RouterLink>
   )
 }
 

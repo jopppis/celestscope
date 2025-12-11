@@ -190,15 +190,15 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Add active/inactive toggle switch to monitoring edit
     - [x] Rename Satellite layer to Aerial
 
-16. **Improve Overview Dashboard**
-    - [ ] Make the count cards smaller
-    - [ ] Make recent alerts clickable so that user can jump to monitoring scene detail view to inspect the alert
-    - [ ] Make active monitorings summary clickable to jump to monitoring detail view
-    - [ ] Remove view all from recent scenes and instead make the thumbnails clickable to jump to scene detail view
-    - [ ] Show images in recent scenes thumbnails like in scene list view
-    - [ ] Make create monitoring button open map view with create monitoring wizard open
-    - [ ] Make view map button actually open the map
-    - [ ] Remove view notifications button
+16. **Improve Overview Dashboard** ✅
+    - [x] Make the count cards smaller
+    - [x] Make recent alerts clickable so that user can jump to monitoring scene detail view to inspect the alert
+    - [x] Make active monitorings summary clickable to jump to monitoring detail view
+    - [x] Remove view all from recent scenes and instead make the thumbnails clickable to jump to scene detail view
+    - [x] Show images in recent scenes thumbnails like in scene list view
+    - [x] Make create monitoring button open map view with create monitoring wizard open
+    - [x] Make view map button actually open the map
+    - [x] Remove view notifications button
 
 ### Notifications and Settings
 
