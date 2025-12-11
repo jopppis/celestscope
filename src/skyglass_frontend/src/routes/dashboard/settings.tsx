@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 
 import Appearance from "@/components/UserSettings/Appearance"
 import ChangePassword from "@/components/UserSettings/ChangePassword"
+import DataExport from "@/components/UserSettings/DataExport"
 import DeleteAccount from "@/components/UserSettings/DeleteAccount"
 import Notifications from "@/components/UserSettings/Notifications"
 import UserInformation from "@/components/UserSettings/UserInformation"
@@ -12,6 +13,7 @@ const tabsConfig = [
   { value: "my-profile", title: "My profile", component: UserInformation },
   { value: "password", title: "Password", component: ChangePassword },
   { value: "notifications", title: "Notifications", component: Notifications },
+  { value: "data-export", title: "Data Export", component: DataExport },
   { value: "appearance", title: "Appearance", component: Appearance },
   { value: "danger-zone", title: "Danger zone", component: DeleteAccount },
 ]
@@ -23,7 +25,7 @@ export const Route = createFileRoute("/dashboard/settings")({
 function UserSettings() {
   const { user: currentUser } = useAuth()
   const finalTabs =
-    currentUser?.role === "ADMIN" ? tabsConfig.slice(0, 4) : tabsConfig
+    currentUser?.role === "ADMIN" ? tabsConfig.slice(0, 5) : tabsConfig
 
   if (!currentUser) {
     return null

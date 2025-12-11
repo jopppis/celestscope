@@ -211,14 +211,14 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Show success toast on save
     - [x] Handle errors
 
-2.  **Data Export in Settings**
-    - [ ] Add "Data Export" tab in settings page
-    - [ ] Add export all user data button (GDPR): `GET /users/me/export`
-    - [ ] Add export specific monitoring button: `GET /monitorings/{id}/export`
-    - [ ] Show download progress indicator
-    - [ ] Trigger browser download of JSON file
-    - [ ] Add explanatory text about what's included
-    - [ ] Handle errors and show user-friendly messages
+2.  **Data Export in Settings** ✅
+    - [x] Add "Data Export" tab in settings page
+    - [x] Add export all user data button (GDPR): `GET /users/me/export`
+    - [x] Add export specific monitoring button: `GET /monitorings/{id}/export`
+    - [x] Show download progress indicator
+    - [x] Trigger browser download of JSON file
+    - [x] Add explanatory text about what's included
+    - [x] Handle errors and show user-friendly messages
 
 ### Admin Enhancements
 
