@@ -2,6 +2,7 @@ import { Box, Container, Heading, Tabs } from "@chakra-ui/react"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { z } from "zod"
 
+import AdminDashboard from "@/components/Admin/AdminDashboard"
 import AdminScheduler from "@/components/Admin/AdminScheduler"
 import AdminUsers from "@/components/Admin/AdminUsers"
 
@@ -29,11 +30,18 @@ function Admin() {
         Admin Panel
       </Heading>
 
-      <Tabs.Root defaultValue="users" variant="enclosed">
+      <Tabs.Root defaultValue="dashboard" variant="enclosed">
         <Tabs.List>
+          <Tabs.Trigger value="dashboard">Dashboard</Tabs.Trigger>
           <Tabs.Trigger value="users">Users Management</Tabs.Trigger>
           <Tabs.Trigger value="scheduler">Scheduler Management</Tabs.Trigger>
         </Tabs.List>
+
+        <Tabs.Content value="dashboard">
+          <Box p={4}>
+            <AdminDashboard />
+          </Box>
+        </Tabs.Content>
 
         <Tabs.Content value="users">
           <Box p={4}>

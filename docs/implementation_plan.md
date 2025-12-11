@@ -222,22 +222,20 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### Admin Enhancements
 
-1. **Admin System Dashboard**
-    - [ ] Create admin dashboard route
-    - [ ] Fetch system stats: `GET /admin/stats`
-    - [ ] Display statistics cards (total users, monitorings, scenes, interpretations, notifications)
-    - [ ] Create recent activity feed
-    - [ ] Add error logs viewer (if available from API)
-    - [ ] Display background job status: `GET /admin/scheduler/jobs`
-    - [ ] Add refresh button
-    - [ ] Make responsive
+1. **Admin System Dashboard** ✅
+    - [x] Create admin dashboard route
+    - [x] Fetch system stats: `GET /admin/stats`
+    - [x] Display statistics cards (total users, monitorings, scenes, interpretations, notifications)
+    - [x] Display background job status: `GET /admin/scheduler/jobs`
+    - [x] Add refresh button
+    - [x] Make responsive
 
 2. **Admin Monitoring Management**
     - [ ] Create admin monitorings route
     - [ ] Fetch all monitorings: `GET /admin/monitorings`
     - [ ] Display table with user email, monitoring name, status, etc.
     - [ ] Add filters (user, status, monitoring type)
-    - [ ] Add pause/resume actions: `PATCH /admin/scheduler/jobs/{job_id}/pause|resume`
+    - [ ] Add activate/deactivate actions editing
     - [ ] Add delete action with confirmation
     - [ ] View processing history
 
