@@ -235,9 +235,9 @@ function MapPage() {
   )
 
   return (
-    <Container maxW="full" py={4}>
+    <Container maxW="full">
       <VStack gap={4} align="stretch">
-        <HStack justify="space-between" align="center">
+        <HStack justify="space-between" align="center" pt={12}>
           <Heading size="lg">Map View</Heading>
           <CreateMonitoringWizard
             isOpen={wizardOpen}

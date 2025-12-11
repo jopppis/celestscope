@@ -95,15 +95,14 @@ function Dashboard() {
         filter: "blur(80px)",
       }}
     >
-      <Container maxW="7xl" py={8}>
-        <VStack align="stretch" gap={8}>
+      <Container maxW="full">
+        <VStack align="stretch" gap={4}>
           <Box>
             <Heading
               size="2xl"
               fontWeight="700"
               letterSpacing="tight"
               bgGradient="linear(to-r, blue.400, teal.300)"
-              bgClip="text"
               mb={2}
             >
               Mission Control

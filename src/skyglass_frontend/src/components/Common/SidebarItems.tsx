@@ -48,24 +48,26 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
         ]
       : items
 
-  const listItems = finalItems.map(({ icon, title, path }) => (
-    // @ts-expect-error - TanStack Router strict types don't recognize route defaults
-    <RouterLink key={title} to={path} onClick={onClose}>
-      <Flex
-        gap={4}
-        px={4}
-        py={2}
-        _hover={{
-          background: "gray.subtle",
-        }}
-        alignItems="center"
-        fontSize="sm"
-      >
-        <Icon as={icon} alignSelf="center" />
-        <Text ml={2}>{title}</Text>
-      </Flex>
-    </RouterLink>
-  ))
+  const listItems = finalItems.map(({ icon, title, path }) => {
+    return (
+      // @ts-expect-error - TanStack Router strict types don't recognize route defaults
+      <RouterLink key={title} to={path} onClick={onClose}>
+        <Flex
+          gap={4}
+          px={4}
+          py={2}
+          _hover={{
+            background: "gray.subtle",
+          }}
+          alignItems="center"
+          fontSize="sm"
+        >
+          <Icon as={icon} alignSelf="center" />
+          <Text ml={2}>{title}</Text>
+        </Flex>
+      </RouterLink>
+    )
+  })
 
   return (
     <>

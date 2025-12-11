@@ -230,14 +230,13 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Add refresh button
     - [x] Make responsive
 
-2. **Admin Monitoring Management**
-    - [ ] Create admin monitorings route
-    - [ ] Fetch all monitorings: `GET /admin/monitorings`
-    - [ ] Display table with user email, monitoring name, status, etc.
-    - [ ] Add filters (user, status, monitoring type)
-    - [ ] Add activate/deactivate actions editing
-    - [ ] Add delete action with confirmation
-    - [ ] View processing history
+2. **Admin Monitoring Management** ✅
+    - [x] Create admin monitorings route
+    - [x] Fetch all monitorings: `GET /admin/monitorings`
+    - [x] Display table with user ID, monitoring name, status, etc.
+    - [x] Add filters (user, status)
+    - [x] Add activate/deactivate actions
+    - [x] Add delete action with confirmation
 
 3. **Admin Scene Management**
     - [ ] Create admin scenes route

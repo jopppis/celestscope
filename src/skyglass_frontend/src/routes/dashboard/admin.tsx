@@ -3,11 +3,16 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { z } from "zod"
 
 import AdminDashboard from "@/components/Admin/AdminDashboard"
+import AdminMonitorings from "@/components/Admin/AdminMonitorings"
 import AdminScheduler from "@/components/Admin/AdminScheduler"
 import AdminUsers from "@/components/Admin/AdminUsers"
 
 const adminSearchSchema = z.object({
   page: z.number().catch(1),
+  tab: z
+    .enum(["dashboard", "users", "monitorings", "scheduler"])
+    .optional()
+    .default("dashboard"),
 })
 
 export const Route = createFileRoute("/dashboard/admin")({
@@ -17,12 +22,30 @@ export const Route = createFileRoute("/dashboard/admin")({
 
 function Admin() {
   const navigate = useNavigate({ from: Route.fullPath })
-  const { page } = Route.useSearch()
+  const { page, tab } = Route.useSearch()
 
   const setPage = (newPage: number) =>
     navigate({
-      search: (prev: { page: number }) => ({ ...prev, page: newPage }),
+      search: (prev) => ({ ...prev, page: newPage }),
     })
+
+  const handleTabChange = (details: { value: string | null }) => {
+    if (
+      details.value &&
+      ["dashboard", "users", "monitorings", "scheduler"].includes(details.value)
+    ) {
+      navigate({
+        search: (prev) => ({
+          ...prev,
+          tab: details.value as
+            | "dashboard"
+            | "users"
+            | "monitorings"
+            | "scheduler",
+        }),
+      })
+    }
+  }
 
   return (
     <Container maxW="full">
@@ -30,10 +53,11 @@ function Admin() {
         Admin Panel
       </Heading>
 
-      <Tabs.Root defaultValue="dashboard" variant="enclosed">
+      <Tabs.Root value={tab} onValueChange={handleTabChange} variant="enclosed">
         <Tabs.List>
           <Tabs.Trigger value="dashboard">Dashboard</Tabs.Trigger>
           <Tabs.Trigger value="users">Users Management</Tabs.Trigger>
+          <Tabs.Trigger value="monitorings">Monitoring Management</Tabs.Trigger>
           <Tabs.Trigger value="scheduler">Scheduler Management</Tabs.Trigger>
         </Tabs.List>
 
@@ -46,6 +70,12 @@ function Admin() {
         <Tabs.Content value="users">
           <Box p={4}>
             <AdminUsers page={page} setPage={setPage} />
+          </Box>
+        </Tabs.Content>
+
+        <Tabs.Content value="monitorings">
+          <Box p={4}>
+            <AdminMonitorings />
           </Box>
         </Tabs.Content>
 
