@@ -168,17 +168,6 @@ function MonitoringsTable() {
   return (
     <>
       <VStack align="stretch" gap={4} mb={4}>
-        <HStack justify="space-between" align="center" flexWrap="wrap" gap={2}>
-          <Text fontSize="lg" fontWeight="semibold">
-            {count} {count === 1 ? "Monitoring" : "Monitorings"}
-            {count !== allMonitorings.length && (
-              <Text as="span" fontSize="sm" color="gray.500" ml={2}>
-                (filtered from {allMonitorings.length})
-              </Text>
-            )}
-          </Text>
-        </HStack>
-
         <HStack gap={2} flexWrap="wrap">
           <Input
             placeholder="Search by name..."
