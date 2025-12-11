@@ -4,13 +4,14 @@ import { z } from "zod"
 
 import AdminDashboard from "@/components/Admin/AdminDashboard"
 import AdminMonitorings from "@/components/Admin/AdminMonitorings"
+import AdminScenes from "@/components/Admin/AdminScenes"
 import AdminScheduler from "@/components/Admin/AdminScheduler"
 import AdminUsers from "@/components/Admin/AdminUsers"
 
 const adminSearchSchema = z.object({
   page: z.number().catch(1),
   tab: z
-    .enum(["dashboard", "users", "monitorings", "scheduler"])
+    .enum(["dashboard", "users", "monitorings", "scenes", "scheduler"])
     .optional()
     .default("dashboard"),
 })
@@ -32,7 +33,9 @@ function Admin() {
   const handleTabChange = (details: { value: string | null }) => {
     if (
       details.value &&
-      ["dashboard", "users", "monitorings", "scheduler"].includes(details.value)
+      ["dashboard", "users", "monitorings", "scenes", "scheduler"].includes(
+        details.value
+      )
     ) {
       navigate({
         search: (prev) => ({
@@ -41,6 +44,7 @@ function Admin() {
             | "dashboard"
             | "users"
             | "monitorings"
+            | "scenes"
             | "scheduler",
         }),
       })
@@ -58,6 +62,7 @@ function Admin() {
           <Tabs.Trigger value="dashboard">Dashboard</Tabs.Trigger>
           <Tabs.Trigger value="users">Users Management</Tabs.Trigger>
           <Tabs.Trigger value="monitorings">Monitoring Management</Tabs.Trigger>
+          <Tabs.Trigger value="scenes">Scene Management</Tabs.Trigger>
           <Tabs.Trigger value="scheduler">Scheduler Management</Tabs.Trigger>
         </Tabs.List>
 
@@ -76,6 +81,12 @@ function Admin() {
         <Tabs.Content value="monitorings">
           <Box p={4}>
             <AdminMonitorings />
+          </Box>
+        </Tabs.Content>
+
+        <Tabs.Content value="scenes">
+          <Box p={4}>
+            <AdminScenes />
           </Box>
         </Tabs.Content>
 

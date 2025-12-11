@@ -239,13 +239,12 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Add delete action with confirmation
 
 3. **Admin Scene Management**
-    - [ ] Create admin scenes route
-    - [ ] Fetch all scenes: `GET /admin/scenes`
-    - [ ] Display table with processing status, errors
-    - [ ] Add filter for failed scenes
-    - [ ] Add "Reprocess" button: `POST /admin/scenes/{id}/reprocess`
-    - [ ] View processing error details
-    - [ ] Batch reprocess failed scenes
+    - [x] Create admin scenes route
+    - [x] Fetch all scenes: `GET /admin/scenes`
+    - [x] Display table with processing status, errors
+    - [x] Add filter for failed scenes
+    - [x] Add "Reprocess" button: `POST /admin/scenes/{id}/reprocess`
+    - [x] Batch reprocess failed scenes
 
 4. **Admin Scheduler Management**
     - [x] Create admin scheduler route
