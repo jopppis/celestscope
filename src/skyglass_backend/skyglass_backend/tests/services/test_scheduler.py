@@ -650,6 +650,7 @@ def test_send_pending_notification_digests_error_handling(
 
     aoi2 = MonitoringAOI(
         monitoring_id=monitoring2.id,
+        name="Test AOI 2",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(aoi2)

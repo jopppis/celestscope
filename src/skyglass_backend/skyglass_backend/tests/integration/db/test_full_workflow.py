@@ -61,6 +61,7 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     # Step 3: Create AOI
     aoi = MonitoringAOI(
         monitoring_id=monitoring.id,
+        name="Test AOI",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(aoi)
@@ -176,6 +177,7 @@ def test_full_cascade_delete_chain(db_session: Session) -> None:
 
     aoi = MonitoringAOI(
         monitoring_id=monitoring.id,
+        name="Test AOI",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(aoi)
@@ -283,8 +285,12 @@ def test_multiple_monitorings_same_area(db_session: Session) -> None:
     db_session.add(monitoring2)
     db_session.commit()
 
-    aoi1 = MonitoringAOI(monitoring_id=monitoring1.id, geometry=TEST_GEOMETRY)
-    aoi2 = MonitoringAOI(monitoring_id=monitoring2.id, geometry=TEST_GEOMETRY)
+    aoi1 = MonitoringAOI(
+        monitoring_id=monitoring1.id, name="AOI 1", geometry=TEST_GEOMETRY
+    )
+    aoi2 = MonitoringAOI(
+        monitoring_id=monitoring2.id, name="AOI 2", geometry=TEST_GEOMETRY
+    )
     db_session.add(aoi1)
     db_session.add(aoi2)
     db_session.commit()
@@ -374,8 +380,12 @@ def test_query_user_notifications_across_monitorings(db_session: Session) -> Non
     db_session.commit()
 
     # Create AOIs, images, scenes, interpretations, and notifications
-    aoi1 = MonitoringAOI(monitoring_id=monitoring1.id, geometry=TEST_GEOMETRY)
-    aoi2 = MonitoringAOI(monitoring_id=monitoring2.id, geometry=TEST_GEOMETRY_ALT)
+    aoi1 = MonitoringAOI(
+        monitoring_id=monitoring1.id, name="AOI 1", geometry=TEST_GEOMETRY
+    )
+    aoi2 = MonitoringAOI(
+        monitoring_id=monitoring2.id, name="AOI 2", geometry=TEST_GEOMETRY_ALT
+    )
     db_session.add(aoi1)
     db_session.add(aoi2)
     db_session.commit()
@@ -516,10 +526,12 @@ def test_query_unprocessed_scenes_for_active_monitorings(
 
     # Create AOIs
     active_aoi = MonitoringAOI(
-        monitoring_id=active_monitoring.id, geometry=TEST_GEOMETRY
+        monitoring_id=active_monitoring.id, name="Active AOI", geometry=TEST_GEOMETRY
     )
     inactive_aoi = MonitoringAOI(
-        monitoring_id=inactive_monitoring.id, geometry=TEST_GEOMETRY_ALT
+        monitoring_id=inactive_monitoring.id,
+        name="Inactive AOI",
+        geometry=TEST_GEOMETRY_ALT,
     )
     db_session.add(active_aoi)
     db_session.add(inactive_aoi)
@@ -604,7 +616,9 @@ def test_notification_relationship_chain_queryable(db_session: Session) -> None:
     db_session.commit()
 
     # Create AOI
-    aoi = MonitoringAOI(monitoring_id=monitoring.id, geometry=TEST_GEOMETRY)
+    aoi = MonitoringAOI(
+        monitoring_id=monitoring.id, name="Test AOI", geometry=TEST_GEOMETRY
+    )
     db_session.add(aoi)
     db_session.commit()
 

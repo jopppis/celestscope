@@ -90,6 +90,7 @@ def test_find_all_aois_intersecting_with_image(
 
     aoi1 = MonitoringAOI(
         monitoring_id=monitoring1.id,
+        name="AOI 1",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(aoi1)
@@ -107,6 +108,7 @@ def test_find_all_aois_intersecting_with_image(
 
     aoi2 = MonitoringAOI(
         monitoring_id=monitoring2.id,
+        name="AOI 2",
         geometry=TEST_GEOMETRY_ALT,
     )
     db_session.add(aoi2)
@@ -226,10 +228,12 @@ def test_multiple_aois_per_monitoring_spatial_query(
     # Create two AOIs in different areas
     aoi_a = MonitoringAOI(
         monitoring_id=monitoring.id,
+        name="AOI A",
         geometry=TEST_GEOMETRY,
     )
     aoi_b = MonitoringAOI(
         monitoring_id=monitoring.id,
+        name="AOI B",
         geometry=TEST_GEOMETRY_ALT,
     )
     db_session.add(aoi_a)

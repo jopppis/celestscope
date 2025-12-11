@@ -47,6 +47,7 @@ def test_real_full_workflow(
     monitoring_geom_wkt = "POLYGON ((23.7821245027098378 60.20943691842237655, 23.80852194672645084 60.20972700022475266, 23.80933417577311673 60.19238010844241415, 23.77400221224318955 60.19046556854669916, 23.7821245027098378 60.20943691842237655))"
     aoi = MonitoringAOI(
         monitoring_id=test_monitoring.id,
+        name="Test AOI",
         geometry=monitoring_geom_wkt,
     )
     db_session.add(aoi)

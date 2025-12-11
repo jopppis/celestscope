@@ -102,6 +102,7 @@ def test_read_interpretation_for_scene_forbidden(
 
     other_aoi = MonitoringAOI(
         monitoring_id=other_monitoring.id,
+        name="Other AOI",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(other_aoi)
@@ -343,6 +344,7 @@ def test_read_interpretation_forbidden(
 
     other_aoi = MonitoringAOI(
         monitoring_id=other_monitoring.id,
+        name="Other AOI",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(other_aoi)

@@ -28,6 +28,7 @@ def test_create_aoi(
 
     data = {
         "monitoring_id": str(test_monitoring.id),
+        "name": "Test AOI",
         "geometry": TEST_GEOMETRY,
     }
     r = client.post(
@@ -57,6 +58,7 @@ def test_create_aoi_mismatched_monitoring_id(
     different_monitoring_id = uuid.uuid4()
     data = {
         "monitoring_id": str(different_monitoring_id),
+        "name": "Test AOI",
         "geometry": TEST_GEOMETRY,
     }
     r = client.post(
@@ -82,6 +84,7 @@ def test_create_aoi_monitoring_not_found(
     monitoring_id = uuid.uuid4()
     data = {
         "monitoring_id": str(monitoring_id),
+        "name": "Test AOI",
         "geometry": TEST_GEOMETRY,
     }
     r = client.post(
@@ -122,6 +125,7 @@ def test_create_aoi_forbidden(
 
     data = {
         "monitoring_id": str(other_user_monitoring.id),
+        "name": "Test AOI",
         "geometry": TEST_GEOMETRY,
     }
     r = client.post(
@@ -146,6 +150,7 @@ def test_create_aoi_invalid_geometry_format(
 
     data = {
         "monitoring_id": str(test_monitoring.id),
+        "name": "Test AOI",
         "geometry": "INVALID WKT",
     }
     r = client.post(
@@ -170,6 +175,7 @@ def test_create_aoi_not_polygon(
 
     data = {
         "monitoring_id": str(test_monitoring.id),
+        "name": "Test AOI",
         "geometry": "POINT (0 0)",
     }
     r = client.post(
@@ -194,6 +200,7 @@ def test_create_aoi_too_large(
 
     data = {
         "monitoring_id": str(test_monitoring.id),
+        "name": "Test AOI",
         "geometry": "POLYGON ((0 0, 2 0, 2 1, 0 1, 0 0))",
     }
     r = client.post(
@@ -216,8 +223,12 @@ def test_read_aois_for_monitoring(
         client=client, email=test_user.email, db_session=db_session
     )
 
-    aoi1 = MonitoringAOI(monitoring_id=test_monitoring.id, geometry=TEST_GEOMETRY)
-    aoi2 = MonitoringAOI(monitoring_id=test_monitoring.id, geometry=TEST_GEOMETRY_ALT)
+    aoi1 = MonitoringAOI(
+        monitoring_id=test_monitoring.id, name="AOI 1", geometry=TEST_GEOMETRY
+    )
+    aoi2 = MonitoringAOI(
+        monitoring_id=test_monitoring.id, name="AOI 2", geometry=TEST_GEOMETRY_ALT
+    )
     db_session.add(aoi1)
     db_session.add(aoi2)
     db_session.commit()
@@ -243,8 +254,10 @@ def test_read_aois_for_monitoring_pagination(
         client=client, email=test_user.email, db_session=db_session
     )
 
-    for _ in range(5):
-        aoi = MonitoringAOI(monitoring_id=test_monitoring.id, geometry=TEST_GEOMETRY)
+    for i in range(5):
+        aoi = MonitoringAOI(
+            monitoring_id=test_monitoring.id, name=f"AOI {i}", geometry=TEST_GEOMETRY
+        )
         db_session.add(aoi)
     db_session.commit()
 
@@ -371,6 +384,7 @@ def test_read_aoi_forbidden(
 
     other_user_aoi = MonitoringAOI(
         monitoring_id=other_user_monitoring.id,
+        name="Other User AOI",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(other_user_aoi)
@@ -479,6 +493,7 @@ def test_update_aoi_forbidden(
 
     other_user_aoi = MonitoringAOI(
         monitoring_id=other_user_monitoring.id,
+        name="Other User AOI",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(other_user_aoi)
@@ -566,6 +581,7 @@ def test_delete_aoi_forbidden(
 
     other_user_aoi = MonitoringAOI(
         monitoring_id=other_user_monitoring.id,
+        name="Other User AOI",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(other_user_aoi)

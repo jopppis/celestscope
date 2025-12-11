@@ -157,6 +157,7 @@ def test_send_alert_notification_no_alert(
     monitoring_aoi = MonitoringAOI(
         id=uuid.uuid4(),
         monitoring_id=monitoring.id,
+        name="Test AOI",
         geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
     )
     db_session.add(monitoring_aoi)
@@ -210,6 +211,7 @@ def test_send_alert_notification_email_fails(
     monitoring_aoi = MonitoringAOI(
         id=uuid.uuid4(),
         monitoring_id=monitoring.id,
+        name="Test AOI",
         geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
     )
     db_session.add(monitoring_aoi)

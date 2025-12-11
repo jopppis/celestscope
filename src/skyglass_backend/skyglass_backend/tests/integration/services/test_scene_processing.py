@@ -78,6 +78,7 @@ def test_scene_processing_workflow(
 
     aoi = MonitoringAOI(
         monitoring_id=test_monitoring.id,
+        name="Test AOI",
         geometry=monitoring_geom_wkt,
     )
     db_session.add(aoi)

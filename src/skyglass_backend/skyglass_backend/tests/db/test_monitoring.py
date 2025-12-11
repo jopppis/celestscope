@@ -52,6 +52,7 @@ def test_create_monitoring_aoi(
     # Create AOI with WKT geometry (a simple polygon)
     aoi = MonitoringAOI(
         monitoring_id=test_monitoring.id,
+        name="Test AOI",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(aoi)
@@ -98,10 +99,12 @@ def test_monitoring_aoi_relationship(
     # Create multiple AOIs for the same monitoring
     aoi_1 = MonitoringAOI(
         monitoring_id=test_monitoring.id,
+        name="AOI 1",
         geometry=TEST_GEOMETRY,
     )
     aoi_2 = MonitoringAOI(
         monitoring_id=test_monitoring.id,
+        name="AOI 2",
         geometry=TEST_GEOMETRY_ALT,
     )
     db_session.add(aoi_1)
@@ -165,6 +168,7 @@ def test_monitoring_aoi_foreign_key_constraint(db_session: Session) -> None:
     # Try to create AOI with non-existent monitoring_id
     aoi = MonitoringAOI(
         monitoring_id=uuid.uuid4(),  # Random UUID that doesn't exist
+        name="Test AOI",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(aoi)
@@ -321,6 +325,7 @@ def test_monitoring_aoi_timestamps(
     # Create AOI
     aoi = MonitoringAOI(
         monitoring_id=test_monitoring.id,
+        name="Test AOI",
         geometry=TEST_GEOMETRY,
     )
     db_session.add(aoi)
@@ -429,6 +434,7 @@ def test_monitoring_aoi_with_point_geometry(
     # Create AOI with Point geometry
     aoi = MonitoringAOI(
         monitoring_id=test_monitoring.id,
+        name="Test AOI",
         geometry="POINT(10.5 20.3)",
     )
     db_session.add(aoi)
@@ -444,6 +450,7 @@ def test_monitoring_aoi_fails_linestring_geometry(
     # Create AOI with LineString geometry
     aoi = MonitoringAOI(
         monitoring_id=test_monitoring.id,
+        name="Test AOI",
         geometry="LINESTRING(0 0, 1 1, 2 2)",
     )
     db_session.add(aoi)
@@ -459,6 +466,7 @@ def test_monitoring_aoi_fails_with_multipolygon_geometry(
     # Create AOI with MultiPolygon geometry
     aoi = MonitoringAOI(
         monitoring_id=test_monitoring.id,
+        name="Test AOI",
         geometry="MULTIPOLYGON(((0 0, 1 0, 1 1, 0 1, 0 0)), ((2 2, 3 2, 3 3, 2 3, 2 2)))",
     )
     db_session.add(aoi)
@@ -474,6 +482,7 @@ def test_monitoring_aoi_invalid_wkt(
     # Try to create AOI with invalid WKT
     aoi = MonitoringAOI(
         monitoring_id=test_monitoring.id,
+        name="Test AOI",
         geometry="INVALID WKT STRING",
     )
     db_session.add(aoi)
