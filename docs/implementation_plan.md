@@ -202,16 +202,14 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### Notifications and Settings
 
-1.  **Notification Preferences in Settings**
-    - [ ] Add new "Notifications" tab in settings page
-    - [ ] Fetch current preferences: `GET /users/me` (or add preferences endpoint)
-    - [ ] Add email notifications enabled toggle
-    - [ ] Add frequency selector (immediate, hourly digest, daily digest)
-    - [ ] Add alert threshold slider (confidence level)
-    - [ ] Add per-monitoring preferences (future: opt-out specific monitorings)
-    - [ ] Submit changes: `PATCH /users/me/preferences`
-    - [ ] Show success toast on save
-    - [ ] Handle errors
+1.  **Notification Preferences in Settings** ✅
+    - [x] Add new "Notifications" tab in settings page
+    - [x] Fetch current preferences: `GET /users/me` (or add preferences endpoint)
+    - [x] Add email notifications enabled toggle
+    - [x] Add frequency selector (immediate, daily digest, weekly digest)
+    - [x] Submit changes: `PATCH /users/me/preferences`
+    - [x] Show success toast on save
+    - [x] Handle errors
 
 2.  **Data Export in Settings**
     - [ ] Add "Data Export" tab in settings page
