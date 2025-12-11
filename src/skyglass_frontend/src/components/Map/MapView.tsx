@@ -22,6 +22,8 @@ interface MapViewProps {
   initialCenter?: [number, number]
   /** Initial zoom level */
   initialZoom?: number
+  /** Initial map layer/style */
+  initialLayer?: "osm" | "aerial"
   /** Initial bounds [[west, south], [east, north]] */
   initialBounds?: [[number, number], [number, number]]
   /** Height of the map container */
@@ -30,6 +32,8 @@ interface MapViewProps {
   onMapLoad?: (map: maplibregl.Map) => void
   /** Callback when map center or zoom changes */
   onMapMove?: (center: [number, number], zoom: number) => void
+  /** Callback when map layer changes */
+  onLayerChange?: (layerId: "osm" | "aerial") => void
   /** Additional CSS classes */
   className?: string
   /** Areas of Interest to display */
@@ -63,9 +67,9 @@ const mapStyles: StyleItem[] = [
     description: "OpenStreetMap",
   },
   {
-    id: "satellite",
+    id: "aerial",
     name: "Aerial",
-    styleUrl: "satellite",
+    styleUrl: "aerial",
     image: "https://jopppis.github.io/skyglass-pages/world_imagery.jpeg",
     description: "Satellite and aerial imagery from Esri",
   },
@@ -74,10 +78,12 @@ const mapStyles: StyleItem[] = [
 const MapView = ({
   initialCenter = [0, 20],
   initialZoom = 2,
+  initialLayer = "osm",
   initialBounds,
   height = "600px",
   onMapLoad,
   onMapMove,
+  onLayerChange,
   className,
   aois = [],
   scenes = [],
@@ -99,9 +105,11 @@ const MapView = ({
   const saveAndRemoveDrawControlRef = useRef<(() => void) | null>(null)
   const initialCenterRef = useRef(initialCenter)
   const initialZoomRef = useRef(initialZoom)
+  const initialLayerRef = useRef(initialLayer)
   const initialBoundsRef = useRef(initialBounds)
   const onMapLoadRef = useRef(onMapLoad)
   const onMapMoveRef = useRef(onMapMove)
+  const onLayerChangeRef = useRef(onLayerChange)
   const onAOIClickRef = useRef(onAOIClick)
   const onSceneClickRef = useRef(onSceneClick)
   const aoisRef = useRef(aois)
@@ -112,10 +120,14 @@ const MapView = ({
   const { resolvedTheme } = useTheme()
   const [showAOIs, setShowAOIs] = useState(true)
   const [showScenes, setShowScenes] = useState(showScenesLayer)
+  const [currentLayer, setCurrentLayer] = useState<"osm" | "aerial">(
+    initialLayer
+  )
 
   drawingEnabledRef.current = drawingEnabled
   onMapLoadRef.current = onMapLoad
   onMapMoveRef.current = onMapMove
+  onLayerChangeRef.current = onLayerChange
   onAOIClickRef.current = onAOIClick
   onSceneClickRef.current = onSceneClick
   aoisRef.current = aois
@@ -224,7 +236,10 @@ const MapView = ({
 
     const mapOptions: maplibregl.MapOptions = {
       container: mapContainer.current,
-      style: getMapStyle(resolvedTheme),
+      style:
+        initialLayerRef.current === "aerial"
+          ? getAerialStyle()
+          : getMapStyle(resolvedTheme),
     }
 
     if (initialBoundsRef.current) {
@@ -254,15 +269,20 @@ const MapView = ({
       theme: "auto",
       showLabels: true,
       showImages: true,
-      activeStyleId: "osm",
+      activeStyleId: initialLayerRef.current,
       onAfterStyleChange: (_from, to) => {
         if (map.current) {
           saveAndRemoveDrawControlRef.current?.()
+          const layerId = to.id as "osm" | "aerial"
           const style =
-            to.id === "satellite"
-              ? getSatelliteStyle()
-              : getMapStyle(resolvedTheme)
+            layerId === "aerial" ? getAerialStyle() : getMapStyle(resolvedTheme)
           map.current.setStyle(style)
+
+          setCurrentLayer(layerId)
+
+          if (onLayerChangeRef.current) {
+            onLayerChangeRef.current(layerId)
+          }
 
           map.current.once("idle", () => {
             if (map.current) {
@@ -313,7 +333,11 @@ const MapView = ({
   useEffect(() => {
     if (map.current && resolvedTheme) {
       saveAndRemoveDrawControl()
-      map.current.setStyle(getMapStyle(resolvedTheme))
+      const style =
+        currentLayer === "aerial"
+          ? getAerialStyle()
+          : getMapStyle(resolvedTheme)
+      map.current.setStyle(style)
 
       map.current.once("idle", () => {
         if (map.current) {
@@ -329,7 +353,7 @@ const MapView = ({
         }
       })
     }
-  }, [resolvedTheme, addDrawControl, saveAndRemoveDrawControl])
+  }, [resolvedTheme, currentLayer, addDrawControl, saveAndRemoveDrawControl])
 
   useEffect(() => {
     if (!map.current) return
@@ -448,11 +472,11 @@ function getMapStyle(theme: string | undefined): maplibregl.StyleSpecification {
   }
 }
 
-function getSatelliteStyle(): maplibregl.StyleSpecification {
+function getAerialStyle(): maplibregl.StyleSpecification {
   return {
     version: 8,
     sources: {
-      satellite: {
+      aerial: {
         type: "raster",
         tiles: [
           "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -464,9 +488,9 @@ function getSatelliteStyle(): maplibregl.StyleSpecification {
     },
     layers: [
       {
-        id: "satellite",
+        id: "aerial",
         type: "raster",
-        source: "satellite",
+        source: "aerial",
       },
     ],
   }

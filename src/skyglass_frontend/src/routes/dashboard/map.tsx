@@ -20,6 +20,7 @@ const mapSearchSchema = z.object({
   zoom: z.number().optional(),
   lat: z.number().optional(),
   lng: z.number().optional(),
+  layer: z.enum(["osm", "aerial"]).optional(),
 })
 
 export const Route = createFileRoute("/dashboard/map")({
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/dashboard/map")({
 })
 
 function MapPage() {
-  const { createMonitoring, zoom, lat, lng } = Route.useSearch()
+  const { createMonitoring, zoom, lat, lng, layer } = Route.useSearch()
   const navigate = useNavigate()
   const { fitBounds: mapFitBounds, setMapInstance } = useMap()
   const [wizardOpen, setWizardOpen] = useState(false)
@@ -40,6 +41,7 @@ function MapPage() {
   const initialCenter: [number, number] =
     lat !== undefined && lng !== undefined ? [lng, lat] : [0, 20]
   const initialZoom = zoom ?? 1.2
+  const initialLayer = layer ?? "osm"
 
   useEffect(() => {
     if (createMonitoring) {
@@ -218,6 +220,20 @@ function MapPage() {
     [navigate]
   )
 
+  const handleLayerChange = useCallback(
+    (layerId: "osm" | "aerial") => {
+      navigate({
+        to: "/dashboard/map",
+        search: (prev) => ({
+          ...prev,
+          layer: layerId,
+        }),
+        replace: true,
+      })
+    },
+    [navigate]
+  )
+
   return (
     <Container maxW="full" py={4}>
       <VStack gap={4} align="stretch">
@@ -236,9 +252,11 @@ function MapPage() {
           <MapView
             initialCenter={initialCenter}
             initialZoom={initialZoom}
+            initialLayer={initialLayer}
             height="calc(100vh - 250px)"
             onMapLoad={setMapInstance}
             onMapMove={handleMapMove}
+            onLayerChange={handleLayerChange}
             aois={aois}
             scenes={scenes}
             drawingEnabled={drawingEnabled}
