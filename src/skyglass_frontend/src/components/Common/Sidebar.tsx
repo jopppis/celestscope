@@ -16,7 +16,11 @@ import {
 } from "../ui/drawer"
 import SidebarItems from "./SidebarItems"
 
-const Sidebar = () => {
+interface SidebarProps {
+  id?: string
+}
+
+const Sidebar = ({ id }: SidebarProps) => {
   const queryClient = useQueryClient()
   const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
   const { logout } = useAuth()
@@ -78,6 +82,8 @@ const Sidebar = () => {
       {/* Desktop */}
 
       <Box
+        id={id}
+        as="nav"
         display={{ base: "none", md: "flex" }}
         position="sticky"
         bg="bg.subtle"
@@ -85,6 +91,7 @@ const Sidebar = () => {
         minW="xs"
         h="100vh"
         p={4}
+        aria-label="Main navigation"
       >
         <Box w="100%">
           <SidebarItems />

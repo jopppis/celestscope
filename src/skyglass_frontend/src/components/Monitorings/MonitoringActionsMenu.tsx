@@ -16,7 +16,11 @@ export const MonitoringActionsMenu = ({
   return (
     <MenuRoot>
       <MenuTrigger asChild>
-        <IconButton variant="ghost" color="inherit">
+        <IconButton
+          variant="ghost"
+          color="inherit"
+          aria-label="Monitoring actions menu"
+        >
           <BsThreeDotsVertical />
         </IconButton>
       </MenuTrigger>

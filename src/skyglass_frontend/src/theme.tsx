@@ -15,6 +15,11 @@ export const system = createSystem(defaultConfig, {
       color: "ui.main",
       fontWeight: "bold",
     },
+    "*:focus-visible": {
+      outline: "2px solid",
+      outlineColor: "blue.500",
+      outlineOffset: "2px",
+    },
   },
   theme: {
     tokens: {

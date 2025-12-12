@@ -68,7 +68,7 @@ function Login() {
       >
         <Image
           src={Logo}
-          alt="FastAPI logo"
+          alt="Skyglass logo"
           height="auto"
           maxW="2xs"
           alignSelf="center"

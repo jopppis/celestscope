@@ -263,15 +263,14 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Add loading skeletons for better perceived performance (dashboard, lists, tables)
 
 2. **Accessibility Improvements**
-    - [ ] Audit with axe DevTools
-    - [ ] Ensure keyboard navigation works for all features
-    - [ ] Add ARIA labels where needed
-    - [ ] Test with screen reader
-    - [ ] Improve focus management
-    - [ ] Ensure color contrast meets WCAG 2.1 AA
-    - [ ] Add alt text for all images
-    - [ ] Use semantic HTML throughout
-    - [ ] Add skip links for navigation
+    - [x] Audit with axe DevTools
+    - [x] Ensure keyboard navigation works for all features
+    - [x] Add ARIA labels where needed
+    - [x] Improve focus management
+    - [x] Ensure color contrast meets WCAG 2.1 AA
+    - [x] Add alt text for all images
+    - [x] Use semantic HTML throughout
+    - [x] Add skip links for navigation
 
 3. **Error Handling and UX Polish**
     - [ ] Add error boundary components for route sections

@@ -42,7 +42,11 @@ interface MonitoringScenesProps {
 }
 
 const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
-  const [selectedImage, setSelectedImage] = useState<string | null>(null)
+  const [selectedImage, setSelectedImage] = useState<{
+    url: string
+    sceneId: string
+    date: string
+  } | null>(null)
   const [page, setPage] = useState(1)
   const navigate = useNavigate({ from: "/dashboard/monitorings/$id" })
   const search = route.useSearch()
@@ -366,7 +370,14 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                       cursor={scene.signed_url ? "pointer" : "default"}
                       onClick={(e) => {
                         e.stopPropagation()
-                        scene.signed_url && setSelectedImage(scene.signed_url)
+                        scene.signed_url &&
+                          setSelectedImage({
+                            url: scene.signed_url,
+                            sceneId: scene.image_id,
+                            date:
+                              scene.image?.acquisition_datetime ||
+                              scene.created_at,
+                          })
                       }}
                       _hover={scene.signed_url ? { opacity: 0.8 } : {}}
                       transition="opacity 0.2s"
@@ -482,8 +493,8 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
           <DialogBody>
             {selectedImage && (
               <Image
-                src={selectedImage}
-                alt="Enlarged scene"
+                src={selectedImage.url}
+                alt={`Satellite scene ${selectedImage.sceneId} captured on ${new Date(selectedImage.date).toLocaleDateString()}`}
                 width="100%"
                 height="auto"
                 maxHeight="80vh"

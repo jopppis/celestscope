@@ -98,7 +98,10 @@ function SceneDetail() {
           {scene.signed_url ? (
             <Image
               src={scene.signed_url}
-              alt="Scene"
+              alt={`Satellite scene ${scene.image_id} captured on ${new Date(
+                ("image" in scene && scene.image?.acquisition_datetime) ||
+                  scene.created_at
+              ).toLocaleDateString()}`}
               width="100%"
               maxHeight="600px"
               objectFit="contain"
