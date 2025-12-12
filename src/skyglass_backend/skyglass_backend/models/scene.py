@@ -8,7 +8,7 @@ from geoalchemy2 import Geometry, WKBElement
 from geoalchemy2.shape import to_shape
 from pydantic import field_validator
 from shapely.geometry import Polygon
-from sqlalchemy import DateTime, UniqueConstraint
+from sqlalchemy import DateTime, Index, UniqueConstraint
 from sqlmodel import Column, Field, Relationship, SQLModel
 
 from skyglass_backend.models.image import ImagePublic
@@ -30,6 +30,7 @@ class Scene(SQLModel, table=True):
     __tablename__ = "scenes"
     __table_args__ = (
         UniqueConstraint("image_id", "monitoring_aoi_id", name="uq_scene_image_aoi"),
+        Index("ix_scenes_created_at", "created_at"),
     )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)

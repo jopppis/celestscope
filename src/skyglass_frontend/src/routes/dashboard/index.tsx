@@ -357,9 +357,7 @@ function StatCard({
             bg={`${color}.50`}
             _dark={{ bg: `${color}.900` }}
           >
-            <Icon fontSize="xl" color={`${color}.500`}>
-              <IconComponent />
-            </Icon>
+            <Icon as={IconComponent} fontSize="xl" color={`${color}.500`} />
           </Box>
         </Flex>
         {isLoading ? (
@@ -414,9 +412,7 @@ function AlertCard({ alert }: { alert: InterpretationPublic }) {
       >
         <Flex justify="space-between" align="flex-start" mb={2}>
           <HStack>
-            <Icon color="orange.500">
-              <FiAlertTriangle />
-            </Icon>
+            <Icon as={FiAlertTriangle} color="orange.500" />
             <Badge colorPalette="orange">Alert</Badge>
             {alert.confidence && (
               <Badge colorPalette="gray">
@@ -594,9 +590,7 @@ function EmptyState({
         bg={{ base: "gray.100", _dark: "gray.700" }}
         mb={4}
       >
-        <Icon fontSize="3xl" color="gray.400">
-          <IconComponent />
-        </Icon>
+        <Icon as={IconComponent} fontSize="3xl" color="gray.400" />
       </Box>
       <Text fontSize="lg" fontWeight="600" mb={2}>
         {message}

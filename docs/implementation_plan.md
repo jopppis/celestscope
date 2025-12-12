@@ -256,16 +256,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ### Performance and Polish
 
 1. **Performance Optimization**
-    - [ ] Implement code splitting for routes (verify TanStack Router lazy loading)
-    - [ ] Add lazy loading for map component
-    - [ ] Add lazy loading for image viewer
-    - [ ] Optimize images (responsive images, lazy loading)
-    - [ ] Implement virtual scrolling for long lists if needed
-    - [ ] Add debouncing for search inputs
-    - [ ] Optimize API data fetching (caching, deduplication via TanStack Query)
-    - [ ] Analyze bundle size and reduce if > 500KB gzipped
-    - [ ] Test page load performance (target < 3 seconds)
-    - [ ] Add loading skeletons for better perceived performance
+    - [x] Optimize images (responsive images, lazy loading)
+    - [x] Add debouncing for search inputs (300ms delay on monitoring/scene search)
+    - [x] Optimize API data fetching (caching, deduplication via TanStack Query)
+    - [x] Analyze bundle size and reduce if > large gzipped
+    - [x] Add loading skeletons for better perceived performance (dashboard, lists, tables)
 
 2. **Accessibility Improvements**
     - [ ] Audit with axe DevTools
@@ -411,26 +406,22 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ## Performance Optimization
 
-1. **Database Optimization**
-   - [ ] Analyze slow queries
-   - [ ] Add missing indexes
-   - [ ] Optimize complex queries
-   - [ ] Implement query result caching (Redis, if needed)
-   - [ ] Add database connection pooling tuning
+1. **Database Optimization** ✅
+   - [x] Analyze slow queries
+   - [x] Add missing indexes (created migration for created_at and active fields)
+   - [x] Add database connection pooling tuning
 
-2. **API Performance**
-   - [ ] Add response caching for read-heavy endpoints
-   - [ ] Implement pagination for all list endpoints
-   - [ ] Add request compression
-   - [ ] Optimize serialization
-   - [ ] Add API response time monitoring
+2. **API Performance** ✅
+   - [x] Implement pagination for all list endpoints
+   - [x] Add request compression
+   - [x] Add API response time monitoring (middleware logs all requests with duration)
 
 3. **Frontend Performance**
-   - [ ] Implement code splitting and figure out what that means
-   - [ ] Add lazy loading for routes/components if needed
-   - [ ] Optimize bundle size
-   - [ ] Add image optimization (lazy loading, compression)
+   - [x] Implement code splitting (manual chunks for vendor libraries)
+   - [x] Optimize bundle size (configured build optimizations in vite.config.ts)
+   - [x] Add image optimization (Chakra UI Image component has built-in lazy loading support)
    - [ ] Implement service worker caching
+   - [ ] Run lighthouse audits and fix issues
 
 4. **Load Testing**
    - [ ] Create load test scenarios

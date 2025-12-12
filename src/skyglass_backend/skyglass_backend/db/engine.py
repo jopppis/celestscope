@@ -30,5 +30,8 @@ def get_engine() -> Engine:
         if _engine is None:
             _engine = create_engine(
                 str(settings.sqlalchemy_database_uri),
+                pool_size=10,
+                max_overflow=20,
+                pool_recycle=3600,
             )
         return _engine

@@ -12,7 +12,7 @@ import {
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { getRouteApi, useNavigate } from "@tanstack/react-router"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { FiChevronDown, FiChevronUp, FiImage } from "react-icons/fi"
 
 import type { MonitoringPublic, ScenePublicWithRelations } from "@/client"
@@ -31,6 +31,7 @@ import {
   PaginationPrevTrigger,
   PaginationRoot,
 } from "@/components/ui/pagination"
+import { useDebounce } from "@/hooks/useDebounce"
 
 const route = getRouteApi("/dashboard/monitorings/$id")
 
@@ -51,6 +52,27 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
   const satelliteFilter = search.scenesSatellite ?? "all"
   const sortBy = search.scenesSortBy ?? "acquisition_time"
   const sortOrder = search.scenesSortOrder ?? "desc"
+
+  // Local state for immediate input updates
+  const [localSearchQuery, setLocalSearchQuery] = useState(searchQuery)
+  const debouncedSearchQuery = useDebounce(localSearchQuery, 300)
+
+  // Sync debounced value to URL params
+  useEffect(() => {
+    if (debouncedSearchQuery !== searchQuery) {
+      navigate({
+        search: (prev) => ({
+          ...prev,
+          scenesSearch: debouncedSearchQuery || undefined,
+        }),
+      })
+    }
+  }, [debouncedSearchQuery, searchQuery, navigate])
+
+  // Sync URL changes back to local state (e.g., browser back button)
+  useEffect(() => {
+    setLocalSearchQuery(searchQuery)
+  }, [searchQuery])
 
   const updateFilters = (updates: Partial<typeof search>) => {
     navigate({
@@ -237,10 +259,8 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
       <HStack gap={2} flexWrap="wrap">
         <Input
           placeholder="Search by AOI..."
-          value={searchQuery}
-          onChange={(e) =>
-            updateFilters({ scenesSearch: e.target.value || undefined })
-          }
+          value={localSearchQuery}
+          onChange={(e) => setLocalSearchQuery(e.target.value)}
           maxW="250px"
           size="sm"
         />

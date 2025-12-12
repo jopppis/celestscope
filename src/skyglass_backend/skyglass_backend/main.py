@@ -5,6 +5,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.routing import APIRoute
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -13,6 +14,7 @@ from starlette.middleware.cors import CORSMiddleware
 from skyglass_backend.api.main import api_router
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.limiter import limiter
+from skyglass_backend.middleware.timing import TimingMiddleware
 from skyglass_backend.services.scheduler import SchedulerService
 
 logger = logging.getLogger(__name__)
@@ -69,5 +71,13 @@ if settings.all_cors_origins:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+skyglass_backend.add_middleware(
+    GZipMiddleware,
+    minimum_size=1000,
+    compresslevel=6,
+)
+
+skyglass_backend.add_middleware(TimingMiddleware)
 
 skyglass_backend.include_router(api_router, prefix=settings.API_V1_STR)

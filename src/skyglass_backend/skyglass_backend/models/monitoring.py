@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from pydantic import model_validator
-from sqlalchemy import DateTime
+from sqlalchemy import DateTime, Index
 from sqlmodel import Column, Field, Relationship, SQLModel
 
 from skyglass_backend.models.monitoring_aoi import MonitoringAOI, MonitoringAOIPublic
@@ -70,6 +70,11 @@ class Monitoring(MonitoringBase, table=True):
     """Monitoring database table model."""
 
     __tablename__ = "monitorings"
+    __table_args__ = (
+        Index("ix_monitorings_user_active_created", "user_id", "active", "created_at"),
+        Index("ix_monitorings_created_at", "created_at"),
+        Index("ix_monitorings_active", "active"),
+    )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True, ondelete="CASCADE")

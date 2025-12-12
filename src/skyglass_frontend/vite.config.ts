@@ -24,4 +24,25 @@ export default defineConfig({
   esbuild: {
     target: "es2022",
   },
+  build: {
+    target: "es2022",
+    minify: "esbuild",
+    cssCodeSplit: true,
+    chunkSizeWarningLimit: 1000,
+    assetsInlineLimit: 4096,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "react-vendor": ["react", "react-dom"],
+          "router-vendor": ["@tanstack/react-router", "@tanstack/react-query"],
+          "ui-vendor": ["@chakra-ui/react", "@emotion/react"],
+          "map-vendor": ["maplibre-gl", "@turf/turf"],
+        },
+        assetFileNames: "assets/[name]-[hash][extname]",
+        chunkFileNames: "assets/[name]-[hash].js",
+        entryFileNames: "assets/[name]-[hash].js",
+      },
+    },
+    sourcemap: false,
+  },
 })

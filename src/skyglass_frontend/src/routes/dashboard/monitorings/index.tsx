@@ -13,7 +13,7 @@ import {
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { FiChevronDown, FiChevronUp, FiSearch } from "react-icons/fi"
 import { z } from "zod"
 
@@ -26,6 +26,7 @@ import {
   PaginationPrevTrigger,
   PaginationRoot,
 } from "@/components/ui/pagination.tsx"
+import { useDebounce } from "@/hooks/useDebounce"
 import { getMonitoringTypeName } from "@/utils/monitoring"
 
 const monitoringsSearchSchema = z.object({
@@ -65,6 +66,27 @@ function MonitoringsTable() {
   const sortBy = search.sortBy ?? "created"
   const sortOrder = search.sortOrder ?? "desc"
   const page = search.page
+
+  // Local state for immediate input updates
+  const [localSearchQuery, setLocalSearchQuery] = useState(searchQuery)
+  const debouncedSearchQuery = useDebounce(localSearchQuery, 300)
+
+  // Sync debounced value to URL params
+  useEffect(() => {
+    if (debouncedSearchQuery !== searchQuery) {
+      navigate({
+        search: (prev) => ({
+          ...prev,
+          search: debouncedSearchQuery || undefined,
+        }),
+      })
+    }
+  }, [debouncedSearchQuery, searchQuery, navigate])
+
+  // Sync URL changes back to local state (e.g., browser back button)
+  useEffect(() => {
+    setLocalSearchQuery(searchQuery)
+  }, [searchQuery])
 
   const { data, isLoading } = useQuery({
     ...getMonitoringsQueryOptions(),
@@ -171,10 +193,8 @@ function MonitoringsTable() {
         <HStack gap={2} flexWrap="wrap">
           <Input
             placeholder="Search by name..."
-            value={searchQuery}
-            onChange={(e) =>
-              updateFilters({ search: e.target.value || undefined })
-            }
+            value={localSearchQuery}
+            onChange={(e) => setLocalSearchQuery(e.target.value)}
             maxW="250px"
             size="sm"
           />
