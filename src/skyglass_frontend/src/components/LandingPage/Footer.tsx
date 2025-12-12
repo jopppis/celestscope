@@ -20,8 +20,7 @@ export default function Footer() {
               </Text>
             </Flex>
             <Text fontSize="sm" color="whiteAlpha.600" lineHeight="1.7">
-              Democratizing access to Earth observation insights through
-              satellite imagery and AI.
+              Satellite imagery monitoring using sky as your spyglass.
             </Text>
           </Box>
 

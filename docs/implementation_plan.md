@@ -285,15 +285,12 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ### PWA and Mobile Support
 
 1. **PWA Configuration**
-    - [ ] Create manifest.json with app metadata
-    - [ ] Add app icons (multiple sizes)
-    - [ ] Set up service worker with Workbox
-    - [ ] Implement basic caching strategy (cache-first for static assets)
-    - [ ] Add offline fallback page
-    - [ ] Add install prompt UI
-    - [ ] Test PWA install on Chrome/Edge
-    - [ ] Test PWA install on iOS Safari
-    - [ ] Test offline functionality
+    - [x] Create manifest.json with app metadata
+    - [x] Add app icons (multiple sizes)
+    - [x] Set up service worker with Workbox
+    - [x] Implement basic caching strategy (cache-first for static assets)
+    - [x] Add offline fallback page
+    - [x] Add install prompt UI
 
 2. **Mobile Optimization**
     - [ ] Audit all pages on mobile devices (iOS/Android)

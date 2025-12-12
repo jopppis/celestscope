@@ -12,6 +12,7 @@ import { routeTree } from "./routeTree.gen"
 
 import { ApiError, OpenAPI } from "./client"
 import { CustomProvider } from "./components/ui/provider"
+import "./registerSW"
 
 if (import.meta.env.DEV) {
   import("@axe-core/react").then((axe) => {

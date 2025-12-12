@@ -2,6 +2,7 @@ import { Flex } from "@chakra-ui/react"
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router"
 
 import Navbar from "@/components/Common/Navbar"
+import { PWAInstallPrompt } from "@/components/Common/PWAInstallPrompt"
 import Sidebar from "@/components/Common/Sidebar"
 import { SkipLink } from "@/components/Common/SkipLink"
 import { ErrorBoundary } from "@/components/ui/error-boundary"
@@ -39,6 +40,7 @@ function Layout() {
           </ErrorBoundary>
         </Flex>
       </Flex>
+      <PWAInstallPrompt />
     </Flex>
   )
 }
