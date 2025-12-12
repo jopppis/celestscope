@@ -4,6 +4,7 @@ import { Outlet, createFileRoute, redirect } from "@tanstack/react-router"
 import Navbar from "@/components/Common/Navbar"
 import Sidebar from "@/components/Common/Sidebar"
 import { SkipLink } from "@/components/Common/SkipLink"
+import { ErrorBoundary } from "@/components/ui/error-boundary"
 import { isLoggedIn } from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/dashboard")({
@@ -33,7 +34,9 @@ function Layout() {
           p={4}
           overflowY="auto"
         >
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </Flex>
       </Flex>
     </Flex>
