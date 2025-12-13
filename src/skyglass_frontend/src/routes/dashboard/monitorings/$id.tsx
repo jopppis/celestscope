@@ -14,7 +14,15 @@ import {
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { FiArrowLeft, FiDownload } from "react-icons/fi"
+import {
+  FiArrowLeft,
+  FiBell,
+  FiDownload,
+  FiFileText,
+  FiImage,
+  FiInfo,
+  FiMapPin,
+} from "react-icons/fi"
 import { z } from "zod"
 
 import {
@@ -216,15 +224,38 @@ function MonitoringDetail() {
       <Separator mb={6} />
 
       <Tabs.Root value={tab} onValueChange={handleTabChange} variant="enclosed">
-        <Box overflowX="auto" pb={1}>
-          <Tabs.List flexWrap="nowrap" minW="max-content">
-            <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
-            <Tabs.Trigger value="aois">AOIs</Tabs.Trigger>
-            <Tabs.Trigger value="scenes">Scenes</Tabs.Trigger>
-            <Tabs.Trigger value="interpretations">Interpretations</Tabs.Trigger>
-            <Tabs.Trigger value="notifications">Notifications</Tabs.Trigger>
-          </Tabs.List>
-        </Box>
+        <Tabs.List>
+          <Tabs.Trigger value="overview">
+            <FiInfo />
+            <Text display={{ base: "none", md: "inline" }} ml={1}>
+              Overview
+            </Text>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="aois">
+            <FiMapPin />
+            <Text display={{ base: "none", md: "inline" }} ml={1}>
+              AOIs
+            </Text>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="scenes">
+            <FiImage />
+            <Text display={{ base: "none", md: "inline" }} ml={1}>
+              Scenes
+            </Text>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="interpretations">
+            <FiFileText />
+            <Text display={{ base: "none", md: "inline" }} ml={1}>
+              Interpretations
+            </Text>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="notifications">
+            <FiBell />
+            <Text display={{ base: "none", md: "inline" }} ml={1}>
+              Notifications
+            </Text>
+          </Tabs.Trigger>
+        </Tabs.List>
 
         <Tabs.Content value="overview">
           <Box p={4}>

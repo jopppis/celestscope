@@ -1,5 +1,15 @@
-import { Container, Heading, Tabs } from "@chakra-ui/react"
+import { Container, Heading, Tabs, Text } from "@chakra-ui/react"
 import { createFileRoute } from "@tanstack/react-router"
+import type { ElementType } from "react"
+import {
+  FiAlertTriangle,
+  FiBell,
+  FiDownload,
+  FiInfo,
+  FiLock,
+  FiSun,
+  FiUser,
+} from "react-icons/fi"
 
 import About from "@/components/UserSettings/About"
 import Appearance from "@/components/UserSettings/Appearance"
@@ -10,14 +20,51 @@ import Notifications from "@/components/UserSettings/Notifications"
 import UserInformation from "@/components/UserSettings/UserInformation"
 import useAuth from "@/hooks/useAuth"
 
-const tabsConfig = [
-  { value: "my-profile", title: "My profile", component: UserInformation },
-  { value: "password", title: "Password", component: ChangePassword },
-  { value: "notifications", title: "Notifications", component: Notifications },
-  { value: "data-export", title: "Data Export", component: DataExport },
-  { value: "appearance", title: "Appearance", component: Appearance },
-  { value: "about", title: "About", component: About },
-  { value: "danger-zone", title: "Danger zone", component: DeleteAccount },
+interface TabConfig {
+  value: string
+  title: string
+  icon: ElementType
+  component: ElementType
+}
+
+const tabsConfig: TabConfig[] = [
+  {
+    value: "my-profile",
+    title: "Profile",
+    icon: FiUser,
+    component: UserInformation,
+  },
+  {
+    value: "password",
+    title: "Password",
+    icon: FiLock,
+    component: ChangePassword,
+  },
+  {
+    value: "notifications",
+    title: "Notifications",
+    icon: FiBell,
+    component: Notifications,
+  },
+  {
+    value: "data-export",
+    title: "Export",
+    icon: FiDownload,
+    component: DataExport,
+  },
+  {
+    value: "appearance",
+    title: "Appearance",
+    icon: FiSun,
+    component: Appearance,
+  },
+  { value: "about", title: "About", icon: FiInfo, component: About },
+  {
+    value: "danger-zone",
+    title: "Danger",
+    icon: FiAlertTriangle,
+    component: DeleteAccount,
+  },
 ]
 
 export const Route = createFileRoute("/dashboard/settings")({
@@ -45,7 +92,10 @@ function UserSettings() {
         <Tabs.List>
           {finalTabs.map((tab) => (
             <Tabs.Trigger key={tab.value} value={tab.value}>
-              {tab.title}
+              <tab.icon />
+              <Text display={{ base: "none", md: "inline" }} ml={1}>
+                {tab.title}
+              </Text>
             </Tabs.Trigger>
           ))}
         </Tabs.List>

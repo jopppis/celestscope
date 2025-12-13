@@ -53,19 +53,6 @@ const About = () => {
           </Heading>
           <VStack align="start" gap={2}>
             <Text fontSize="sm">
-              Built using{" "}
-              <Link
-                href="https://github.com/fastapi/full-stack-fastapi-template"
-                target="_blank"
-                rel="noopener noreferrer"
-                color="teal.500"
-                fontWeight="medium"
-              >
-                Full Stack FastAPI Template
-              </Link>
-              .
-            </Text>
-            <Text fontSize="sm">
               Satellite imagery provided by{" "}
               <Link
                 href="https://sentinels.copernicus.eu/copernicus/sentinel-2"
@@ -101,6 +88,19 @@ const About = () => {
                 fontWeight="medium"
               >
                 MapLibre GL JS
+              </Link>
+              .
+            </Text>
+            <Text fontSize="sm">
+              Built using{" "}
+              <Link
+                href="https://github.com/fastapi/full-stack-fastapi-template"
+                target="_blank"
+                rel="noopener noreferrer"
+                color="teal.500"
+                fontWeight="medium"
+              >
+                Full Stack FastAPI Template
               </Link>
               .
             </Text>

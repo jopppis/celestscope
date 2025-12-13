@@ -1,5 +1,6 @@
-import { Box, Container, Heading, Tabs } from "@chakra-ui/react"
+import { Box, Container, Heading, Tabs, Text } from "@chakra-ui/react"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { FiActivity, FiClock, FiEye, FiImage, FiUsers } from "react-icons/fi"
 import { z } from "zod"
 
 import AdminDashboard from "@/components/Admin/AdminDashboard"
@@ -59,11 +60,36 @@ function Admin() {
 
       <Tabs.Root value={tab} onValueChange={handleTabChange} variant="enclosed">
         <Tabs.List>
-          <Tabs.Trigger value="dashboard">Dashboard</Tabs.Trigger>
-          <Tabs.Trigger value="users">Users Management</Tabs.Trigger>
-          <Tabs.Trigger value="monitorings">Monitoring Management</Tabs.Trigger>
-          <Tabs.Trigger value="scenes">Scene Management</Tabs.Trigger>
-          <Tabs.Trigger value="scheduler">Scheduler Management</Tabs.Trigger>
+          <Tabs.Trigger value="dashboard">
+            <FiActivity />
+            <Text display={{ base: "none", md: "inline" }} ml={1}>
+              Dashboard
+            </Text>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="users">
+            <FiUsers />
+            <Text display={{ base: "none", md: "inline" }} ml={1}>
+              Users
+            </Text>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="monitorings">
+            <FiEye />
+            <Text display={{ base: "none", md: "inline" }} ml={1}>
+              Monitorings
+            </Text>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="scenes">
+            <FiImage />
+            <Text display={{ base: "none", md: "inline" }} ml={1}>
+              Scenes
+            </Text>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="scheduler">
+            <FiClock />
+            <Text display={{ base: "none", md: "inline" }} ml={1}>
+              Scheduler
+            </Text>
+          </Tabs.Trigger>
         </Tabs.List>
 
         <Tabs.Content value="dashboard">

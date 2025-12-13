@@ -44,20 +44,22 @@ repos:
           - "types-pillow==10.2.0.20240822"
           - "slowapi==0.1.9"
 
-  - repo: local
+  - repo: https://github.com/biomejs/pre-commit
+    rev: "v0.6.0"
     hooks:
       - id: biome-check
-        name: Biome Check
-        entry: bash -c 'cd src/skyglass_frontend && npm run lint'
-        language: system
-        files: "^src/skyglass_frontend/.*\\.(jsx?|tsx?|c(js|ts)|m(js|ts)|d\\.(ts|cts|mts)|jsonc?|css|svelte|vue|astro|graphql|gql)$"
-        pass_filenames: false
+        additional_dependencies: ["@biomejs/biome@1.9.4"]
+        args: ["--config-path=src/skyglass_frontend/biome.json", "--unsafe"]
+        files: "^src/skyglass_frontend/.*\\.(jsx?|tsx?|json|css)$"
+        exclude: "^src/skyglass_frontend/(src/client/|src/routeTree\\.gen\\.ts)"
 
+  - repo: local
+    hooks:
       - id: typescript-check
         name: TypeScript Check
-        entry: bash -c 'cd src/skyglass_frontend && npx tsc --noEmit'
+        entry: bash -c 'cd src/skyglass_frontend && npx tsc -p tsconfig.build.json --noEmit'
         language: system
-        files: "^src/skyglass_frontend/.*\\.(jsx?|tsx?|c(js|ts)|m(js|ts)|d\\.(ts|cts|mts)|jsonc?|css|svelte|vue|astro|graphql|gql)$"
+        files: "^src/skyglass_frontend/.*\\.(tsx?|json)$"
         pass_filenames: false
 
 ci:
