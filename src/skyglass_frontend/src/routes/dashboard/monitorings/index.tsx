@@ -1,5 +1,6 @@
 import {
   Badge,
+  Box,
   Button,
   Container,
   EmptyState,
@@ -276,71 +277,73 @@ function MonitoringsTable() {
         </EmptyState.Root>
       ) : (
         <>
-          <Table.Root size={{ base: "sm", md: "md" }}>
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeader
-                  cursor="pointer"
-                  onClick={() => handleSort("name")}
-                  _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
-                >
-                  <HStack gap={1}>
-                    <Text>Name</Text>
-                    {getSortIcon("name")}
-                  </HStack>
-                </Table.ColumnHeader>
-                <Table.ColumnHeader>Type</Table.ColumnHeader>
-                <Table.ColumnHeader>Status</Table.ColumnHeader>
-                <Table.ColumnHeader
-                  cursor="pointer"
-                  onClick={() => handleSort("created")}
-                  _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
-                >
-                  <HStack gap={1}>
-                    <Text>Created</Text>
-                    {getSortIcon("created")}
-                  </HStack>
-                </Table.ColumnHeader>
-                <Table.ColumnHeader>Actions</Table.ColumnHeader>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {monitorings.map((monitoring) => (
-                <Table.Row
-                  key={monitoring.id}
-                  onClick={() =>
-                    navigate({
-                      to: "/dashboard/monitorings/$id",
-                      params: { id: monitoring.id },
-                      search: { tab: "overview" },
-                    })
-                  }
-                  cursor="pointer"
-                  _hover={{ bg: "gray.50", _dark: { bg: "gray.700" } }}
-                >
-                  <Table.Cell truncate maxW="sm" fontWeight="medium">
-                    {monitoring.name}
-                  </Table.Cell>
-                  <Table.Cell truncate maxW="sm">
-                    {getMonitoringTypeName(monitoring.monitoring_type)}
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Badge
-                      colorPalette={monitoring.active ? "green" : "gray"}
-                      variant="solid"
-                      size="sm"
-                    >
-                      {monitoring.active ? "Active" : "Inactive"}
-                    </Badge>
-                  </Table.Cell>
-                  <Table.Cell>{formatDate(monitoring.created_at)}</Table.Cell>
-                  <Table.Cell onClick={(e) => e.stopPropagation()}>
-                    <MonitoringActionsMenu monitoring={monitoring} />
-                  </Table.Cell>
+          <Box overflowX="auto">
+            <Table.Root size={{ base: "sm", md: "md" }}>
+              <Table.Header>
+                <Table.Row>
+                  <Table.ColumnHeader
+                    cursor="pointer"
+                    onClick={() => handleSort("name")}
+                    _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+                  >
+                    <HStack gap={1}>
+                      <Text>Name</Text>
+                      {getSortIcon("name")}
+                    </HStack>
+                  </Table.ColumnHeader>
+                  <Table.ColumnHeader>Type</Table.ColumnHeader>
+                  <Table.ColumnHeader>Status</Table.ColumnHeader>
+                  <Table.ColumnHeader
+                    cursor="pointer"
+                    onClick={() => handleSort("created")}
+                    _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+                  >
+                    <HStack gap={1}>
+                      <Text>Created</Text>
+                      {getSortIcon("created")}
+                    </HStack>
+                  </Table.ColumnHeader>
+                  <Table.ColumnHeader>Actions</Table.ColumnHeader>
                 </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
+              </Table.Header>
+              <Table.Body>
+                {monitorings.map((monitoring) => (
+                  <Table.Row
+                    key={monitoring.id}
+                    onClick={() =>
+                      navigate({
+                        to: "/dashboard/monitorings/$id",
+                        params: { id: monitoring.id },
+                        search: { tab: "overview" },
+                      })
+                    }
+                    cursor="pointer"
+                    _hover={{ bg: "gray.50", _dark: { bg: "gray.700" } }}
+                  >
+                    <Table.Cell truncate maxW="sm" fontWeight="medium">
+                      {monitoring.name}
+                    </Table.Cell>
+                    <Table.Cell truncate maxW="sm">
+                      {getMonitoringTypeName(monitoring.monitoring_type)}
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Badge
+                        colorPalette={monitoring.active ? "green" : "gray"}
+                        variant="solid"
+                        size="sm"
+                      >
+                        {monitoring.active ? "Active" : "Inactive"}
+                      </Badge>
+                    </Table.Cell>
+                    <Table.Cell>{formatDate(monitoring.created_at)}</Table.Cell>
+                    <Table.Cell onClick={(e) => e.stopPropagation()}>
+                      <MonitoringActionsMenu monitoring={monitoring} />
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table.Root>
+          </Box>
           <Flex
             justify="space-between"
             align="center"

@@ -158,32 +158,47 @@ function MonitoringDetail() {
         Back
       </Button>
 
-      <Flex justifyContent="space-between" alignItems="start" mb={6}>
+      <Flex
+        direction={{ base: "column", md: "row" }}
+        justifyContent="space-between"
+        alignItems={{ base: "stretch", md: "start" }}
+        gap={4}
+        mb={6}
+      >
         <VStack align="start" gap={2}>
-          <HStack>
-            <Heading size="xl">{monitoring.name}</Heading>
+          <Flex
+            direction={{ base: "column", sm: "row" }}
+            align={{ base: "start", sm: "center" }}
+            gap={2}
+          >
+            <Heading size={{ base: "lg", md: "xl" }}>{monitoring.name}</Heading>
             <Badge
               colorPalette={monitoring.active ? "green" : "gray"}
               variant="solid"
             >
               {monitoring.active ? "Active" : "Inactive"}
             </Badge>
-          </HStack>
+          </Flex>
           {monitoring.description && (
             <Text color="gray.600">{monitoring.description}</Text>
           )}
-          <HStack gap={4} fontSize="sm" color="gray.500">
+          <Flex
+            direction={{ base: "column", sm: "row" }}
+            gap={{ base: 1, sm: 4 }}
+            fontSize="sm"
+            color="gray.500"
+          >
             <Text>
               Created: {new Date(monitoring.created_at).toLocaleDateString()}
             </Text>
-            <Text>•</Text>
+            <Text display={{ base: "none", sm: "block" }}>•</Text>
             <Text>
               Updated: {new Date(monitoring.updated_at).toLocaleDateString()}
             </Text>
-          </HStack>
+          </Flex>
         </VStack>
 
-        <HStack gap={2}>
+        <HStack gap={2} flexWrap="wrap">
           <Button
             variant="outline"
             colorPalette="blue"
@@ -201,13 +216,15 @@ function MonitoringDetail() {
       <Separator mb={6} />
 
       <Tabs.Root value={tab} onValueChange={handleTabChange} variant="enclosed">
-        <Tabs.List>
-          <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
-          <Tabs.Trigger value="aois">AOIs</Tabs.Trigger>
-          <Tabs.Trigger value="scenes">Scenes</Tabs.Trigger>
-          <Tabs.Trigger value="interpretations">Interpretations</Tabs.Trigger>
-          <Tabs.Trigger value="notifications">Notifications</Tabs.Trigger>
-        </Tabs.List>
+        <Box overflowX="auto" pb={1}>
+          <Tabs.List flexWrap="nowrap" minW="max-content">
+            <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+            <Tabs.Trigger value="aois">AOIs</Tabs.Trigger>
+            <Tabs.Trigger value="scenes">Scenes</Tabs.Trigger>
+            <Tabs.Trigger value="interpretations">Interpretations</Tabs.Trigger>
+            <Tabs.Trigger value="notifications">Notifications</Tabs.Trigger>
+          </Tabs.List>
+        </Box>
 
         <Tabs.Content value="overview">
           <Box p={4}>

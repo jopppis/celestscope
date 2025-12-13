@@ -10,6 +10,51 @@ interface MapControlsProps {
   hideSceneControls?: boolean
 }
 
+interface LegendButtonProps {
+  color: string
+  dashed?: boolean
+  title: string
+  onClick: () => void
+}
+
+const LegendButton = ({ color, dashed, title, onClick }: LegendButtonProps) => (
+  <Box
+    as="button"
+    minW="44px"
+    minH="44px"
+    display="flex"
+    alignItems="center"
+    justifyContent="center"
+    cursor="pointer"
+    title={title}
+    aria-label={title}
+    onClick={onClick}
+    _hover={{ bg: "blackAlpha.100", _dark: { bg: "whiteAlpha.100" } }}
+    borderRadius="md"
+  >
+    {dashed ? (
+      <svg
+        width="20"
+        height="4"
+        style={{ overflow: "visible" }}
+        aria-hidden="true"
+      >
+        <line
+          x1="0"
+          y1="2"
+          x2="20"
+          y2="2"
+          stroke={color}
+          strokeWidth="3"
+          strokeDasharray="4,3"
+        />
+      </svg>
+    ) : (
+      <Box w="20px" h="4px" bg={color} borderRadius="sm" />
+    )}
+  </Box>
+)
+
 const MapControls = ({
   showAOIs,
   showScenes,
@@ -26,137 +71,89 @@ const MapControls = ({
       left="4"
       bg="white"
       _dark={{ bg: "gray.800" }}
-      p="3"
+      p="2"
       borderRadius="md"
       boxShadow="lg"
       zIndex="1"
-      minW="200px"
     >
-      <Box display="flex" flexDirection="column" gap="2">
+      <Box display="flex" flexDirection="column" gap="1">
         <Box display="flex" alignItems="center">
-          <Box display="flex" alignItems="center" gap="2" w="80px">
+          <Box
+            as="label"
+            display="flex"
+            alignItems="center"
+            gap="2"
+            minW="90px"
+            minH="44px"
+            px="2"
+            cursor="pointer"
+            _hover={{ bg: "blackAlpha.50", _dark: { bg: "whiteAlpha.50" } }}
+            borderRadius="md"
+          >
             <input
               type="checkbox"
               id="show-aois"
               checked={showAOIs}
               onChange={(e) => onToggleAOIs(e.target.checked)}
-              style={{ cursor: "pointer" }}
+              style={{ cursor: "pointer", width: "18px", height: "18px" }}
             />
-            <label
-              htmlFor="show-aois"
-              style={{ fontSize: "13px", cursor: "pointer" }}
-            >
-              AOIs
-            </label>
+            <span style={{ fontSize: "14px" }}>AOIs</span>
           </Box>
-          <Box display="flex" alignItems="center" gap="1.5">
-            <Box
-              w="16px"
-              h="2px"
-              bg="#22c55e"
-              cursor="pointer"
+          <Box display="flex" alignItems="center">
+            <LegendButton
+              color="#22c55e"
               title="Zoom to active AOIs"
               onClick={() => onZoomToAOIs?.(true)}
-              _hover={{ opacity: 0.7 }}
             />
-            <Box
-              w="16px"
-              h="2px"
-              bg="#6b7280"
-              cursor="pointer"
+            <LegendButton
+              color="#6b7280"
               title="Zoom to inactive AOIs"
               onClick={() => onZoomToAOIs?.(false)}
-              _hover={{ opacity: 0.7 }}
             />
           </Box>
         </Box>
         {!hideSceneControls && (
           <Box display="flex" alignItems="center">
-            <Box display="flex" alignItems="center" gap="2" w="80px">
+            <Box
+              as="label"
+              display="flex"
+              alignItems="center"
+              gap="2"
+              minW="90px"
+              minH="44px"
+              px="2"
+              cursor="pointer"
+              _hover={{ bg: "blackAlpha.50", _dark: { bg: "whiteAlpha.50" } }}
+              borderRadius="md"
+            >
               <input
                 type="checkbox"
                 id="show-scenes"
                 checked={showScenes}
                 onChange={(e) => onToggleScenes(e.target.checked)}
-                style={{ cursor: "pointer" }}
+                style={{ cursor: "pointer", width: "18px", height: "18px" }}
               />
-              <label
-                htmlFor="show-scenes"
-                style={{ fontSize: "13px", cursor: "pointer" }}
-              >
-                Scenes
-              </label>
+              <span style={{ fontSize: "14px" }}>Scenes</span>
             </Box>
-            <Box display="flex" alignItems="center" gap="1.5">
-              <Box
-                cursor="pointer"
+            <Box display="flex" alignItems="center">
+              <LegendButton
+                color="#22c55e"
+                dashed
                 title="Zoom to processed scenes"
                 onClick={() => onZoomToScenes?.("processed")}
-                _hover={{ opacity: 0.7 }}
-              >
-                <svg
-                  width="16"
-                  height="2"
-                  style={{ overflow: "visible" }}
-                  aria-hidden="true"
-                >
-                  <line
-                    x1="0"
-                    y1="1"
-                    x2="16"
-                    y2="1"
-                    stroke="#22c55e"
-                    strokeWidth="2"
-                    strokeDasharray="3,2"
-                  />
-                </svg>
-              </Box>
-              <Box
-                cursor="pointer"
+              />
+              <LegendButton
+                color="#eab308"
+                dashed
                 title="Zoom to unprocessed scenes"
                 onClick={() => onZoomToScenes?.("unprocessed")}
-                _hover={{ opacity: 0.7 }}
-              >
-                <svg
-                  width="16"
-                  height="2"
-                  style={{ overflow: "visible" }}
-                  aria-hidden="true"
-                >
-                  <line
-                    x1="0"
-                    y1="1"
-                    x2="16"
-                    y2="1"
-                    stroke="#eab308"
-                    strokeWidth="2"
-                    strokeDasharray="3,2"
-                  />
-                </svg>
-              </Box>
-              <Box
-                cursor="pointer"
+              />
+              <LegendButton
+                color="#ef4444"
+                dashed
                 title="Zoom to alert scenes"
                 onClick={() => onZoomToScenes?.("alert")}
-                _hover={{ opacity: 0.7 }}
-              >
-                <svg
-                  width="16"
-                  height="2"
-                  style={{ overflow: "visible" }}
-                  aria-hidden="true"
-                >
-                  <line
-                    x1="0"
-                    y1="1"
-                    x2="16"
-                    y2="1"
-                    stroke="#ef4444"
-                    strokeWidth="2"
-                    strokeDasharray="3,2"
-                  />
-                </svg>
-              </Box>
+              />
             </Box>
           </Box>
         )}

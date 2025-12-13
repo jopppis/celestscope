@@ -579,7 +579,7 @@ const DrawingModeCard = ({
   return (
     <Box
       position="fixed"
-      top="100px"
+      top={{ base: "80px", md: "100px" }}
       left="50%"
       transform="translateX(-50%)"
       zIndex="1000"
@@ -587,8 +587,8 @@ const DrawingModeCard = ({
       _dark={{ bg: "gray.800" }}
       borderRadius="xl"
       boxShadow="xl"
-      p={6}
-      minW="400px"
+      p={{ base: 4, md: 6 }}
+      w={{ base: "calc(100% - 32px)", sm: "400px", md: "450px" }}
       maxW="500px"
     >
       <VStack gap={4} align="stretch">

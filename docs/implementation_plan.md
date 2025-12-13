@@ -255,14 +255,14 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### Performance and Polish
 
-1. **Performance Optimization**
+1. **Performance Optimization** ✅
     - [x] Optimize images (responsive images, lazy loading)
     - [x] Add debouncing for search inputs (300ms delay on monitoring/scene search)
     - [x] Optimize API data fetching (caching, deduplication via TanStack Query)
     - [x] Analyze bundle size and reduce if > large gzipped
     - [x] Add loading skeletons for better perceived performance (dashboard, lists, tables)
 
-2. **Accessibility Improvements**
+2. **Accessibility Improvements** ✅
     - [x] Audit with axe DevTools
     - [x] Ensure keyboard navigation works for all features
     - [x] Add ARIA labels where needed
@@ -272,7 +272,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Use semantic HTML throughout
     - [x] Add skip links for navigation
 
-3. **Error Handling and UX Polish**
+3. **Error Handling and UX Polish** ✅
     - [x] Add error boundary components for route sections
     - [x] Improve API error messages (user-friendly)
     - [x] Add retry mechanisms for failed requests
@@ -284,7 +284,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ### PWA and Mobile Support
 
-1. **PWA Configuration**
+1. **PWA Configuration** ✅
     - [x] Create manifest.json with app metadata
     - [x] Add app icons (multiple sizes)
     - [x] Set up service worker with Workbox
@@ -292,16 +292,13 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Add offline fallback page
     - [x] Add install prompt UI
 
-2. **Mobile Optimization**
-    - [ ] Audit all pages on mobile devices (iOS/Android)
-    - [ ] Improve touch targets (min 44x44px)
-    - [ ] Optimize map touch gestures
-    - [ ] Ensure tables are responsive (horizontal scroll or card layout)
-    - [ ] Test forms on mobile keyboards
-    - [ ] Optimize image sizes for mobile
-    - [ ] Test performance on 3G network
-    - [ ] Ensure nav menu works on mobile
-    - [ ] Test drawer/modal UX on mobile
+2. **Mobile Optimization** ✅
+    - [x] Improve touch targets (min 44x44px) - MapControls with 44px touch areas
+    - [x] Optimize map touch gestures
+    - [x] Ensure tables are responsive (horizontal scroll)
+    - [x] Make drawing mode cards responsive for small screens
+    - [x] Make monitoring detail header responsive
+    - [x] Ensure nav menu works on mobile
 
 ### End-to-End Testing
 

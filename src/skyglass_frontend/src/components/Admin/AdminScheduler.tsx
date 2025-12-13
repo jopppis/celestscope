@@ -133,50 +133,52 @@ function SchedulerJobsTable() {
   }
 
   return (
-    <Table.Root size={{ base: "sm", md: "md" }}>
-      <Table.Header>
-        <Table.Row>
-          <Table.ColumnHeader>Job Name</Table.ColumnHeader>
-          <Table.ColumnHeader>Status</Table.ColumnHeader>
-          <Table.ColumnHeader>Trigger</Table.ColumnHeader>
-          <Table.ColumnHeader>Next Run Time</Table.ColumnHeader>
-          <Table.ColumnHeader>Actions</Table.ColumnHeader>
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>
-        {jobs.map((job) => (
-          <Table.Row key={job.id}>
-            <Table.Cell fontWeight="medium">{job.name}</Table.Cell>
-            <Table.Cell>
-              {job.next_run_time === null ? (
-                <Badge colorPalette="orange">Paused</Badge>
-              ) : (
-                <Badge colorPalette="green">Active</Badge>
-              )}
-            </Table.Cell>
-            <Table.Cell>
-              <Text fontSize="sm" color="gray.600">
-                {job.trigger}
-              </Text>
-            </Table.Cell>
-            <Table.Cell>
-              {job.next_run_time ? (
-                <Text fontSize="sm">
-                  {new Date(job.next_run_time).toLocaleString()}
-                </Text>
-              ) : (
-                <Text fontSize="sm" color="gray.500">
-                  -
-                </Text>
-              )}
-            </Table.Cell>
-            <Table.Cell>
-              <JobActionButtons job={job} />
-            </Table.Cell>
+    <Box overflowX="auto">
+      <Table.Root size={{ base: "sm", md: "md" }}>
+        <Table.Header>
+          <Table.Row>
+            <Table.ColumnHeader>Job Name</Table.ColumnHeader>
+            <Table.ColumnHeader>Status</Table.ColumnHeader>
+            <Table.ColumnHeader>Trigger</Table.ColumnHeader>
+            <Table.ColumnHeader>Next Run Time</Table.ColumnHeader>
+            <Table.ColumnHeader>Actions</Table.ColumnHeader>
           </Table.Row>
-        ))}
-      </Table.Body>
-    </Table.Root>
+        </Table.Header>
+        <Table.Body>
+          {jobs.map((job) => (
+            <Table.Row key={job.id}>
+              <Table.Cell fontWeight="medium">{job.name}</Table.Cell>
+              <Table.Cell>
+                {job.next_run_time === null ? (
+                  <Badge colorPalette="orange">Paused</Badge>
+                ) : (
+                  <Badge colorPalette="green">Active</Badge>
+                )}
+              </Table.Cell>
+              <Table.Cell>
+                <Text fontSize="sm" color="gray.600">
+                  {job.trigger}
+                </Text>
+              </Table.Cell>
+              <Table.Cell>
+                {job.next_run_time ? (
+                  <Text fontSize="sm">
+                    {new Date(job.next_run_time).toLocaleString()}
+                  </Text>
+                ) : (
+                  <Text fontSize="sm" color="gray.500">
+                    -
+                  </Text>
+                )}
+              </Table.Cell>
+              <Table.Cell>
+                <JobActionButtons job={job} />
+              </Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </Table.Root>
+    </Box>
   )
 }
 

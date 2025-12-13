@@ -1,5 +1,6 @@
 import {
   Badge,
+  Box,
   Flex,
   HStack,
   Input,
@@ -188,72 +189,76 @@ function UsersTable({ page, setPage }: UsersTableProps) {
         </HStack>
       </VStack>
 
-      <Table.Root size={{ base: "sm", md: "md" }}>
-        <Table.Header>
-          <Table.Row>
-            <Table.ColumnHeader
-              w="sm"
-              cursor="pointer"
-              onClick={() => handleSort("full_name")}
-              _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
-            >
-              <HStack gap={1}>
-                <Text>Full name</Text>
-                {getSortIcon("full_name")}
-              </HStack>
-            </Table.ColumnHeader>
-            <Table.ColumnHeader
-              w="sm"
-              cursor="pointer"
-              onClick={() => handleSort("email")}
-              _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
-            >
-              <HStack gap={1}>
-                <Text>Email</Text>
-                {getSortIcon("email")}
-              </HStack>
-            </Table.ColumnHeader>
-            <Table.ColumnHeader
-              w="sm"
-              cursor="pointer"
-              onClick={() => handleSort("role")}
-              _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
-            >
-              <HStack gap={1}>
-                <Text>Role</Text>
-                {getSortIcon("role")}
-              </HStack>
-            </Table.ColumnHeader>
-            <Table.ColumnHeader w="sm">Status</Table.ColumnHeader>
-            <Table.ColumnHeader w="sm">Actions</Table.ColumnHeader>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {users?.map((user) => (
-            <Table.Row key={user.id}>
-              <Table.Cell color={!user.full_name ? "gray" : "inherit"}>
-                {user.full_name || "N/A"}
-                {currentUser?.id === user.id && (
-                  <Badge ml="1" colorScheme="teal">
-                    You
-                  </Badge>
-                )}
-              </Table.Cell>
-              <Table.Cell truncate maxW="sm">
-                {user.email}
-              </Table.Cell>
-              <Table.Cell>{user.role || "FREE"}</Table.Cell>
-              <Table.Cell>{user.is_active ? "Active" : "Inactive"}</Table.Cell>
-              <Table.Cell>
-                <UserActionsMenu
-                  user={user}
-                  disabled={currentUser?.id === user.id}
-                />
-              </Table.Cell>
+      <Box overflowX="auto">
+        <Table.Root size={{ base: "sm", md: "md" }}>
+          <Table.Header>
+            <Table.Row>
+              <Table.ColumnHeader
+                w="sm"
+                cursor="pointer"
+                onClick={() => handleSort("full_name")}
+                _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+              >
+                <HStack gap={1}>
+                  <Text>Full name</Text>
+                  {getSortIcon("full_name")}
+                </HStack>
+              </Table.ColumnHeader>
+              <Table.ColumnHeader
+                w="sm"
+                cursor="pointer"
+                onClick={() => handleSort("email")}
+                _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+              >
+                <HStack gap={1}>
+                  <Text>Email</Text>
+                  {getSortIcon("email")}
+                </HStack>
+              </Table.ColumnHeader>
+              <Table.ColumnHeader
+                w="sm"
+                cursor="pointer"
+                onClick={() => handleSort("role")}
+                _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+              >
+                <HStack gap={1}>
+                  <Text>Role</Text>
+                  {getSortIcon("role")}
+                </HStack>
+              </Table.ColumnHeader>
+              <Table.ColumnHeader w="sm">Status</Table.ColumnHeader>
+              <Table.ColumnHeader w="sm">Actions</Table.ColumnHeader>
             </Table.Row>
-          ))}
-        </Table.Body>
-      </Table.Root>
+          </Table.Header>
+          <Table.Body>
+            {users?.map((user) => (
+              <Table.Row key={user.id}>
+                <Table.Cell color={!user.full_name ? "gray" : "inherit"}>
+                  {user.full_name || "N/A"}
+                  {currentUser?.id === user.id && (
+                    <Badge ml="1" colorScheme="teal">
+                      You
+                    </Badge>
+                  )}
+                </Table.Cell>
+                <Table.Cell truncate maxW="sm">
+                  {user.email}
+                </Table.Cell>
+                <Table.Cell>{user.role || "FREE"}</Table.Cell>
+                <Table.Cell>
+                  {user.is_active ? "Active" : "Inactive"}
+                </Table.Cell>
+                <Table.Cell>
+                  <UserActionsMenu
+                    user={user}
+                    disabled={currentUser?.id === user.id}
+                  />
+                </Table.Cell>
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </Table.Root>
+      </Box>
       <Flex
         justify="space-between"
         align="center"
