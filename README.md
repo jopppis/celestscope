@@ -4,11 +4,11 @@
 [![Backend tests](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml/badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml)
 [![Backend coverage](.github/badges/coverage-badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml)
 
-Spyglass in the sky: satellite-imagery powered monitoring for everyone.
+Satellite-imagery powered monitoring using sky as your personal spyglass.
 
 ## Overview
 
-Skyglass lets users monitor small areas using satellite imagery. Users can define an Area of Interest (AOI) and specify a thing to be monitored. The platform automatically fetches the newest satellite imagery (initially Sentinel-2, possibly commercial high-resolution sources in the future), processes it, and notifies the user whenever the defined event is detected.
+Skyglass lets users monitor real world events using satellite imagery. Users can define an Area of Interest (AOI) and specify a thing to be monitored. The platform automatically fetches the newest satellite imagery (initially Sentinel-2, possibly commercial high-resolution sources in the future), processes it, and notifies the user whenever the defined event is detected.
 
 Key objectives:
 
@@ -27,17 +27,16 @@ The monolithic backend is meant to be fast and easy to run and deploy. The whole
 ## Core Features (MVP)
 
 1. Monitoring management (AOI, monitoring definition, etc.) via web UI.
-2. High-level or natural-language monitoring definitions ("alert me when new construction appears" / list of possible events to monitor).
-3. Automatic image acquisition and pre-processing (cloud masking).
-4. Foundation-model / LLM-based scene interpretation with structured JSON output.
+2. Pre-defined and user-defined monitoring definitions ("alert me when snow is visible" / "alert me when new hexagon shaped construction with red roof appears").
+3. Automatic image acquisition and pre-processing.
+4. LLM-based scene interpretation with structured JSON output.
 5. Event detection.
-6. User notifications via e-mail.
+6. User notifications.
 
 ## Planned Extensions
 
 - Super-resolution processing for the imagery.
-- Multi-channel notifications.
-- Fetching data from commercial EO-constellations.
+- High-resolution imagery from commercial EO-constellations.
 
 ## How It Works
 
@@ -45,7 +44,7 @@ The monolithic backend is meant to be fast and easy to run and deploy. The whole
 2. New images are pre-processed and stored in (European) object storage.
 3. The pre-processed images are passed to an LLM that follows a strict schema to check if the monitored thing has happened.
 4. Analyse the LLM output and if no LLM-based detection observed, stop.
-5. Notify the user via Resend (or similar) email service.
+5. Notify the user if necessary.
 
 ## Infrastructure plans
 

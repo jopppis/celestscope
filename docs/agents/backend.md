@@ -45,13 +45,13 @@ Backend for Skyglass platform built with FastAPI, PostgreSQL, and various integr
 - **Background Tasks**: APScheduler
 - **Storage**: Hetzner S3-compatible
 - **LLM**: Vision API
-- **Email**: Resend
+- **Email**: SMTP
 - **Frontend**: React + Vite
 - **Deployment**: Docker Compose
 
 ## Security Features
 
-- JWT authentication with secure password requirements (12+ chars)
+- JWT authentication with secure password requirements
 - Rate limiting (5 login attempts/minute)
 - CORS, security headers, HTTPS enforcement
 - Signed URLs for imagery access
