@@ -166,7 +166,7 @@ For predefined types, the fixed prompt replaces `[Your monitoring definition her
 
 - **Resolution**: Sentinel-2 imagery has 10m resolution. Very small objects may not be detectable.
 - **Cloud Cover**: Heavy cloud cover can obscure the ground and prevent accurate analysis.
-- **Frequency**: Sentinel-2 revisit time is approximately 5 days (location dependent).
+- **Frequency**: Sentinel-2 revisit time is approximately 3.9 days (global average).
 - **Context**: The AI only sees a single image at a time. For change detection, it relies on its understanding of what's "normal" for the landscape type.
 - **Changes**: In the future AI might be able to see some amount of older pictures for change detection.
 

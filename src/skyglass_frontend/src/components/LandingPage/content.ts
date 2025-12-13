@@ -34,7 +34,7 @@ export interface PricingPlan {
 }
 
 export const stats: Stat[] = [
-  { label: "Satellite Revisit", value: "5 Days" },
+  { label: "Satellite Revisit", value: "3.9 days" },
   { label: "Coverage Area", value: "Global" },
   { label: "Image Resolution", value: "10m" },
   { label: "Monitoring Types", value: "Unlimited" },
@@ -117,7 +117,7 @@ export const processSteps: ProcessStep[] = [
     step: "02",
     title: "Automatic Acquisition",
     description:
-      "Our system automatically fetches fresh Sentinel-2 imagery for your area every 5 days.",
+      "Our system automatically fetches fresh Sentinel-2 imagery for your area whenever new imagery is available.",
   },
   {
     step: "03",
