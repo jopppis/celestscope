@@ -53,7 +53,7 @@ const About = () => {
           </Heading>
           <VStack align="start" gap={2}>
             <Text fontSize="sm">
-              Built on top of{" "}
+              Built using{" "}
               <Link
                 href="https://github.com/fastapi/full-stack-fastapi-template"
                 target="_blank"
