@@ -574,36 +574,77 @@ const DrawingModeCard = ({
   errors,
   monitoringName,
 }: DrawingModeCardProps) => {
-  const [showHints, setShowHints] = useState(true)
+  const [isExpanded, setIsExpanded] = useState(true)
+
+  if (!isExpanded) {
+    return (
+      <Box
+        position="fixed"
+        bottom={{ base: "16px", md: "24px" }}
+        left="50%"
+        transform="translateX(-50%)"
+        zIndex="1000"
+        bg="white"
+        _dark={{ bg: "gray.800" }}
+        borderRadius="full"
+        boxShadow="xl"
+        px={4}
+        py={2}
+      >
+        <HStack gap={3}>
+          <Button size="sm" variant="ghost" onClick={onBack}>
+            <FaChevronLeft />
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setIsExpanded(true)}
+            aria-label="Expand panel"
+          >
+            <FaChevronUp />
+            Draw AOI
+          </Button>
+          <Button
+            size="sm"
+            colorPalette="blue"
+            onClick={onContinue}
+            disabled={!canContinue}
+          >
+            Next
+            <FaChevronRight />
+          </Button>
+        </HStack>
+      </Box>
+    )
+  }
 
   return (
     <Box
       position="fixed"
-      top={{ base: "80px", md: "100px" }}
-      left="50%"
-      transform="translateX(-50%)"
+      bottom={{ base: "16px", md: "24px" }}
+      right={{ base: "16px", md: "24px" }}
       zIndex="1000"
       bg="white"
       _dark={{ bg: "gray.800" }}
       borderRadius="xl"
       boxShadow="xl"
-      p={{ base: 4, md: 6 }}
-      w={{ base: "calc(100% - 32px)", sm: "400px", md: "450px" }}
-      maxW="500px"
+      p={{ base: 3, md: 4 }}
+      w={{ base: "calc(100% - 32px)", sm: "320px", md: "360px" }}
+      maxW="400px"
     >
-      <VStack gap={4} align="stretch">
+      <VStack gap={3} align="stretch">
         <HStack justify="space-between" align="center">
-          <Text fontWeight="semibold" fontSize="lg">
+          <Text fontWeight="semibold" fontSize="md">
             Draw AOI
           </Text>
           <HStack gap={1}>
             <Button
               size="xs"
               variant="ghost"
-              onClick={() => setShowHints(!showHints)}
-              aria-label={showHints ? "Hide hints" : "Show hints"}
+              onClick={() => setIsExpanded(false)}
+              aria-label="Minimize panel"
             >
-              {showHints ? <FaChevronUp /> : <FaChevronDown />}
+              <FaChevronDown />
             </Button>
             <Button
               size="xs"
@@ -616,28 +657,25 @@ const DrawingModeCard = ({
           </HStack>
         </HStack>
 
-        {showHints && (
-          <>
-            <DrawingInstructions />
+        <DrawingInstructions />
 
-            <Field
-              invalid={!!errors.aoi_name}
-              errorText={errors.aoi_name?.message}
-              label="AOI Name"
-              helperText="Leave empty to use monitoring name"
-            >
-              <Input
-                {...register("aoi_name", {
-                  maxLength: {
-                    value: 100,
-                    message: "AOI name must not exceed 100 characters",
-                  },
-                })}
-                placeholder={monitoringName || "e.g., Northern Forest Area"}
-              />
-            </Field>
-          </>
-        )}
+        <Field
+          invalid={!!errors.aoi_name}
+          errorText={errors.aoi_name?.message}
+          label="AOI Name"
+          helperText="Leave empty to use monitoring name"
+        >
+          <Input
+            size="sm"
+            {...register("aoi_name", {
+              maxLength: {
+                value: 100,
+                message: "AOI name must not exceed 100 characters",
+              },
+            })}
+            placeholder={monitoringName || "e.g., Northern Forest Area"}
+          />
+        </Field>
 
         {drawnGeometry && (
           <AOIAreaDisplay
@@ -647,11 +685,12 @@ const DrawingModeCard = ({
         )}
 
         <HStack gap={2} justify="space-between">
-          <Button variant="ghost" onClick={onBack}>
+          <Button size="sm" variant="ghost" onClick={onBack}>
             <FaChevronLeft />
             Back
           </Button>
           <Button
+            size="sm"
             colorPalette="blue"
             onClick={onContinue}
             disabled={!canContinue}
