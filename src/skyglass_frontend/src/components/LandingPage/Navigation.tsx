@@ -3,8 +3,11 @@ import { Link as RouterLink } from "@tanstack/react-router"
 import { FiGlobe } from "react-icons/fi"
 
 import { Button } from "@/components/ui/button"
+import { isLoggedIn } from "@/hooks/useAuth"
 
 export default function Navigation() {
+  const loggedIn = isLoggedIn()
+
   return (
     <Box
       as="nav"
@@ -27,22 +30,38 @@ export default function Navigation() {
             </Text>
           </Flex>
           <Flex gap={4} align="center">
-            <RouterLink to="/login">
-              <Button variant="ghost" size="md" color="whiteAlpha.900">
-                Log In
-              </Button>
-            </RouterLink>
-            <RouterLink to="/signup">
-              <Button
-                size="md"
-                bg="cyan.400"
-                color="gray.950"
-                _hover={{ bg: "cyan.300" }}
-                fontWeight="600"
-              >
-                Get Started
-              </Button>
-            </RouterLink>
+            {loggedIn ? (
+              <RouterLink to="/dashboard">
+                <Button
+                  size="md"
+                  bg="cyan.400"
+                  color="gray.950"
+                  _hover={{ bg: "cyan.300" }}
+                  fontWeight="600"
+                >
+                  Dashboard
+                </Button>
+              </RouterLink>
+            ) : (
+              <>
+                <RouterLink to="/login">
+                  <Button variant="ghost" size="md" color="whiteAlpha.900">
+                    Log In
+                  </Button>
+                </RouterLink>
+                <RouterLink to="/signup">
+                  <Button
+                    size="md"
+                    bg="cyan.400"
+                    color="gray.950"
+                    _hover={{ bg: "cyan.300" }}
+                    fontWeight="600"
+                  >
+                    Get Started
+                  </Button>
+                </RouterLink>
+              </>
+            )}
           </Flex>
         </Flex>
       </Container>
