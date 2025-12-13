@@ -87,6 +87,7 @@ services:
       context: src/skyglass_frontend
       args:
         - VITE_API_URL=https://api.${DOMAIN?Variable not set}
+        - VITE_ADMIN_EMAIL=${ADMIN_EMAIL:-}
         - NODE_ENV=production
     labels:
       - traefik.enable=true

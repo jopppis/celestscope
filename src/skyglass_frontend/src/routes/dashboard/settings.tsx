@@ -1,6 +1,7 @@
 import { Container, Heading, Tabs } from "@chakra-ui/react"
 import { createFileRoute } from "@tanstack/react-router"
 
+import About from "@/components/UserSettings/About"
 import Appearance from "@/components/UserSettings/Appearance"
 import ChangePassword from "@/components/UserSettings/ChangePassword"
 import DataExport from "@/components/UserSettings/DataExport"
@@ -15,6 +16,7 @@ const tabsConfig = [
   { value: "notifications", title: "Notifications", component: Notifications },
   { value: "data-export", title: "Data Export", component: DataExport },
   { value: "appearance", title: "Appearance", component: Appearance },
+  { value: "about", title: "About", component: About },
   { value: "danger-zone", title: "Danger zone", component: DeleteAccount },
 ]
 
@@ -25,7 +27,9 @@ export const Route = createFileRoute("/dashboard/settings")({
 function UserSettings() {
   const { user: currentUser } = useAuth()
   const finalTabs =
-    currentUser?.role === "ADMIN" ? tabsConfig.slice(0, 5) : tabsConfig
+    currentUser?.role === "ADMIN"
+      ? tabsConfig.filter((tab) => tab.value !== "danger-zone")
+      : tabsConfig
 
   if (!currentUser) {
     return null
