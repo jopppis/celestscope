@@ -1,4 +1,4 @@
-.PHONY: help backend-install backend-pre-commit backend-lint backend-typecheck backend-test backend-test-cov generate-client clean down build watch rewatch
+.PHONY: help backend-install backend-pre-commit backend-lint backend-typecheck backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-preview
 
 # Default target
 help:
@@ -9,6 +9,10 @@ help:
 	@echo "  backend-typecheck  Run type checking (pyright)"
 	@echo "  backend-test       Run tests"
 	@echo "  backend-test-cov   Run tests with coverage report"
+	@echo "  frontend-dev       Start frontend dev server"
+	@echo "  frontend-build     Build frontend for production"
+	@echo "  frontend-lint      Run frontend linting (biome)"
+	@echo "  frontend-preview   Preview production build"
 	@echo "  generate-client    Generate API client for frontend"
 	@echo "  clean              Clean up generated files"
 	@echo "  down               Stop development environment"
@@ -78,3 +82,15 @@ watch:
 	docker compose watch
 
 rewatch: down build watch
+
+frontend-dev:
+	npm run dev --prefix src/skyglass_frontend
+
+frontend-build:
+	npm run build --prefix src/skyglass_frontend
+
+frontend-lint:
+	npm run lint --prefix src/skyglass_frontend
+
+frontend-preview:
+	npm run preview --prefix src/skyglass_frontend

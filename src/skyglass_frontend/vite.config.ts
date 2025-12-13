@@ -16,10 +16,15 @@ export default defineConfig({
     TanStackRouterVite(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["assets/images/favicon.ico"],
+      includeAssets: [
+        "assets/images/favicon.ico",
+        "assets/images/icon-*.png",
+        "offline.html",
+      ],
       manifest: false,
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}"],
+        navigateFallback: "index.html",
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/api\.*/i,
