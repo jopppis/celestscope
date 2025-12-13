@@ -31,6 +31,7 @@ import {
   PaginationPrevTrigger,
   PaginationRoot,
 } from "@/components/ui/pagination"
+import { TableContainer } from "@/components/ui/table-container"
 import { useDebounce } from "@/hooks/useDebounce"
 
 const route = getRouteApi("/dashboard/monitorings/$id")
@@ -325,7 +326,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
           <Text mt={2}>No scenes match the current filters</Text>
         </Box>
       ) : (
-        <Box overflowX="auto">
+        <TableContainer>
           <Table.Root size="sm">
             <Table.Header>
               <Table.Row>
@@ -447,7 +448,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
               ))}
             </Table.Body>
           </Table.Root>
-        </Box>
+        </TableContainer>
       )}
 
       {count > 0 && (

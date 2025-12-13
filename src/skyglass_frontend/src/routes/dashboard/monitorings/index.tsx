@@ -1,6 +1,5 @@
 import {
   Badge,
-  Box,
   Button,
   Container,
   EmptyState,
@@ -27,6 +26,7 @@ import {
   PaginationPrevTrigger,
   PaginationRoot,
 } from "@/components/ui/pagination.tsx"
+import { TableContainer } from "@/components/ui/table-container"
 import { useDebounce } from "@/hooks/useDebounce"
 import { getMonitoringTypeName } from "@/utils/monitoring"
 
@@ -277,7 +277,7 @@ function MonitoringsTable() {
         </EmptyState.Root>
       ) : (
         <>
-          <Box overflowX="auto">
+          <TableContainer>
             <Table.Root size={{ base: "sm", md: "md" }}>
               <Table.Header>
                 <Table.Row>
@@ -343,7 +343,7 @@ function MonitoringsTable() {
                 ))}
               </Table.Body>
             </Table.Root>
-          </Box>
+          </TableContainer>
           <Flex
             justify="space-between"
             align="center"

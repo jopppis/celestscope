@@ -1,6 +1,5 @@
 import {
   Badge,
-  Box,
   Button,
   Flex,
   HStack,
@@ -27,6 +26,7 @@ import {
   PaginationPrevTrigger,
   PaginationRoot,
 } from "@/components/ui/pagination"
+import { TableContainer } from "@/components/ui/table-container"
 import { toaster } from "@/components/ui/toaster"
 
 const PER_PAGE = 50
@@ -234,7 +234,7 @@ const AdminScenes = () => {
           ))}
         </VStack>
       ) : filteredAndSortedScenes && filteredAndSortedScenes.length > 0 ? (
-        <Box overflowX="auto">
+        <TableContainer>
           <Table.Root size="sm">
             <Table.Header>
               <Table.Row>
@@ -316,7 +316,7 @@ const AdminScenes = () => {
               ))}
             </Table.Body>
           </Table.Root>
-        </Box>
+        </TableContainer>
       ) : (
         <Text fontSize="sm" color="gray.500" textAlign="center" py={8}>
           No scenes found

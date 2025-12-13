@@ -18,11 +18,11 @@ export default function Hero() {
         <Box
           px={4}
           py={2}
-          bg="cyan.400/10"
+          bg="emerald.500/10"
           borderRadius="full"
           borderWidth="1px"
-          borderColor="cyan.400/20"
-          color="cyan.300"
+          borderColor="emerald.500/20"
+          color="emerald.300"
           fontSize="sm"
           fontWeight="500"
           letterSpacing="wide"
@@ -39,7 +39,7 @@ export default function Hero() {
           lineHeight="1.1"
           maxW="4xl"
           css={{
-            background: "linear-gradient(135deg, #ffffff 0%, #22d3ee 100%)",
+            background: "linear-gradient(135deg, #ffffff 0%, #34D399 100%)",
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
             backgroundClip: "text",
@@ -63,16 +63,16 @@ export default function Hero() {
           <RouterLink to="/signup">
             <Button
               size="xl"
-              bg="cyan.400"
+              bg="emerald.400"
               color="gray.950"
-              _hover={{ bg: "cyan.300", transform: "translateY(-2px)" }}
+              _hover={{ bg: "emerald.300", transform: "translateY(-2px)" }}
               fontWeight="600"
               px={8}
               py={7}
               fontSize="lg"
               transition="all 0.2s"
               css={{
-                boxShadow: "0 0 40px rgba(34, 211, 238, 0.3)",
+                boxShadow: "0 0 40px rgba(52, 211, 153, 0.3)",
               }}
             >
               Start Monitoring Free
@@ -90,7 +90,7 @@ export default function Hero() {
         >
           {stats.map((stat) => (
             <Box key={stat.label} textAlign="center">
-              <Text fontSize="2xl" fontWeight="700" color="cyan.300">
+              <Text fontSize="2xl" fontWeight="700" color="emerald.300">
                 {stat.value}
               </Text>
               <Text fontSize="sm" color="whiteAlpha.600" mt={1}>

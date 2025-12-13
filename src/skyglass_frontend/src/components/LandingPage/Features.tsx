@@ -11,7 +11,7 @@ export default function Features() {
             fontSize="sm"
             fontWeight="600"
             letterSpacing="wider"
-            color="cyan.300"
+            color="emerald.300"
             textTransform="uppercase"
           >
             Capabilities
@@ -44,18 +44,18 @@ export default function Features() {
               transition="all 0.3s"
               _hover={{
                 bg: "whiteAlpha.100",
-                borderColor: "cyan.400/30",
+                borderColor: "emerald.400/30",
                 transform: "translateY(-4px)",
               }}
             >
               <Box
                 p={3}
-                bg="cyan.400/10"
+                bg="emerald.500/10"
                 borderRadius="lg"
                 w="fit-content"
                 mb={4}
               >
-                <feature.icon size={24} color="#22d3ee" />
+                <feature.icon size={24} color="#34D399" />
               </Box>
               <Heading fontSize="xl" fontWeight="700" mb={3}>
                 {feature.title}

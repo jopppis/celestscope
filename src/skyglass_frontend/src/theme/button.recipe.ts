@@ -6,14 +6,14 @@ export const buttonRecipe = defineRecipe({
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    colorPalette: "teal",
+    colorPalette: "green",
   },
   variants: {
     variant: {
       ghost: {
         bg: "transparent",
         _hover: {
-          bg: "gray.100",
+          bg: { _light: "green.50", _dark: "whiteAlpha.100" },
         },
       },
     },

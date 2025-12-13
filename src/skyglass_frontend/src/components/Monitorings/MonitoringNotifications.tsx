@@ -19,6 +19,7 @@ import type {
   NotificationPublicWithRelations,
 } from "@/client"
 import { NotificationsService } from "@/client"
+import { TableContainer } from "@/components/ui/table-container"
 
 const route = getRouteApi("/dashboard/monitorings/$id")
 
@@ -208,7 +209,7 @@ const MonitoringNotifications = ({
           <Text mt={2}>No notifications match the current filters</Text>
         </Box>
       ) : (
-        <Box overflowX="auto">
+        <TableContainer>
           <Table.Root size="sm">
             <Table.Header>
               <Table.Row>
@@ -278,7 +279,7 @@ const MonitoringNotifications = ({
               ))}
             </Table.Body>
           </Table.Root>
-        </Box>
+        </TableContainer>
       )}
 
       {notifications.length > 0 && (

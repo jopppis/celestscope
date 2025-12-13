@@ -1,6 +1,6 @@
 import { Box, Flex, Icon, Text } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
-import { Link as RouterLink } from "@tanstack/react-router"
+import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
 import {
   FiBriefcase,
   FiGlobe,
@@ -38,6 +38,8 @@ interface Item {
 const SidebarItems = ({ onClose }: SidebarItemsProps) => {
   const queryClient = useQueryClient()
   const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
+  const routerState = useRouterState()
+  const currentPath = routerState.location.pathname
 
   const finalItems: Item[] =
     currentUser?.role === "ADMIN"
@@ -49,33 +51,58 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
       : items
 
   const listItems = finalItems.map(({ icon, title, path }) => {
+    const isActive =
+      path === "/"
+        ? currentPath === "/"
+        : path === "/dashboard"
+          ? currentPath === "/dashboard"
+          : currentPath.startsWith(path)
+
     return (
       // @ts-expect-error - TanStack Router strict types don't recognize route defaults
       <RouterLink key={title} to={path} onClick={onClose}>
         <Flex
-          gap={4}
+          gap={3}
           px={4}
-          py={2}
-          _hover={{
-            background: "gray.subtle",
-          }}
+          py={2.5}
+          mb={1}
+          borderRadius="lg"
           alignItems="center"
           fontSize="sm"
+          fontWeight={isActive ? "600" : "500"}
+          bg={isActive ? "whiteAlpha.300" : "transparent"}
+          color="white"
+          _hover={{
+            bg: isActive ? "whiteAlpha.400" : "whiteAlpha.200",
+          }}
+          transition="all 0.15s ease"
         >
-          <Icon as={icon} alignSelf="center" />
-          <Text ml={2}>{title}</Text>
+          <Icon
+            as={icon}
+            boxSize={5}
+            color={isActive ? "#6EE7B7" : "whiteAlpha.900"}
+          />
+          <Text>{title}</Text>
         </Flex>
       </RouterLink>
     )
   })
 
   return (
-    <>
-      <Text fontSize="xs" px={4} py={2} fontWeight="bold">
+    <Flex direction="column" gap={1}>
+      <Text
+        fontSize="xs"
+        px={4}
+        py={2}
+        fontWeight="600"
+        textTransform="uppercase"
+        letterSpacing="wider"
+        color="whiteAlpha.600"
+      >
         Menu
       </Text>
       <Box>{listItems}</Box>
-    </>
+    </Flex>
   )
 }
 

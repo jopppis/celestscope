@@ -1,6 +1,5 @@
 import {
   Badge,
-  Box,
   Flex,
   HStack,
   Input,
@@ -22,6 +21,7 @@ import {
   PaginationPrevTrigger,
   PaginationRoot,
 } from "@/components/ui/pagination.tsx"
+import { TableContainer } from "@/components/ui/table-container"
 
 const PER_PAGE = 10
 
@@ -189,7 +189,7 @@ function UsersTable({ page, setPage }: UsersTableProps) {
         </HStack>
       </VStack>
 
-      <Box overflowX="auto">
+      <TableContainer>
         <Table.Root size={{ base: "sm", md: "md" }}>
           <Table.Header>
             <Table.Row>
@@ -258,7 +258,7 @@ function UsersTable({ page, setPage }: UsersTableProps) {
             ))}
           </Table.Body>
         </Table.Root>
-      </Box>
+      </TableContainer>
       <Flex
         justify="space-between"
         align="center"

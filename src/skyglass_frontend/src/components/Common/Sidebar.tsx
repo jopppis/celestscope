@@ -1,11 +1,13 @@
-import { Box, Flex, IconButton, Text } from "@chakra-ui/react"
+import { Box, Flex, IconButton, Image, Text } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 import { FaBars } from "react-icons/fa"
 import { FiLogOut } from "react-icons/fi"
 
 import type { UserPublic } from "@/client"
 import useAuth from "@/hooks/useAuth"
+import Logo from "/assets/images/logo-wide-small.png"
 import {
   DrawerBackdrop,
   DrawerBody,
@@ -15,6 +17,7 @@ import {
   DrawerTrigger,
 } from "../ui/drawer"
 import SidebarItems from "./SidebarItems"
+import UserMenu from "./UserMenu"
 
 interface SidebarProps {
   id?: string
@@ -51,9 +54,14 @@ const Sidebar = ({ id }: SidebarProps) => {
         <DrawerContent maxW="xs">
           <DrawerCloseTrigger />
           <DrawerBody>
-            <Flex flexDir="column" justify="space-between">
+            <Flex flexDir="column" justify="space-between" h="full">
               <Box>
+                <Link to="/">
+                  <Image src={Logo} alt="Logo" maxW="3xs" mb={6} />
+                </Link>
                 <SidebarItems onClose={() => setOpen(false)} />
+              </Box>
+              <Box>
                 <Flex
                   as="button"
                   onClick={() => {
@@ -63,16 +71,19 @@ const Sidebar = ({ id }: SidebarProps) => {
                   gap={4}
                   px={4}
                   py={2}
+                  w="full"
+                  borderRadius="lg"
+                  _hover={{ bg: "gray.100" }}
                 >
                   <FiLogOut />
                   <Text>Log Out</Text>
                 </Flex>
+                {currentUser?.email && (
+                  <Text fontSize="sm" p={2} truncate maxW="sm" color="gray.500">
+                    {currentUser.email}
+                  </Text>
+                )}
               </Box>
-              {currentUser?.email && (
-                <Text fontSize="sm" p={2} truncate maxW="sm">
-                  Logged in as: {currentUser.email}
-                </Text>
-              )}
             </Flex>
           </DrawerBody>
           <DrawerCloseTrigger />
@@ -80,23 +91,32 @@ const Sidebar = ({ id }: SidebarProps) => {
       </DrawerRoot>
 
       {/* Desktop */}
-
-      <Box
+      <Flex
         id={id}
         as="nav"
         display={{ base: "none", md: "flex" }}
+        flexDirection="column"
         position="sticky"
-        bg="bg.subtle"
+        bg={{ _light: "#064E3B", _dark: "#022c22" }}
         top={0}
         minW="xs"
         h="100vh"
-        p={4}
+        py={5}
+        px={4}
         aria-label="Main navigation"
       >
-        <Box w="100%">
+        <Link to="/">
+          <Image src={Logo} alt="Logo" maxW="10rem" mb={6} />
+        </Link>
+
+        <Box flex="1">
           <SidebarItems />
         </Box>
-      </Box>
+
+        <Box mt="auto" pt={4} borderTopWidth="1px" borderColor="whiteAlpha.300">
+          <UserMenu />
+        </Box>
+      </Flex>
     </>
   )
 }

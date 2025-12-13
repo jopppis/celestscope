@@ -6,11 +6,11 @@ export default function BackgroundEffects() {
       <Box
         position="absolute"
         inset="0"
-        opacity="0.15"
+        opacity="0.12"
         css={{
           backgroundImage: `
-            linear-gradient(to right, rgba(34, 211, 238, 0.1) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(34, 211, 238, 0.1) 1px, transparent 1px)
+            linear-gradient(to right, rgba(52, 211, 153, 0.1) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(52, 211, 153, 0.1) 1px, transparent 1px)
           `,
           backgroundSize: "60px 60px",
           animation: "gridMove 20s linear infinite",
@@ -28,7 +28,7 @@ export default function BackgroundEffects() {
         w="800px"
         h="800px"
         borderRadius="full"
-        bg="cyan.400"
+        bg="#34D399"
         filter="blur(120px)"
         opacity="0.15"
         css={{
@@ -47,9 +47,9 @@ export default function BackgroundEffects() {
         w="700px"
         h="700px"
         borderRadius="full"
-        bg="blue.500"
+        bg="#F59E0B"
         filter="blur(120px)"
-        opacity="0.2"
+        opacity="0.15"
         css={{
           animation: "float 18s ease-in-out infinite reverse",
         }}

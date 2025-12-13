@@ -10,7 +10,7 @@ export default function UseCases() {
           fontSize="sm"
           fontWeight="600"
           letterSpacing="wider"
-          color="cyan.300"
+          color="emerald.300"
           textTransform="uppercase"
         >
           Use Cases
@@ -46,11 +46,11 @@ export default function UseCases() {
                   key={tag}
                   px={3}
                   py={1}
-                  bg="cyan.400/10"
+                  bg="emerald.500/10"
                   borderRadius="md"
                   fontSize="xs"
                   fontWeight="500"
-                  color="cyan.300"
+                  color="emerald.300"
                 >
                   {tag}
                 </Box>

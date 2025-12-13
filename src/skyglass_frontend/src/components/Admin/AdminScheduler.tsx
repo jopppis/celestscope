@@ -4,6 +4,7 @@ import { FiPause, FiPlay, FiPlayCircle } from "react-icons/fi"
 
 import { AdminService, type SchedulerJob } from "@/client"
 import PendingSchedulerJobs from "@/components/Pending/PendingSchedulerJobs"
+import { TableContainer } from "@/components/ui/table-container"
 import { toaster } from "@/components/ui/toaster"
 
 function getSchedulerJobsQueryOptions() {
@@ -133,7 +134,7 @@ function SchedulerJobsTable() {
   }
 
   return (
-    <Box overflowX="auto">
+    <TableContainer>
       <Table.Root size={{ base: "sm", md: "md" }}>
         <Table.Header>
           <Table.Row>
@@ -178,7 +179,7 @@ function SchedulerJobsTable() {
           ))}
         </Table.Body>
       </Table.Root>
-    </Box>
+    </TableContainer>
   )
 }
 

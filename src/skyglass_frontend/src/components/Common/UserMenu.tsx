@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Text } from "@chakra-ui/react"
+import { Box, Flex, Text } from "@chakra-ui/react"
 import { Link } from "@tanstack/react-router"
 import { FaUserAstronaut } from "react-icons/fa"
 import { FiLogOut, FiUser } from "react-icons/fi"
@@ -14,45 +14,59 @@ const UserMenu = () => {
   }
 
   return (
-    <>
-      {/* Desktop */}
-      <Flex>
-        <MenuRoot>
-          <MenuTrigger asChild p={2}>
-            <Button data-testid="user-menu" variant="solid" maxW="sm" truncate>
-              <FaUserAstronaut fontSize="18" />
-              <Text>{user?.full_name || "User"}</Text>
-            </Button>
-          </MenuTrigger>
+    <MenuRoot>
+      <MenuTrigger asChild>
+        <Flex
+          data-testid="user-menu"
+          align="center"
+          gap={3}
+          px={3}
+          py={2.5}
+          borderRadius="lg"
+          cursor="pointer"
+          color="white"
+          bg="whiteAlpha.200"
+          _hover={{ bg: "whiteAlpha.300" }}
+          transition="all 0.15s ease"
+        >
+          <FaUserAstronaut fontSize="18" color="#6EE7B7" />
+          <Box flex="1" minW={0}>
+            <Text fontSize="sm" fontWeight="500" truncate>
+              {user?.full_name || "User"}
+            </Text>
+            <Text fontSize="xs" color="whiteAlpha.800" truncate>
+              {user?.email}
+            </Text>
+          </Box>
+        </Flex>
+      </MenuTrigger>
 
-          <MenuContent>
-            <Link to="/dashboard/settings">
-              <MenuItem
-                closeOnSelect
-                value="user-settings"
-                gap={2}
-                py={2}
-                style={{ cursor: "pointer" }}
-              >
-                <FiUser fontSize="18px" />
-                <Box flex="1">My Profile</Box>
-              </MenuItem>
-            </Link>
+      <MenuContent>
+        <Link to="/dashboard/settings">
+          <MenuItem
+            closeOnSelect
+            value="user-settings"
+            gap={2}
+            py={2}
+            style={{ cursor: "pointer" }}
+          >
+            <FiUser fontSize="18px" />
+            <Box flex="1">My Profile</Box>
+          </MenuItem>
+        </Link>
 
-            <MenuItem
-              value="logout"
-              gap={2}
-              py={2}
-              onClick={handleLogout}
-              style={{ cursor: "pointer" }}
-            >
-              <FiLogOut />
-              Log Out
-            </MenuItem>
-          </MenuContent>
-        </MenuRoot>
-      </Flex>
-    </>
+        <MenuItem
+          value="logout"
+          gap={2}
+          py={2}
+          onClick={handleLogout}
+          style={{ cursor: "pointer" }}
+        >
+          <FiLogOut />
+          Log Out
+        </MenuItem>
+      </MenuContent>
+    </MenuRoot>
   )
 }
 

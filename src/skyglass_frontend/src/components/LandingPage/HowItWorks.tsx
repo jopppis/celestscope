@@ -11,7 +11,7 @@ export default function HowItWorks() {
             fontSize="sm"
             fontWeight="600"
             letterSpacing="wider"
-            color="cyan.300"
+            color="emerald.300"
             textTransform="uppercase"
           >
             Process
@@ -31,7 +31,7 @@ export default function HowItWorks() {
               <Text
                 fontSize="5xl"
                 fontWeight="900"
-                color="cyan.400/20"
+                color="emerald.400/20"
                 mb={4}
                 lineHeight="1"
               >

@@ -19,7 +19,7 @@ function LandingPage() {
   return (
     <Box
       minH="100vh"
-      bg="gray.950"
+      bg="#030706"
       color="white"
       position="relative"
       overflow="hidden"
