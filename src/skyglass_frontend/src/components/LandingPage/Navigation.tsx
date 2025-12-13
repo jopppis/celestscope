@@ -24,7 +24,7 @@ export default function Navigation() {
       <Container maxW="7xl" py={4}>
         <Flex justify="space-between" align="center">
           <Flex align="center" gap={2}>
-            <FiGlobe size={28} color="#22d3ee" />
+            <FiGlobe size={28} color="34D399" />
             <Text fontSize="2xl" fontWeight="700" letterSpacing="tight">
               Skyglass
             </Text>
@@ -34,9 +34,9 @@ export default function Navigation() {
               <RouterLink to="/dashboard">
                 <Button
                   size="md"
-                  bg="cyan.400"
+                  bg="emerald.400"
                   color="gray.950"
-                  _hover={{ bg: "cyan.300" }}
+                  _hover={{ bg: "emerald.300" }}
                   fontWeight="600"
                 >
                   Dashboard
@@ -52,9 +52,9 @@ export default function Navigation() {
                 <RouterLink to="/signup">
                   <Button
                     size="md"
-                    bg="cyan.400"
+                    bg="emerald.400"
                     color="gray.950"
-                    _hover={{ bg: "cyan.300" }}
+                    _hover={{ bg: "emerald.300" }}
                     fontWeight="600"
                   >
                     Get Started
