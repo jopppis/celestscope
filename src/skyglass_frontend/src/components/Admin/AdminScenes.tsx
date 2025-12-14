@@ -160,7 +160,12 @@ const AdminScenes = () => {
   }
 
   const handleRowClick = (sceneId: string) => {
-    navigate({ to: "/dashboard/scenes/$id", params: { id: sceneId } })
+    const returnTo = window.location.pathname + window.location.search
+    navigate({
+      to: "/dashboard/scenes/$id",
+      params: { id: sceneId },
+      search: { returnTo },
+    })
   }
 
   const count = scenes?.count ?? 0

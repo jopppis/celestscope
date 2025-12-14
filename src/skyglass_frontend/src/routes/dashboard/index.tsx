@@ -395,6 +395,7 @@ function AlertCard({ alert }: { alert: InterpretationPublic }) {
     <RouterLink
       to="/dashboard/scenes/$id"
       params={{ id: alert.scene_id }}
+      search={{ returnTo: "/dashboard" }}
       style={{ textDecoration: "none" }}
     >
       <Box
@@ -491,6 +492,7 @@ function SceneCard({ scene }: { scene: ScenePublic }) {
     <RouterLink
       to="/dashboard/scenes/$id"
       params={{ id: scene.id }}
+      search={{ returnTo: "/dashboard" }}
       style={{ textDecoration: "none" }}
     >
       <Card.Root

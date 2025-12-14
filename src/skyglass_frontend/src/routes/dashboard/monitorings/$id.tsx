@@ -13,7 +13,7 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import {
   FiArrowLeft,
   FiBell,
@@ -45,6 +45,7 @@ const monitoringDetailSearchSchema = z.object({
     .enum(["overview", "aois", "scenes", "interpretations", "notifications"])
     .optional()
     .default("overview"),
+  returnTo: z.string().optional(),
   // Scenes tab filters
   scenesSearch: z.string().optional(),
   scenesStatus: z.string().optional(),
@@ -64,8 +65,9 @@ export const Route = createFileRoute("/dashboard/monitorings/$id")({
 
 function MonitoringDetail() {
   const { id } = Route.useParams()
-  const { tab } = Route.useSearch()
+  const { tab, returnTo } = Route.useSearch()
   const navigate = useNavigate()
+  const router = useRouter()
 
   const { data: monitoring, isLoading } = useQuery({
     queryKey: ["monitoring", id],
@@ -81,7 +83,11 @@ function MonitoringDetail() {
   const aois = aoisData?.data ?? []
 
   const handleBack = () => {
-    window.history.back()
+    if (returnTo) {
+      router.history.push(returnTo)
+    } else {
+      navigate({ to: "/dashboard/monitorings", search: { page: 1 } })
+    }
   }
 
   const handleTabChange = (details: { value: string | null }) => {
@@ -89,7 +95,8 @@ function MonitoringDetail() {
       navigate({
         to: "/dashboard/monitorings/$id",
         params: { id },
-        search: { tab: details.value as typeof tab },
+        search: (prev) => ({ ...prev, tab: details.value as typeof tab }),
+        replace: true,
       })
     }
   }

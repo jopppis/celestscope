@@ -13,19 +13,29 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { FiArrowLeft } from "react-icons/fi"
+import { z } from "zod"
 
 import { ScenesService } from "@/client"
+
+const sceneDetailSearchSchema = z.object({
+  returnTo: z.string().optional(),
+})
+
 import SceneMap from "@/components/Scenes/SceneMap"
 import SceneMetadata from "@/components/Scenes/SceneMetadata"
 
 export const Route = createFileRoute("/dashboard/scenes/$id")({
   component: SceneDetail,
+  validateSearch: (search) => sceneDetailSearchSchema.parse(search),
 })
 
 function SceneDetail() {
   const { id } = Route.useParams()
+  const { returnTo } = Route.useSearch()
+  const navigate = useNavigate()
+  const router = useRouter()
 
   const { data: scene, isLoading } = useQuery({
     queryKey: ["scene", "with-relations", "with-signed-url", id],
@@ -38,7 +48,11 @@ function SceneDetail() {
   })
 
   const handleBack = () => {
-    window.history.back()
+    if (returnTo) {
+      router.history.push(returnTo)
+    } else {
+      navigate({ to: "/dashboard/map" })
+    }
   }
 
   if (isLoading) {

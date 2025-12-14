@@ -310,13 +310,15 @@ function MonitoringsTable() {
                 {monitorings.map((monitoring) => (
                   <Table.Row
                     key={monitoring.id}
-                    onClick={() =>
+                    onClick={() => {
+                      const returnTo =
+                        window.location.pathname + window.location.search
                       navigate({
                         to: "/dashboard/monitorings/$id",
                         params: { id: monitoring.id },
-                        search: { tab: "overview" },
+                        search: { tab: "overview", returnTo },
                       })
-                    }
+                    }}
                     cursor="pointer"
                     _hover={{ bg: "gray.50", _dark: { bg: "gray.700" } }}
                   >

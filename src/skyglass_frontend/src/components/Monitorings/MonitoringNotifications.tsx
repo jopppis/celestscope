@@ -88,7 +88,12 @@ const MonitoringNotifications = ({
 
   const handleNotificationClick = (sceneId: string | undefined) => {
     if (sceneId) {
-      navigate({ to: "/dashboard/scenes/$id", params: { id: sceneId } })
+      const returnTo = window.location.pathname + window.location.search
+      navigate({
+        to: "/dashboard/scenes/$id",
+        params: { id: sceneId },
+        search: { returnTo },
+      })
     }
   }
 

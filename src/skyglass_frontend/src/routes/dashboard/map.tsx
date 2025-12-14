@@ -186,10 +186,11 @@ function MapPage() {
 
   const handleAOIClick = useCallback(
     (monitoringId: string) => {
+      const returnTo = window.location.pathname + window.location.search
       navigate({
         to: "/dashboard/monitorings/$id",
         params: { id: monitoringId },
-        search: { tab: "overview" },
+        search: { tab: "overview", returnTo },
       })
     },
     [navigate]
@@ -197,9 +198,11 @@ function MapPage() {
 
   const handleSceneClick = useCallback(
     (sceneId: string) => {
+      const returnTo = window.location.pathname + window.location.search
       navigate({
         to: "/dashboard/scenes/$id",
         params: { id: sceneId },
+        search: { returnTo },
       })
     },
     [navigate]

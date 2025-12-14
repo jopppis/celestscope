@@ -222,7 +222,12 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
   }
 
   const handleRowClick = (sceneId: string) => {
-    navigate({ to: "/dashboard/scenes/$id", params: { id: sceneId } })
+    const returnTo = window.location.pathname + window.location.search
+    navigate({
+      to: "/dashboard/scenes/$id",
+      params: { id: sceneId },
+      search: { returnTo },
+    })
   }
 
   const handleSort = (column: "acquisition_time" | "cloud_cover") => {
