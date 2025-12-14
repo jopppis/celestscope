@@ -2,7 +2,7 @@ import { Box, Flex, IconButton, Image, Text } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { FaBars } from "react-icons/fa"
-import { FiLogOut, FiUser } from "react-icons/fi"
+import { FiLogOut, FiSettings, FiUser } from "react-icons/fi"
 
 import type { UserPublic } from "@/client"
 import {
@@ -84,8 +84,8 @@ const MobileProfileMenu = () => {
             py={2}
             style={{ cursor: "pointer" }}
           >
-            <FiUser fontSize="18px" />
-            <Box flex="1">My Profile</Box>
+            <FiSettings fontSize="18px" />
+            <Box flex="1">Settings</Box>
           </MenuItem>
         </Link>
 

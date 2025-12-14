@@ -1,7 +1,7 @@
 import { Box, Flex, Text } from "@chakra-ui/react"
 import { Link } from "@tanstack/react-router"
 import { FaUserAstronaut } from "react-icons/fa"
-import { FiLogOut, FiUser } from "react-icons/fi"
+import { FiLogOut, FiSettings } from "react-icons/fi"
 
 import useAuth from "@/hooks/useAuth"
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "../ui/menu"
@@ -50,8 +50,8 @@ const UserMenu = () => {
             py={2}
             style={{ cursor: "pointer" }}
           >
-            <FiUser fontSize="18px" />
-            <Box flex="1">My Profile</Box>
+            <FiSettings fontSize="18px" />
+            <Box flex="1">Settings</Box>
           </MenuItem>
         </Link>
 
