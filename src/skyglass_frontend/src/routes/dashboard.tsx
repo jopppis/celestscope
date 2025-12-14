@@ -1,5 +1,5 @@
 import { Flex } from "@chakra-ui/react"
-import { Outlet, createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 
 import { PWAInstallPrompt } from "@/components/Common/PWAInstallPrompt"
 import Sidebar from "@/components/Common/Sidebar"

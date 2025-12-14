@@ -1,8 +1,7 @@
 import { IconButton } from "@chakra-ui/react"
 import { BsThreeDotsVertical } from "react-icons/bs"
-import { MenuContent, MenuRoot, MenuTrigger } from "../ui/menu"
-
 import type { MonitoringPublic } from "@/client"
+import { MenuContent, MenuRoot, MenuTrigger } from "../ui/menu"
 import DeleteMonitoring from "./DeleteMonitoring"
 import EditMonitoring from "./EditMonitoring"
 

@@ -20,10 +20,10 @@ import { FaExchangeAlt } from "react-icons/fa"
 import {
   type ApiError,
   type MonitoringPublic,
+  MonitoringsService,
   type MonitoringType,
   type MonitoringTypePublic,
   MonitoringTypesService,
-  MonitoringsService,
 } from "@/client"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"

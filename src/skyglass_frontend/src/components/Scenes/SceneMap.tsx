@@ -1,8 +1,8 @@
+import { Box, Card, Heading } from "@chakra-ui/react"
+import { useMemo } from "react"
 import type { ScenePublic, ScenePublicWithRelations } from "@/client"
 import MapView from "@/components/Map/MapView"
 import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
-import { Box, Card, Heading } from "@chakra-ui/react"
-import { useMemo } from "react"
 
 interface SceneMapProps {
   scene: ScenePublic | ScenePublicWithRelations

@@ -2,8 +2,8 @@ import {
   Badge,
   Button,
   Flex,
-  HStack,
   Heading,
+  HStack,
   Input,
   Skeleton,
   Table,
@@ -23,8 +23,8 @@ import {
 import {
   AdminService,
   type MonitoringPublic,
-  type MonitoringUpdate,
   MonitoringsService,
+  type MonitoringUpdate,
 } from "@/client"
 import {
   DialogActionTrigger,

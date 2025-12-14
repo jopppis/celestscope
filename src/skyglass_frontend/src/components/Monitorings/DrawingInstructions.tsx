@@ -1,5 +1,5 @@
-import { MAX_AOI_AREA_SQ_KM } from "@/utils/monitoring"
 import { Box, Text, VStack } from "@chakra-ui/react"
+import { MAX_AOI_AREA_SQ_KM } from "@/utils/monitoring"
 
 const DrawingInstructions = () => {
   return (

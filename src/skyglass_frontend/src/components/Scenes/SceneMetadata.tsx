@@ -1,14 +1,14 @@
-import type { ScenePublic, ScenePublicWithRelations } from "@/client"
 import {
   Badge,
   Box,
   Card,
   Grid,
-  HStack,
   Heading,
+  HStack,
   Text,
   VStack,
 } from "@chakra-ui/react"
+import type { ScenePublic, ScenePublicWithRelations } from "@/client"
 
 interface SceneMetadataProps {
   scene: ScenePublic | ScenePublicWithRelations

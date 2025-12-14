@@ -1,22 +1,4 @@
 import {
-  AoisService,
-  type MonitoringCreate,
-  type MonitoringType,
-  type MonitoringTypePublic,
-  MonitoringTypesService,
-  MonitoringsService,
-} from "@/client"
-import type { ApiError } from "@/client/core/ApiError"
-import useAuth from "@/hooks/useAuth"
-import useCustomToast from "@/hooks/useCustomToast"
-import { handleError } from "@/utils"
-import {
-  MIN_DEFINITION_LENGTH,
-  MIN_NAME_LENGTH,
-  calculateFormattedArea,
-  validateAOIArea,
-} from "@/utils/monitoring"
-import {
   Box,
   Button,
   HStack,
@@ -40,6 +22,24 @@ import {
   FaTimes,
 } from "react-icons/fa"
 import { type GeoJSONPolygon, stringify as geojsonToWkt } from "wellknown"
+import {
+  AoisService,
+  type MonitoringCreate,
+  MonitoringsService,
+  type MonitoringType,
+  type MonitoringTypePublic,
+  MonitoringTypesService,
+} from "@/client"
+import type { ApiError } from "@/client/core/ApiError"
+import useAuth from "@/hooks/useAuth"
+import useCustomToast from "@/hooks/useCustomToast"
+import { handleError } from "@/utils"
+import {
+  calculateFormattedArea,
+  MIN_DEFINITION_LENGTH,
+  MIN_NAME_LENGTH,
+  validateAOIArea,
+} from "@/utils/monitoring"
 import {
   DialogBody,
   DialogCloseTrigger,

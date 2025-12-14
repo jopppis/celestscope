@@ -1,8 +1,8 @@
-import type { ScenePublicWithRelations } from "@/client"
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react"
 import maplibregl from "maplibre-gl"
 import { createRoot } from "react-dom/client"
 import { parse as wktToGeoJSON } from "wellknown"
+import type { ScenePublicWithRelations } from "@/client"
 import PopupContent from "./PopupContent"
 
 export interface AOI {

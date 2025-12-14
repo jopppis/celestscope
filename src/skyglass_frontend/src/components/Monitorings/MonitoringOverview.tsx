@@ -3,8 +3,8 @@ import {
   Box,
   Card,
   Grid,
-  HStack,
   Heading,
+  HStack,
   SimpleGrid,
   Skeleton,
   Stat,
@@ -12,8 +12,9 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
+import type maplibregl from "maplibre-gl"
+import { useCallback, useState } from "react"
 import { FiAlertCircle, FiBox, FiImage, FiMapPin } from "react-icons/fi"
-
 import type {
   InterpretationPublic,
   MonitoringAOIPublic,
@@ -22,8 +23,6 @@ import type {
 import { InterpretationsService, ScenesService } from "@/client"
 import MapView from "@/components/Map/MapView"
 import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
-import type maplibregl from "maplibre-gl"
-import { useCallback, useState } from "react"
 
 interface MonitoringOverviewProps {
   monitoring: MonitoringPublic

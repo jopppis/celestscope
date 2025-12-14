@@ -6,8 +6,8 @@ import {
   Container,
   Flex,
   Grid,
-  HStack,
   Heading,
+  HStack,
   Icon,
   Image,
   SimpleGrid,
@@ -16,7 +16,7 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { Link as RouterLink, createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import {
   FiActivity,
   FiAlertTriangle,

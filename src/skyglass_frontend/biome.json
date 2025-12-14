@@ -1,23 +1,23 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.3.8/schema.json",
+  "root": false,
   "vcs": {
     "enabled": true,
     "clientKind": "git",
     "useIgnoreFile": true
   },
-  "organizeImports": {
-    "enabled": true
-  },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "files": {
-    "ignore": [
-      "node_modules",
-      "dist",
-      "build",
-      "src/routeTree.gen.ts",
-      "src/client",
-      "playwright.config.ts",
-      "playwright-report",
-      "coverage"
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/build",
+      "!**/src/routeTree.gen.ts",
+      "!**/src/client",
+      "!**/playwright.config.ts",
+      "!**/playwright-report",
+      "!**/coverage"
     ],
     "ignoreUnknown": true
   },

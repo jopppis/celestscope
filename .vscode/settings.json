@@ -1,9 +1,29 @@
 {
+    "[javascript]": {
+        "editor.defaultFormatter": "biomejs.biome"
+    },
+    "[javascriptreact]": {
+        "editor.defaultFormatter": "biomejs.biome"
+    },
+    "[typescript]": {
+        "editor.defaultFormatter": "biomejs.biome"
+    },
+    "[typescriptreact]": {
+        "editor.defaultFormatter": "biomejs.biome"
+    },
+    "biome.configurationPath": "src/skyglass_frontend/biome.json",
+    "biome.lsp.bin": "src/skyglass_frontend/node_modules/.bin/biome",
+    "biome.requireConfiguration": true,
+    "editor.codeActionsOnSave": {
+        "source.organizeImports.biome": "explicit",
+        "source.organizeImports": false,
+        "source.fixAll.biome": "explicit"
+    },
     "python.testing.pytestArgs": [
         "src"
     ],
-    "python.testing.unittestEnabled": false,
     "python.testing.pytestEnabled": true,
-    "typescript.tsdk": "src/skyglass_frontend/node_modules/typescript/lib",
-    "typescript.enablePromptUseWorkspaceTsdk": true
+    "python.testing.unittestEnabled": false,
+    "typescript.enablePromptUseWorkspaceTsdk": true,
+    "typescript.tsdk": "src/skyglass_frontend/node_modules/typescript/lib"
 }

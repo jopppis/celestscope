@@ -1,6 +1,6 @@
-import type { ScenePublicWithRelations } from "@/client"
 import { Box } from "@chakra-ui/react"
 import { MaplibreTerradrawControl } from "@watergis/maplibre-gl-terradraw"
+import type { ScenePublicWithRelations } from "@/client"
 import "@watergis/maplibre-gl-terradraw/dist/maplibre-gl-terradraw.css"
 import type { Feature, Polygon } from "geojson"
 import { type StyleItem, StyleSwitcherControl } from "map-gl-style-switcher"
