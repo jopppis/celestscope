@@ -51,7 +51,7 @@ const Sidebar = ({ id }: SidebarProps) => {
             <FaBars />
           </IconButton>
         </DrawerTrigger>
-        <DrawerContent maxW="xs">
+        <DrawerContent maxW="xs" bg={{ _light: "#064E3B", _dark: "#022c22" }}>
           <DrawerCloseTrigger />
           <DrawerBody>
             <Flex flexDir="column" justify="space-between" h="full">
@@ -68,18 +68,27 @@ const Sidebar = ({ id }: SidebarProps) => {
                     logout()
                   }}
                   alignItems="center"
-                  gap={4}
+                  gap={3}
                   px={4}
-                  py={2}
+                  py={2.5}
                   w="full"
                   borderRadius="lg"
-                  _hover={{ bg: "gray.100" }}
+                  fontSize="sm"
+                  color="white"
+                  _hover={{ bg: "whiteAlpha.200" }}
+                  transition="all 0.15s ease"
                 >
-                  <FiLogOut />
+                  <FiLogOut style={{ color: "white", opacity: 0.9 }} />
                   <Text>Log Out</Text>
                 </Flex>
                 {currentUser?.email && (
-                  <Text fontSize="sm" p={2} truncate maxW="sm" color="gray.500">
+                  <Text
+                    fontSize="sm"
+                    p={2}
+                    truncate
+                    maxW="sm"
+                    color="whiteAlpha.600"
+                  >
                     {currentUser.email}
                   </Text>
                 )}

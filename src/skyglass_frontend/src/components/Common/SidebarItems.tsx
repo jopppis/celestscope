@@ -1,14 +1,7 @@
 import { Box, Flex, Icon, Text } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
-import {
-  FiBriefcase,
-  FiGlobe,
-  FiHome,
-  FiMap,
-  FiSettings,
-  FiUsers,
-} from "react-icons/fi"
+import { FiBriefcase, FiHome, FiMap, FiSettings, FiUsers } from "react-icons/fi"
 import type { IconType } from "react-icons/lib"
 
 import type { UserPublic } from "@/client"
@@ -22,7 +15,6 @@ const items = [
     path: "/dashboard/monitorings/",
   },
   { icon: FiSettings, title: "User Settings", path: "/dashboard/settings" },
-  { icon: FiGlobe, title: "Landing Page", path: "/" },
 ]
 
 interface SidebarItemsProps {
@@ -43,11 +35,7 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
 
   const finalItems: Item[] =
     currentUser?.role === "ADMIN"
-      ? [
-          ...items.slice(0, items.length - 1),
-          { icon: FiUsers, title: "Admin", path: "/dashboard/admin" },
-          items[items.length - 1],
-        ]
+      ? [...items, { icon: FiUsers, title: "Admin", path: "/dashboard/admin" }]
       : items
 
   const listItems = finalItems.map(({ icon, title, path }) => {
