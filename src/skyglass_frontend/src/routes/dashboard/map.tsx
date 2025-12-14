@@ -13,6 +13,7 @@ import {
 import type { AOI } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
 import CreateMonitoringWizard from "@/components/Monitorings/CreateMonitoringWizard"
+import MapFAB from "@/components/Monitorings/MapFAB"
 import { useMap } from "@/hooks/useMap"
 
 const mapSearchSchema = z.object({
@@ -237,18 +238,13 @@ function MapPage() {
   return (
     <Container maxW="full">
       <VStack gap={4} align="stretch">
-        <HStack justify="space-between" align="center" pt={12}>
-          <Heading size="lg">Map View</Heading>
-          <CreateMonitoringWizard
-            isOpen={wizardOpen}
-            onOpenChange={setWizardOpen}
-            drawnGeometry={drawnGeometry}
-            onDrawingModeChange={handleDrawingModeChange}
-            onClose={handleWizardClose}
-          />
+        <HStack justify="space-between" align="center">
+          <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={12}>
+            Map View
+          </Heading>
         </HStack>
 
-        <Box>
+        <Box position="relative">
           <MapView
             initialCenter={initialCenter}
             initialZoom={initialZoom}
@@ -267,8 +263,19 @@ function MapPage() {
             onAOIClick={handleAOIClick}
             onSceneClick={handleSceneClick}
           />
+          <MapFAB
+            onClick={() => setWizardOpen(true)}
+            ariaLabel="Create Monitoring"
+          />
         </Box>
       </VStack>
+      <CreateMonitoringWizard
+        isOpen={wizardOpen}
+        onOpenChange={setWizardOpen}
+        drawnGeometry={drawnGeometry}
+        onDrawingModeChange={handleDrawingModeChange}
+        onClose={handleWizardClose}
+      />
     </Container>
   )
 }

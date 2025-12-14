@@ -54,7 +54,7 @@ function Admin() {
 
   return (
     <Container maxW="full">
-      <Heading size="lg" pt={12} pb={4}>
+      <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={12}>
         Admin Panel
       </Heading>
 
@@ -62,31 +62,31 @@ function Admin() {
         <Tabs.List>
           <Tabs.Trigger value="dashboard">
             <FiActivity />
-            <Text display={{ base: "none", md: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Dashboard
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="users">
             <FiUsers />
-            <Text display={{ base: "none", md: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Users
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="monitorings">
             <FiEye />
-            <Text display={{ base: "none", md: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Monitorings
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="scenes">
             <FiImage />
-            <Text display={{ base: "none", md: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Scenes
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="scheduler">
             <FiClock />
-            <Text display={{ base: "none", md: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Scheduler
             </Text>
           </Tabs.Trigger>

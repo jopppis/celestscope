@@ -65,10 +65,17 @@ function SceneDetail() {
         Back
       </Button>
 
-      <Flex justifyContent="space-between" alignItems="start" mb={6}>
-        <VStack align="start" gap={2}>
-          <HStack>
-            <Heading size="xl">Scene Details</Heading>
+      <Flex
+        direction={{ base: "column", md: "row" }}
+        justifyContent="space-between"
+        alignItems={{ base: "center", md: "start" }}
+        mb={6}
+      >
+        <VStack align={{ base: "center", md: "start" }} gap={2}>
+          <HStack justify={{ base: "center", md: "start" }}>
+            <Heading size="xl" textAlign={{ base: "center", md: "left" }}>
+              Scene Details
+            </Heading>
             <Badge
               colorPalette={scene.processed ? "green" : "yellow"}
               variant="solid"
@@ -76,7 +83,12 @@ function SceneDetail() {
               {scene.processed ? "Processed" : "Not Processed"}
             </Badge>
           </HStack>
-          <HStack gap={4} fontSize="sm" color="gray.500">
+          <HStack
+            gap={4}
+            fontSize="sm"
+            color="gray.500"
+            justify={{ base: "center", md: "start" }}
+          >
             <Text>
               Created: {new Date(scene.created_at).toLocaleDateString()}
             </Text>

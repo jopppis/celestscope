@@ -461,8 +461,8 @@ function getMapStyle(theme: string | undefined): maplibregl.StyleSpecification {
         source: "osm",
         paint: isDark
           ? {
-              "raster-brightness-min": 0.2,
-              "raster-brightness-max": 0.5,
+              "raster-brightness-min": 0.05,
+              "raster-brightness-max": 0.85,
               "raster-contrast": 0.2,
               "raster-saturation": -0.5,
             }

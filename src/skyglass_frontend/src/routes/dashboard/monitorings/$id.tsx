@@ -173,13 +173,18 @@ function MonitoringDetail() {
         gap={4}
         mb={6}
       >
-        <VStack align="start" gap={2}>
+        <VStack align={{ base: "center", md: "start" }} gap={2}>
           <Flex
             direction={{ base: "column", sm: "row" }}
-            align={{ base: "start", sm: "center" }}
+            align={{ base: "center", sm: "center" }}
             gap={2}
           >
-            <Heading size={{ base: "lg", md: "xl" }}>{monitoring.name}</Heading>
+            <Heading
+              size={{ base: "lg", md: "xl" }}
+              textAlign={{ base: "center", md: "left" }}
+            >
+              {monitoring.name}
+            </Heading>
             <Badge
               colorPalette={monitoring.active ? "green" : "gray"}
               variant="solid"
@@ -227,31 +232,31 @@ function MonitoringDetail() {
         <Tabs.List>
           <Tabs.Trigger value="overview">
             <FiInfo />
-            <Text display={{ base: "none", md: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Overview
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="aois">
             <FiMapPin />
-            <Text display={{ base: "none", md: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1}>
               AOIs
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="scenes">
             <FiImage />
-            <Text display={{ base: "none", md: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Scenes
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="interpretations">
             <FiFileText />
-            <Text display={{ base: "none", md: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Interpretations
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="notifications">
             <FiBell />
-            <Text display={{ base: "none", md: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Notifications
             </Text>
           </Tabs.Trigger>

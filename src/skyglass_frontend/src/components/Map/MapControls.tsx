@@ -67,14 +67,14 @@ const MapControls = ({
   return (
     <Box
       position="absolute"
-      bottom="4"
+      bottom={{ base: "50px", md: "4" }}
       left="4"
       bg="white"
       _dark={{ bg: "gray.800" }}
       p="2"
       borderRadius="md"
       boxShadow="lg"
-      zIndex="1"
+      zIndex="1000"
     >
       <Box display="flex" flexDirection="column" gap="1">
         <Box display="flex" alignItems="center">

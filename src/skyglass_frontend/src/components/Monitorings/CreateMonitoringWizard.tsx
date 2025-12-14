@@ -18,7 +18,6 @@ import {
   FaChevronLeft,
   FaChevronRight,
   FaChevronUp,
-  FaPlus,
   FaTimes,
 } from "react-icons/fa"
 import { type GeoJSONPolygon, stringify as geojsonToWkt } from "wellknown"
@@ -48,7 +47,6 @@ import {
   DialogHeader,
   DialogRoot,
   DialogTitle,
-  DialogTrigger,
 } from "../ui/dialog"
 import { Field } from "../ui/field"
 import AOIAreaDisplay from "./AOIAreaDisplay"
@@ -63,8 +61,8 @@ interface WizardFormData {
 }
 
 interface CreateMonitoringWizardProps {
-  isOpen?: boolean
-  onOpenChange?: (open: boolean) => void
+  isOpen: boolean
+  onOpenChange: (open: boolean) => void
   drawnGeometry: Feature<Polygon> | null
   onDrawingModeChange: (enabled: boolean) => void
   onClose: () => void
@@ -73,15 +71,12 @@ interface CreateMonitoringWizardProps {
 const STEPS = ["Basic Info", "Monitoring Type", "Draw AOI", "Review"]
 
 const CreateMonitoringWizard = ({
-  isOpen: externalIsOpen,
-  onOpenChange: externalOnOpenChange,
+  isOpen,
+  onOpenChange,
   drawnGeometry,
   onDrawingModeChange,
   onClose,
 }: CreateMonitoringWizardProps) => {
-  const [internalIsOpen, setInternalIsOpen] = useState(false)
-  const isOpen = externalIsOpen ?? internalIsOpen
-  const setIsOpen = externalOnOpenChange ?? setInternalIsOpen
   const [currentStep, setCurrentStep] = useState(0)
   const [areaError, setAreaError] = useState<string | null>(null)
 
@@ -171,7 +166,7 @@ const CreateMonitoringWizard = ({
   })
 
   const handleClose = () => {
-    setIsOpen(false)
+    onOpenChange(false)
     setCurrentStep(0)
     setAreaError(null)
     onClose()
@@ -244,12 +239,6 @@ const CreateMonitoringWizard = ({
           if (!open && !isDrawingStep) handleClose()
         }}
       >
-        <DialogTrigger asChild>
-          <Button colorPalette="blue" onClick={() => setIsOpen(true)}>
-            <FaPlus />
-            Create Monitoring
-          </Button>
-        </DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Create New Monitoring</DialogTitle>

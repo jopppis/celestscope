@@ -93,7 +93,7 @@ function UserSettings() {
           {finalTabs.map((tab) => (
             <Tabs.Trigger key={tab.value} value={tab.value}>
               <tab.icon />
-              <Text display={{ base: "none", md: "inline" }} ml={1}>
+              <Text display={{ base: "none", lg: "inline" }} ml={1}>
                 {tab.title}
               </Text>
             </Tabs.Trigger>

@@ -1,7 +1,6 @@
 import {
   Badge,
   Box,
-  Button,
   Card,
   Flex,
   Heading,
@@ -14,7 +13,7 @@ import { area } from "@turf/area"
 import type { Feature, Polygon } from "geojson"
 import maplibregl from "maplibre-gl"
 import { useCallback, useRef, useState } from "react"
-import { FiMapPin, FiPlus } from "react-icons/fi"
+import { FiMapPin } from "react-icons/fi"
 import { parse as wktToGeoJSON } from "wellknown"
 import type { MonitoringAOIPublic, MonitoringPublic } from "@/client"
 import MapView from "@/components/Map/MapView"
@@ -22,6 +21,7 @@ import { ErrorBoundary } from "@/components/ui/error-boundary"
 import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
 import DeleteAOI from "./DeleteAOI"
 import DrawingModeCard from "./DrawingModeCard"
+import MapFAB from "./MapFAB"
 import RenameAOI from "./RenameAOI"
 
 interface MonitoringAOIsProps {
@@ -146,13 +146,9 @@ const MonitoringAOIs = ({
           <Text fontSize="lg" fontWeight="semibold">
             Areas of Interest
           </Text>
-          <Button colorPalette="blue" onClick={handleStartDrawing}>
-            <FiPlus />
-            Add AOI
-          </Button>
         </Flex>
 
-        <Box>
+        <Box position="relative">
           <ErrorBoundary>
             <MapView
               height="500px"
@@ -165,6 +161,7 @@ const MonitoringAOIs = ({
               onZoomToAOIs={handleZoomToAOIs}
             />
           </ErrorBoundary>
+          <MapFAB onClick={handleStartDrawing} ariaLabel="Add AOI" />
         </Box>
 
         {aois.length > 0 && (

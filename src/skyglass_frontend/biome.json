@@ -12,6 +12,7 @@
       "**",
       "!**/node_modules",
       "!**/dist",
+      "!**/dev-dist",
       "!**/build",
       "!**/src/routeTree.gen.ts",
       "!**/src/client",
