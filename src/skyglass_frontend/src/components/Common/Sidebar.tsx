@@ -57,7 +57,7 @@ const Sidebar = ({ id }: SidebarProps) => {
             <Flex flexDir="column" justify="space-between" h="full">
               <Box>
                 <Link to="/">
-                  <Image src={Logo} alt="Logo" maxW="3xs" mb={6} />
+                  <Image src={Logo} alt="Logo" />
                 </Link>
                 <SidebarItems onClose={() => setOpen(false)} />
               </Box>
@@ -106,7 +106,7 @@ const Sidebar = ({ id }: SidebarProps) => {
         aria-label="Main navigation"
       >
         <Link to="/">
-          <Image src={Logo} alt="Logo" maxW="10rem" mb={6} />
+          <Image src={Logo} alt="Logo" />
         </Link>
 
         <Box flex="1">
