@@ -47,16 +47,16 @@ const tabsConfig: TabConfig[] = [
     component: Notifications,
   },
   {
-    value: "data-export",
-    title: "Export",
-    icon: FiDownload,
-    component: DataExport,
-  },
-  {
     value: "appearance",
     title: "Appearance",
     icon: FiSun,
     component: Appearance,
+  },
+  {
+    value: "data-export",
+    title: "Export",
+    icon: FiDownload,
+    component: DataExport,
   },
   { value: "about", title: "About", icon: FiInfo, component: About },
   {
