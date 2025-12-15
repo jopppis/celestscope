@@ -431,6 +431,8 @@ const MapView = ({
         onZoomToAOIs={onZoomToAOIs}
         onZoomToScenes={onZoomToScenes}
         hideSceneControls={!showScenesLayer}
+        aois={aois}
+        scenes={scenes}
       />
     </Box>
   )

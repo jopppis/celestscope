@@ -12,12 +12,14 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { FiArrowLeft } from "react-icons/fi"
 import { z } from "zod"
 
-import { ScenesService } from "@/client"
+import type { ScenePublicWithRelations } from "@/client"
+import { NotificationsService, ScenesService } from "@/client"
+import useCustomToast from "@/hooks/useCustomToast"
 
 const sceneDetailSearchSchema = z.object({
   returnTo: z.string().optional(),
@@ -36,6 +38,8 @@ function SceneDetail() {
   const { returnTo } = Route.useSearch()
   const navigate = useNavigate()
   const router = useRouter()
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
 
   const { data: scene, isLoading } = useQuery({
     queryKey: ["scene", "with-relations", "with-signed-url", id],
@@ -46,6 +50,65 @@ function SceneDetail() {
         includeRelations: true,
       }),
   })
+
+  const sceneWithRelations = scene as ScenePublicWithRelations | undefined
+  const interpretationId = sceneWithRelations?.interpretation?.id
+
+  const { data: notificationsData } = useQuery({
+    queryKey: ["notifications", "all", "with-relations"],
+    queryFn: () =>
+      NotificationsService.readAllNotificationsForUser({
+        skip: 0,
+        limit: 10000,
+        includeRelations: true,
+      }),
+    enabled:
+      !!interpretationId &&
+      sceneWithRelations?.interpretation?.alert_triggered === true,
+  })
+
+  const notification = notificationsData?.data?.find(
+    (n) => n.interpretation_id === interpretationId
+  )
+  const isRead = notification?.read_at !== null
+
+  const markAsReadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsRead({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Alert marked as read")
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+      queryClient.invalidateQueries({ queryKey: ["scene"] })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark alert as read")
+    },
+  })
+
+  const markAsUnreadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsUnread({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Alert marked as unread")
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+      queryClient.invalidateQueries({ queryKey: ["scene"] })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark alert as unread")
+    },
+  })
+
+  const handleMarkAsRead = () => {
+    if (notification?.id) {
+      markAsReadMutation.mutate(notification.id)
+    }
+  }
+
+  const handleMarkAsUnread = () => {
+    if (notification?.id) {
+      markAsUnreadMutation.mutate(notification.id)
+    }
+  }
 
   const handleBack = () => {
     if (returnTo) {
@@ -86,7 +149,11 @@ function SceneDetail() {
         mb={6}
       >
         <VStack align={{ base: "center", md: "start" }} gap={2}>
-          <HStack justify={{ base: "center", md: "start" }}>
+          <HStack
+            justify={{ base: "center", md: "start" }}
+            flexWrap="wrap"
+            gap={2}
+          >
             <Heading size="xl" textAlign={{ base: "center", md: "left" }}>
               Scene Details
             </Heading>
@@ -96,6 +163,41 @@ function SceneDetail() {
             >
               {scene.processed ? "Processed" : "Not Processed"}
             </Badge>
+            {sceneWithRelations?.interpretation?.alert_triggered && (
+              <>
+                <Badge colorPalette="red" variant="solid">
+                  Alert
+                </Badge>
+                {notification && (
+                  <Badge
+                    colorPalette={isRead ? "green" : "gray"}
+                    variant={isRead ? "subtle" : "outline"}
+                  >
+                    {isRead ? "Read" : "Unread"}
+                  </Badge>
+                )}
+                {notification && !isRead && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={handleMarkAsRead}
+                    disabled={markAsReadMutation.isPending}
+                  >
+                    Mark as read
+                  </Button>
+                )}
+                {notification && isRead && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={handleMarkAsUnread}
+                    disabled={markAsUnreadMutation.isPending}
+                  >
+                    Mark as unread
+                  </Button>
+                )}
+              </>
+            )}
           </HStack>
           <HStack
             gap={4}

@@ -54,6 +54,7 @@ const monitoringDetailSearchSchema = z.object({
   scenesSortOrder: z.enum(["asc", "desc"]).optional(),
   // Notifications tab filters
   notificationsStatus: z.string().optional(),
+  notificationsReadStatus: z.string().optional(),
   notificationsSortBy: z.enum(["date", "sent"]).optional(),
   notificationsSortOrder: z.enum(["asc", "desc"]).optional(),
 })

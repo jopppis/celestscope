@@ -15,7 +15,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import {
   FiActivity,
@@ -33,8 +33,14 @@ import type {
   ScenePublic,
   UserStats,
 } from "@/client"
-import { InterpretationsService, ScenesService, UsersService } from "@/client"
+import {
+  InterpretationsService,
+  NotificationsService,
+  ScenesService,
+  UsersService,
+} from "@/client"
 import useAuth from "@/hooks/useAuth"
+import useCustomToast from "@/hooks/useCustomToast"
 
 export const Route = createFileRoute("/dashboard/")({
   component: Dashboard,
@@ -42,6 +48,8 @@ export const Route = createFileRoute("/dashboard/")({
 
 function Dashboard() {
   const { user: currentUser } = useAuth()
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
 
   const { data: stats, isLoading: statsLoading } = useQuery<UserStats>({
     queryKey: ["userStats"],
@@ -73,6 +81,16 @@ function Dashboard() {
         includeSignedUrl: true,
       }),
     refetchInterval: 10 * 60 * 1000,
+  })
+
+  const { data: notificationsData } = useQuery({
+    queryKey: ["notifications", "all", "with-relations"],
+    queryFn: () =>
+      NotificationsService.readAllNotificationsForUser({
+        skip: 0,
+        limit: 10000,
+        includeRelations: true,
+      }),
   })
 
   return (
@@ -163,27 +181,60 @@ function Dashboard() {
               }}
             >
               <Card.Body p={6}>
-                <Heading size="lg" fontWeight="600">
-                  Recent Alerts
-                </Heading>
+                <Flex justify="space-between" align="center" mb={4}>
+                  <Heading size="lg" fontWeight="600">
+                    Recent Unread Alerts
+                  </Heading>
+                  <RouterLink to="/dashboard/alerts/" search={{ page: 1 }}>
+                    <Button variant="ghost" size="sm" colorPalette="orange">
+                      View all
+                    </Button>
+                  </RouterLink>
+                </Flex>
                 {alertsLoading ? (
                   <VStack gap={3}>
                     {[1, 2, 3].map((i) => (
                       <Skeleton key={i} height="80px" width="100%" />
                     ))}
                   </VStack>
-                ) : recentAlerts?.data && recentAlerts.data.length > 0 ? (
-                  <VStack gap={3} align="stretch">
-                    {recentAlerts.data.map((alert: InterpretationPublic) => (
-                      <AlertCard key={alert.id} alert={alert} />
-                    ))}
-                  </VStack>
                 ) : (
-                  <EmptyState
-                    icon={FiAlertTriangle}
-                    message="No recent alerts"
-                    description="Alerts will appear here when triggered by monitoring activities"
-                  />
+                  (() => {
+                    const unreadAlerts = (recentAlerts?.data ?? []).filter(
+                      (alert: InterpretationPublic) => {
+                        const notification = notificationsData?.data?.find(
+                          (n) => n.interpretation_id === alert.id
+                        )
+                        return !notification || notification.read_at === null
+                      }
+                    )
+
+                    return unreadAlerts.length > 0 ? (
+                      <VStack gap={3} align="stretch">
+                        {unreadAlerts.map((alert: InterpretationPublic) => {
+                          const notification = notificationsData?.data?.find(
+                            (n) => n.interpretation_id === alert.id
+                          )
+                          return (
+                            <AlertCard
+                              key={alert.id}
+                              alert={alert}
+                              notificationId={notification?.id}
+                              isRead={notification?.read_at !== null}
+                              queryClient={queryClient}
+                              showSuccessToast={showSuccessToast}
+                              showErrorToast={showErrorToast}
+                            />
+                          )
+                        })}
+                      </VStack>
+                    ) : (
+                      <EmptyState
+                        icon={FiAlertTriangle}
+                        message="No unread alerts"
+                        description="Unread alerts will appear here when created by monitorings"
+                      />
+                    )
+                  })()
                 )}
               </Card.Body>
             </Card.Root>
@@ -380,7 +431,47 @@ function StatCard({
   )
 }
 
-function AlertCard({ alert }: { alert: InterpretationPublic }) {
+function AlertCard({
+  alert,
+  notificationId,
+  isRead,
+  queryClient,
+  showSuccessToast,
+  showErrorToast,
+}: {
+  alert: InterpretationPublic
+  notificationId?: string
+  isRead?: boolean
+  queryClient: ReturnType<typeof useQueryClient>
+  showSuccessToast: (message: string) => void
+  showErrorToast: (message: string) => void
+}) {
+  const markAsReadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsRead({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Alert marked as read")
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+      queryClient.invalidateQueries({ queryKey: ["recentAlerts"] })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark alert as read")
+    },
+  })
+
+  const markAsUnreadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsUnread({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Alert marked as unread")
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+      queryClient.invalidateQueries({ queryKey: ["recentAlerts"] })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark alert as unread")
+    },
+  })
+
   const formattedDate = new Date(alert.created_at).toLocaleDateString(
     undefined,
     {
@@ -390,6 +481,22 @@ function AlertCard({ alert }: { alert: InterpretationPublic }) {
       minute: "2-digit",
     }
   )
+
+  const handleMarkAsRead = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (notificationId) {
+      markAsReadMutation.mutate(notificationId)
+    }
+  }
+
+  const handleMarkAsUnread = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (notificationId) {
+      markAsUnreadMutation.mutate(notificationId)
+    }
+  }
 
   return (
     <RouterLink
@@ -420,10 +527,40 @@ function AlertCard({ alert }: { alert: InterpretationPublic }) {
                 {Math.round(alert.confidence * 100)}% confidence
               </Badge>
             )}
+            {notificationId && (
+              <Badge
+                colorPalette={isRead ? "green" : "gray"}
+                variant={isRead ? "subtle" : "outline"}
+              >
+                {isRead ? "Read" : "Unread"}
+              </Badge>
+            )}
           </HStack>
-          <Text fontSize="xs" color="gray.500" fontFamily="mono">
-            {formattedDate}
-          </Text>
+          <HStack gap={2}>
+            {notificationId && !isRead && (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={handleMarkAsRead}
+                disabled={markAsReadMutation.isPending}
+              >
+                Mark as read
+              </Button>
+            )}
+            {notificationId && isRead && (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={handleMarkAsUnread}
+                disabled={markAsUnreadMutation.isPending}
+              >
+                Mark as unread
+              </Button>
+            )}
+            <Text fontSize="xs" color="gray.500" fontFamily="mono">
+              {formattedDate}
+            </Text>
+          </HStack>
         </Flex>
         <Text fontSize="sm" color="gray.700" _dark={{ color: "gray.300" }}>
           {alert.interpretation_text.slice(0, 150)}

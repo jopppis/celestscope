@@ -1,6 +1,7 @@
 import {
   Badge,
   Box,
+  Button,
   Card,
   Grid,
   Heading,
@@ -11,7 +12,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type maplibregl from "maplibre-gl"
 import { useCallback, useState } from "react"
 import { FiAlertCircle, FiBox, FiImage, FiMapPin } from "react-icons/fi"
@@ -20,8 +21,13 @@ import type {
   MonitoringAOIPublic,
   MonitoringPublic,
 } from "@/client"
-import { InterpretationsService, ScenesService } from "@/client"
+import {
+  InterpretationsService,
+  NotificationsService,
+  ScenesService,
+} from "@/client"
 import MapView from "@/components/Map/MapView"
+import useCustomToast from "@/hooks/useCustomToast"
 import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
 
 interface MonitoringOverviewProps {
@@ -36,6 +42,8 @@ const MonitoringOverview = ({
   isLoadingAOIs,
 }: MonitoringOverviewProps) => {
   const [overviewMap, setOverviewMap] = useState<maplibregl.Map | null>(null)
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
 
   const { data: scenes, isLoading: isLoadingScenes } = useQuery({
     queryKey: ["scenes", "monitoring", monitoring.id],
@@ -56,12 +64,64 @@ const MonitoringOverview = ({
         }),
     })
 
+  const { data: notificationsData } = useQuery({
+    queryKey: ["notifications", "monitoring", "with-relations", monitoring.id],
+    queryFn: () =>
+      NotificationsService.readNotificationsForMonitoring({
+        monitoringId: monitoring.id,
+        skip: 0,
+        limit: 10000,
+        includeRelations: true,
+      }),
+  })
+
+  const markAsReadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsRead({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Alert marked as read")
+      queryClient.invalidateQueries({
+        queryKey: ["notifications"],
+      })
+      queryClient.invalidateQueries({
+        queryKey: ["interpretations"],
+      })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark alert as read")
+    },
+  })
+
+  const markAsUnreadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsUnread({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Alert marked as unread")
+      queryClient.invalidateQueries({
+        queryKey: ["notifications"],
+      })
+      queryClient.invalidateQueries({
+        queryKey: ["interpretations"],
+      })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark alert as unread")
+    },
+  })
+
   const sceneCount = scenes?.data.length ?? 0
   const alertCount =
     interpretations?.data.filter((i) => i.alert_triggered).length ?? 0
 
+  // Filter to only show unread alerts
   const recentAlerts = interpretations?.data
-    .filter((i) => i.alert_triggered)
+    .filter((i) => {
+      if (!i.alert_triggered) return false
+      const notification = notificationsData?.data?.find(
+        (n) => n.interpretation_id === i.id
+      )
+      return !notification || notification.read_at === null
+    })
     .slice(0, 10)
 
   const mapAOIs =
@@ -195,7 +255,7 @@ const MonitoringOverview = ({
             <Heading size="md">
               <HStack>
                 <FiAlertCircle />
-                <Text>Recent Alerts</Text>
+                <Text>Recent Unread Alerts</Text>
               </HStack>
             </Heading>
           </Card.Header>
@@ -208,34 +268,88 @@ const MonitoringOverview = ({
               </VStack>
             ) : recentAlerts && recentAlerts.length > 0 ? (
               <VStack align="stretch" gap={2} maxH="400px" overflowY="auto">
-                {recentAlerts.map((alert: InterpretationPublic) => (
-                  <Card.Root key={alert.id} size="sm">
-                    <Card.Body>
-                      <HStack justify="space-between" mb={2}>
-                        <Badge colorPalette="red" size="sm">
-                          Alert
-                        </Badge>
-                        <Text fontSize="xs" color="gray.500">
-                          {new Date(alert.created_at).toLocaleDateString()}
-                        </Text>
-                      </HStack>
-                      <Text fontSize="sm" lineClamp={2}>
-                        {alert.interpretation_text}
-                      </Text>
-                      {alert.confidence !== null &&
-                        alert.confidence !== undefined && (
-                          <Text fontSize="xs" color="gray.500" mt={1}>
-                            Confidence: {Math.round(alert.confidence * 100)}%
+                {recentAlerts.map((alert: InterpretationPublic) => {
+                  const notification = notificationsData?.data?.find(
+                    (n) => n.interpretation_id === alert.id
+                  )
+                  const isRead = notification?.read_at !== null
+
+                  const handleMarkAsRead = (e: React.MouseEvent) => {
+                    e.stopPropagation()
+                    if (notification?.id) {
+                      markAsReadMutation.mutate(notification.id)
+                    }
+                  }
+
+                  const handleMarkAsUnread = (e: React.MouseEvent) => {
+                    e.stopPropagation()
+                    if (notification?.id) {
+                      markAsUnreadMutation.mutate(notification.id)
+                    }
+                  }
+
+                  return (
+                    <Card.Root key={alert.id} size="sm">
+                      <Card.Body>
+                        <HStack justify="space-between" mb={2} flexWrap="wrap">
+                          <HStack gap={1}>
+                            <Badge colorPalette="red" size="sm">
+                              Alert
+                            </Badge>
+                            {alert.confidence !== null &&
+                              alert.confidence !== undefined && (
+                                <Badge colorPalette="gray" size="sm">
+                                  {Math.round(alert.confidence * 100)}%
+                                </Badge>
+                              )}
+                            {notification && (
+                              <Badge
+                                colorPalette={isRead ? "green" : "gray"}
+                                variant={isRead ? "subtle" : "outline"}
+                                size="sm"
+                              >
+                                {isRead ? "Read" : "Unread"}
+                              </Badge>
+                            )}
+                          </HStack>
+                          <Text fontSize="xs" color="gray.500">
+                            {new Date(alert.created_at).toLocaleDateString()}
                           </Text>
-                        )}
-                    </Card.Body>
-                  </Card.Root>
-                ))}
+                        </HStack>
+                        <Text fontSize="sm" lineClamp={2} mb={2}>
+                          {alert.interpretation_text}
+                        </Text>
+                        <HStack justify="flex-end" gap={2}>
+                          {notification && !isRead && (
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              onClick={handleMarkAsRead}
+                              disabled={markAsReadMutation.isPending}
+                            >
+                              Mark as read
+                            </Button>
+                          )}
+                          {notification && isRead && (
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              onClick={handleMarkAsUnread}
+                              disabled={markAsUnreadMutation.isPending}
+                            >
+                              Mark as unread
+                            </Button>
+                          )}
+                        </HStack>
+                      </Card.Body>
+                    </Card.Root>
+                  )
+                })}
               </VStack>
             ) : (
               <Box p={4} textAlign="center" color="gray.500">
                 <FiBox size={48} style={{ margin: "0 auto" }} />
-                <Text mt={2}>No alerts triggered yet</Text>
+                <Text mt={2}>No unread alerts</Text>
               </Box>
             )}
           </Card.Body>

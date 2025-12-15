@@ -311,6 +311,38 @@ def mark_notification_as_read(
     return notification
 
 
+@router.patch(
+    "/notifications/{notification_id}/unread", response_model=NotificationPublic
+)
+def mark_notification_as_unread(
+    notification_id: uuid.UUID,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> Notification:
+    """Mark notification as unread."""
+    notification = session.get(Notification, notification_id)
+    if not notification:
+        raise HTTPException(status_code=404, detail="Notification not found")
+
+    if (
+        not current_user.is_admin
+        and notification.interpretation.scene.monitoring_aoi.monitoring.user_id
+        != current_user.id
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to access this notification",
+        )
+
+    if notification.read_at is not None:
+        notification.read_at = None
+        session.add(notification)
+        session.commit()
+        session.refresh(notification)
+
+    return notification
+
+
 @router.patch("/notifications/mark-all-read")
 def mark_all_notifications_as_read(
     session: SessionDep,

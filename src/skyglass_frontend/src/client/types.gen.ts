@@ -857,6 +857,12 @@ export type NotificationsMarkNotificationAsReadData = {
 
 export type NotificationsMarkNotificationAsReadResponse = (NotificationPublic);
 
+export type NotificationsMarkNotificationAsUnreadData = {
+    notificationId: string;
+};
+
+export type NotificationsMarkNotificationAsUnreadResponse = (NotificationPublic);
+
 export type NotificationsMarkAllNotificationsAsReadResponse = (Message);
 
 export type NotificationsBulkDeleteNotificationsData = {

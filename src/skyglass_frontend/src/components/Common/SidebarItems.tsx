@@ -1,7 +1,14 @@
 import { Box, Flex, Icon, Text } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
-import { FiBriefcase, FiHome, FiMap, FiSettings, FiUsers } from "react-icons/fi"
+import {
+  FiBell,
+  FiBriefcase,
+  FiHome,
+  FiMap,
+  FiSettings,
+  FiUsers,
+} from "react-icons/fi"
 import type { IconType } from "react-icons/lib"
 
 import type { UserPublic } from "@/client"
@@ -14,6 +21,7 @@ const items = [
     title: "Monitorings",
     path: "/dashboard/monitorings/",
   },
+  { icon: FiBell, title: "Alerts", path: "/dashboard/alerts/" },
   { icon: FiSettings, title: "Settings", path: "/dashboard/settings" },
 ]
 
