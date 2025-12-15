@@ -16,7 +16,7 @@
     "biome.requireConfiguration": true,
     "editor.codeActionsOnSave": {
         "source.organizeImports.biome": "explicit",
-        "source.organizeImports": false,
+        "source.organizeImports": "never",
         "source.fixAll.biome": "explicit"
     },
     "python.testing.pytestArgs": [

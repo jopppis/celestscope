@@ -21,8 +21,10 @@ import { Route as DashboardIndexImport } from './routes/dashboard/index'
 import { Route as DashboardSettingsImport } from './routes/dashboard/settings'
 import { Route as DashboardMonitoringsImport } from './routes/dashboard/monitorings'
 import { Route as DashboardMapImport } from './routes/dashboard/map'
+import { Route as DashboardAlertsImport } from './routes/dashboard/alerts'
 import { Route as DashboardAdminImport } from './routes/dashboard/admin'
 import { Route as DashboardMonitoringsIndexImport } from './routes/dashboard/monitorings/index'
+import { Route as DashboardAlertsIndexImport } from './routes/dashboard/alerts/index'
 import { Route as DashboardScenesIdImport } from './routes/dashboard/scenes/$id'
 import { Route as DashboardMonitoringsIdImport } from './routes/dashboard/monitorings/$id'
 
@@ -78,6 +80,11 @@ const DashboardMapRoute = DashboardMapImport.update({
   getParentRoute: () => DashboardRoute,
 } as any)
 
+const DashboardAlertsRoute = DashboardAlertsImport.update({
+  path: '/alerts',
+  getParentRoute: () => DashboardRoute,
+} as any)
+
 const DashboardAdminRoute = DashboardAdminImport.update({
   path: '/admin',
   getParentRoute: () => DashboardRoute,
@@ -86,6 +93,11 @@ const DashboardAdminRoute = DashboardAdminImport.update({
 const DashboardMonitoringsIndexRoute = DashboardMonitoringsIndexImport.update({
   path: '/',
   getParentRoute: () => DashboardMonitoringsRoute,
+} as any)
+
+const DashboardAlertsIndexRoute = DashboardAlertsIndexImport.update({
+  path: '/',
+  getParentRoute: () => DashboardAlertsRoute,
 } as any)
 
 const DashboardScenesIdRoute = DashboardScenesIdImport.update({
@@ -130,6 +142,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAdminImport
       parentRoute: typeof DashboardImport
     }
+    '/dashboard/alerts': {
+      preLoaderRoute: typeof DashboardAlertsImport
+      parentRoute: typeof DashboardImport
+    }
     '/dashboard/map': {
       preLoaderRoute: typeof DashboardMapImport
       parentRoute: typeof DashboardImport
@@ -154,6 +170,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardScenesIdImport
       parentRoute: typeof DashboardImport
     }
+    '/dashboard/alerts/': {
+      preLoaderRoute: typeof DashboardAlertsIndexImport
+      parentRoute: typeof DashboardAlertsImport
+    }
     '/dashboard/monitorings/': {
       preLoaderRoute: typeof DashboardMonitoringsIndexImport
       parentRoute: typeof DashboardMonitoringsImport
@@ -167,6 +187,7 @@ export const routeTree = rootRoute.addChildren([
   IndexRoute,
   DashboardRoute.addChildren([
     DashboardAdminRoute,
+    DashboardAlertsRoute.addChildren([DashboardAlertsIndexRoute]),
     DashboardMapRoute,
     DashboardMonitoringsRoute.addChildren([
       DashboardMonitoringsIdRoute,

@@ -163,9 +163,16 @@ function Dashboard() {
               }}
             >
               <Card.Body p={6}>
-                <Heading size="lg" fontWeight="600">
-                  Recent Alerts
-                </Heading>
+                <Flex justify="space-between" align="center" mb={4}>
+                  <Heading size="lg" fontWeight="600">
+                    Recent Alerts
+                  </Heading>
+                  <RouterLink to="/dashboard/alerts/" search={{ page: 1 }}>
+                    <Button variant="ghost" size="sm" colorPalette="orange">
+                      View all
+                    </Button>
+                  </RouterLink>
+                </Flex>
                 {alertsLoading ? (
                   <VStack gap={3}>
                     {[1, 2, 3].map((i) => (
