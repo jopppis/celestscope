@@ -197,38 +197,44 @@ function Dashboard() {
                       <Skeleton key={i} height="80px" width="100%" />
                     ))}
                   </VStack>
-                ) : recentAlerts?.data && recentAlerts.data.length > 0 ? (
-                  <VStack gap={3} align="stretch">
-                    {recentAlerts.data
-                      .filter((alert: InterpretationPublic) => {
+                ) : (
+                  (() => {
+                    const unreadAlerts = (recentAlerts?.data ?? []).filter(
+                      (alert: InterpretationPublic) => {
                         const notification = notificationsData?.data?.find(
                           (n) => n.interpretation_id === alert.id
                         )
                         return !notification || notification.read_at === null
-                      })
-                      .map((alert: InterpretationPublic) => {
-                        const notification = notificationsData?.data?.find(
-                          (n) => n.interpretation_id === alert.id
-                        )
-                        return (
-                          <AlertCard
-                            key={alert.id}
-                            alert={alert}
-                            notificationId={notification?.id}
-                            isRead={notification?.read_at !== null}
-                            queryClient={queryClient}
-                            showSuccessToast={showSuccessToast}
-                            showErrorToast={showErrorToast}
-                          />
-                        )
-                      })}
-                  </VStack>
-                ) : (
-                  <EmptyState
-                    icon={FiAlertTriangle}
-                    message="No unread alerts"
-                    description="Unread alerts will appear here when triggered by monitoring activities"
-                  />
+                      }
+                    )
+
+                    return unreadAlerts.length > 0 ? (
+                      <VStack gap={3} align="stretch">
+                        {unreadAlerts.map((alert: InterpretationPublic) => {
+                          const notification = notificationsData?.data?.find(
+                            (n) => n.interpretation_id === alert.id
+                          )
+                          return (
+                            <AlertCard
+                              key={alert.id}
+                              alert={alert}
+                              notificationId={notification?.id}
+                              isRead={notification?.read_at !== null}
+                              queryClient={queryClient}
+                              showSuccessToast={showSuccessToast}
+                              showErrorToast={showErrorToast}
+                            />
+                          )
+                        })}
+                      </VStack>
+                    ) : (
+                      <EmptyState
+                        icon={FiAlertTriangle}
+                        message="No unread alerts"
+                        description="Unread alerts will appear here when created by monitorings"
+                      />
+                    )
+                  })()
                 )}
               </Card.Body>
             </Card.Root>
