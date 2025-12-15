@@ -183,7 +183,7 @@ function Dashboard() {
               <Card.Body p={6}>
                 <Flex justify="space-between" align="center" mb={4}>
                   <Heading size="lg" fontWeight="600">
-                    Recent Alerts
+                    Recent Unread Alerts
                   </Heading>
                   <RouterLink to="/dashboard/alerts/" search={{ page: 1 }}>
                     <Button variant="ghost" size="sm" colorPalette="orange">
@@ -199,28 +199,35 @@ function Dashboard() {
                   </VStack>
                 ) : recentAlerts?.data && recentAlerts.data.length > 0 ? (
                   <VStack gap={3} align="stretch">
-                    {recentAlerts.data.map((alert: InterpretationPublic) => {
-                      const notification = notificationsData?.data?.find(
-                        (n) => n.interpretation_id === alert.id
-                      )
-                      return (
-                        <AlertCard
-                          key={alert.id}
-                          alert={alert}
-                          notificationId={notification?.id}
-                          isRead={notification?.read_at !== null}
-                          queryClient={queryClient}
-                          showSuccessToast={showSuccessToast}
-                          showErrorToast={showErrorToast}
-                        />
-                      )
-                    })}
+                    {recentAlerts.data
+                      .filter((alert: InterpretationPublic) => {
+                        const notification = notificationsData?.data?.find(
+                          (n) => n.interpretation_id === alert.id
+                        )
+                        return !notification || notification.read_at === null
+                      })
+                      .map((alert: InterpretationPublic) => {
+                        const notification = notificationsData?.data?.find(
+                          (n) => n.interpretation_id === alert.id
+                        )
+                        return (
+                          <AlertCard
+                            key={alert.id}
+                            alert={alert}
+                            notificationId={notification?.id}
+                            isRead={notification?.read_at !== null}
+                            queryClient={queryClient}
+                            showSuccessToast={showSuccessToast}
+                            showErrorToast={showErrorToast}
+                          />
+                        )
+                      })}
                   </VStack>
                 ) : (
                   <EmptyState
                     icon={FiAlertTriangle}
-                    message="No recent alerts"
-                    description="Alerts will appear here when triggered by monitoring activities"
+                    message="No unread alerts"
+                    description="Unread alerts will appear here when triggered by monitoring activities"
                   />
                 )}
               </Card.Body>
@@ -446,6 +453,19 @@ function AlertCard({
     },
   })
 
+  const markAsUnreadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsUnread({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Alert marked as unread")
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+      queryClient.invalidateQueries({ queryKey: ["recentAlerts"] })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark alert as unread")
+    },
+  })
+
   const formattedDate = new Date(alert.created_at).toLocaleDateString(
     undefined,
     {
@@ -461,6 +481,14 @@ function AlertCard({
     e.stopPropagation()
     if (notificationId) {
       markAsReadMutation.mutate(notificationId)
+    }
+  }
+
+  const handleMarkAsUnread = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (notificationId) {
+      markAsUnreadMutation.mutate(notificationId)
     }
   }
 
@@ -488,14 +516,17 @@ function AlertCard({
           <HStack>
             <Icon as={FiAlertTriangle} color="orange.500" />
             <Badge colorPalette="orange">Alert</Badge>
-            {isRead && (
-              <Badge colorPalette="green" variant="subtle">
-                Read
-              </Badge>
-            )}
             {alert.confidence && (
               <Badge colorPalette="gray">
                 {Math.round(alert.confidence * 100)}% confidence
+              </Badge>
+            )}
+            {notificationId && (
+              <Badge
+                colorPalette={isRead ? "green" : "gray"}
+                variant={isRead ? "subtle" : "outline"}
+              >
+                {isRead ? "Read" : "Unread"}
               </Badge>
             )}
           </HStack>
@@ -508,6 +539,16 @@ function AlertCard({
                 disabled={markAsReadMutation.isPending}
               >
                 Mark as read
+              </Button>
+            )}
+            {notificationId && isRead && (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={handleMarkAsUnread}
+                disabled={markAsUnreadMutation.isPending}
+              >
+                Mark as unread
               </Button>
             )}
             <Text fontSize="xs" color="gray.500" fontFamily="mono">

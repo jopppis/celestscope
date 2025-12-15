@@ -7,7 +7,6 @@ import {
   Flex,
   Heading,
   HStack,
-  IconButton,
   Image,
   Input,
   Skeleton,
@@ -18,13 +17,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
-import {
-  FiCheck,
-  FiChevronDown,
-  FiChevronUp,
-  FiImage,
-  FiSearch,
-} from "react-icons/fi"
+import { FiChevronDown, FiChevronUp, FiImage, FiSearch } from "react-icons/fi"
 import { z } from "zod"
 
 import type { ScenePublicWithRelations } from "@/client"
@@ -405,6 +398,24 @@ function Alerts() {
     },
   })
 
+  // Mutation for marking individual notification as unread
+  const markAsUnreadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsUnread({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Alert marked as unread")
+      queryClient.invalidateQueries({
+        queryKey: ["notifications"],
+      })
+      queryClient.invalidateQueries({
+        queryKey: ["scenes"],
+      })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark alert as unread")
+    },
+  })
+
   // Mutation for marking all notifications as read
   const markAllAsReadMutation = useMutation({
     mutationFn: () => NotificationsService.markAllNotificationsAsRead(),
@@ -431,6 +442,18 @@ function Alerts() {
     const notificationId = interpretationToNotificationMap.get(interpretationId)
     if (notificationId) {
       markAsReadMutation.mutate(notificationId)
+    }
+  }
+
+  const handleMarkAsUnread = (
+    e: React.MouseEvent,
+    interpretationId: string | undefined
+  ) => {
+    e.stopPropagation()
+    if (!interpretationId) return
+    const notificationId = interpretationToNotificationMap.get(interpretationId)
+    if (notificationId) {
+      markAsUnreadMutation.mutate(notificationId)
     }
   }
 
@@ -783,32 +806,45 @@ function Alerts() {
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
-                        <Badge colorPalette="red" variant="solid" size="sm">
-                          Alert
-                        </Badge>
+                        <HStack gap={1}>
+                          <Badge colorPalette="red" variant="solid" size="sm">
+                            Alert
+                          </Badge>
+                          {notificationId && (
+                            <Badge
+                              colorPalette={isRead ? "green" : "gray"}
+                              variant={isRead ? "subtle" : "outline"}
+                              size="sm"
+                            >
+                              {isRead ? "Read" : "Unread"}
+                            </Badge>
+                          )}
+                        </HStack>
                       </Table.Cell>
                       <Table.Cell>
                         {notificationId && !isRead && (
-                          <IconButton
+                          <Button
                             size="sm"
                             variant="ghost"
-                            aria-label="Mark as read"
                             onClick={(e) =>
                               handleMarkAsRead(e, interpretationId)
                             }
                             disabled={markAsReadMutation.isPending}
                           >
-                            <FiCheck />
-                          </IconButton>
+                            Mark as read
+                          </Button>
                         )}
-                        {isRead && (
-                          <Badge
-                            colorPalette="green"
-                            variant="subtle"
+                        {notificationId && isRead && (
+                          <Button
                             size="sm"
+                            variant="ghost"
+                            onClick={(e) =>
+                              handleMarkAsUnread(e, interpretationId)
+                            }
+                            disabled={markAsUnreadMutation.isPending}
                           >
-                            Read
-                          </Badge>
+                            Mark as unread
+                          </Button>
                         )}
                       </Table.Cell>
                     </Table.Row>

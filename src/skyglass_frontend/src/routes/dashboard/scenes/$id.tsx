@@ -85,9 +85,28 @@ function SceneDetail() {
     },
   })
 
+  const markAsUnreadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsUnread({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Alert marked as unread")
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+      queryClient.invalidateQueries({ queryKey: ["scene"] })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark alert as unread")
+    },
+  })
+
   const handleMarkAsRead = () => {
     if (notification?.id) {
       markAsReadMutation.mutate(notification.id)
+    }
+  }
+
+  const handleMarkAsUnread = () => {
+    if (notification?.id) {
+      markAsUnreadMutation.mutate(notification.id)
     }
   }
 
@@ -149,6 +168,14 @@ function SceneDetail() {
                 <Badge colorPalette="red" variant="solid">
                   Alert
                 </Badge>
+                {notification && (
+                  <Badge
+                    colorPalette={isRead ? "green" : "gray"}
+                    variant={isRead ? "subtle" : "outline"}
+                  >
+                    {isRead ? "Read" : "Unread"}
+                  </Badge>
+                )}
                 {notification && !isRead && (
                   <Button
                     size="sm"
@@ -159,10 +186,15 @@ function SceneDetail() {
                     Mark as read
                   </Button>
                 )}
-                {isRead && (
-                  <Badge colorPalette="green" variant="subtle">
-                    Read
-                  </Badge>
+                {notification && isRead && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={handleMarkAsUnread}
+                    disabled={markAsUnreadMutation.isPending}
+                  >
+                    Mark as unread
+                  </Button>
                 )}
               </>
             )}

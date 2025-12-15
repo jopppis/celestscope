@@ -1,6 +1,7 @@
 import {
   Badge,
   Box,
+  Button,
   Flex,
   HStack,
   Skeleton,
@@ -8,7 +9,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { getRouteApi, useNavigate } from "@tanstack/react-router"
 import { useMemo } from "react"
 import { FiChevronDown, FiChevronUp, FiMail } from "react-icons/fi"
@@ -20,6 +21,7 @@ import type {
 } from "@/client"
 import { NotificationsService } from "@/client"
 import { TableContainer } from "@/components/ui/table-container"
+import useCustomToast from "@/hooks/useCustomToast"
 
 const route = getRouteApi("/dashboard/monitorings/$id")
 
@@ -32,8 +34,11 @@ const MonitoringNotifications = ({
 }: MonitoringNotificationsProps) => {
   const navigate = useNavigate({ from: "/dashboard/monitorings/$id" })
   const search = route.useSearch()
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
 
   const statusFilter = search.notificationsStatus ?? "all"
+  const readFilter = search.notificationsReadStatus ?? "all"
   const sortBy = search.notificationsSortBy ?? "date"
   const sortOrder = search.notificationsSortOrder ?? "desc"
 
@@ -42,6 +47,34 @@ const MonitoringNotifications = ({
       search: (prev) => ({ ...prev, ...updates }),
     })
   }
+
+  const markAsReadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsRead({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Notification marked as read")
+      queryClient.invalidateQueries({
+        queryKey: ["notifications"],
+      })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark notification as read")
+    },
+  })
+
+  const markAsUnreadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsUnread({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Notification marked as unread")
+      queryClient.invalidateQueries({
+        queryKey: ["notifications"],
+      })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark notification as unread")
+    },
+  })
 
   const { data: notificationsData, isLoading } = useQuery({
     queryKey: ["notifications", "monitoring", "with-relations", monitoring.id],
@@ -66,6 +99,17 @@ const MonitoringNotifications = ({
       )
     }
 
+    // Filter by read status
+    if (readFilter === "read") {
+      filtered = filtered.filter(
+        (notification) => notification.read_at !== null
+      )
+    } else if (readFilter === "unread") {
+      filtered = filtered.filter(
+        (notification) => notification.read_at === null
+      )
+    }
+
     // Sort
     const sorted = [...filtered].sort((a, b) => {
       if (sortBy === "date") {
@@ -82,7 +126,7 @@ const MonitoringNotifications = ({
     })
 
     return sorted
-  }, [allNotifications, statusFilter, sortBy, sortOrder])
+  }, [allNotifications, statusFilter, readFilter, sortBy, sortOrder])
 
   const notifications = filteredAndSortedNotifications
 
@@ -196,10 +240,30 @@ const MonitoringNotifications = ({
             fontSize: "0.875rem",
           }}
         >
-          <option value="all">All Statuses</option>
+          <option value="all">All Delivery</option>
           <option value="sent">Sent</option>
           <option value="pending">Pending</option>
           <option value="failed">Failed</option>
+        </select>
+        <select
+          value={readFilter}
+          onChange={(e) =>
+            updateFilters({
+              notificationsReadStatus:
+                e.target.value !== "all" ? e.target.value : undefined,
+            })
+          }
+          style={{
+            maxWidth: "150px",
+            padding: "0.5rem",
+            borderRadius: "0.375rem",
+            borderWidth: "1px",
+            fontSize: "0.875rem",
+          }}
+        >
+          <option value="all">All Read Status</option>
+          <option value="read">Read</option>
+          <option value="unread">Unread</option>
         </select>
       </HStack>
 
@@ -240,48 +304,94 @@ const MonitoringNotifications = ({
                   </HStack>
                 </Table.ColumnHeader>
                 <Table.ColumnHeader>Interpretation</Table.ColumnHeader>
+                <Table.ColumnHeader>Actions</Table.ColumnHeader>
               </Table.Row>
             </Table.Header>
             <Table.Body>
-              {notifications.map((notification) => (
-                <Table.Row
-                  key={notification.id}
-                  cursor={
-                    notification.interpretation?.scene_id
-                      ? "pointer"
-                      : "default"
-                  }
-                  _hover={
-                    notification.interpretation?.scene_id
-                      ? { bg: "gray.50", _dark: { bg: "gray.800" } }
-                      : {}
-                  }
-                  onClick={() =>
-                    handleNotificationClick(
+              {notifications.map((notification) => {
+                const isRead = notification.read_at !== null
+
+                const handleMarkAsRead = (e: React.MouseEvent) => {
+                  e.stopPropagation()
+                  markAsReadMutation.mutate(notification.id)
+                }
+
+                const handleMarkAsUnread = (e: React.MouseEvent) => {
+                  e.stopPropagation()
+                  markAsUnreadMutation.mutate(notification.id)
+                }
+
+                return (
+                  <Table.Row
+                    key={notification.id}
+                    cursor={
                       notification.interpretation?.scene_id
-                    )
-                  }
-                >
-                  <Table.Cell>
-                    {getDeliveryStatusBadge(notification.delivery_status)}
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Text fontSize="sm">
-                      {formatDate(notification.created_at)}
-                    </Text>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Text fontSize="sm">
-                      {formatDate(notification.sent_at)}
-                    </Text>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Text fontSize="xs" fontFamily="mono" color="gray.600">
-                      {notification.interpretation_id.slice(0, 8)}
-                    </Text>
-                  </Table.Cell>
-                </Table.Row>
-              ))}
+                        ? "pointer"
+                        : "default"
+                    }
+                    _hover={
+                      notification.interpretation?.scene_id
+                        ? { bg: "gray.50", _dark: { bg: "gray.800" } }
+                        : {}
+                    }
+                    onClick={() =>
+                      handleNotificationClick(
+                        notification.interpretation?.scene_id
+                      )
+                    }
+                  >
+                    <Table.Cell>
+                      <HStack gap={1}>
+                        {getDeliveryStatusBadge(notification.delivery_status)}
+                        <Badge
+                          colorPalette={isRead ? "green" : "gray"}
+                          variant={isRead ? "subtle" : "outline"}
+                          size="sm"
+                        >
+                          {isRead ? "Read" : "Unread"}
+                        </Badge>
+                      </HStack>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text fontSize="sm">
+                        {formatDate(notification.created_at)}
+                      </Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text fontSize="sm">
+                        {formatDate(notification.sent_at)}
+                      </Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text fontSize="xs" fontFamily="mono" color="gray.600">
+                        {notification.interpretation_id.slice(0, 8)}
+                      </Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      {!isRead && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={handleMarkAsRead}
+                          disabled={markAsReadMutation.isPending}
+                        >
+                          Mark as read
+                        </Button>
+                      )}
+                      {isRead && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={handleMarkAsUnread}
+                          disabled={markAsUnreadMutation.isPending}
+                        >
+                          Mark as unread
+                        </Button>
+                      )}
+                    </Table.Cell>
+                  </Table.Row>
+                )
+              })}
             </Table.Body>
           </Table.Root>
         </TableContainer>
