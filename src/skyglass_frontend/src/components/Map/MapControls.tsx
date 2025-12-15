@@ -1,4 +1,6 @@
 import { Box } from "@chakra-ui/react"
+import type { ScenePublicWithRelations } from "@/client"
+import type { AOI } from "./MapLayers"
 
 interface MapControlsProps {
   showAOIs: boolean
@@ -8,6 +10,8 @@ interface MapControlsProps {
   onZoomToAOIs?: (active: boolean) => void
   onZoomToScenes?: (status: "processed" | "unprocessed" | "alert") => void
   hideSceneControls?: boolean
+  aois?: AOI[]
+  scenes?: ScenePublicWithRelations[]
 }
 
 interface LegendButtonProps {
@@ -63,7 +67,23 @@ const MapControls = ({
   onZoomToAOIs,
   onZoomToScenes,
   hideSceneControls = false,
+  aois = [],
+  scenes = [],
 }: MapControlsProps) => {
+  const activeAOICount = aois.filter((aoi) => aoi.active).length
+  const inactiveAOICount = aois.filter((aoi) => !aoi.active).length
+
+  const processedSceneCount = scenes.filter(
+    (scene) =>
+      (scene.processed ?? false) && !scene.interpretation?.alert_triggered
+  ).length
+  const unprocessedSceneCount = scenes.filter(
+    (scene) => !(scene.processed ?? false)
+  ).length
+  const alertSceneCount = scenes.filter(
+    (scene) => scene.interpretation?.alert_triggered === true
+  ).length
+
   return (
     <Box
       position="absolute"
@@ -100,16 +120,20 @@ const MapControls = ({
             <span style={{ fontSize: "14px" }}>AOIs</span>
           </Box>
           <Box display="flex" alignItems="center">
-            <LegendButton
-              color="#22c55e"
-              title="Zoom to active AOIs"
-              onClick={() => onZoomToAOIs?.(true)}
-            />
-            <LegendButton
-              color="#6b7280"
-              title="Zoom to inactive AOIs"
-              onClick={() => onZoomToAOIs?.(false)}
-            />
+            {activeAOICount > 0 && (
+              <LegendButton
+                color="#22c55e"
+                title="Zoom to active AOIs"
+                onClick={() => onZoomToAOIs?.(true)}
+              />
+            )}
+            {inactiveAOICount > 0 && (
+              <LegendButton
+                color="#6b7280"
+                title="Zoom to inactive AOIs"
+                onClick={() => onZoomToAOIs?.(false)}
+              />
+            )}
           </Box>
         </Box>
         {!hideSceneControls && (
@@ -136,18 +160,30 @@ const MapControls = ({
               <span style={{ fontSize: "14px" }}>Scenes</span>
             </Box>
             <Box display="flex" alignItems="center">
-              <LegendButton
-                color="#22c55e"
-                dashed
-                title="Zoom to processed scenes"
-                onClick={() => onZoomToScenes?.("processed")}
-              />
-              <LegendButton
-                color="#ef4444"
-                dashed
-                title="Zoom to alert scenes"
-                onClick={() => onZoomToScenes?.("alert")}
-              />
+              {processedSceneCount > 0 && (
+                <LegendButton
+                  color="#22c55e"
+                  dashed
+                  title="Zoom to processed scenes"
+                  onClick={() => onZoomToScenes?.("processed")}
+                />
+              )}
+              {unprocessedSceneCount > 0 && (
+                <LegendButton
+                  color="#eab308"
+                  dashed
+                  title="Zoom to unprocessed scenes"
+                  onClick={() => onZoomToScenes?.("unprocessed")}
+                />
+              )}
+              {alertSceneCount > 0 && (
+                <LegendButton
+                  color="#ef4444"
+                  dashed
+                  title="Zoom to alert scenes"
+                  onClick={() => onZoomToScenes?.("alert")}
+                />
+              )}
             </Box>
           </Box>
         )}
