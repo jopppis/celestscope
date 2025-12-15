@@ -393,6 +393,158 @@ def test_mark_all_notifications_as_read(
     assert test_notification_alt.read_at is not None
 
 
+def test_mark_notification_as_unread(
+    client: TestClient,
+    db_session: Session,
+    test_notification: Notification,
+    test_user: User,
+) -> None:
+    """Test marking notification as unread."""
+    test_notification.read_at = datetime.now(UTC)
+    db_session.add(test_notification)
+    db_session.commit()
+    db_session.refresh(test_notification)
+    assert test_notification.read_at is not None
+
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+    r = client.patch(
+        f"{settings.API_V1_STR}/notifications/{test_notification.id}/unread",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["read_at"] is None
+
+    db_session.refresh(test_notification)
+    assert test_notification.read_at is None
+
+
+def test_mark_notification_as_unread_idempotent(
+    client: TestClient,
+    db_session: Session,
+    test_notification: Notification,
+    test_user: User,
+) -> None:
+    """Test marking notification as unread is idempotent."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    r1 = client.patch(
+        f"{settings.API_V1_STR}/notifications/{test_notification.id}/unread",
+        headers=headers,
+    )
+    assert r1.status_code == 200
+    assert r1.json()["read_at"] is None
+
+    r2 = client.patch(
+        f"{settings.API_V1_STR}/notifications/{test_notification.id}/unread",
+        headers=headers,
+    )
+    assert r2.status_code == 200
+    assert r2.json()["read_at"] is None
+
+
+def test_mark_notification_as_unread_not_found(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    """Test marking non-existent notification as unread."""
+    r = client.patch(
+        f"{settings.API_V1_STR}/notifications/{uuid.uuid4()}/unread",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 404
+    assert r.json()["detail"] == "Notification not found"
+
+
+def test_mark_notification_as_unread_forbidden(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db_session: Session,
+) -> None:
+    """Test that users cannot mark notifications from other users as unread."""
+    other_user = User(
+        email="other_unread@example.com",
+        hashed_password="hashed",
+    )
+    db_session.add(other_user)
+    db_session.commit()
+    db_session.refresh(other_user)
+
+    other_monitoring = Monitoring(
+        user_id=other_user.id,
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
+        name="Other Monitoring",
+        active=True,
+        monitoring_definition="Test",
+    )
+    db_session.add(other_monitoring)
+    db_session.commit()
+    db_session.refresh(other_monitoring)
+
+    other_aoi = MonitoringAOI(
+        monitoring_id=other_monitoring.id,
+        name="Other AOI",
+        geometry=TEST_GEOMETRY,
+    )
+    db_session.add(other_aoi)
+    db_session.commit()
+    db_session.refresh(other_aoi)
+
+    other_image = Image(
+        product_id="test_product_unread",
+        acquisition_datetime=datetime.now(UTC),
+        cloud_cover=10.0,
+        snow_cover=0.0,
+        geometry=TEST_GEOMETRY,
+        url="https://example.com/image_unread.tif",
+        downloaded=True,
+        processed=True,
+    )
+    db_session.add(other_image)
+    db_session.commit()
+    db_session.refresh(other_image)
+
+    other_scene = Scene(
+        image_id=other_image.id,
+        monitoring_aoi_id=other_aoi.id,
+        file_path="/path/to/scene_unread.tif",
+        processed=True,
+    )
+    db_session.add(other_scene)
+    db_session.commit()
+    db_session.refresh(other_scene)
+
+    other_interpretation = Interpretation(
+        scene_id=other_scene.id,
+        interpretation_text="Other interpretation",
+        model_name="gpt-4o",
+        prompt_version="v1",
+        alert_triggered=True,
+    )
+    db_session.add(other_interpretation)
+    db_session.commit()
+    db_session.refresh(other_interpretation)
+
+    other_notification = Notification(
+        interpretation_id=other_interpretation.id,
+        read_at=datetime.now(UTC),
+    )
+    db_session.add(other_notification)
+    db_session.commit()
+    db_session.refresh(other_notification)
+
+    r = client.patch(
+        f"{settings.API_V1_STR}/notifications/{other_notification.id}/unread",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 403
+    assert r.json()["detail"] == "Not allowed to access this notification"
+
+
 def test_delete_notification(
     client: TestClient,
     db_session: Session,
