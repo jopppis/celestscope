@@ -14,7 +14,7 @@ const items = [
     title: "Monitorings",
     path: "/dashboard/monitorings/",
   },
-  { icon: FiSettings, title: "User Settings", path: "/dashboard/settings" },
+  { icon: FiSettings, title: "Settings", path: "/dashboard/settings" },
 ]
 
 interface SidebarItemsProps {
