@@ -143,12 +143,6 @@ const MapControls = ({
                 onClick={() => onZoomToScenes?.("processed")}
               />
               <LegendButton
-                color="#eab308"
-                dashed
-                title="Zoom to unprocessed scenes"
-                onClick={() => onZoomToScenes?.("unprocessed")}
-              />
-              <LegendButton
                 color="#ef4444"
                 dashed
                 title="Zoom to alert scenes"
