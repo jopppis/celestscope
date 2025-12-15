@@ -2,7 +2,7 @@
   "name": "Skyglass - Satellite Monitoring Platform",
   "short_name": "Skyglass",
   "description": "Satellite imagery monitoring using sky as your personal spyglass",
-  "start_url": "/",
+  "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#073C56",
