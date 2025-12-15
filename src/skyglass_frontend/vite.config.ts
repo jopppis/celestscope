@@ -8,6 +8,11 @@ import { VitePWA } from "vite-plugin-pwa"
 import packageJson from "./package.json"
 
 function getGitHash(): string {
+  // First try to get from environment variable (set during Docker build)
+  if (process.env.GIT_HASH) {
+    return process.env.GIT_HASH
+  }
+  // Fallback to git command (for local development)
   try {
     return execSync("git rev-parse --short HEAD").toString().trim()
   } catch {

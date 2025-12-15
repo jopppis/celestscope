@@ -89,6 +89,7 @@ services:
         - VITE_API_URL=https://api.${DOMAIN?Variable not set}
         - VITE_ADMIN_EMAIL=${ADMIN_EMAIL:-}
         - NODE_ENV=production
+        - GIT_HASH=${GIT_HASH:-}
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-public
