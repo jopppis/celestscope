@@ -1,11 +1,13 @@
 import {
   Badge,
   Box,
+  Button,
   Container,
   EmptyState,
   Flex,
   Heading,
   HStack,
+  IconButton,
   Image,
   Input,
   Skeleton,
@@ -13,10 +15,16 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
-import { FiChevronDown, FiChevronUp, FiImage, FiSearch } from "react-icons/fi"
+import {
+  FiCheck,
+  FiChevronDown,
+  FiChevronUp,
+  FiImage,
+  FiSearch,
+} from "react-icons/fi"
 import { z } from "zod"
 
 import type { ScenePublicWithRelations } from "@/client"
@@ -40,6 +48,7 @@ import {
   PaginationRoot,
 } from "@/components/ui/pagination"
 import { TableContainer } from "@/components/ui/table-container"
+import useCustomToast from "@/hooks/useCustomToast"
 import { useDebounce } from "@/hooks/useDebounce"
 
 const alertsSearchSchema = z.object({
@@ -70,6 +79,8 @@ export const Route = createFileRoute("/dashboard/alerts/")({
 function Alerts() {
   const navigate = useNavigate({ from: Route.fullPath })
   const search = Route.useSearch()
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
 
   const searchQuery = search.search ?? ""
   const satelliteFilter = search.satellite ?? "all"
@@ -156,6 +167,15 @@ function Alerts() {
     notifications.forEach((notification) => {
       const isRead = notification.read_at !== null
       map.set(notification.interpretation_id, isRead)
+    })
+    return map
+  }, [notifications])
+
+  // Create a map of interpretation_id -> notification_id
+  const interpretationToNotificationMap = useMemo(() => {
+    const map = new Map<string, string>()
+    notifications.forEach((notification) => {
+      map.set(notification.interpretation_id, notification.id)
     })
     return map
   }, [notifications])
@@ -367,6 +387,67 @@ function Alerts() {
     return sortOrder === "asc" ? <FiChevronUp /> : <FiChevronDown />
   }
 
+  // Mutation for marking individual notification as read
+  const markAsReadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsRead({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Alert marked as read")
+      queryClient.invalidateQueries({
+        queryKey: ["notifications"],
+      })
+      queryClient.invalidateQueries({
+        queryKey: ["scenes"],
+      })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark alert as read")
+    },
+  })
+
+  // Mutation for marking all notifications as read
+  const markAllAsReadMutation = useMutation({
+    mutationFn: () => NotificationsService.markAllNotificationsAsRead(),
+    onSuccess: () => {
+      showSuccessToast("All alerts marked as read")
+      queryClient.invalidateQueries({
+        queryKey: ["notifications"],
+      })
+      queryClient.invalidateQueries({
+        queryKey: ["scenes"],
+      })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark all alerts as read")
+    },
+  })
+
+  const handleMarkAsRead = (
+    e: React.MouseEvent,
+    interpretationId: string | undefined
+  ) => {
+    e.stopPropagation()
+    if (!interpretationId) return
+    const notificationId = interpretationToNotificationMap.get(interpretationId)
+    if (notificationId) {
+      markAsReadMutation.mutate(notificationId)
+    }
+  }
+
+  const handleMarkAllAsRead = () => {
+    markAllAsReadMutation.mutate()
+  }
+
+  // Count unread alerts
+  const unreadCount = useMemo(() => {
+    return alertScenes.filter((scene) => {
+      const interpretationId = scene.interpretation?.id
+      if (!interpretationId) return false
+      const isRead = notificationReadMap.get(interpretationId) ?? false
+      return !isRead
+    }).length
+  }, [alertScenes, notificationReadMap])
+
   if (isLoading) {
     return (
       <Container maxW="full">
@@ -398,6 +479,15 @@ function Alerts() {
               </Text>
             )}
           </Text>
+          {unreadCount > 0 && (
+            <Button
+              size="sm"
+              onClick={handleMarkAllAsRead}
+              disabled={markAllAsReadMutation.isPending}
+            >
+              Mark All as Read ({unreadCount})
+            </Button>
+          )}
         </HStack>
 
         <HStack gap={2} flexWrap="wrap">
@@ -567,128 +657,163 @@ function Alerts() {
                     </HStack>
                   </Table.ColumnHeader>
                   <Table.ColumnHeader>Status</Table.ColumnHeader>
+                  <Table.ColumnHeader>Actions</Table.ColumnHeader>
                 </Table.Row>
               </Table.Header>
               <Table.Body>
-                {scenes.map((scene) => (
-                  <Table.Row
-                    key={scene.id}
-                    cursor="pointer"
-                    _hover={{ bg: "gray.50", _dark: { bg: "gray.800" } }}
-                    onClick={() => handleRowClick(scene.id)}
-                  >
-                    <Table.Cell>
-                      <Box
-                        width="100px"
-                        height="100px"
-                        cursor={scene.signed_url ? "pointer" : "default"}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          scene.signed_url &&
-                            setSelectedImage({
-                              url: scene.signed_url,
-                              sceneId: scene.image_id,
-                              date:
-                                scene.image?.acquisition_datetime ||
-                                scene.created_at,
-                            })
-                        }}
-                        _hover={scene.signed_url ? { opacity: 0.8 } : {}}
-                        transition="opacity 0.2s"
-                      >
-                        {scene.signed_url ? (
-                          <Image
-                            src={scene.signed_url}
-                            alt={`Scene ${scene.image?.acquisition_datetime || scene.created_at}`}
-                            width="100%"
-                            height="100%"
-                            objectFit="cover"
-                            borderRadius="md"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <Box
-                            width="100%"
-                            height="100%"
-                            bg="gray.100"
-                            _dark={{ bg: "gray.700" }}
-                            borderRadius="md"
-                            display="flex"
-                            alignItems="center"
-                            justifyContent="center"
-                          >
-                            <FiImage size={24} />
-                          </Box>
-                        )}
-                      </Box>
-                    </Table.Cell>
-                    <Table.Cell>
-                      {scene.monitoring_aoi?.monitoring_id ? (
-                        <Text
-                          fontSize="sm"
-                          fontWeight="medium"
-                          color="blue.500"
-                          _hover={{ textDecoration: "underline" }}
-                          onClick={(e) =>
-                            handleMonitoringClick(
-                              e,
-                              scene.monitoring_aoi!.monitoring_id
-                            )
-                          }
+                {scenes.map((scene) => {
+                  const interpretationId = scene.interpretation?.id
+                  const notificationId = interpretationId
+                    ? interpretationToNotificationMap.get(interpretationId)
+                    : undefined
+                  const isRead = interpretationId
+                    ? (notificationReadMap.get(interpretationId) ?? false)
+                    : false
+
+                  return (
+                    <Table.Row
+                      key={scene.id}
+                      cursor="pointer"
+                      _hover={{ bg: "gray.50", _dark: { bg: "gray.800" } }}
+                      onClick={() => handleRowClick(scene.id)}
+                    >
+                      <Table.Cell>
+                        <Box
+                          width="100px"
+                          height="100px"
+                          cursor={scene.signed_url ? "pointer" : "default"}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            scene.signed_url &&
+                              setSelectedImage({
+                                url: scene.signed_url,
+                                sceneId: scene.image_id,
+                                date:
+                                  scene.image?.acquisition_datetime ||
+                                  scene.created_at,
+                              })
+                          }}
+                          _hover={scene.signed_url ? { opacity: 0.8 } : {}}
+                          transition="opacity 0.2s"
                         >
-                          {monitoringNameMap.get(
-                            scene.monitoring_aoi.monitoring_id
-                          ) || "View Monitoring"}
-                        </Text>
-                      ) : (
-                        <Text fontSize="sm" color="gray.500">
-                          N/A
-                        </Text>
-                      )}
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Text fontSize="sm">
-                        {scene.monitoring_aoi?.name || "N/A"}
-                      </Text>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Text fontSize="sm">
-                        {scene.image?.acquisition_datetime
-                          ? formatDate(scene.image.acquisition_datetime)
-                          : "N/A"}
-                      </Text>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Text fontSize="sm">
-                        {scene.image?.satellite_platform || "N/A"}
-                      </Text>
-                    </Table.Cell>
-                    <Table.Cell>
-                      {scene.cloud_cover !== null &&
-                      scene.cloud_cover !== undefined ? (
+                          {scene.signed_url ? (
+                            <Image
+                              src={scene.signed_url}
+                              alt={`Scene ${scene.image?.acquisition_datetime || scene.created_at}`}
+                              width="100%"
+                              height="100%"
+                              objectFit="cover"
+                              borderRadius="md"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <Box
+                              width="100%"
+                              height="100%"
+                              bg="gray.100"
+                              _dark={{ bg: "gray.700" }}
+                              borderRadius="md"
+                              display="flex"
+                              alignItems="center"
+                              justifyContent="center"
+                            >
+                              <FiImage size={24} />
+                            </Box>
+                          )}
+                        </Box>
+                      </Table.Cell>
+                      <Table.Cell>
+                        {scene.monitoring_aoi?.monitoring_id ? (
+                          <Text
+                            fontSize="sm"
+                            fontWeight="medium"
+                            color="blue.500"
+                            _hover={{ textDecoration: "underline" }}
+                            onClick={(e) =>
+                              handleMonitoringClick(
+                                e,
+                                scene.monitoring_aoi!.monitoring_id
+                              )
+                            }
+                          >
+                            {monitoringNameMap.get(
+                              scene.monitoring_aoi.monitoring_id
+                            ) || "View Monitoring"}
+                          </Text>
+                        ) : (
+                          <Text fontSize="sm" color="gray.500">
+                            N/A
+                          </Text>
+                        )}
+                      </Table.Cell>
+                      <Table.Cell>
                         <Text fontSize="sm">
-                          {Math.round(scene.cloud_cover * 100)}%
+                          {scene.monitoring_aoi?.name || "N/A"}
                         </Text>
-                      ) : (
-                        <Text fontSize="sm" color="gray.500">
-                          N/A
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Text fontSize="sm">
+                          {scene.image?.acquisition_datetime
+                            ? formatDate(scene.image.acquisition_datetime)
+                            : "N/A"}
                         </Text>
-                      )}
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Text fontSize="sm">
-                        {scene.interpretation?.created_at
-                          ? formatDate(scene.interpretation.created_at)
-                          : "N/A"}
-                      </Text>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Badge colorPalette="red" variant="solid" size="sm">
-                        Alert
-                      </Badge>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Text fontSize="sm">
+                          {scene.image?.satellite_platform || "N/A"}
+                        </Text>
+                      </Table.Cell>
+                      <Table.Cell>
+                        {scene.cloud_cover !== null &&
+                        scene.cloud_cover !== undefined ? (
+                          <Text fontSize="sm">
+                            {Math.round(scene.cloud_cover * 100)}%
+                          </Text>
+                        ) : (
+                          <Text fontSize="sm" color="gray.500">
+                            N/A
+                          </Text>
+                        )}
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Text fontSize="sm">
+                          {scene.interpretation?.created_at
+                            ? formatDate(scene.interpretation.created_at)
+                            : "N/A"}
+                        </Text>
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Badge colorPalette="red" variant="solid" size="sm">
+                          Alert
+                        </Badge>
+                      </Table.Cell>
+                      <Table.Cell>
+                        {notificationId && !isRead && (
+                          <IconButton
+                            size="sm"
+                            variant="ghost"
+                            aria-label="Mark as read"
+                            onClick={(e) =>
+                              handleMarkAsRead(e, interpretationId)
+                            }
+                            disabled={markAsReadMutation.isPending}
+                          >
+                            <FiCheck />
+                          </IconButton>
+                        )}
+                        {isRead && (
+                          <Badge
+                            colorPalette="green"
+                            variant="subtle"
+                            size="sm"
+                          >
+                            Read
+                          </Badge>
+                        )}
+                      </Table.Cell>
+                    </Table.Row>
+                  )
+                })}
               </Table.Body>
             </Table.Root>
           </TableContainer>

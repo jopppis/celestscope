@@ -15,7 +15,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import {
   FiActivity,
@@ -33,8 +33,14 @@ import type {
   ScenePublic,
   UserStats,
 } from "@/client"
-import { InterpretationsService, ScenesService, UsersService } from "@/client"
+import {
+  InterpretationsService,
+  NotificationsService,
+  ScenesService,
+  UsersService,
+} from "@/client"
 import useAuth from "@/hooks/useAuth"
+import useCustomToast from "@/hooks/useCustomToast"
 
 export const Route = createFileRoute("/dashboard/")({
   component: Dashboard,
@@ -42,6 +48,8 @@ export const Route = createFileRoute("/dashboard/")({
 
 function Dashboard() {
   const { user: currentUser } = useAuth()
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
 
   const { data: stats, isLoading: statsLoading } = useQuery<UserStats>({
     queryKey: ["userStats"],
@@ -73,6 +81,16 @@ function Dashboard() {
         includeSignedUrl: true,
       }),
     refetchInterval: 10 * 60 * 1000,
+  })
+
+  const { data: notificationsData } = useQuery({
+    queryKey: ["notifications", "all", "with-relations"],
+    queryFn: () =>
+      NotificationsService.readAllNotificationsForUser({
+        skip: 0,
+        limit: 10000,
+        includeRelations: true,
+      }),
   })
 
   return (
@@ -181,9 +199,22 @@ function Dashboard() {
                   </VStack>
                 ) : recentAlerts?.data && recentAlerts.data.length > 0 ? (
                   <VStack gap={3} align="stretch">
-                    {recentAlerts.data.map((alert: InterpretationPublic) => (
-                      <AlertCard key={alert.id} alert={alert} />
-                    ))}
+                    {recentAlerts.data.map((alert: InterpretationPublic) => {
+                      const notification = notificationsData?.data?.find(
+                        (n) => n.interpretation_id === alert.id
+                      )
+                      return (
+                        <AlertCard
+                          key={alert.id}
+                          alert={alert}
+                          notificationId={notification?.id}
+                          isRead={notification?.read_at !== null}
+                          queryClient={queryClient}
+                          showSuccessToast={showSuccessToast}
+                          showErrorToast={showErrorToast}
+                        />
+                      )
+                    })}
                   </VStack>
                 ) : (
                   <EmptyState
@@ -387,7 +418,34 @@ function StatCard({
   )
 }
 
-function AlertCard({ alert }: { alert: InterpretationPublic }) {
+function AlertCard({
+  alert,
+  notificationId,
+  isRead,
+  queryClient,
+  showSuccessToast,
+  showErrorToast,
+}: {
+  alert: InterpretationPublic
+  notificationId?: string
+  isRead?: boolean
+  queryClient: ReturnType<typeof useQueryClient>
+  showSuccessToast: (message: string) => void
+  showErrorToast: (message: string) => void
+}) {
+  const markAsReadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsRead({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Alert marked as read")
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+      queryClient.invalidateQueries({ queryKey: ["recentAlerts"] })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark alert as read")
+    },
+  })
+
   const formattedDate = new Date(alert.created_at).toLocaleDateString(
     undefined,
     {
@@ -397,6 +455,14 @@ function AlertCard({ alert }: { alert: InterpretationPublic }) {
       minute: "2-digit",
     }
   )
+
+  const handleMarkAsRead = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (notificationId) {
+      markAsReadMutation.mutate(notificationId)
+    }
+  }
 
   return (
     <RouterLink
@@ -422,15 +488,32 @@ function AlertCard({ alert }: { alert: InterpretationPublic }) {
           <HStack>
             <Icon as={FiAlertTriangle} color="orange.500" />
             <Badge colorPalette="orange">Alert</Badge>
+            {isRead && (
+              <Badge colorPalette="green" variant="subtle">
+                Read
+              </Badge>
+            )}
             {alert.confidence && (
               <Badge colorPalette="gray">
                 {Math.round(alert.confidence * 100)}% confidence
               </Badge>
             )}
           </HStack>
-          <Text fontSize="xs" color="gray.500" fontFamily="mono">
-            {formattedDate}
-          </Text>
+          <HStack gap={2}>
+            {notificationId && !isRead && (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={handleMarkAsRead}
+                disabled={markAsReadMutation.isPending}
+              >
+                Mark as read
+              </Button>
+            )}
+            <Text fontSize="xs" color="gray.500" fontFamily="mono">
+              {formattedDate}
+            </Text>
+          </HStack>
         </Flex>
         <Text fontSize="sm" color="gray.700" _dark={{ color: "gray.300" }}>
           {alert.interpretation_text.slice(0, 150)}
