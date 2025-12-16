@@ -60,31 +60,31 @@ function Admin() {
 
       <Tabs.Root value={tab} onValueChange={handleTabChange} variant="enclosed">
         <Tabs.List>
-          <Tabs.Trigger value="dashboard">
+          <Tabs.Trigger value="dashboard" fontSize={{ base: "xl", lg: "md" }}>
             <FiActivity />
             <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Dashboard
             </Text>
           </Tabs.Trigger>
-          <Tabs.Trigger value="users">
+          <Tabs.Trigger value="users" fontSize={{ base: "xl", lg: "md" }}>
             <FiUsers />
             <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Users
             </Text>
           </Tabs.Trigger>
-          <Tabs.Trigger value="monitorings">
+          <Tabs.Trigger value="monitorings" fontSize={{ base: "xl", lg: "md" }}>
             <FiEye />
             <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Monitorings
             </Text>
           </Tabs.Trigger>
-          <Tabs.Trigger value="scenes">
+          <Tabs.Trigger value="scenes" fontSize={{ base: "xl", lg: "md" }}>
             <FiImage />
             <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Scenes
             </Text>
           </Tabs.Trigger>
-          <Tabs.Trigger value="scheduler">
+          <Tabs.Trigger value="scheduler" fontSize={{ base: "xl", lg: "md" }}>
             <FiClock />
             <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Scheduler

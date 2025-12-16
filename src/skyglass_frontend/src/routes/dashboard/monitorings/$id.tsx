@@ -238,31 +238,37 @@ function MonitoringDetail() {
 
       <Tabs.Root value={tab} onValueChange={handleTabChange} variant="enclosed">
         <Tabs.List>
-          <Tabs.Trigger value="overview">
+          <Tabs.Trigger value="overview" fontSize={{ base: "xl", lg: "md" }}>
             <FiInfo />
             <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Overview
             </Text>
           </Tabs.Trigger>
-          <Tabs.Trigger value="aois">
+          <Tabs.Trigger value="aois" fontSize={{ base: "xl", lg: "md" }}>
             <FiMapPin />
             <Text display={{ base: "none", lg: "inline" }} ml={1}>
               AOIs
             </Text>
           </Tabs.Trigger>
-          <Tabs.Trigger value="scenes">
+          <Tabs.Trigger value="scenes" fontSize={{ base: "xl", lg: "md" }}>
             <FiImage />
             <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Scenes
             </Text>
           </Tabs.Trigger>
-          <Tabs.Trigger value="interpretations">
+          <Tabs.Trigger
+            value="interpretations"
+            fontSize={{ base: "xl", lg: "md" }}
+          >
             <FiFileText />
             <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Interpretations
             </Text>
           </Tabs.Trigger>
-          <Tabs.Trigger value="notifications">
+          <Tabs.Trigger
+            value="notifications"
+            fontSize={{ base: "xl", lg: "md" }}
+          >
             <FiBell />
             <Text display={{ base: "none", lg: "inline" }} ml={1}>
               Notifications

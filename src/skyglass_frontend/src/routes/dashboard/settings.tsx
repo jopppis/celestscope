@@ -91,7 +91,11 @@ function UserSettings() {
       <Tabs.Root defaultValue="my-profile" variant="subtle">
         <Tabs.List>
           {finalTabs.map((tab) => (
-            <Tabs.Trigger key={tab.value} value={tab.value}>
+            <Tabs.Trigger
+              key={tab.value}
+              value={tab.value}
+              fontSize={{ base: "xl", lg: "md" }}
+            >
               <tab.icon />
               <Text display={{ base: "none", lg: "inline" }} ml={1}>
                 {tab.title}
