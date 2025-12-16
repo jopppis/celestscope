@@ -1,7 +1,7 @@
 import { Box } from "@chakra-ui/react"
-import { MaplibreTerradrawControl } from "@watergis/maplibre-gl-terradraw"
+import MapboxDraw from "@mapbox/mapbox-gl-draw"
 import type { ScenePublicWithRelations } from "@/client"
-import "@watergis/maplibre-gl-terradraw/dist/maplibre-gl-terradraw.css"
+import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css"
 import type { Feature, Polygon } from "geojson"
 import { type StyleItem, StyleSwitcherControl } from "map-gl-style-switcher"
 import "map-gl-style-switcher/dist/map-gl-style-switcher.css"
@@ -96,11 +96,12 @@ const MapView = ({
 }: MapViewProps) => {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
-  const drawControl = useRef<MaplibreTerradrawControl | null>(null)
+  const drawControl = useRef<MapboxDraw | null>(null)
   const drawingEnabledRef = useRef(drawingEnabled)
   const drawnGeometryRef = useRef<Feature<Polygon> | null>(null)
   const addDrawControlRef = useRef<(() => void) | null>(null)
   const saveAndRemoveDrawControlRef = useRef<(() => void) | null>(null)
+  const drawEventHandlerRef = useRef<(() => void) | null>(null)
   const initialCenterRef = useRef(initialCenter)
   const initialZoomRef = useRef(initialZoom)
   const initialLayerRef = useRef(initialLayer)
@@ -135,94 +136,333 @@ const MapView = ({
   const checkForFeatures = useCallback(() => {
     if (!drawControl.current || !onGeometryChange) return
 
-    const terraDraw = drawControl.current.getTerraDrawInstance()
-    if (terraDraw) {
-      const snapshot = terraDraw.getSnapshot()
-      const polygons = snapshot.filter(
-        (f: Feature) =>
-          f.geometry.type === "Polygon" && f.properties?.mode !== "select"
-      )
+    const data = drawControl.current.getAll()
+    const polygons = data.features.filter(
+      (f: Feature) => f.geometry.type === "Polygon"
+    )
 
-      if (polygons.length > 1) {
-        const idsToRemove = polygons.slice(0, -1).map((f) => f.id as string)
-        terraDraw.removeFeatures(idsToRemove)
-      }
+    if (polygons.length > 1) {
+      const idsToRemove = polygons.slice(0, -1).map((f) => f.id as string)
+      drawControl.current.delete(idsToRemove)
+    }
 
-      if (polygons.length > 0) {
-        const lastPolygon = polygons[polygons.length - 1] as Feature<Polygon>
-        drawnGeometryRef.current = lastPolygon
-        onGeometryChange(lastPolygon)
-      } else {
-        drawnGeometryRef.current = null
-        onGeometryChange(null)
-      }
+    if (polygons.length > 0) {
+      const lastPolygon = polygons[polygons.length - 1] as Feature<Polygon>
+      drawnGeometryRef.current = lastPolygon
+      onGeometryChange(lastPolygon)
+    } else {
+      drawnGeometryRef.current = null
+      onGeometryChange(null)
     }
   }, [onGeometryChange])
 
   const addDrawControl = useCallback(() => {
     if (!map.current || drawControl.current) return
 
-    const draw = new MaplibreTerradrawControl({
-      modes: ["polygon", "rectangle", "select", "delete-selection", "delete"],
-      open: true,
+    ;(MapboxDraw.constants.classes as any).CANVAS = "maplibregl-canvas"
+    ;(MapboxDraw.constants.classes as any).CONTROL_BASE = "maplibregl-ctrl"
+    ;(MapboxDraw.constants.classes as any).CONTROL_PREFIX = "maplibregl-ctrl-"
+    ;(MapboxDraw.constants.classes as any).CONTROL_GROUP =
+      "maplibregl-ctrl-group"
+    ;(MapboxDraw.constants.classes as any).ATTRIBUTION =
+      "maplibregl-ctrl-attrib"
+
+    const draw = new MapboxDraw({
+      displayControlsDefault: false,
+      controls: {
+        polygon: true,
+        trash: true,
+      },
+      defaultMode: "draw_polygon",
+      styles: [
+        {
+          id: "gl-draw-polygon-fill-inactive",
+          type: "fill",
+          filter: [
+            "all",
+            ["==", "active", "false"],
+            ["==", "$type", "Polygon"],
+            ["!=", "mode", "static"],
+          ],
+          paint: {
+            "fill-color": "#3b82f6",
+            "fill-outline-color": "#3b82f6",
+            "fill-opacity": 0.3,
+          },
+        },
+        {
+          id: "gl-draw-polygon-fill-active",
+          type: "fill",
+          filter: ["all", ["==", "active", "true"], ["==", "$type", "Polygon"]],
+          paint: {
+            "fill-color": "#10b981",
+            "fill-outline-color": "#10b981",
+            "fill-opacity": 0.3,
+          },
+        },
+        {
+          id: "gl-draw-polygon-stroke-inactive",
+          type: "line",
+          filter: [
+            "all",
+            ["==", "active", "false"],
+            ["==", "$type", "Polygon"],
+            ["!=", "mode", "static"],
+          ],
+          layout: {
+            "line-cap": "round",
+            "line-join": "round",
+          },
+          paint: {
+            "line-color": "#3b82f6",
+            "line-width": 3,
+          },
+        },
+        {
+          id: "gl-draw-polygon-stroke-active",
+          type: "line",
+          filter: ["all", ["==", "active", "true"], ["==", "$type", "Polygon"]],
+          layout: {
+            "line-cap": "round",
+            "line-join": "round",
+          },
+          paint: {
+            "line-color": "#10b981",
+            "line-width": 3,
+          },
+        },
+        {
+          id: "gl-draw-line-inactive",
+          type: "line",
+          filter: [
+            "all",
+            ["==", "active", "false"],
+            ["==", "$type", "LineString"],
+            ["!=", "mode", "static"],
+          ],
+          layout: {
+            "line-cap": "round",
+            "line-join": "round",
+          },
+          paint: {
+            "line-color": "#3b82f6",
+            "line-width": 3,
+          },
+        },
+        {
+          id: "gl-draw-line-active",
+          type: "line",
+          filter: [
+            "all",
+            ["==", "$type", "LineString"],
+            ["==", "active", "true"],
+          ],
+          layout: {
+            "line-cap": "round",
+            "line-join": "round",
+          },
+          paint: {
+            "line-color": "#10b981",
+            "line-width": 3,
+          },
+        },
+        {
+          id: "gl-draw-polygon-and-line-vertex-stroke-inactive",
+          type: "circle",
+          filter: [
+            "all",
+            ["==", "meta", "vertex"],
+            ["==", "$type", "Point"],
+            ["!=", "mode", "static"],
+          ],
+          paint: {
+            "circle-radius": 6,
+            "circle-color": "#fff",
+          },
+        },
+        {
+          id: "gl-draw-polygon-and-line-vertex-inactive",
+          type: "circle",
+          filter: [
+            "all",
+            ["==", "meta", "vertex"],
+            ["==", "$type", "Point"],
+            ["!=", "mode", "static"],
+          ],
+          paint: {
+            "circle-radius": 4,
+            "circle-color": "#3b82f6",
+          },
+        },
+        {
+          id: "gl-draw-point-point-stroke-inactive",
+          type: "circle",
+          filter: [
+            "all",
+            ["==", "active", "false"],
+            ["==", "$type", "Point"],
+            ["==", "meta", "feature"],
+            ["!=", "mode", "static"],
+          ],
+          paint: {
+            "circle-radius": 6,
+            "circle-opacity": 1,
+            "circle-color": "#fff",
+          },
+        },
+        {
+          id: "gl-draw-point-inactive",
+          type: "circle",
+          filter: [
+            "all",
+            ["==", "active", "false"],
+            ["==", "$type", "Point"],
+            ["==", "meta", "feature"],
+            ["!=", "mode", "static"],
+          ],
+          paint: {
+            "circle-radius": 4,
+            "circle-color": "#3b82f6",
+          },
+        },
+        {
+          id: "gl-draw-point-stroke-active",
+          type: "circle",
+          filter: [
+            "all",
+            ["==", "$type", "Point"],
+            ["==", "active", "true"],
+            ["!=", "meta", "midpoint"],
+          ],
+          paint: {
+            "circle-radius": 8,
+            "circle-color": "#fff",
+          },
+        },
+        {
+          id: "gl-draw-point-active",
+          type: "circle",
+          filter: [
+            "all",
+            ["==", "$type", "Point"],
+            ["!=", "meta", "midpoint"],
+            ["==", "active", "true"],
+          ],
+          paint: {
+            "circle-radius": 6,
+            "circle-color": "#10b981",
+          },
+        },
+        {
+          id: "gl-draw-polygon-fill-static",
+          type: "fill",
+          filter: ["all", ["==", "mode", "static"], ["==", "$type", "Polygon"]],
+          paint: {
+            "fill-color": "#404040",
+            "fill-outline-color": "#404040",
+            "fill-opacity": 0.1,
+          },
+        },
+        {
+          id: "gl-draw-polygon-stroke-static",
+          type: "line",
+          filter: ["all", ["==", "mode", "static"], ["==", "$type", "Polygon"]],
+          layout: {
+            "line-cap": "round",
+            "line-join": "round",
+          },
+          paint: {
+            "line-color": "#404040",
+            "line-width": 2,
+          },
+        },
+        {
+          id: "gl-draw-line-static",
+          type: "line",
+          filter: [
+            "all",
+            ["==", "mode", "static"],
+            ["==", "$type", "LineString"],
+          ],
+          layout: {
+            "line-cap": "round",
+            "line-join": "round",
+          },
+          paint: {
+            "line-color": "#404040",
+            "line-width": 2,
+          },
+        },
+        {
+          id: "gl-draw-point-static",
+          type: "circle",
+          filter: ["all", ["==", "mode", "static"], ["==", "$type", "Point"]],
+          paint: {
+            "circle-radius": 5,
+            "circle-color": "#404040",
+          },
+        },
+      ],
     })
-    map.current.addControl(draw, "top-left")
+
+    map.current.addControl(draw as unknown as maplibregl.IControl, "top-left")
     drawControl.current = draw
 
-    const initTerraDraw = () => {
-      const terraDraw = draw.getTerraDrawInstance()
-      if (terraDraw?.enabled) {
-        terraDraw.setMode("polygon")
-        if (drawnGeometryRef.current) {
-          terraDraw.addFeatures([
-            {
-              ...drawnGeometryRef.current,
-              properties: {
-                ...drawnGeometryRef.current.properties,
-                mode: "polygon",
-              },
-            },
-          ])
-        }
-        terraDraw.on("change", checkForFeatures)
-      } else {
-        requestAnimationFrame(initTerraDraw)
-      }
+    if (drawnGeometryRef.current) {
+      draw.add(drawnGeometryRef.current)
     }
-    requestAnimationFrame(initTerraDraw)
+
+    const handleDrawEvent = () => {
+      checkForFeatures()
+    }
+    drawEventHandlerRef.current = handleDrawEvent
+
+    map.current.on("draw.create", handleDrawEvent)
+    map.current.on("draw.update", handleDrawEvent)
+    map.current.on("draw.delete", handleDrawEvent)
   }, [checkForFeatures])
 
   const saveAndRemoveDrawControl = useCallback(() => {
     if (!map.current || !drawControl.current) return
 
-    const terraDraw = drawControl.current.getTerraDrawInstance()
-    if (terraDraw) {
-      const snapshot = terraDraw.getSnapshot()
-      const polygons = snapshot.filter(
-        (f: Feature) =>
-          f.geometry.type === "Polygon" && f.properties?.mode !== "select"
-      )
-      if (polygons.length > 0) {
-        drawnGeometryRef.current = polygons[
-          polygons.length - 1
-        ] as Feature<Polygon>
-      }
+    const data = drawControl.current.getAll()
+    const polygons = data.features.filter(
+      (f: Feature) => f.geometry.type === "Polygon"
+    )
+
+    if (polygons.length > 0) {
+      drawnGeometryRef.current = polygons[
+        polygons.length - 1
+      ] as Feature<Polygon>
     }
-    map.current.removeControl(drawControl.current)
+
+    if (drawEventHandlerRef.current) {
+      map.current.off("draw.create", drawEventHandlerRef.current)
+      map.current.off("draw.update", drawEventHandlerRef.current)
+      map.current.off("draw.delete", drawEventHandlerRef.current)
+    }
+
+    map.current.removeControl(
+      drawControl.current as unknown as maplibregl.IControl
+    )
     drawControl.current = null
   }, [])
 
   const removeDrawControl = useCallback(() => {
     if (!map.current || !drawControl.current) return
 
-    const terraDraw = drawControl.current.getTerraDrawInstance()
-    if (terraDraw) {
-      terraDraw.off("change", checkForFeatures)
-      terraDraw.clear()
+    if (drawEventHandlerRef.current) {
+      map.current.off("draw.create", drawEventHandlerRef.current)
+      map.current.off("draw.update", drawEventHandlerRef.current)
+      map.current.off("draw.delete", drawEventHandlerRef.current)
     }
-    map.current.removeControl(drawControl.current)
+
+    drawControl.current.deleteAll()
+    map.current.removeControl(
+      drawControl.current as unknown as maplibregl.IControl
+    )
     drawControl.current = null
-  }, [checkForFeatures])
+  }, [])
 
   addDrawControlRef.current = addDrawControl
   saveAndRemoveDrawControlRef.current = saveAndRemoveDrawControl

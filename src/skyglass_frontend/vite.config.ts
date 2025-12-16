@@ -80,11 +80,7 @@ export default defineConfig({
     }),
   ],
   optimizeDeps: {
-    include: [
-      "terra-draw",
-      "terra-draw-maplibre-gl-adapter",
-      "@watergis/maplibre-gl-terradraw",
-    ],
+    include: ["@mapbox/mapbox-gl-draw"],
     esbuildOptions: {
       target: "es2022",
     },
