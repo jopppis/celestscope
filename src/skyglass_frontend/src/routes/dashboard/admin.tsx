@@ -62,31 +62,31 @@ function Admin() {
         <Tabs.List>
           <Tabs.Trigger value="dashboard" fontSize={{ base: "xl", lg: "md" }}>
             <FiActivity />
-            <Text display={{ base: "none", lg: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
               Dashboard
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="users" fontSize={{ base: "xl", lg: "md" }}>
             <FiUsers />
-            <Text display={{ base: "none", lg: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
               Users
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="monitorings" fontSize={{ base: "xl", lg: "md" }}>
             <FiEye />
-            <Text display={{ base: "none", lg: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
               Monitorings
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="scenes" fontSize={{ base: "xl", lg: "md" }}>
             <FiImage />
-            <Text display={{ base: "none", lg: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
               Scenes
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="scheduler" fontSize={{ base: "xl", lg: "md" }}>
             <FiClock />
-            <Text display={{ base: "none", lg: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
               Scheduler
             </Text>
           </Tabs.Trigger>

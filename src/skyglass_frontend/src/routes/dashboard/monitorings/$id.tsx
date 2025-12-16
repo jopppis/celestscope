@@ -240,19 +240,19 @@ function MonitoringDetail() {
         <Tabs.List>
           <Tabs.Trigger value="overview" fontSize={{ base: "xl", lg: "md" }}>
             <FiInfo />
-            <Text display={{ base: "none", lg: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
               Overview
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="aois" fontSize={{ base: "xl", lg: "md" }}>
             <FiMapPin />
-            <Text display={{ base: "none", lg: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
               AOIs
             </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="scenes" fontSize={{ base: "xl", lg: "md" }}>
             <FiImage />
-            <Text display={{ base: "none", lg: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
               Scenes
             </Text>
           </Tabs.Trigger>
@@ -261,7 +261,7 @@ function MonitoringDetail() {
             fontSize={{ base: "xl", lg: "md" }}
           >
             <FiFileText />
-            <Text display={{ base: "none", lg: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
               Interpretations
             </Text>
           </Tabs.Trigger>
@@ -270,7 +270,7 @@ function MonitoringDetail() {
             fontSize={{ base: "xl", lg: "md" }}
           >
             <FiBell />
-            <Text display={{ base: "none", lg: "inline" }} ml={1}>
+            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
               Notifications
             </Text>
           </Tabs.Trigger>

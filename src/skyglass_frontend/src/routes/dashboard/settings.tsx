@@ -97,7 +97,11 @@ function UserSettings() {
               fontSize={{ base: "xl", lg: "md" }}
             >
               <tab.icon />
-              <Text display={{ base: "none", lg: "inline" }} ml={1}>
+              <Text
+                display={{ base: "none", lg: "inline" }}
+                ml={1}
+                fontSize="sm"
+              >
                 {tab.title}
               </Text>
             </Tabs.Trigger>
