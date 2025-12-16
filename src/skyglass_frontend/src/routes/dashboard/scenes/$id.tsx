@@ -204,6 +204,7 @@ function SceneDetail() {
             fontSize="sm"
             color="gray.500"
             justify={{ base: "center", md: "start" }}
+            flexWrap="wrap"
           >
             <Text>
               Created: {new Date(scene.created_at).toLocaleDateString()}
@@ -212,6 +213,29 @@ function SceneDetail() {
             <Text>
               Updated: {new Date(scene.updated_at).toLocaleDateString()}
             </Text>
+            {sceneWithRelations?.monitoring_aoi?.monitoring_id && (
+              <>
+                <Text>•</Text>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  colorPalette="blue"
+                  onClick={() => {
+                    const returnTo =
+                      window.location.pathname + window.location.search
+                    navigate({
+                      to: "/dashboard/monitorings/$id",
+                      params: {
+                        id: sceneWithRelations.monitoring_aoi!.monitoring_id,
+                      },
+                      search: { tab: "overview", returnTo },
+                    })
+                  }}
+                >
+                  View Monitoring
+                </Button>
+              </>
+            )}
           </HStack>
         </VStack>
       </Flex>
