@@ -1,9 +1,9 @@
-import { Box, Container, Flex, Text } from "@chakra-ui/react"
+import { Box, Container, Flex, Image } from "@chakra-ui/react"
 import { Link as RouterLink } from "@tanstack/react-router"
-import { FiGlobe } from "react-icons/fi"
 
 import { Button } from "@/components/ui/button"
 import { isLoggedIn } from "@/hooks/useAuth"
+import Logo from "/assets/images/logo-wide-small.png"
 
 export default function Navigation() {
   const loggedIn = isLoggedIn()
@@ -23,12 +23,9 @@ export default function Navigation() {
     >
       <Container maxW="7xl" py={4}>
         <Flex justify="space-between" align="center">
-          <Flex align="center" gap={2}>
-            <FiGlobe size={28} color="34D399" />
-            <Text fontSize="2xl" fontWeight="700" letterSpacing="tight">
-              Skyglass
-            </Text>
-          </Flex>
+          <RouterLink to="/">
+            <Image src={Logo} alt="Skyglass" height="64px" />
+          </RouterLink>
           <Flex gap={4} align="center">
             {loggedIn ? (
               <RouterLink to="/dashboard">
