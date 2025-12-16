@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import MapControls from "./MapControls"
 import {
   type AOI,
+  type SelectedFeatures,
   setupCombinedClickHandler,
   updateAOILayer,
   updateScenesLayer,
@@ -52,10 +53,8 @@ interface MapViewProps {
   onZoomToScenes?: (status: "processed" | "unprocessed" | "alert") => void
   /** Show scenes layer and controls (default: false) */
   showScenesLayer?: boolean
-  /** Callback when AOI is clicked in popup */
-  onAOIClick?: (monitoringId: string) => void
-  /** Callback when scene is clicked in popup */
-  onSceneClick?: (sceneId: string) => void
+  /** Callback when features are selected on map click */
+  onFeaturesSelected?: (features: SelectedFeatures) => void
 }
 
 const mapStyles: StyleItem[] = [
@@ -93,8 +92,7 @@ const MapView = ({
   onZoomToAOIs,
   onZoomToScenes,
   showScenesLayer = false,
-  onAOIClick,
-  onSceneClick,
+  onFeaturesSelected,
 }: MapViewProps) => {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
@@ -110,8 +108,7 @@ const MapView = ({
   const onMapLoadRef = useRef(onMapLoad)
   const onMapMoveRef = useRef(onMapMove)
   const onLayerChangeRef = useRef(onLayerChange)
-  const onAOIClickRef = useRef(onAOIClick)
-  const onSceneClickRef = useRef(onSceneClick)
+  const onFeaturesSelectedRef = useRef(onFeaturesSelected)
   const aoisRef = useRef(aois)
   const scenesRef = useRef(scenes)
   const showAOIsRef = useRef(true)
@@ -128,8 +125,7 @@ const MapView = ({
   onMapLoadRef.current = onMapLoad
   onMapMoveRef.current = onMapMove
   onLayerChangeRef.current = onLayerChange
-  onAOIClickRef.current = onAOIClick
-  onSceneClickRef.current = onSceneClick
+  onFeaturesSelectedRef.current = onFeaturesSelected
   aoisRef.current = aois
   scenesRef.current = scenes
   showAOIsRef.current = showAOIs
@@ -308,11 +304,7 @@ const MapView = ({
         if (onMapLoadRef.current) {
           onMapLoadRef.current(map.current)
         }
-        setupCombinedClickHandler(
-          map.current,
-          onAOIClickRef.current,
-          onSceneClickRef.current
-        )
+        setupCombinedClickHandler(map.current, onFeaturesSelectedRef.current)
       }
     })
 

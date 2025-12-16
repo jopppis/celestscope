@@ -26,6 +26,8 @@ import {
   NotificationsService,
   ScenesService,
 } from "@/client"
+import InfoPanel from "@/components/Map/InfoPanel"
+import type { SelectedFeatures } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
 import useCustomToast from "@/hooks/useCustomToast"
 import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
@@ -42,6 +44,10 @@ const MonitoringOverview = ({
   isLoadingAOIs,
 }: MonitoringOverviewProps) => {
   const [overviewMap, setOverviewMap] = useState<maplibregl.Map | null>(null)
+  const [selectedFeatures, setSelectedFeatures] = useState<SelectedFeatures>({
+    aois: [],
+    scenes: [],
+  })
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
 
@@ -156,6 +162,14 @@ const MonitoringOverview = ({
     [overviewMap, mapAOIs]
   )
 
+  const handleFeaturesSelected = useCallback((features: SelectedFeatures) => {
+    setSelectedFeatures(features)
+  }, [])
+
+  const handleCloseInfoPanel = useCallback(() => {
+    setSelectedFeatures({ aois: [], scenes: [] })
+  }, [])
+
   return (
     <VStack align="stretch" gap={6}>
       <SimpleGrid columns={{ base: 1, md: 3 }} gap={4}>
@@ -230,17 +244,25 @@ const MonitoringOverview = ({
               </HStack>
             </Heading>
           </Card.Header>
-          <Card.Body>
+          <Card.Body position="relative">
             {isLoadingAOIs ? (
               <Skeleton height="400px" />
             ) : aois.length > 0 ? (
-              <MapView
-                height="400px"
-                aois={mapAOIs}
-                initialBounds={initialBounds}
-                onMapLoad={handleMapLoad}
-                onZoomToAOIs={handleZoomToAOIs}
-              />
+              <>
+                <MapView
+                  height="400px"
+                  aois={mapAOIs}
+                  initialBounds={initialBounds}
+                  onMapLoad={handleMapLoad}
+                  onZoomToAOIs={handleZoomToAOIs}
+                  onFeaturesSelected={handleFeaturesSelected}
+                />
+                <InfoPanel
+                  aois={selectedFeatures.aois}
+                  scenes={selectedFeatures.scenes}
+                  onClose={handleCloseInfoPanel}
+                />
+              </>
             ) : (
               <Box p={4} textAlign="center" color="gray.500">
                 <FiMapPin size={48} style={{ margin: "0 auto" }} />

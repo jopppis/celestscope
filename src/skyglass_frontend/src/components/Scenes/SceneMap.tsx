@@ -1,6 +1,9 @@
 import { Box, Card, Heading } from "@chakra-ui/react"
-import { useMemo } from "react"
+import { useNavigate } from "@tanstack/react-router"
+import { useCallback, useMemo, useState } from "react"
 import type { ScenePublic, ScenePublicWithRelations } from "@/client"
+import InfoPanel from "@/components/Map/InfoPanel"
+import type { SelectedFeatures } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
 import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
 
@@ -9,6 +12,12 @@ interface SceneMapProps {
 }
 
 const SceneMap = ({ scene }: SceneMapProps) => {
+  const navigate = useNavigate()
+  const [selectedFeatures, setSelectedFeatures] = useState<SelectedFeatures>({
+    aois: [],
+    scenes: [],
+  })
+
   const isSceneWithRelations = (
     s: ScenePublic | ScenePublicWithRelations
   ): s is ScenePublicWithRelations => {
@@ -60,6 +69,26 @@ const SceneMap = ({ scene }: SceneMapProps) => {
     )
   }, [scene.geometry, sceneWithRelations?.monitoring_aoi?.geometry])
 
+  const handleFeaturesSelected = useCallback((features: SelectedFeatures) => {
+    setSelectedFeatures(features)
+  }, [])
+
+  const handleCloseInfoPanel = useCallback(() => {
+    setSelectedFeatures({ aois: [], scenes: [] })
+  }, [])
+
+  const handleAOIClick = useCallback(
+    (monitoringId: string) => {
+      const returnTo = window.location.pathname + window.location.search
+      navigate({
+        to: "/dashboard/monitorings/$id",
+        params: { id: monitoringId },
+        search: { tab: "overview", returnTo },
+      })
+    },
+    [navigate]
+  )
+
   if (!scene.geometry && !sceneWithRelations?.monitoring_aoi) {
     return null
   }
@@ -70,14 +99,23 @@ const SceneMap = ({ scene }: SceneMapProps) => {
         Map View
       </Heading>
       <Card.Root>
-        <Card.Body>
-          <MapView
-            height="500px"
-            aois={aois}
-            scenes={scenes}
-            initialBounds={initialBounds || undefined}
-            showScenesLayer={true}
-          />
+        <Card.Body p={0} overflow="hidden">
+          <Box position="relative" height="500px">
+            <MapView
+              height="500px"
+              aois={aois}
+              scenes={scenes}
+              initialBounds={initialBounds || undefined}
+              showScenesLayer={true}
+              onFeaturesSelected={handleFeaturesSelected}
+            />
+            <InfoPanel
+              aois={selectedFeatures.aois}
+              scenes={selectedFeatures.scenes}
+              onAOIClick={handleAOIClick}
+              onClose={handleCloseInfoPanel}
+            />
+          </Box>
         </Card.Body>
       </Card.Root>
     </Box>

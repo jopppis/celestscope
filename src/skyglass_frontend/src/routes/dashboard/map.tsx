@@ -10,7 +10,8 @@ import {
   type ScenePublicWithRelations,
   ScenesService,
 } from "@/client"
-import type { AOI } from "@/components/Map/MapLayers"
+import InfoPanel from "@/components/Map/InfoPanel"
+import type { AOI, SelectedFeatures } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
 import CreateMonitoringWizard from "@/components/Monitorings/CreateMonitoringWizard"
 import MapFAB from "@/components/Monitorings/MapFAB"
@@ -38,6 +39,10 @@ function MapPage() {
   const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
     null
   )
+  const [selectedFeatures, setSelectedFeatures] = useState<SelectedFeatures>({
+    aois: [],
+    scenes: [],
+  })
 
   const initialCenter: [number, number] =
     lat !== undefined && lng !== undefined ? [lng, lat] : [0, 20]
@@ -184,6 +189,14 @@ function MapPage() {
     [scenes, calculateBounds, mapFitBounds]
   )
 
+  const handleFeaturesSelected = useCallback((features: SelectedFeatures) => {
+    setSelectedFeatures(features)
+  }, [])
+
+  const handleCloseInfoPanel = useCallback(() => {
+    setSelectedFeatures({ aois: [], scenes: [] })
+  }, [])
+
   const handleAOIClick = useCallback(
     (monitoringId: string) => {
       const returnTo = window.location.pathname + window.location.search
@@ -263,8 +276,14 @@ function MapPage() {
             onGeometryChange={handleGeometryChange}
             onZoomToAOIs={handleZoomToAOIs}
             onZoomToScenes={handleZoomToScenes}
+            onFeaturesSelected={handleFeaturesSelected}
+          />
+          <InfoPanel
+            aois={selectedFeatures.aois}
+            scenes={selectedFeatures.scenes}
             onAOIClick={handleAOIClick}
             onSceneClick={handleSceneClick}
+            onClose={handleCloseInfoPanel}
           />
           <MapFAB
             onClick={() => setWizardOpen(true)}

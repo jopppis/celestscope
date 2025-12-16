@@ -16,6 +16,8 @@ import { useCallback, useRef, useState } from "react"
 import { FiMapPin } from "react-icons/fi"
 import { parse as wktToGeoJSON } from "wellknown"
 import type { MonitoringAOIPublic, MonitoringPublic } from "@/client"
+import InfoPanel from "@/components/Map/InfoPanel"
+import type { SelectedFeatures } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
 import { ErrorBoundary } from "@/components/ui/error-boundary"
 import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
@@ -41,6 +43,10 @@ const MonitoringAOIs = ({
   )
   const [mainMap, setMainMap] = useState<maplibregl.Map | null>(null)
   const aoiMapsRef = useRef<Map<string, maplibregl.Map>>(new Map())
+  const [selectedFeatures, setSelectedFeatures] = useState<SelectedFeatures>({
+    aois: [],
+    scenes: [],
+  })
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString(undefined, {
@@ -98,6 +104,14 @@ const MonitoringAOIs = ({
     },
     [mainMap, mapAOIs]
   )
+
+  const handleFeaturesSelected = useCallback((features: SelectedFeatures) => {
+    setSelectedFeatures(features)
+  }, [])
+
+  const handleCloseInfoPanel = useCallback(() => {
+    setSelectedFeatures({ aois: [], scenes: [] })
+  }, [])
 
   const calculateArea = (aoi: MonitoringAOIPublic): string => {
     try {
@@ -159,8 +173,14 @@ const MonitoringAOIs = ({
               onGeometryChange={handleGeometryChange}
               onMapLoad={handleMapLoad}
               onZoomToAOIs={handleZoomToAOIs}
+              onFeaturesSelected={handleFeaturesSelected}
             />
           </ErrorBoundary>
+          <InfoPanel
+            aois={selectedFeatures.aois}
+            scenes={selectedFeatures.scenes}
+            onClose={handleCloseInfoPanel}
+          />
           <MapFAB onClick={handleStartDrawing} ariaLabel="Add AOI" />
         </Box>
 
@@ -246,7 +266,7 @@ const MonitoringAOIs = ({
                   </HStack>
 
                   {aoi.geometry && (
-                    <Box>
+                    <Box position="relative">
                       <ErrorBoundary
                         fallback={
                           <Box
@@ -279,6 +299,7 @@ const MonitoringAOIs = ({
                           initialBounds={aoiBounds}
                           onMapLoad={handleAOIMapLoad}
                           onZoomToAOIs={handleZoomToAOI}
+                          onFeaturesSelected={handleFeaturesSelected}
                         />
                       </ErrorBoundary>
                     </Box>

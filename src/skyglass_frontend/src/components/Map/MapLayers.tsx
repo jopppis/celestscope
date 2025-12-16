@@ -1,9 +1,6 @@
-import { ChakraProvider, defaultSystem } from "@chakra-ui/react"
-import maplibregl from "maplibre-gl"
-import { createRoot } from "react-dom/client"
+import type maplibregl from "maplibre-gl"
 import { parse as wktToGeoJSON } from "wellknown"
 import type { ScenePublicWithRelations } from "@/client"
-import PopupContent from "./PopupContent"
 
 export interface AOI {
   id: string
@@ -249,10 +246,28 @@ export const updateScenesLayer = (
   }
 }
 
+export interface SelectedFeatures {
+  aois: Array<{
+    id: string
+    monitoringId: string
+    monitoringName: string
+    monitoringType: string
+    active: boolean
+    name: string
+  }>
+  scenes: Array<{
+    id: string
+    imageId: string
+    processed: boolean
+    alertTriggered?: boolean
+    cloudCover?: number
+    createdAt: string
+  }>
+}
+
 export const setupCombinedClickHandler = (
   map: maplibregl.Map,
-  onAOIClick?: (monitoringId: string) => void,
-  onSceneClick?: (sceneId: string) => void
+  onFeaturesSelected?: (features: SelectedFeatures) => void
 ) => {
   const handleClick = (e: maplibregl.MapMouseEvent) => {
     // Check if layers exist before querying
@@ -269,8 +284,6 @@ export const setupCombinedClickHandler = (
           layers: ["scenes-layer"],
         })
       : []
-
-    if (aoiFeatures.length === 0 && sceneFeatures.length === 0) return
 
     // Extract AOI data from features
     const aois = aoiFeatures.map((feature) => ({
@@ -295,33 +308,8 @@ export const setupCombinedClickHandler = (
       createdAt: feature.properties?.createdAt || new Date().toISOString(),
     }))
 
-    // Create container for React component
-    const container = document.createElement("div")
-    const root = createRoot(container)
-    root.render(
-      <ChakraProvider value={defaultSystem}>
-        <PopupContent
-          aois={aois}
-          scenes={scenes}
-          onAOIClick={onAOIClick}
-          onSceneClick={onSceneClick}
-        />
-      </ChakraProvider>
-    )
-
-    // Create and show popup
-    const popup = new maplibregl.Popup({ maxWidth: "320px" })
-      .setLngLat(e.lngLat)
-      .setDOMContent(container)
-      .addTo(map)
-
-    // Cleanup React root when popup is closed
-    popup.on("close", () => {
-      // Use setTimeout to unmount after current render cycle completes
-      setTimeout(() => {
-        root.unmount()
-      }, 0)
-    })
+    // Call the callback with the selected features (empty arrays close the panel)
+    onFeaturesSelected?.({ aois, scenes })
   }
 
   map.off("click", handleClick)
