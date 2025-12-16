@@ -13,28 +13,32 @@ export function TableContainer({ children }: TableContainerProps) {
       border="1px solid"
       borderColor={{ _light: "gray.200", _dark: "#2a2a2a" }}
       boxShadow={{ _light: "sm", _dark: "0 2px 8px rgba(0,0,0,0.3)" }}
-      css={{
-        "& thead": {
-          background: "var(--chakra-colors-emerald-50)",
-        },
-        ".dark & thead": {
-          background: "#1a2a1e",
-        },
-        "& th": {
-          borderBottom: "1px solid var(--chakra-colors-gray-200)",
-        },
-        ".dark & th": {
-          borderBottom: "1px solid #2a2a2a",
-        },
-        "& tr:not(:last-child) td": {
-          borderBottom: "1px solid var(--chakra-colors-gray-100)",
-        },
-        ".dark & tr:not(:last-child) td": {
-          borderBottom: "1px solid #222",
-        },
-      }}
     >
-      {children}
+      <Box
+        overflowX="auto"
+        css={{
+          "& thead": {
+            background: "var(--chakra-colors-emerald-50)",
+          },
+          ".dark & thead": {
+            background: "#1a2a1e",
+          },
+          "& th": {
+            borderBottom: "1px solid var(--chakra-colors-gray-200)",
+          },
+          ".dark & th": {
+            borderBottom: "1px solid #2a2a2a",
+          },
+          "& tr:not(:last-child) td": {
+            borderBottom: "1px solid var(--chakra-colors-gray-100)",
+          },
+          ".dark & tr:not(:last-child) td": {
+            borderBottom: "1px solid #222",
+          },
+        }}
+      >
+        {children}
+      </Box>
     </Box>
   )
 }

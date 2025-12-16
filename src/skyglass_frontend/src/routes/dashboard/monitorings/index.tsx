@@ -19,7 +19,7 @@ import { z } from "zod"
 
 import { MonitoringsService } from "@/client"
 import { MonitoringActionsMenu } from "@/components/Monitorings/MonitoringActionsMenu"
-import PendingItems from "@/components/Pending/PendingItems"
+import PendingMonitorings from "@/components/Pending/PendingMonitorings"
 import {
   PaginationItems,
   PaginationNextTrigger,
@@ -185,7 +185,7 @@ function MonitoringsTable() {
   }
 
   if (isLoading) {
-    return <PendingItems />
+    return <PendingMonitorings />
   }
 
   return (
