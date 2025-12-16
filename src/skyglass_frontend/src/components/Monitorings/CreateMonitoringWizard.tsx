@@ -90,9 +90,11 @@ const CreateMonitoringWizard = ({
     control,
     watch,
     reset,
+    trigger,
     formState: { errors },
   } = useForm<WizardFormData>({
-    mode: "onBlur",
+    mode: "onChange",
+    reValidateMode: "onChange",
     defaultValues: {
       name: "",
       description: "",
@@ -292,8 +294,10 @@ const CreateMonitoringWizard = ({
                     errorText={errors.name?.message}
                     label="Monitoring Name"
                   >
-                    <Input
-                      {...register("name", {
+                    <Controller
+                      name="name"
+                      control={control}
+                      rules={{
                         required: "Name is required",
                         minLength: {
                           value: MIN_NAME_LENGTH,
@@ -303,8 +307,17 @@ const CreateMonitoringWizard = ({
                           value: 100,
                           message: "Name must not exceed 100 characters",
                         },
-                      })}
-                      placeholder="e.g., My Forest Monitoring"
+                      }}
+                      render={({ field }) => (
+                        <Input
+                          {...field}
+                          onChange={(e) => {
+                            field.onChange(e)
+                            trigger("name")
+                          }}
+                          placeholder="e.g., My Forest Monitoring"
+                        />
+                      )}
                     />
                   </Field>
 
@@ -374,8 +387,10 @@ const CreateMonitoringWizard = ({
                       errorText={errors.monitoring_definition?.message}
                       label="What do you want to detect?"
                     >
-                      <Textarea
-                        {...register("monitoring_definition", {
+                      <Controller
+                        name="monitoring_definition"
+                        control={control}
+                        rules={{
                           required: selectedTypeInfo?.requires_definition
                             ? "Please describe what you want to detect"
                             : false,
@@ -385,9 +400,18 @@ const CreateMonitoringWizard = ({
                                 message: `Description must be at least ${MIN_DEFINITION_LENGTH} characters`,
                               }
                             : undefined,
-                        })}
-                        placeholder="Describe in natural language what changes or events you want to be alerted about..."
-                        rows={4}
+                        }}
+                        render={({ field }) => (
+                          <Textarea
+                            {...field}
+                            onChange={(e) => {
+                              field.onChange(e)
+                              trigger("monitoring_definition")
+                            }}
+                            placeholder="Describe in natural language what changes or events you want to be alerted about..."
+                            rows={4}
+                          />
+                        )}
                       />
                     </Field>
                   )}
