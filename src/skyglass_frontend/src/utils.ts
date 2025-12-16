@@ -63,3 +63,91 @@ export const roleCollection = createListCollection({
     { value: "ADMIN", label: "Admin" },
   ],
 })
+
+const NAV_STACK_KEY = "skyglass_nav_stack"
+const MAX_STACK_SIZE = 10
+
+interface NavStackEntry {
+  pathname: string
+  search: string
+  timestamp: number
+}
+
+const getNavStack = (): NavStackEntry[] => {
+  try {
+    const stored = sessionStorage.getItem(NAV_STACK_KEY)
+    if (!stored) return []
+    return JSON.parse(stored)
+  } catch {
+    return []
+  }
+}
+
+const saveNavStack = (stack: NavStackEntry[]): void => {
+  try {
+    sessionStorage.setItem(NAV_STACK_KEY, JSON.stringify(stack))
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export const pushToNavStack = (): void => {
+  const pathname = window.location.pathname
+  const searchParams = new URLSearchParams(window.location.search)
+  const cleanSearch = searchParams.toString()
+
+  const currentEntry: NavStackEntry = {
+    pathname,
+    search: cleanSearch,
+    timestamp: Date.now(),
+  }
+
+  const stack = getNavStack()
+
+  // Don't push if it's the same as the last entry
+  const lastEntry = stack[stack.length - 1]
+  if (
+    lastEntry &&
+    lastEntry.pathname === currentEntry.pathname &&
+    lastEntry.search === currentEntry.search
+  ) {
+    return
+  }
+
+  stack.push(currentEntry)
+
+  // Limit stack size
+  if (stack.length > MAX_STACK_SIZE) {
+    stack.shift()
+  }
+
+  saveNavStack(stack)
+}
+
+export const popFromNavStack = (): string | null => {
+  const stack = getNavStack()
+  if (stack.length === 0) return null
+
+  const entry = stack.pop()!
+  saveNavStack(stack)
+
+  const url = entry.search
+    ? `${entry.pathname}?${entry.search}`
+    : entry.pathname
+  return url
+}
+
+export const peekNavStack = (): string | null => {
+  const stack = getNavStack()
+  if (stack.length === 0) return null
+
+  const entry = stack[stack.length - 1]
+  const url = entry.search
+    ? `${entry.pathname}?${entry.search}`
+    : entry.pathname
+  return url
+}
+
+export const clearNavStack = (): void => {
+  sessionStorage.removeItem(NAV_STACK_KEY)
+}

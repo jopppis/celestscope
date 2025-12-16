@@ -20,10 +20,9 @@ import { z } from "zod"
 import type { ScenePublicWithRelations } from "@/client"
 import { NotificationsService, ScenesService } from "@/client"
 import useCustomToast from "@/hooks/useCustomToast"
+import { popFromNavStack } from "@/utils"
 
-const sceneDetailSearchSchema = z.object({
-  returnTo: z.string().optional(),
-})
+const sceneDetailSearchSchema = z.object({})
 
 import SceneMap from "@/components/Scenes/SceneMap"
 import SceneMetadata from "@/components/Scenes/SceneMetadata"
@@ -35,7 +34,6 @@ export const Route = createFileRoute("/dashboard/scenes/$id")({
 
 function SceneDetail() {
   const { id } = Route.useParams()
-  const { returnTo } = Route.useSearch()
   const navigate = useNavigate()
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -111,8 +109,9 @@ function SceneDetail() {
   }
 
   const handleBack = () => {
-    if (returnTo) {
-      router.history.push(returnTo)
+    const stackUrl = popFromNavStack()
+    if (stackUrl) {
+      router.history.push(stackUrl)
     } else {
       navigate({ to: "/dashboard/map" })
     }
@@ -221,14 +220,12 @@ function SceneDetail() {
                   size="sm"
                   colorPalette="blue"
                   onClick={() => {
-                    const returnTo =
-                      window.location.pathname + window.location.search
                     navigate({
                       to: "/dashboard/monitorings/$id",
                       params: {
                         id: sceneWithRelations.monitoring_aoi!.monitoring_id,
                       },
-                      search: { tab: "overview", returnTo },
+                      search: { tab: "overview" },
                     })
                   }}
                 >

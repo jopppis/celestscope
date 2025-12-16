@@ -22,6 +22,7 @@ import type {
 import { NotificationsService } from "@/client"
 import { TableContainer } from "@/components/ui/table-container"
 import useCustomToast from "@/hooks/useCustomToast"
+import { pushToNavStack } from "@/utils"
 
 const route = getRouteApi("/dashboard/monitorings/$id")
 
@@ -132,11 +133,10 @@ const MonitoringNotifications = ({
 
   const handleNotificationClick = (sceneId: string | undefined) => {
     if (sceneId) {
-      const returnTo = window.location.pathname + window.location.search
+      pushToNavStack()
       navigate({
         to: "/dashboard/scenes/$id",
         params: { id: sceneId },
-        search: { returnTo },
       })
     }
   }

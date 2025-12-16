@@ -16,7 +16,11 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
+import {
+  createFileRoute,
+  Link as RouterLink,
+  useNavigate,
+} from "@tanstack/react-router"
 import {
   FiActivity,
   FiAlertTriangle,
@@ -41,6 +45,7 @@ import {
 } from "@/client"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
+import { pushToNavStack } from "@/utils"
 
 export const Route = createFileRoute("/dashboard/")({
   component: Dashboard,
@@ -446,6 +451,7 @@ function AlertCard({
   showSuccessToast: (message: string) => void
   showErrorToast: (message: string) => void
 }) {
+  const navigate = useNavigate()
   const markAsReadMutation = useMutation({
     mutationFn: (notificationId: string) =>
       NotificationsService.markNotificationAsRead({ notificationId }),
@@ -498,76 +504,78 @@ function AlertCard({
     }
   }
 
+  const handleClick = () => {
+    pushToNavStack()
+    navigate({
+      to: "/dashboard/scenes/$id",
+      params: { id: alert.scene_id },
+    })
+  }
+
   return (
-    <RouterLink
-      to="/dashboard/scenes/$id"
-      params={{ id: alert.scene_id }}
-      search={{ returnTo: "/dashboard" }}
-      style={{ textDecoration: "none" }}
+    <Box
+      p={4}
+      borderRadius="md"
+      borderWidth="1px"
+      borderColor={{ base: "orange.200", _dark: "orange.800" }}
+      bg={{ base: "orange.50", _dark: "orange.950" }}
+      transition="all 0.2s"
+      cursor="pointer"
+      onClick={handleClick}
+      _hover={{
+        shadow: "md",
+        borderColor: { base: "orange.300", _dark: "orange.700" },
+      }}
     >
-      <Box
-        p={4}
-        borderRadius="md"
-        borderWidth="1px"
-        borderColor={{ base: "orange.200", _dark: "orange.800" }}
-        bg={{ base: "orange.50", _dark: "orange.950" }}
-        transition="all 0.2s"
-        cursor="pointer"
-        _hover={{
-          shadow: "md",
-          borderColor: { base: "orange.300", _dark: "orange.700" },
-        }}
-      >
-        <Flex justify="space-between" align="flex-start" mb={2}>
-          <HStack>
-            <Icon as={FiAlertTriangle} color="orange.500" />
-            <Badge colorPalette="orange">Alert</Badge>
-            {alert.confidence && (
-              <Badge colorPalette="gray">
-                {Math.round(alert.confidence * 100)}% confidence
-              </Badge>
-            )}
-            {notificationId && (
-              <Badge
-                colorPalette={isRead ? "green" : "gray"}
-                variant={isRead ? "subtle" : "outline"}
-              >
-                {isRead ? "Read" : "Unread"}
-              </Badge>
-            )}
-          </HStack>
-          <HStack gap={2}>
-            {notificationId && !isRead && (
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={handleMarkAsRead}
-                disabled={markAsReadMutation.isPending}
-              >
-                Mark as read
-              </Button>
-            )}
-            {notificationId && isRead && (
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={handleMarkAsUnread}
-                disabled={markAsUnreadMutation.isPending}
-              >
-                Mark as unread
-              </Button>
-            )}
-            <Text fontSize="xs" color="gray.500" fontFamily="mono">
-              {formattedDate}
-            </Text>
-          </HStack>
-        </Flex>
-        <Text fontSize="sm" color="gray.700" _dark={{ color: "gray.300" }}>
-          {alert.interpretation_text.slice(0, 150)}
-          {alert.interpretation_text.length > 150 ? "..." : ""}
-        </Text>
-      </Box>
-    </RouterLink>
+      <Flex justify="space-between" align="flex-start" mb={2}>
+        <HStack>
+          <Icon as={FiAlertTriangle} color="orange.500" />
+          <Badge colorPalette="orange">Alert</Badge>
+          {alert.confidence && (
+            <Badge colorPalette="gray">
+              {Math.round(alert.confidence * 100)}% confidence
+            </Badge>
+          )}
+          {notificationId && (
+            <Badge
+              colorPalette={isRead ? "green" : "gray"}
+              variant={isRead ? "subtle" : "outline"}
+            >
+              {isRead ? "Read" : "Unread"}
+            </Badge>
+          )}
+        </HStack>
+        <HStack gap={2}>
+          {notificationId && !isRead && (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={handleMarkAsRead}
+              disabled={markAsReadMutation.isPending}
+            >
+              Mark as read
+            </Button>
+          )}
+          {notificationId && isRead && (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={handleMarkAsUnread}
+              disabled={markAsUnreadMutation.isPending}
+            >
+              Mark as unread
+            </Button>
+          )}
+          <Text fontSize="xs" color="gray.500" fontFamily="mono">
+            {formattedDate}
+          </Text>
+        </HStack>
+      </Flex>
+      <Text fontSize="sm" color="gray.700" _dark={{ color: "gray.300" }}>
+        {alert.interpretation_text.slice(0, 150)}
+        {alert.interpretation_text.length > 150 ? "..." : ""}
+      </Text>
+    </Box>
   )
 }
 
@@ -616,6 +624,7 @@ function MonitoringCard({ monitoring }: { monitoring: MonitoringSummary }) {
 }
 
 function SceneCard({ scene }: { scene: ScenePublic }) {
+  const navigate = useNavigate()
   const formattedDate = new Date(scene.created_at).toLocaleDateString(
     undefined,
     {
@@ -625,83 +634,85 @@ function SceneCard({ scene }: { scene: ScenePublic }) {
     }
   )
 
+  const handleClick = () => {
+    pushToNavStack()
+    navigate({
+      to: "/dashboard/scenes/$id",
+      params: { id: scene.id },
+    })
+  }
+
   return (
-    <RouterLink
-      to="/dashboard/scenes/$id"
-      params={{ id: scene.id }}
-      search={{ returnTo: "/dashboard" }}
-      style={{ textDecoration: "none" }}
+    <Card.Root
+      borderWidth="1px"
+      borderColor={{ base: "gray.200", _dark: "gray.700" }}
+      bg={{ base: "gray.50", _dark: "gray.900" }}
+      overflow="hidden"
+      transition="all 0.2s"
+      cursor="pointer"
+      onClick={handleClick}
+      _hover={{
+        shadow: "lg",
+        transform: "scale(1.02)",
+      }}
     >
-      <Card.Root
-        borderWidth="1px"
-        borderColor={{ base: "gray.200", _dark: "gray.700" }}
-        bg={{ base: "gray.50", _dark: "gray.900" }}
-        overflow="hidden"
-        transition="all 0.2s"
-        cursor="pointer"
-        _hover={{
-          shadow: "lg",
-          transform: "scale(1.02)",
-        }}
-      >
-        <Box h="100px" position="relative" overflow="hidden">
-          {scene.signed_url ? (
-            <Image
-              src={scene.signed_url}
-              alt={`Scene ${scene.image_id}`}
-              width="100%"
-              height="100%"
-              objectFit="cover"
-              loading="lazy"
-            />
-          ) : (
-            <Box
-              h="100%"
-              bg={
-                scene.processed
-                  ? { base: "teal.100", _dark: "teal.900" }
-                  : { base: "gray.300", _dark: "gray.700" }
-              }
-              _before={{
-                content: '""',
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                bgGradient: "linear(to-br, transparent, blackAlpha.300)",
-              }}
-            />
-          )}
-          <Flex
-            position="absolute"
-            top={2}
-            right={2}
-            zIndex={1}
-            gap={2}
-            direction="column"
-            align="flex-end"
-          >
-            <Badge colorPalette={scene.processed ? "green" : "gray"} size="sm">
-              {scene.processed ? "Processed" : "Pending"}
+      <Box h="100px" position="relative" overflow="hidden">
+        {scene.signed_url ? (
+          <Image
+            src={scene.signed_url}
+            alt={`Scene ${scene.image_id}`}
+            width="100%"
+            height="100%"
+            objectFit="cover"
+            loading="lazy"
+          />
+        ) : (
+          <Box
+            h="100%"
+            bg={
+              scene.processed
+                ? { base: "teal.100", _dark: "teal.900" }
+                : { base: "gray.300", _dark: "gray.700" }
+            }
+            _before={{
+              content: '""',
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              bgGradient: "linear(to-br, transparent, blackAlpha.300)",
+            }}
+          />
+        )}
+        <Flex
+          position="absolute"
+          top={2}
+          right={2}
+          zIndex={1}
+          gap={2}
+          direction="column"
+          align="flex-end"
+        >
+          <Badge colorPalette={scene.processed ? "green" : "gray"} size="sm">
+            {scene.processed ? "Processed" : "Pending"}
+          </Badge>
+          {scene.cloud_cover !== null && scene.cloud_cover !== undefined && (
+            <Badge colorPalette="blue" size="sm">
+              {Math.round(scene.cloud_cover)}% cloud
             </Badge>
-            {scene.cloud_cover !== null && scene.cloud_cover !== undefined && (
-              <Badge colorPalette="blue" size="sm">
-                {Math.round(scene.cloud_cover)}% cloud
-              </Badge>
-            )}
-          </Flex>
-        </Box>
-        <Card.Body p={3}>
-          <Text fontSize="xs" color="gray.500" fontFamily="mono" mb={1}>
-            Scene ID: {scene.image_id.slice(0, 12)}...
-          </Text>
-          <Text fontSize="xs" color="gray.600" _dark={{ color: "gray.400" }}>
-            {formattedDate}
-          </Text>
-        </Card.Body>
-      </Card.Root>
-    </RouterLink>
+          )}
+        </Flex>
+      </Box>
+      <Card.Body p={3}>
+        <Text fontSize="xs" color="gray.500" fontFamily="mono" mb={1}>
+          Scene ID: {scene.image_id.slice(0, 12)}...
+        </Text>
+        <Text fontSize="xs" color="gray.600" _dark={{ color: "gray.400" }}>
+          {formattedDate}
+        </Text>
+      </Card.Body>
+    </Card.Root>
   )
 }
 

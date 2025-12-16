@@ -39,13 +39,13 @@ import MonitoringInterpretations from "@/components/Monitorings/MonitoringInterp
 import MonitoringNotifications from "@/components/Monitorings/MonitoringNotifications"
 import MonitoringOverview from "@/components/Monitorings/MonitoringOverview"
 import MonitoringScenes from "@/components/Monitorings/MonitoringScenes"
+import { popFromNavStack } from "@/utils"
 
 const monitoringDetailSearchSchema = z.object({
   tab: z
     .enum(["overview", "aois", "scenes", "interpretations", "notifications"])
     .optional()
     .default("overview"),
-  returnTo: z.string().optional(),
   // Scenes tab filters
   scenesSearch: z.string().optional(),
   scenesStatus: z.string().optional(),
@@ -66,7 +66,7 @@ export const Route = createFileRoute("/dashboard/monitorings/$id")({
 
 function MonitoringDetail() {
   const { id } = Route.useParams()
-  const { tab, returnTo } = Route.useSearch()
+  const { tab } = Route.useSearch()
   const navigate = useNavigate()
   const router = useRouter()
 
@@ -84,8 +84,9 @@ function MonitoringDetail() {
   const aois = aoisData?.data ?? []
 
   const handleBack = () => {
-    if (returnTo) {
-      router.history.push(returnTo)
+    const stackUrl = popFromNavStack()
+    if (stackUrl) {
+      router.history.push(stackUrl)
     } else {
       navigate({ to: "/dashboard/monitorings", search: { page: 1 } })
     }

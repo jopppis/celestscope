@@ -5,6 +5,7 @@ import type { ScenePublic, ScenePublicWithRelations } from "@/client"
 import InfoPanel from "@/components/Map/InfoPanel"
 import type { SelectedFeatures } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
+import { pushToNavStack } from "@/utils"
 import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
 
 interface SceneMapProps {
@@ -79,11 +80,11 @@ const SceneMap = ({ scene }: SceneMapProps) => {
 
   const handleAOIClick = useCallback(
     (monitoringId: string) => {
-      const returnTo = window.location.pathname + window.location.search
+      pushToNavStack()
       navigate({
         to: "/dashboard/monitorings/$id",
         params: { id: monitoringId },
-        search: { tab: "overview", returnTo },
+        search: { tab: "overview" },
       })
     },
     [navigate]

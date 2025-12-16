@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/pagination"
 import { TableContainer } from "@/components/ui/table-container"
 import { useDebounce } from "@/hooks/useDebounce"
+import { pushToNavStack } from "@/utils"
 
 const route = getRouteApi("/dashboard/monitorings/$id")
 
@@ -222,11 +223,10 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
   }
 
   const handleRowClick = (sceneId: string) => {
-    const returnTo = window.location.pathname + window.location.search
+    pushToNavStack()
     navigate({
       to: "/dashboard/scenes/$id",
       params: { id: sceneId },
-      search: { returnTo },
     })
   }
 

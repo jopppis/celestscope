@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/pagination"
 import { TableContainer } from "@/components/ui/table-container"
 import { toaster } from "@/components/ui/toaster"
+import { pushToNavStack } from "@/utils"
 
 const PER_PAGE = 50
 
@@ -160,11 +161,10 @@ const AdminScenes = () => {
   }
 
   const handleRowClick = (sceneId: string) => {
-    const returnTo = window.location.pathname + window.location.search
+    pushToNavStack()
     navigate({
       to: "/dashboard/scenes/$id",
       params: { id: sceneId },
-      search: { returnTo },
     })
   }
 

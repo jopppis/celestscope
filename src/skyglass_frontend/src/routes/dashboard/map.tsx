@@ -16,6 +16,7 @@ import MapView from "@/components/Map/MapView"
 import CreateMonitoringWizard from "@/components/Monitorings/CreateMonitoringWizard"
 import MapFAB from "@/components/Monitorings/MapFAB"
 import { useMap } from "@/hooks/useMap"
+import { pushToNavStack } from "@/utils"
 
 const mapSearchSchema = z.object({
   createMonitoring: z.boolean().optional(),
@@ -199,11 +200,11 @@ function MapPage() {
 
   const handleAOIClick = useCallback(
     (monitoringId: string) => {
-      const returnTo = window.location.pathname + window.location.search
+      pushToNavStack()
       navigate({
         to: "/dashboard/monitorings/$id",
         params: { id: monitoringId },
-        search: { tab: "overview", returnTo },
+        search: { tab: "overview" },
       })
     },
     [navigate]
@@ -211,11 +212,10 @@ function MapPage() {
 
   const handleSceneClick = useCallback(
     (sceneId: string) => {
-      const returnTo = window.location.pathname + window.location.search
+      pushToNavStack()
       navigate({
         to: "/dashboard/scenes/$id",
         params: { id: sceneId },
-        search: { returnTo },
       })
     },
     [navigate]

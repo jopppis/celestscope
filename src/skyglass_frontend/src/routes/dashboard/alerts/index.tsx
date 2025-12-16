@@ -43,6 +43,7 @@ import {
 import { TableContainer } from "@/components/ui/table-container"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useDebounce } from "@/hooks/useDebounce"
+import { pushToNavStack } from "@/utils"
 
 const alertsSearchSchema = z.object({
   page: z.number().catch(1),
@@ -335,21 +336,20 @@ function Alerts() {
   }
 
   const handleRowClick = (sceneId: string) => {
-    const returnTo = window.location.pathname + window.location.search
+    pushToNavStack()
     navigate({
       to: "/dashboard/scenes/$id",
       params: { id: sceneId },
-      search: { returnTo },
     })
   }
 
   const handleMonitoringClick = (e: React.MouseEvent, monitoringId: string) => {
     e.stopPropagation()
-    const returnTo = window.location.pathname + window.location.search
+    pushToNavStack()
     navigate({
       to: "/dashboard/monitorings/$id",
       params: { id: monitoringId },
-      search: { tab: "overview", returnTo },
+      search: { tab: "overview" },
     })
   }
 

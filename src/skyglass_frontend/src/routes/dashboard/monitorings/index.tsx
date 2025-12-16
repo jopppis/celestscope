@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/pagination.tsx"
 import { TableContainer } from "@/components/ui/table-container"
 import { useDebounce } from "@/hooks/useDebounce"
+import { pushToNavStack } from "@/utils"
 import { getMonitoringTypeName } from "@/utils/monitoring"
 
 const monitoringsSearchSchema = z.object({
@@ -311,12 +312,11 @@ function MonitoringsTable() {
                   <Table.Row
                     key={monitoring.id}
                     onClick={() => {
-                      const returnTo =
-                        window.location.pathname + window.location.search
+                      pushToNavStack()
                       navigate({
                         to: "/dashboard/monitorings/$id",
                         params: { id: monitoring.id },
-                        search: { tab: "overview", returnTo },
+                        search: { tab: "overview" },
                       })
                     }}
                     cursor="pointer"

@@ -17,6 +17,7 @@ import { FiBox } from "react-icons/fi"
 import type { MonitoringPublic } from "@/client"
 import { InterpretationsService, NotificationsService } from "@/client"
 import useCustomToast from "@/hooks/useCustomToast"
+import { pushToNavStack } from "@/utils"
 
 interface MonitoringInterpretationsProps {
   monitoring: MonitoringPublic
@@ -117,11 +118,10 @@ const MonitoringInterpretations = ({
   }
 
   const handleInterpretationClick = (sceneId: string) => {
-    const returnTo = window.location.pathname + window.location.search
+    pushToNavStack()
     navigate({
       to: "/dashboard/scenes/$id",
       params: { id: sceneId },
-      search: { returnTo },
     })
   }
 
