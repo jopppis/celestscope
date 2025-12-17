@@ -211,18 +211,6 @@ const MonitoringNotifications = ({
 
   return (
     <VStack align="stretch" gap={4}>
-      <HStack justify="space-between" align="center" flexWrap="wrap" gap={2}>
-        <Text fontSize="lg" fontWeight="semibold">
-          {notifications.length}{" "}
-          {notifications.length === 1 ? "Notification" : "Notifications"}
-          {notifications.length !== allNotifications.length && (
-            <Text as="span" fontSize="sm" color="gray.500" ml={2}>
-              (filtered from {allNotifications.length})
-            </Text>
-          )}
-        </Text>
-      </HStack>
-
       <HStack gap={2} flexWrap="wrap">
         <select
           value={statusFilter}

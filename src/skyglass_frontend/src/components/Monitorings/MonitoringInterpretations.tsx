@@ -148,29 +148,7 @@ const MonitoringInterpretations = ({
 
   return (
     <VStack align="stretch" gap={4}>
-      <HStack justify="space-between" align="center" flexWrap="wrap">
-        <Text fontSize="lg" fontWeight="semibold">
-          {interpretations.length}{" "}
-          {filter === "all"
-            ? interpretations.length === 1
-              ? "Interpretation"
-              : "Interpretations"
-            : filter === "alerts"
-              ? interpretations.length === 1
-                ? "Alert"
-                : "Alerts"
-              : filter === "unread"
-                ? interpretations.length === 1
-                  ? "Unread Alert"
-                  : "Unread Alerts"
-                : filter === "read"
-                  ? interpretations.length === 1
-                    ? "Read Alert"
-                    : "Read Alerts"
-                  : interpretations.length === 1
-                    ? "Interpretation"
-                    : "Interpretations"}
-        </Text>
+      <HStack justify="flex-end" align="center" flexWrap="wrap">
         <SegmentGroup.Root
           value={filter}
           onValueChange={(e) => setFilter(e.value as AlertFilter)}

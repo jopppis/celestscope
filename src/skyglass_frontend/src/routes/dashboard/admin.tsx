@@ -54,7 +54,7 @@ function Admin() {
 
   return (
     <Container maxW="full">
-      <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={12}>
+      <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={2}>
         Admin Panel
       </Heading>
 

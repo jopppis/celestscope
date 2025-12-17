@@ -474,7 +474,7 @@ function Alerts() {
   if (isLoading) {
     return (
       <Container maxW="full">
-        <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={12}>
+        <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={2}>
           Alerts
         </Heading>
         <VStack align="stretch" gap={4}>
@@ -488,21 +488,13 @@ function Alerts() {
 
   return (
     <Container maxW="full">
-      <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={12}>
+      <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={2}>
         Alerts
       </Heading>
 
       <VStack align="stretch" gap={4}>
-        <HStack justify="space-between" align="center" flexWrap="wrap" gap={2}>
-          <Text fontSize="lg" fontWeight="semibold">
-            {count} {count === 1 ? "Alert" : "Alerts"}
-            {count !== alertScenes.length && (
-              <Text as="span" fontSize="sm" color="gray.500" ml={2}>
-                (filtered from {alertScenes.length})
-              </Text>
-            )}
-          </Text>
-          {unreadCount > 0 && (
+        {unreadCount > 0 && (
+          <HStack justify="flex-end" align="center" flexWrap="wrap" gap={2}>
             <Button
               size="sm"
               onClick={handleMarkAllAsRead}
@@ -510,8 +502,8 @@ function Alerts() {
             >
               Mark All as Read ({unreadCount})
             </Button>
-          )}
-        </HStack>
+          </HStack>
+        )}
 
         <HStack gap={2} flexWrap="wrap">
           <Input

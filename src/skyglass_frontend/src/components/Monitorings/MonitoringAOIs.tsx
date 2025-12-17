@@ -156,12 +156,6 @@ const MonitoringAOIs = ({
   return (
     <>
       <VStack align="stretch" gap={4}>
-        <Flex justify="space-between" align="center">
-          <Text fontSize="lg" fontWeight="semibold">
-            Areas of Interest
-          </Text>
-        </Flex>
-
         <Box position="relative">
           <ErrorBoundary>
             <MapView

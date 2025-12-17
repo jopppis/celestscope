@@ -255,17 +255,6 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
 
   return (
     <VStack align="stretch" gap={4}>
-      <HStack justify="space-between" align="center" flexWrap="wrap" gap={2}>
-        <Text fontSize="lg" fontWeight="semibold">
-          {count} {count === 1 ? "Scene" : "Scenes"}
-          {count !== allScenes.length && (
-            <Text as="span" fontSize="sm" color="gray.500" ml={2}>
-              (filtered from {allScenes.length})
-            </Text>
-          )}
-        </Text>
-      </HStack>
-
       <HStack gap={2} flexWrap="wrap">
         <Input
           placeholder="Search by AOI..."

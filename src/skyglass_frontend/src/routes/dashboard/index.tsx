@@ -128,7 +128,7 @@ function Dashboard() {
               bgGradient="linear(to-r, blue.400, teal.300)"
               mb={2}
             >
-              Mission Control
+              Overview
             </Heading>
             <Text fontSize="lg" color="gray.500" fontFamily="mono">
               Welcome back, {currentUser?.full_name || currentUser?.email}
