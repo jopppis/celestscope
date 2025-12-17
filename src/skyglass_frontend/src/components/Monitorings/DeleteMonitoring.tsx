@@ -1,5 +1,6 @@
 import { Button, DialogTitle, Text } from "@chakra-ui/react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useNavigate, useRouter } from "@tanstack/react-router"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { FiTrash2 } from "react-icons/fi"
@@ -16,10 +17,13 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import useCustomToast from "@/hooks/useCustomToast"
+import { popFromNavStack } from "@/utils"
 
 const DeleteMonitoring = ({ id }: { id: string }) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const router = useRouter()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const {
     handleSubmit,
@@ -35,6 +39,12 @@ const DeleteMonitoring = ({ id }: { id: string }) => {
     onSuccess: () => {
       showSuccessToast("The monitoring was deleted successfully")
       setIsOpen(false)
+      const stackUrl = popFromNavStack()
+      if (stackUrl) {
+        router.history.push(stackUrl)
+      } else {
+        navigate({ to: "/dashboard/monitorings", search: { page: 1 } })
+      }
     },
     onError: () => {
       showErrorToast("An error occurred while deleting the monitoring")

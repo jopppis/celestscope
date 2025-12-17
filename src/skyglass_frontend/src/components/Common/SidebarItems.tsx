@@ -12,6 +12,7 @@ import {
 import type { IconType } from "react-icons/lib"
 
 import type { UserPublic } from "@/client"
+import { clearNavStack } from "@/utils"
 
 const items = [
   { icon: FiHome, title: "Dashboard", path: "/dashboard" },
@@ -54,9 +55,14 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
           ? currentPath === "/dashboard"
           : currentPath.startsWith(path)
 
+    const handleClick = () => {
+      clearNavStack()
+      onClose?.()
+    }
+
     return (
       // @ts-expect-error - TanStack Router strict types don't recognize route defaults
-      <RouterLink key={title} to={path} onClick={onClose}>
+      <RouterLink key={title} to={path} onClick={handleClick}>
         <Flex
           gap={3}
           px={4}
