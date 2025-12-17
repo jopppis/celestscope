@@ -29,7 +29,7 @@ const Sidebar = ({ id }: SidebarProps) => {
         <Image src={Logo} alt="Logo" />
       </Link>
 
-      <Box flex="1">
+      <Box flex="1" mt={8}>
         <SidebarItems />
       </Box>
 
