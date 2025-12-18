@@ -17,7 +17,7 @@ const Sidebar = ({ id }: SidebarProps) => {
       display={{ base: "none", md: "flex" }}
       flexDirection="column"
       position="sticky"
-      bg={{ _light: "ui.surface", _dark: "ui.surface" }}
+      bg="ui.surface"
       top={0}
       minW="xs"
       h="100vh"
@@ -25,7 +25,7 @@ const Sidebar = ({ id }: SidebarProps) => {
       px={4}
       aria-label="Main navigation"
       borderRightWidth="1px"
-      borderColor={{ _light: "border", _dark: "rgba(0, 212, 255, 0.15)" }}
+      borderColor="border"
       css={{
         backdropFilter: "blur(10px)",
       }}
@@ -37,7 +37,7 @@ const Sidebar = ({ id }: SidebarProps) => {
             fontSize="3xl"
             fontWeight="700"
             fontFamily="heading"
-            color={{ _light: "gray.900", _dark: "white" }}
+            color="white"
           >
             Skyglass
           </Text>
@@ -48,12 +48,7 @@ const Sidebar = ({ id }: SidebarProps) => {
         <SidebarItems />
       </Box>
 
-      <Box
-        mt="auto"
-        pt={4}
-        borderTopWidth="1px"
-        borderColor="rgba(0, 212, 255, 0.2)"
-      >
+      <Box mt="auto" pt={4} borderTopWidth="1px" borderColor="accent/20">
         <UserMenu />
       </Box>
     </Flex>

@@ -209,7 +209,9 @@ const AdminMonitorings = () => {
   return (
     <VStack align="stretch" gap={4}>
       <Flex justify="space-between" align="center">
-        <Heading size="md">Monitoring Management</Heading>
+        <Heading as="h2" size="md">
+          Monitoring Management
+        </Heading>
         <Button
           size="sm"
           variant="outline"
@@ -323,13 +325,14 @@ const AdminMonitorings = () => {
                       </Text>
                     </Table.Cell>
                     <Table.Cell>
-                      <Badge colorPalette="blue" size="sm">
+                      <Badge bg="orbital.electric.800" color="white" size="sm">
                         {monitoring.monitoring_type}
                       </Badge>
                     </Table.Cell>
                     <Table.Cell>
                       <Badge
-                        colorPalette={monitoring.active ? "green" : "gray"}
+                        bg={monitoring.active ? "success.bg" : "status.muted"}
+                        color="white"
                         size="sm"
                       >
                         {monitoring.active ? "Active" : "Inactive"}
@@ -370,13 +373,19 @@ const AdminMonitorings = () => {
           </Table.Root>
         </TableContainer>
       ) : (
-        <Text fontSize="sm" color="gray.500" textAlign="center" py={8}>
+        <Text
+          fontSize="sm"
+          color="gray.600"
+          _dark={{ color: "gray.400" }}
+          textAlign="center"
+          py={8}
+        >
           No monitorings found
         </Text>
       )}
 
       <Flex justify="space-between" align="center" flexWrap="wrap" gap={2}>
-        <Text fontSize="sm" color="gray.500">
+        <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
           Showing {filteredAndSortedMonitorings?.length ?? 0} of {count}{" "}
           monitoring
           {count !== 1 ? "s" : ""}

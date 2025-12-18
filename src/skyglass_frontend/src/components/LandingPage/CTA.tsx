@@ -17,6 +17,7 @@ export default function CTA() {
           textAlign="center"
         >
           <Heading
+            as="h2"
             fontSize={{ base: "3xl", md: "5xl" }}
             fontWeight="800"
             mb={6}

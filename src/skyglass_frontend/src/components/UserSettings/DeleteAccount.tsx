@@ -5,7 +5,7 @@ import DeleteConfirmation from "./DeleteConfirmation"
 const DeleteAccount = () => {
   return (
     <Container maxW="full">
-      <Heading size="sm" py={4}>
+      <Heading as="h2" size="sm" py={4}>
         Delete Account
       </Heading>
       <Text>

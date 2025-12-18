@@ -78,7 +78,7 @@ function ResetPassword() {
       gap={4}
       centerContent
     >
-      <Heading size="xl" color="ui.main" textAlign="center" mb={2}>
+      <Heading as="h1" size="xl" color="ui.main" textAlign="center" mb={2}>
         Reset Password
       </Heading>
       <Text textAlign="center">

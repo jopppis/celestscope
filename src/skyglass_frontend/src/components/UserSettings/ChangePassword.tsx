@@ -43,7 +43,7 @@ const ChangePassword = () => {
 
   return (
     <Container maxW="full">
-      <Heading size="sm" py={4}>
+      <Heading as="h2" size="sm" py={4}>
         Change Password
       </Heading>
       <Box as="form" onSubmit={handleSubmit(onSubmit)}>
@@ -72,6 +72,7 @@ const ChangePassword = () => {
         </VStack>
         <Button
           variant="solid"
+          colorPalette="blue"
           mt={4}
           type="submit"
           loading={isSubmitting}

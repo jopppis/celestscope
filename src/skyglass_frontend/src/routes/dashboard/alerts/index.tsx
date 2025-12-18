@@ -474,7 +474,12 @@ function Alerts() {
   if (isLoading) {
     return (
       <Container maxW="full">
-        <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={2}>
+        <Heading
+          as="h1"
+          size="lg"
+          textAlign={{ base: "center", md: "left" }}
+          py={2}
+        >
           Alerts
         </Heading>
         <VStack align="stretch" gap={4}>
@@ -488,7 +493,12 @@ function Alerts() {
 
   return (
     <Container maxW="full">
-      <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={2}>
+      <Heading
+        as="h1"
+        size="lg"
+        textAlign={{ base: "center", md: "left" }}
+        py={2}
+      >
         Alerts
       </Heading>
 
@@ -499,6 +509,9 @@ function Alerts() {
               size="sm"
               onClick={handleMarkAllAsRead}
               disabled={markAllAsReadMutation.isPending}
+              bg="success.bg"
+              color="white"
+              _hover={{ bg: "success.DEFAULT" }}
             >
               Mark All as Read ({unreadCount})
             </Button>
@@ -742,7 +755,7 @@ function Alerts() {
                           <Text
                             fontSize="sm"
                             fontWeight="medium"
-                            color="blue.500"
+                            color="accent.text"
                             _hover={{ textDecoration: "underline" }}
                             onClick={(e) =>
                               handleMonitoringClick(
@@ -799,14 +812,21 @@ function Alerts() {
                       </Table.Cell>
                       <Table.Cell>
                         <HStack gap={1}>
-                          <Badge colorPalette="red" variant="solid" size="sm">
+                          <Badge
+                            bg="alert"
+                            color="gray.950"
+                            fontSize="xs"
+                            px={2}
+                          >
                             Alert
                           </Badge>
                           {notificationId && (
                             <Badge
-                              colorPalette={isRead ? "green" : "gray"}
-                              variant={isRead ? "subtle" : "outline"}
-                              size="sm"
+                              bg={isRead ? "success.bg" : "status.muted"}
+                              color="white"
+                              fontSize="xs"
+                              px={2}
+                              fontWeight="600"
                             >
                               {isRead ? "Read" : "Unread"}
                             </Badge>

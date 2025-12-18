@@ -96,7 +96,7 @@ const SceneMap = ({ scene }: SceneMapProps) => {
 
   return (
     <Box>
-      <Heading size="md" mb={4}>
+      <Heading as="h2" size="md" mb={4}>
         Map View
       </Heading>
       <Card.Root>

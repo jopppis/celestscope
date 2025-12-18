@@ -37,7 +37,7 @@ export const MobileNavBar = ({ onOpenMenu }: MobileNavBarProps) => {
       px={4}
       py={2.5}
       borderRadius={0}
-      bg={{ _light: "#064E3B", _dark: "#022c22" }}
+      bg="ui.surface"
       color="white"
       w="100%"
       aria-label="Mobile navigation"
@@ -53,9 +53,9 @@ export const MobileNavBar = ({ onOpenMenu }: MobileNavBarProps) => {
 
       <Box flex="1" display="flex" justifyContent="center">
         <Flex align="center" gap={2}>
-          <Image src={Logo} alt="Skyglass Logo" height={7} />
+          <Image src={Logo} alt="Skyglass Logo" height="32px" />
           <Text
-            fontSize="md"
+            fontSize="lg"
             fontWeight="700"
             fontFamily="heading"
             color="white"
@@ -134,16 +134,16 @@ export const MobileNavDrawer = ({
       onOpenChange={(e) => onOpenChange(e.open)}
     >
       <DrawerBackdrop />
-      <DrawerContent maxW="xs" bg={{ _light: "#064E3B", _dark: "#022c22" }}>
+      <DrawerContent maxW="xs" bg="ui.surface">
         <DrawerCloseTrigger />
         <DrawerBody>
           <Flex flexDir="column" justify="space-between" h="full">
             <Box>
               <Link to="/">
                 <Flex align="center" gap={3}>
-                  <Image src={Logo} alt="Skyglass Logo" height="40px" />
+                  <Image src={Logo} alt="Skyglass Logo" height="48px" />
                   <Text
-                    fontSize="xl"
+                    fontSize="2xl"
                     fontWeight="700"
                     fontFamily="heading"
                     color="white"
@@ -170,19 +170,13 @@ export const MobileNavDrawer = ({
                 fontSize="sm"
                 color="white"
                 _hover={{ bg: "whiteAlpha.200" }}
-                transition="all 0.15s ease"
+                transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
               >
                 <FiLogOut style={{ color: "white", opacity: 0.9 }} />
                 <Text>Log Out</Text>
               </Flex>
               {currentUser?.email && (
-                <Text
-                  fontSize="sm"
-                  p={2}
-                  truncate
-                  maxW="sm"
-                  color="whiteAlpha.600"
-                >
+                <Text fontSize="sm" p={2} truncate maxW="sm" color="fg.subdued">
                   {currentUser.email}
                 </Text>
               )}

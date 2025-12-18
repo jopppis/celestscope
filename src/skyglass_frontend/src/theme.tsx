@@ -160,10 +160,19 @@ export const system = createSystem(defaultConfig, {
           muted: {
             value: { _light: "#475569", _dark: "#94A3B8" },
           },
+          subtle: {
+            value: { _light: "#64748B", _dark: "rgba(255, 255, 255, 0.7)" },
+          },
+          subdued: {
+            value: { _light: "#71717A", _dark: "rgba(255, 255, 255, 0.6)" },
+          },
         },
         border: {
           DEFAULT: {
             value: { _light: "#CBD5E1", _dark: "#1E293B" },
+          },
+          divider: {
+            value: { _light: "#D1D5DB", _dark: "rgba(255, 255, 255, 0.3)" },
           },
         },
         accent: {
@@ -185,6 +194,18 @@ export const system = createSystem(defaultConfig, {
               _dark: "{colors.orbital.electric.800}",
             },
           },
+          text: {
+            value: {
+              _light: "{colors.orbital.electric.700}",
+              _dark: "{colors.orbital.electric.400}",
+            },
+          },
+          fg: {
+            value: {
+              _light: "{colors.orbital.electric.500}",
+              _dark: "{colors.orbital.electric.500}",
+            },
+          },
         },
         secondary: {
           DEFAULT: {
@@ -197,6 +218,30 @@ export const system = createSystem(defaultConfig, {
             value: {
               _light: "{colors.orbital.space.100}",
               _dark: "{colors.orbital.space.900}",
+            },
+          },
+          text: {
+            value: {
+              _light: "{colors.orbital.space.700}",
+              _dark: "{colors.orbital.space.400}",
+            },
+          },
+          fg: {
+            value: {
+              _light: "{colors.orbital.space.500}",
+              _dark: "{colors.orbital.space.500}",
+            },
+          },
+          dark: {
+            value: {
+              _light: "{colors.orbital.space.600}",
+              _dark: "{colors.orbital.space.600}",
+            },
+          },
+          darker: {
+            value: {
+              _light: "{colors.orbital.space.700}",
+              _dark: "{colors.orbital.space.700}",
             },
           },
         },
@@ -219,6 +264,24 @@ export const system = createSystem(defaultConfig, {
               _dark: "{colors.orbital.amber.900}",
             },
           },
+          text: {
+            value: {
+              _light: "{colors.orbital.amber.800}",
+              _dark: "{colors.orbital.amber.400}",
+            },
+          },
+          fg: {
+            value: {
+              _light: "{colors.orbital.amber.500}",
+              _dark: "{colors.orbital.amber.400}",
+            },
+          },
+          textDark: {
+            value: {
+              _light: "{colors.orbital.amber.800}",
+              _dark: "{colors.orbital.amber.300}",
+            },
+          },
         },
         surface: {
           overlay: {
@@ -238,6 +301,19 @@ export const system = createSystem(defaultConfig, {
               _light: "rgba(255, 255, 255, 0.4)",
               _dark: "rgba(10, 22, 40, 0.6)",
             },
+          },
+        },
+        success: {
+          DEFAULT: {
+            value: { _light: "#15803D", _dark: "#15803D" },
+          },
+          bg: {
+            value: { _light: "#15803D", _dark: "#15803D" },
+          },
+        },
+        status: {
+          muted: {
+            value: { _light: "#52525B", _dark: "#52525B" },
           },
         },
       },

@@ -189,26 +189,33 @@ function MonitoringDetail() {
             gap={2}
           >
             <Heading
+              as="h1"
               size={{ base: "lg", md: "xl" }}
               textAlign={{ base: "center", md: "left" }}
             >
               {monitoring.name}
             </Heading>
             <Badge
-              colorPalette={monitoring.active ? "green" : "gray"}
-              variant="solid"
+              bg={monitoring.active ? "success.bg" : "status.muted"}
+              color="white"
+              fontSize="xs"
+              px={2}
+              fontWeight="600"
             >
               {monitoring.active ? "Active" : "Inactive"}
             </Badge>
           </Flex>
           {monitoring.description && (
-            <Text color="gray.600">{monitoring.description}</Text>
+            <Text color="gray.600" _dark={{ color: "gray.400" }}>
+              {monitoring.description}
+            </Text>
           )}
           <Flex
             direction={{ base: "column", sm: "row" }}
             gap={{ base: 1, sm: 4 }}
             fontSize="sm"
-            color="gray.500"
+            color="gray.600"
+            _dark={{ color: "gray.400" }}
           >
             <Text>
               Created: {new Date(monitoring.created_at).toLocaleDateString()}
@@ -223,7 +230,9 @@ function MonitoringDetail() {
         <HStack gap={2} flexWrap="wrap">
           <Button
             variant="outline"
-            colorPalette="blue"
+            borderColor="border"
+            color="fg"
+            _hover={{ bg: "bg.subtle", borderColor: "fg.muted" }}
             onClick={handleExport}
             size="sm"
           >

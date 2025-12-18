@@ -255,7 +255,12 @@ function MapPage() {
     <Container maxW="full">
       <VStack gap={4} align="stretch">
         <HStack justify="space-between" align="center">
-          <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={2}>
+          <Heading
+            as="h1"
+            size="lg"
+            textAlign={{ base: "center", md: "left" }}
+            py={2}
+          >
             Map View
           </Heading>
         </HStack>

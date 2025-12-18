@@ -178,11 +178,11 @@ const MonitoringAOIs = ({
           <MapFAB onClick={handleStartDrawing} ariaLabel="Add AOI" />
         </Box>
 
-        {aois.length > 0 && (
-          <Text fontSize="md" fontWeight="semibold" mt={4}>
-            {aois.length} {aois.length === 1 ? "Area" : "Areas"}
-          </Text>
-        )}
+        <Heading as="h2" size="md" mt={4}>
+          {aois.length > 0
+            ? `${aois.length} ${aois.length === 1 ? "Area" : "Areas"}`
+            : "Areas of Interest"}
+        </Heading>
 
         {aois.map((aoi) => {
           const calculateAOIBounds = ():
@@ -235,9 +235,15 @@ const MonitoringAOIs = ({
                   <VStack align="start" gap={1}>
                     <HStack>
                       <FiMapPin />
-                      <Heading size="sm">{aoi.name}</Heading>
+                      <Heading as="h3" size="sm">
+                        {aoi.name}
+                      </Heading>
                     </HStack>
-                    <Text fontSize="sm" color="gray.500">
+                    <Text
+                      fontSize="sm"
+                      color="gray.600"
+                      _dark={{ color: "gray.400" }}
+                    >
                       Created {formatDate(aoi.created_at)}
                     </Text>
                   </VStack>
@@ -254,7 +260,7 @@ const MonitoringAOIs = ({
               <Card.Body>
                 <VStack align="stretch" gap={4}>
                   <HStack gap={4}>
-                    <Badge colorPalette="blue">
+                    <Badge bg="orbital.electric.800" color="white">
                       Area: {calculateArea(aoi)}
                     </Badge>
                   </HStack>
@@ -270,7 +276,11 @@ const MonitoringAOIs = ({
                             borderRadius="md"
                             textAlign="center"
                           >
-                            <Text fontSize="sm" color="gray.500">
+                            <Text
+                              fontSize="sm"
+                              color="gray.600"
+                              _dark={{ color: "gray.400" }}
+                            >
                               Unable to display map
                             </Text>
                           </Box>

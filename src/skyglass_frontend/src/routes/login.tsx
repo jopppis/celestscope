@@ -69,10 +69,11 @@ function Login() {
         <Flex align="center" gap={3} mb={4} justifyContent="center">
           <Image src={Logo} alt="Skyglass logo" height="64px" />
           <Text
+            as="h1"
             fontSize="3xl"
             fontWeight="700"
             fontFamily="heading"
-            color={{ _light: "gray.900", _dark: "white" }}
+            color="fg"
           >
             Skyglass
           </Text>

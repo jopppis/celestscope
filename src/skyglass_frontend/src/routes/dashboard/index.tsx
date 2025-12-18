@@ -93,27 +93,7 @@ function Dashboard() {
   })
 
   return (
-    <Box
-      minH="100vh"
-      position="relative"
-      pb={8}
-      _before={{
-        content: '""',
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        opacity: 0.4,
-        pointerEvents: "none",
-        bgGradient: {
-          base: "radial-gradient(circle at 20% 20%, {colors.orbital.electric.500/8}, transparent 50%), radial-gradient(circle at 80% 80%, {colors.orbital.amber.500/6}, transparent 50%)",
-          _dark:
-            "radial-gradient(circle at 20% 20%, {colors.orbital.electric.500/12}, transparent 50%), radial-gradient(circle at 80% 80%, {colors.orbital.amber.500/8}, transparent 50%)",
-        },
-        zIndex: 0,
-      }}
-    >
+    <Box minH="100vh" position="relative" pb={8} layerStyle="bg.radial-accent">
       <Box maxW="full" px={{ base: 4, md: 0 }} position="relative" zIndex={1}>
         <Flex
           direction={{ base: "column", lg: "row" }}
@@ -126,24 +106,10 @@ function Dashboard() {
           position="relative"
         >
           <Box flex="1">
-            <Text
-              fontSize="sm"
-              fontWeight="600"
-              color={{
-                base: "orbital.electric.700",
-                _dark: "orbital.electric.400",
-              }}
-              mb={2}
-            >
+            <Text textStyle="label.subsection" color="accent.text" mb={2}>
               System Dashboard
             </Text>
-            <Heading
-              as="h1"
-              size="3xl"
-              fontWeight="700"
-              letterSpacing="tight"
-              mb={3}
-            >
+            <Heading as="h1" textStyle="heading.page" mb={3}>
               Overview
             </Heading>
             <Flex gap={{ base: 4, md: 6 }} flexWrap="wrap" align="center">
@@ -151,7 +117,7 @@ function Dashboard() {
                 <Icon
                   as={FiActivity}
                   fontSize="lg"
-                  color="orbital.electric.500"
+                  color="accent.fg"
                   aria-label="Activity indicator"
                 />
                 {statsLoading ? (
@@ -164,17 +130,14 @@ function Dashboard() {
                         <Text
                           as="span"
                           fontSize="sm"
-                          color={{ base: "gray.500", _dark: "whiteAlpha.600" }}
+                          color="fg.subdued"
                           fontWeight="400"
                         >
                           /{stats.total_monitorings}
                         </Text>
                       )}
                     </Text>
-                    <Text
-                      fontSize="sm"
-                      color={{ base: "gray.600", _dark: "whiteAlpha.700" }}
-                    >
+                    <Text fontSize="sm" color="fg.subtle">
                       Active Monitorings
                     </Text>
                   </>
@@ -184,7 +147,7 @@ function Dashboard() {
               <Box
                 height="20px"
                 width="1px"
-                bg={{ base: "gray.300", _dark: "whiteAlpha.300" }}
+                bg="border.divider"
                 display={{ base: "none", md: "block" }}
               />
 
@@ -192,7 +155,7 @@ function Dashboard() {
                 <Icon
                   as={FiLayers}
                   fontSize="lg"
-                  color="orbital.space.500"
+                  color="secondary.fg"
                   aria-label="Scenes indicator"
                 />
                 {statsLoading ? (
@@ -202,10 +165,7 @@ function Dashboard() {
                     <Text fontSize="xl" fontWeight="700">
                       {stats?.total_scenes ?? 0}
                     </Text>
-                    <Text
-                      fontSize="sm"
-                      color={{ base: "gray.600", _dark: "whiteAlpha.700" }}
-                    >
+                    <Text fontSize="sm" color="fg.subtle">
                       Scenes
                     </Text>
                   </>
@@ -215,7 +175,7 @@ function Dashboard() {
               <Box
                 height="20px"
                 width="1px"
-                bg={{ base: "gray.300", _dark: "whiteAlpha.300" }}
+                bg="border.divider"
                 display={{ base: "none", md: "block" }}
               />
 
@@ -223,7 +183,7 @@ function Dashboard() {
                 <Icon
                   as={FiAlertTriangle}
                   fontSize="lg"
-                  color="orbital.amber.500"
+                  color="alert"
                   aria-label="Alerts indicator"
                 />
                 {statsLoading || alertsLoading ? (
@@ -247,16 +207,13 @@ function Dashboard() {
                       <Text
                         as="span"
                         fontSize="sm"
-                        color={{ base: "gray.500", _dark: "whiteAlpha.600" }}
+                        color="fg.subdued"
                         fontWeight="400"
                       >
                         /{stats?.total_alerts ?? 0}
                       </Text>
                     </Text>
-                    <Text
-                      fontSize="sm"
-                      color={{ base: "gray.600", _dark: "whiteAlpha.700" }}
-                    >
+                    <Text fontSize="sm" color="fg.subtle">
                       Unread Alerts
                     </Text>
                   </>
@@ -286,10 +243,10 @@ function Dashboard() {
             <RouterLink to="/dashboard/map" search={{ createMonitoring: true }}>
               <Button
                 size="md"
-                bg={{ base: "orbital.space.600", _dark: "orbital.space.600" }}
+                bg="secondary.dark"
                 color="white"
                 _hover={{
-                  bg: { base: "orbital.space.700", _dark: "orbital.space.700" },
+                  bg: "secondary.darker",
                 }}
                 fontWeight="600"
                 aria-label="Create new monitoring area"
@@ -305,17 +262,10 @@ function Dashboard() {
           <Box>
             <Flex justify="space-between" align="center" mb={4}>
               <Box>
-                <Text
-                  fontSize="sm"
-                  fontWeight="600"
-                  color={{
-                    base: "orbital.amber.800",
-                    _dark: "orbital.amber.400",
-                  }}
-                >
+                <Text textStyle="label.subsection" color="alert.text">
                   Alerts
                 </Text>
-                <Heading size="lg" fontWeight="700" fontFamily="heading" mt={1}>
+                <Heading as="h2" textStyle="heading.card" mt={1}>
                   Unread Notifications
                 </Heading>
               </Box>
@@ -323,10 +273,7 @@ function Dashboard() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  color={{
-                    base: "orbital.amber.800",
-                    _dark: "orbital.amber.300",
-                  }}
+                  color="alert.textDark"
                   fontFamily="heading"
                   aria-label="View all alerts"
                 >
@@ -378,17 +325,10 @@ function Dashboard() {
 
           <Box>
             <Box mb={4}>
-              <Text
-                fontSize="sm"
-                fontWeight="600"
-                color={{
-                  base: "orbital.electric.700",
-                  _dark: "orbital.electric.400",
-                }}
-              >
+              <Text textStyle="label.subsection" color="accent.text">
                 Currently active
               </Text>
-              <Heading size="lg" fontWeight="700" fontFamily="heading" mt={1}>
+              <Heading as="h2" textStyle="heading.card" mt={1}>
                 Monitoring Status
               </Heading>
             </Box>
@@ -419,14 +359,10 @@ function Dashboard() {
 
         <Box>
           <Box mb={4}>
-            <Text
-              fontSize="sm"
-              fontWeight="600"
-              color={{ base: "orbital.space.700", _dark: "orbital.space.400" }}
-            >
+            <Text textStyle="label.subsection" color="secondary.text">
               Newest imagery
             </Text>
-            <Heading size="lg" fontWeight="700" fontFamily="heading" mt={1}>
+            <Heading as="h2" textStyle="heading.card" mt={1}>
               Recent Scenes
             </Heading>
           </Box>
@@ -549,44 +485,21 @@ function AlertPanel({
   return (
     <Box
       position="relative"
-      p={4}
-      bg={{
-        base: "orbital.amber.50",
-        _dark: "orbital.amber.950",
-      }}
-      borderLeftWidth="4px"
-      borderColor={{ base: "orbital.amber.500", _dark: "orbital.amber.400" }}
-      transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
-      cursor="pointer"
+      layerStyle="card.alert"
       onClick={handleClick}
-      _hover={{
-        bg: {
-          base: "orbital.amber.100",
-          _dark: "orbital.amber.900",
-        },
-        transform: "translateX(6px)",
-        boxShadow: {
-          base: "0 4px 12px {colors.orbital.amber.500/20}",
-          _dark: "0 4px 12px {colors.orbital.amber.500/15}",
-        },
-      }}
       role="article"
       aria-label={`Alert: ${alert.interpretation_text}`}
     >
       <Flex justify="space-between" align="flex-start" mb={2}>
         <HStack gap={2}>
-          <Icon
-            as={FiAlertTriangle}
-            color="orbital.amber.500"
-            aria-hidden="true"
-          />
-          <Badge bg="orbital.amber.500" color="gray.950" fontSize="xs" px={2}>
+          <Icon as={FiAlertTriangle} color="alert" aria-hidden="true" />
+          <Badge bg="alert" color="gray.950" fontSize="xs" px={2}>
             Alert
           </Badge>
           {alert.confidence && (
             <Text
               fontSize="xs"
-              color={{ base: "gray.600", _dark: "whiteAlpha.800" }}
+              color={{ _light: "fg.muted", _dark: "fg.subtle" }}
             >
               {Math.round(alert.confidence * 100)}% confidence
             </Text>
@@ -619,15 +532,10 @@ function AlertPanel({
           )}
         </HStack>
       </Flex>
-      <Text
-        fontSize="sm"
-        color={{ base: "gray.700", _dark: "whiteAlpha.900" }}
-        mb={2}
-        lineClamp={2}
-      >
+      <Text fontSize="sm" color="fg" mb={2} lineClamp={2}>
         {alert.interpretation_text}
       </Text>
-      <Text fontSize="xs" color={{ base: "gray.500", _dark: "whiteAlpha.700" }}>
+      <Text fontSize="xs" color={{ _light: "fg.muted", _dark: "fg.subtle" }}>
         {formattedDate}
       </Text>
     </Box>
@@ -645,33 +553,16 @@ function MonitoringPanel({ monitoring }: { monitoring: MonitoringSummary }) {
       <Box
         position="relative"
         p={3}
-        bg="bg"
-        borderWidth="1px"
-        borderColor="border"
-        transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
-        cursor="pointer"
-        _hover={{
-          bg: "bg.subtle",
-          transform: "translateX(6px)",
-          boxShadow: {
-            base: "0 4px 12px {colors.orbital.space.500/15}",
-            _dark: "0 4px 12px {colors.orbital.electric.500/20}",
-          },
-        }}
+        layerStyle="card.interactive"
         role="article"
         aria-label={`Monitoring: ${monitoring.name}, ${monitoring.scene_count} scenes, ${monitoring.alert_count} alerts`}
       >
         <Flex justify="space-between" align="center" mb={2}>
-          <Text
-            fontWeight="700"
-            fontSize="sm"
-            fontFamily="heading"
-            color={{ base: "gray.900", _dark: "white" }}
-          >
+          <Text fontWeight="700" fontSize="sm" fontFamily="heading" color="fg">
             {monitoring.name}
           </Text>
           <Badge
-            bg="green.700"
+            bg="success.bg"
             color="white"
             fontSize="xs"
             px={2}
@@ -680,11 +571,7 @@ function MonitoringPanel({ monitoring }: { monitoring: MonitoringSummary }) {
             Active
           </Badge>
         </Flex>
-        <HStack
-          fontSize="xs"
-          color={{ base: "gray.600", _dark: "whiteAlpha.600" }}
-          gap={4}
-        >
+        <HStack fontSize="xs" color="fg.subdued" gap={4}>
           <Text>
             {monitoring.scene_count} scene
             {monitoring.scene_count !== 1 ? "s" : ""}
@@ -731,10 +618,7 @@ function ScenePanel({ scene }: { scene: ScenePublic }) {
       _hover={{
         transform: "scale(1.05)",
         borderColor: "fg.muted",
-        boxShadow: {
-          base: "0 8px 16px {colors.orbital.space.500/20}",
-          _dark: "0 8px 16px {colors.orbital.electric.500/15}",
-        },
+        boxShadow: "elevation.md",
       }}
       role="article"
       aria-label={`Scene from ${formattedDate}, ${scene.processed ? "processed" : "pending"}${scene.cloud_cover !== null && scene.cloud_cover !== undefined ? `, ${Math.round(scene.cloud_cover)}% cloud cover` : ""}`}
@@ -749,33 +633,16 @@ function ScenePanel({ scene }: { scene: ScenePublic }) {
           loading="lazy"
         />
       ) : (
-        <Box
-          h="100%"
-          bg={
-            scene.processed
-              ? { base: "orbital.space.100", _dark: "orbital.space.950" }
-              : "bg.subtle"
-          }
-        />
+        <Box h="100%" bg={scene.processed ? "secondary.subtle" : "bg.subtle"} />
       )}
 
-      <Box
-        position="absolute"
-        bottom={0}
-        left={0}
-        right={0}
-        p={2}
-        bg="blackAlpha.700"
-        css={{
-          backdropFilter: "blur(4px)",
-        }}
-      >
+      <Box layerStyle="overlay.scene">
         <Flex justify="space-between" align="center">
           <Text fontSize="xs" color="white" fontWeight="600">
             {formattedDate}
           </Text>
           {scene.cloud_cover !== null && scene.cloud_cover !== undefined && (
-            <Text fontSize="xs" color="orbital.electric.500" fontWeight="600">
+            <Text fontSize="xs" color="accent.fg" fontWeight="600">
               {Math.round(scene.cloud_cover)}% clouds
             </Text>
           )}
@@ -784,7 +651,7 @@ function ScenePanel({ scene }: { scene: ScenePublic }) {
 
       <Box position="absolute" top={2} right={2}>
         <Badge
-          bg={scene.processed ? "green.700" : "gray.600"}
+          bg={scene.processed ? "success.bg" : "status.muted"}
           color="white"
           fontSize="xs"
           px={2}
@@ -823,7 +690,7 @@ function EmptyPanel({
       <Icon
         as={IconComponent}
         fontSize="3xl"
-        color={{ base: "gray.400", _dark: "whiteAlpha.400" }}
+        color="fg.muted"
         mb={3}
         aria-hidden="true"
       />
@@ -832,11 +699,11 @@ function EmptyPanel({
         fontWeight="700"
         mb={1}
         fontFamily="heading"
-        color={{ base: "gray.700", _dark: "whiteAlpha.800" }}
+        color="fg"
       >
         {message}
       </Text>
-      <Text fontSize="xs" color={{ base: "gray.500", _dark: "whiteAlpha.600" }}>
+      <Text fontSize="xs" color="fg.subdued">
         {description}
       </Text>
     </Flex>

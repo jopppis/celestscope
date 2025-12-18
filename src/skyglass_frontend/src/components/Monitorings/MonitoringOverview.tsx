@@ -237,7 +237,7 @@ const MonitoringOverview = ({
       <Grid templateColumns={{ base: "1fr", lg: "1fr 1fr" }} gap={6}>
         <Card.Root>
           <Card.Header>
-            <Heading size="md">
+            <Heading as="h2" size="md">
               <HStack>
                 <FiMapPin />
                 <Text>Areas of Interest</Text>
@@ -264,7 +264,12 @@ const MonitoringOverview = ({
                 />
               </>
             ) : (
-              <Box p={4} textAlign="center" color="gray.500">
+              <Box
+                p={4}
+                textAlign="center"
+                color="gray.600"
+                _dark={{ color: "gray.400" }}
+              >
                 <FiMapPin size={48} style={{ margin: "0 auto" }} />
                 <Text mt={2}>No AOIs defined yet</Text>
               </Box>
@@ -274,7 +279,7 @@ const MonitoringOverview = ({
 
         <Card.Root>
           <Card.Header>
-            <Heading size="md">
+            <Heading as="h2" size="md">
               <HStack>
                 <FiAlertCircle />
                 <Text>Recent Unread Alerts</Text>
@@ -315,18 +320,23 @@ const MonitoringOverview = ({
                       <Card.Body>
                         <HStack justify="space-between" mb={2} flexWrap="wrap">
                           <HStack gap={1}>
-                            <Badge colorPalette="red" size="sm">
+                            <Badge bg="alert.bg" color="white" size="sm">
                               Alert
                             </Badge>
                             {alert.confidence !== null &&
                               alert.confidence !== undefined && (
-                                <Badge colorPalette="gray" size="sm">
+                                <Badge
+                                  bg="status.muted"
+                                  color="white"
+                                  size="sm"
+                                >
                                   {Math.round(alert.confidence * 100)}%
                                 </Badge>
                               )}
                             {notification && (
                               <Badge
-                                colorPalette={isRead ? "green" : "gray"}
+                                bg={isRead ? "success.bg" : "status.muted"}
+                                color="white"
                                 variant={isRead ? "subtle" : "outline"}
                                 size="sm"
                               >
@@ -334,7 +344,11 @@ const MonitoringOverview = ({
                               </Badge>
                             )}
                           </HStack>
-                          <Text fontSize="xs" color="gray.500">
+                          <Text
+                            fontSize="xs"
+                            color="gray.600"
+                            _dark={{ color: "gray.400" }}
+                          >
                             {new Date(alert.created_at).toLocaleDateString()}
                           </Text>
                         </HStack>
@@ -369,7 +383,12 @@ const MonitoringOverview = ({
                 })}
               </VStack>
             ) : (
-              <Box p={4} textAlign="center" color="gray.500">
+              <Box
+                p={4}
+                textAlign="center"
+                color="gray.600"
+                _dark={{ color: "gray.400" }}
+              >
                 <FiBox size={48} style={{ margin: "0 auto" }} />
                 <Text mt={2}>No unread alerts</Text>
               </Box>

@@ -293,7 +293,8 @@ const AdminScenes = () => {
                   </Table.Cell>
                   <Table.Cell>
                     <Badge
-                      colorPalette={scene.processed ? "green" : "yellow"}
+                      bg={scene.processed ? "success.bg" : "alert.bg"}
+                      color={scene.processed ? "white" : "alert.textDark"}
                       size="sm"
                     >
                       {scene.processed ? "Processed" : "Not Processed"}
@@ -323,13 +324,19 @@ const AdminScenes = () => {
           </Table.Root>
         </TableContainer>
       ) : (
-        <Text fontSize="sm" color="gray.500" textAlign="center" py={8}>
+        <Text
+          fontSize="sm"
+          color="gray.600"
+          _dark={{ color: "gray.400" }}
+          textAlign="center"
+          py={8}
+        >
           No scenes found
         </Text>
       )}
 
       <Flex justify="space-between" align="center" flexWrap="wrap" gap={2}>
-        <Text fontSize="sm" color="gray.500">
+        <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
           Showing {filteredAndSortedScenes?.length ?? 0} of {count}{" "}
           {count === 1 ? "scene" : "scenes"}
         </Text>

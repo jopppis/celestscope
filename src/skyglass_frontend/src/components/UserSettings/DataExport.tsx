@@ -87,13 +87,13 @@ const DataExport = () => {
 
   return (
     <Container maxW="full">
-      <Heading size="sm" py={4}>
+      <Heading as="h2" size="sm" py={4}>
         Data Export
       </Heading>
 
       <VStack align="stretch" gap={6}>
         <Box>
-          <Heading size="xs" mb={2}>
+          <Heading as="h3" size="xs" mb={2}>
             Export All User Data
           </Heading>
           <Text
@@ -141,7 +141,7 @@ const DataExport = () => {
         <Separator />
 
         <Box>
-          <Heading size="xs" mb={2}>
+          <Heading as="h3" size="xs" mb={2}>
             Export Specific Monitoring
           </Heading>
           <Text

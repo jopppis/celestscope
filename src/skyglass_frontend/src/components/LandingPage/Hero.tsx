@@ -18,10 +18,10 @@ export default function Hero() {
         <Box
           px={5}
           py={2.5}
-          bg="rgba(0, 212, 255, 0.08)"
+          bg="accent/8"
           borderRadius="full"
           borderWidth="1px"
-          borderColor="rgba(0, 212, 255, 0.3)"
+          borderColor="accent/30"
           color="orbital.electric.500"
           fontSize="xs"
           fontWeight="600"
@@ -30,8 +30,8 @@ export default function Hero() {
           fontFamily="heading"
           css={{
             backdropFilter: "blur(8px)",
-            boxShadow: "0 0 20px rgba(0, 212, 255, 0.2)",
           }}
+          boxShadow="glow.accent"
         >
           <Flex align="center" gap={2} justify="center">
             <FiRadio size={14} />
@@ -40,6 +40,7 @@ export default function Hero() {
         </Box>
 
         <Heading
+          as="h1"
           fontSize={{ base: "5xl", md: "7xl", lg: "8xl" }}
           fontWeight="700"
           lineHeight="1"
@@ -86,10 +87,7 @@ export default function Hero() {
               transition="all 0.3s"
               fontFamily="heading"
               letterSpacing="wide"
-              css={{
-                boxShadow:
-                  "0 0 60px rgba(0, 212, 255, 0.4), 0 10px 30px rgba(0, 0, 0, 0.3)",
-              }}
+              boxShadow="glow.accent.strong"
             >
               Initialize Monitoring
               <FiArrowRight style={{ marginLeft: "10px" }} size={20} />
@@ -116,16 +114,6 @@ export default function Hero() {
               css={{
                 backdropFilter: "blur(8px)",
                 animation: `fadeInUp 0.6s ease-out ${index * 0.1}s backwards`,
-                "@keyframes fadeInUp": {
-                  from: {
-                    opacity: 0,
-                    transform: "translateY(20px)",
-                  },
-                  to: {
-                    opacity: 1,
-                    transform: "translateY(0)",
-                  },
-                },
               }}
             >
               <Text
@@ -133,9 +121,6 @@ export default function Hero() {
                 fontWeight="700"
                 color="orbital.electric.500"
                 fontFamily="heading"
-                css={{
-                  textShadow: "0 0 20px rgba(0, 212, 255, 0.5)",
-                }}
               >
                 {stat.value}
               </Text>

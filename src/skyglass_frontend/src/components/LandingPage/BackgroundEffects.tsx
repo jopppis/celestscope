@@ -94,11 +94,7 @@ export default function BackgroundEffects() {
         zIndex="0"
         pointerEvents="none"
         css={{
-          background: `
-            radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 212, 255, 0.15), transparent),
-            radial-gradient(ellipse 60% 40% at 80% 60%, rgba(0, 255, 245, 0.08), transparent),
-            radial-gradient(ellipse 50% 30% at 20% 80%, rgba(0, 163, 204, 0.1), transparent)
-          `,
+          background: `radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 212, 255, 0.15), transparent), radial-gradient(ellipse 60% 40% at 80% 60%, rgba(0, 255, 245, 0.08), transparent), radial-gradient(ellipse 50% 30% at 20% 80%, rgba(0, 158, 230, 0.1), transparent)`,
         }}
       />
       <Box

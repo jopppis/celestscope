@@ -198,7 +198,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
   ) => {
     if (!processed) {
       return (
-        <Badge colorPalette="yellow" variant="solid" size="sm">
+        <Badge bg="alert.bg" color="alert.textDark" variant="solid" size="sm">
           Not Processed
         </Badge>
       )
@@ -206,17 +206,17 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     if (hasAlert) {
       return (
         <HStack gap={1}>
-          <Badge colorPalette="green" variant="solid" size="sm">
+          <Badge bg="success.bg" color="white" variant="solid" size="sm">
             Processed
           </Badge>
-          <Badge colorPalette="red" variant="solid" size="sm">
+          <Badge bg="alert.bg" color="white" variant="solid" size="sm">
             Alert
           </Badge>
         </HStack>
       )
     }
     return (
-      <Badge colorPalette="green" variant="solid" size="sm">
+      <Badge bg="success.bg" color="white" variant="solid" size="sm">
         Processed
       </Badge>
     )
@@ -310,12 +310,22 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
       </HStack>
 
       {allScenes.length === 0 ? (
-        <Box p={8} textAlign="center" color="gray.500">
+        <Box
+          p={8}
+          textAlign="center"
+          color="gray.600"
+          _dark={{ color: "gray.400" }}
+        >
           <FiImage size={48} style={{ margin: "0 auto" }} />
           <Text mt={2}>No scenes found for this monitoring</Text>
         </Box>
       ) : scenes.length === 0 ? (
-        <Box p={8} textAlign="center" color="gray.500">
+        <Box
+          p={8}
+          textAlign="center"
+          color="gray.600"
+          _dark={{ color: "gray.400" }}
+        >
           <FiImage size={48} style={{ margin: "0 auto" }} />
           <Text mt={2}>No scenes match the current filters</Text>
         </Box>
@@ -427,7 +437,11 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                         {Math.round(scene.cloud_cover * 100)}%
                       </Text>
                     ) : (
-                      <Text fontSize="sm" color="gray.500">
+                      <Text
+                        fontSize="sm"
+                        color="gray.600"
+                        _dark={{ color: "gray.400" }}
+                      >
                         N/A
                       </Text>
                     )}
@@ -453,7 +467,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
           gap={2}
           mt={4}
         >
-          <Text fontSize="sm" color="gray.500">
+          <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
             Showing {scenes.length} of {count}{" "}
             {count === 1 ? "scene" : "scenes"}
           </Text>

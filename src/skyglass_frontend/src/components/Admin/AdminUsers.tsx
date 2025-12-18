@@ -266,7 +266,7 @@ function UsersTable({ page, setPage }: UsersTableProps) {
         gap={2}
         mt={4}
       >
-        <Text fontSize="sm" color="gray.500">
+        <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
           Showing {users.length} of {count} {count === 1 ? "user" : "users"}
         </Text>
         <PaginationRoot

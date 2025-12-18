@@ -71,7 +71,7 @@ const UserInformation = () => {
 
   return (
     <Container maxW="full">
-      <Heading size="sm" py={4}>
+      <Heading as="h2" size="sm" py={4}>
         User Information
       </Heading>
       <Box
@@ -122,6 +122,7 @@ const UserInformation = () => {
         <Flex mt={4} gap={3}>
           <Button
             variant="solid"
+            colorPalette="blue"
             onClick={toggleEditMode}
             type={editMode ? "button" : "submit"}
             loading={editMode ? isSubmitting : false}

@@ -61,7 +61,9 @@ const AdminDashboard = () => {
   return (
     <VStack align="stretch" gap={6}>
       <Flex justify="space-between" align="center">
-        <Heading size="md">System Overview</Heading>
+        <Heading as="h1" size="md">
+          System Overview
+        </Heading>
         <Button
           size="sm"
           variant="outline"
@@ -148,7 +150,9 @@ const AdminDashboard = () => {
 
         <Card.Root>
           <Card.Header>
-            <Heading size="sm">Background Jobs</Heading>
+            <Heading as="h2" size="sm">
+              Background Jobs
+            </Heading>
           </Card.Header>
           <Card.Body>
             {jobsLoading ? (
@@ -214,11 +218,21 @@ function StatCard({
             {value ?? 0}
           </Text>
         )}
-        <Text fontSize="xs" color="gray.500" fontWeight="500">
+        <Text
+          fontSize="xs"
+          color="gray.600"
+          _dark={{ color: "gray.300" }}
+          fontWeight="500"
+        >
           {label}
         </Text>
         {subtitle && (
-          <Text fontSize="xs" color="gray.400" mt={1}>
+          <Text
+            fontSize="xs"
+            color="gray.600"
+            _dark={{ color: "gray.400" }}
+            mt={1}
+          >
             {subtitle}
           </Text>
         )}
@@ -237,7 +251,7 @@ function StatRow({ icon: IconComponent, label, value }: StatRowProps) {
   return (
     <Flex justify="space-between" align="center">
       <HStack gap={2}>
-        <Icon color="gray.500">
+        <Icon color="gray.600" _dark={{ color: "gray.400" }}>
           <IconComponent />
         </Icon>
         <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
@@ -273,11 +287,22 @@ function JobCard({ job }: JobCardProps) {
         <Text fontWeight="medium" fontSize="sm">
           {job.name}
         </Text>
-        <Badge colorPalette={job.next_run_time ? "green" : "gray"} size="sm">
+        <Badge
+          bg={job.next_run_time ? "success.bg" : "status.muted"}
+          color="white"
+          fontSize="xs"
+          px={2}
+          fontWeight="600"
+        >
           {job.next_run_time ? "Active" : "Inactive"}
         </Badge>
       </Flex>
-      <HStack fontSize="xs" color="gray.500" gap={3}>
+      <HStack
+        fontSize="xs"
+        color="gray.600"
+        _dark={{ color: "gray.400" }}
+        gap={3}
+      >
         <HStack gap={1}>
           <Icon>
             <FiClock />

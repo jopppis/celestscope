@@ -1,5 +1,5 @@
 import { Box, Flex, Icon, Text } from "@chakra-ui/react"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
 import {
   FiBell,
@@ -12,6 +12,8 @@ import {
 import type { IconType } from "react-icons/lib"
 
 import type { UserPublic } from "@/client"
+import { UsersService } from "@/client"
+import { isLoggedIn } from "@/hooks/useAuth"
 import { clearNavStack } from "@/utils"
 
 const items = [
@@ -37,8 +39,11 @@ interface Item {
 }
 
 const SidebarItems = ({ onClose }: SidebarItemsProps) => {
-  const queryClient = useQueryClient()
-  const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
+  const { data: currentUser } = useQuery<UserPublic | null, Error>({
+    queryKey: ["currentUser"],
+    queryFn: UsersService.readUserMe,
+    enabled: isLoggedIn(),
+  })
   const routerState = useRouterState()
   const currentPath = routerState.location.pathname
 
@@ -77,7 +82,7 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
           _hover={{
             bg: isActive ? "whiteAlpha.400" : "whiteAlpha.200",
           }}
-          transition="all 0.15s ease"
+          transition="all 0.2s"
         >
           <Icon
             as={icon}

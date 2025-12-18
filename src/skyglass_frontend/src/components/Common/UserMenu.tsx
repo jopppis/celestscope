@@ -27,7 +27,7 @@ const UserMenu = () => {
           color="white"
           bg="whiteAlpha.200"
           _hover={{ bg: "whiteAlpha.300" }}
-          transition="all 0.15s ease"
+          transition="all 0.2s"
         >
           <FaUserAstronaut fontSize="18" color="#6EE7B7" />
           <Box flex="1" minW={0}>

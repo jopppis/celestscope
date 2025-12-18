@@ -330,9 +330,11 @@ function MonitoringsTable() {
                     </Table.Cell>
                     <Table.Cell>
                       <Badge
-                        colorPalette={monitoring.active ? "green" : "gray"}
-                        variant="solid"
-                        size="sm"
+                        bg={monitoring.active ? "success.bg" : "status.muted"}
+                        color="white"
+                        fontSize="xs"
+                        px={2}
+                        fontWeight="600"
                       >
                         {monitoring.active ? "Active" : "Inactive"}
                       </Badge>
@@ -385,11 +387,22 @@ function Monitorings() {
 
   return (
     <Container maxW="full">
-      <Heading size="lg" textAlign={{ base: "center", md: "left" }} py={2}>
+      <Heading
+        as="h1"
+        size="lg"
+        textAlign={{ base: "center", md: "left" }}
+        py={2}
+      >
         Monitorings
       </Heading>
       <HStack justifyContent="space-between" mb={4}>
-        <Button colorPalette="blue" onClick={handleCreateMonitoring} mt={4}>
+        <Button
+          onClick={handleCreateMonitoring}
+          mt={4}
+          bg="success.bg"
+          color="white"
+          _hover={{ bg: "success.DEFAULT" }}
+        >
           Create Monitoring
         </Button>
       </HStack>

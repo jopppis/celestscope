@@ -63,13 +63,13 @@ const Notifications = () => {
 
   return (
     <Container maxW="full">
-      <Heading size="sm" py={4}>
+      <Heading as="h2" size="sm" py={4}>
         Notification Preferences
       </Heading>
 
       <VStack align="stretch" gap={6}>
         <Box>
-          <Heading size="xs" mb={2}>
+          <Heading as="h3" size="xs" mb={2}>
             Email Notifications
           </Heading>
           <Text
@@ -97,7 +97,7 @@ const Notifications = () => {
         </Box>
 
         <Box>
-          <Heading size="xs" mb={2}>
+          <Heading as="h3" size="xs" mb={2}>
             Notification Frequency
           </Heading>
           <Text

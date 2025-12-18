@@ -17,6 +17,7 @@ export default function HowItWorks() {
             Process
           </Text>
           <Heading
+            as="h2"
             fontSize={{ base: "3xl", md: "5xl" }}
             fontWeight="800"
             textAlign="center"
@@ -37,7 +38,7 @@ export default function HowItWorks() {
               >
                 {item.step}
               </Text>
-              <Heading fontSize="xl" fontWeight="700" mb={3}>
+              <Heading as="h3" fontSize="xl" fontWeight="700" mb={3}>
                 {item.title}
               </Heading>
               <Text color="whiteAlpha.700" lineHeight="1.7" fontSize="sm">

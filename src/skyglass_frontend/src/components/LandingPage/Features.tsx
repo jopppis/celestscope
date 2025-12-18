@@ -26,12 +26,13 @@ export default function Features() {
             System Capabilities
           </Text>
           <Heading
+            as="h2"
             fontSize={{ base: "4xl", md: "6xl" }}
             fontWeight="700"
             textAlign="center"
             maxW="4xl"
           >
-            Complete Orbital Monitoring Suite
+            Complete Monitoring Suite
           </Heading>
         </Flex>
 
@@ -50,23 +51,19 @@ export default function Features() {
               bg="rgba(19, 31, 53, 0.4)"
               borderRadius="xl"
               borderWidth="1px"
-              borderColor="rgba(0, 212, 255, 0.2)"
+              borderColor="accent/20"
               transition="all 0.3s"
               position="relative"
               overflow="hidden"
               css={{
                 backdropFilter: "blur(12px)",
                 animation: `fadeIn 0.5s ease-out ${index * 0.1}s backwards`,
-                "@keyframes fadeIn": {
-                  from: { opacity: 0, transform: "translateY(20px)" },
-                  to: { opacity: 1, transform: "translateY(0)" },
-                },
               }}
               _hover={{
                 borderColor: "orbital.electric.500",
                 transform: "translateY(-4px)",
                 bg: "rgba(19, 31, 53, 0.6)",
-                boxShadow: "0 0 30px rgba(0, 212, 255, 0.2)",
+                boxShadow: "elevation.lg",
               }}
               _before={{
                 content: '""',
@@ -96,16 +93,17 @@ export default function Features() {
             >
               <Box
                 p={3}
-                bg="rgba(0, 212, 255, 0.1)"
+                bg="accent/10"
                 borderRadius="lg"
                 w="fit-content"
                 mb={5}
                 borderWidth="1px"
-                borderColor="rgba(0, 212, 255, 0.3)"
+                borderColor="accent/30"
               >
                 <feature.icon size={26} color="#00D4FF" />
               </Box>
               <Heading
+                as="h3"
                 fontSize="xl"
                 fontWeight="700"
                 mb={3}

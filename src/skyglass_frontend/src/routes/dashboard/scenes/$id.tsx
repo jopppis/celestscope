@@ -153,24 +153,35 @@ function SceneDetail() {
             flexWrap="wrap"
             gap={2}
           >
-            <Heading size="xl" textAlign={{ base: "center", md: "left" }}>
+            <Heading
+              as="h1"
+              size="xl"
+              textAlign={{ base: "center", md: "left" }}
+              color="fg"
+            >
               Scene Details
             </Heading>
             <Badge
-              colorPalette={scene.processed ? "green" : "yellow"}
-              variant="solid"
+              bg={scene.processed ? "success.bg" : "status.muted"}
+              color="white"
+              fontSize="xs"
+              px={2}
+              fontWeight="600"
             >
               {scene.processed ? "Processed" : "Not Processed"}
             </Badge>
             {sceneWithRelations?.interpretation?.alert_triggered && (
               <>
-                <Badge colorPalette="red" variant="solid">
+                <Badge bg="alert" color="gray.950" fontSize="xs" px={2}>
                   Alert
                 </Badge>
                 {notification && (
                   <Badge
-                    colorPalette={isRead ? "green" : "gray"}
-                    variant={isRead ? "subtle" : "outline"}
+                    bg={isRead ? "success.bg" : "status.muted"}
+                    color="white"
+                    fontSize="xs"
+                    px={2}
+                    fontWeight="600"
                   >
                     {isRead ? "Read" : "Unread"}
                   </Badge>
@@ -201,7 +212,8 @@ function SceneDetail() {
           <HStack
             gap={4}
             fontSize="sm"
-            color="gray.500"
+            color="gray.600"
+            _dark={{ color: "gray.400" }}
             justify={{ base: "center", md: "start" }}
             flexWrap="wrap"
           >
@@ -218,7 +230,8 @@ function SceneDetail() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  colorPalette="blue"
+                  color="fg"
+                  _hover={{ bg: "bg.subtle" }}
                   onClick={() => {
                     navigate({
                       to: "/dashboard/monitorings/$id",
@@ -241,7 +254,7 @@ function SceneDetail() {
 
       <VStack align="stretch" gap={6}>
         <Box>
-          <Heading size="md" mb={4}>
+          <Heading as="h2" size="md" mb={4} color="fg">
             Scene Image
           </Heading>
           {scene.signed_url ? (
@@ -269,7 +282,9 @@ function SceneDetail() {
               alignItems="center"
               justifyContent="center"
             >
-              <Text color="gray.500">No image available</Text>
+              <Text color="gray.600" _dark={{ color: "gray.400" }}>
+                No image available
+              </Text>
             </Box>
           )}
         </Box>

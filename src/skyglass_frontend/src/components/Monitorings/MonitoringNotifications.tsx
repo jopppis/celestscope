@@ -174,25 +174,25 @@ const MonitoringNotifications = ({
     switch (status) {
       case "sent":
         return (
-          <Badge colorPalette="green" variant="solid" size="sm">
+          <Badge bg="success.bg" color="white" variant="solid" size="sm">
             Sent
           </Badge>
         )
       case "pending":
         return (
-          <Badge colorPalette="yellow" variant="solid" size="sm">
+          <Badge bg="alert.bg" color="alert.textDark" variant="solid" size="sm">
             Pending
           </Badge>
         )
       case "failed":
         return (
-          <Badge colorPalette="red" variant="solid" size="sm">
+          <Badge bg="alert.bg" color="white" variant="solid" size="sm">
             Failed
           </Badge>
         )
       default:
         return (
-          <Badge colorPalette="gray" variant="outline" size="sm">
+          <Badge bg="status.muted" color="white" variant="outline" size="sm">
             Unknown
           </Badge>
         )
@@ -256,12 +256,22 @@ const MonitoringNotifications = ({
       </HStack>
 
       {allNotifications.length === 0 ? (
-        <Box p={8} textAlign="center" color="gray.500">
+        <Box
+          p={8}
+          textAlign="center"
+          color="gray.600"
+          _dark={{ color: "gray.400" }}
+        >
           <FiMail size={48} style={{ margin: "0 auto" }} />
           <Text mt={2}>No notifications sent for this monitoring</Text>
         </Box>
       ) : notifications.length === 0 ? (
-        <Box p={8} textAlign="center" color="gray.500">
+        <Box
+          p={8}
+          textAlign="center"
+          color="gray.600"
+          _dark={{ color: "gray.400" }}
+        >
           <FiMail size={48} style={{ margin: "0 auto" }} />
           <Text mt={2}>No notifications match the current filters</Text>
         </Box>
@@ -332,7 +342,8 @@ const MonitoringNotifications = ({
                       <HStack gap={1}>
                         {getDeliveryStatusBadge(notification.delivery_status)}
                         <Badge
-                          colorPalette={isRead ? "green" : "gray"}
+                          bg={isRead ? "success.bg" : "status.muted"}
+                          color="white"
                           variant={isRead ? "subtle" : "outline"}
                           size="sm"
                         >
@@ -393,7 +404,7 @@ const MonitoringNotifications = ({
           gap={2}
           mt={4}
         >
-          <Text fontSize="sm" color="gray.500">
+          <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
             Showing {notifications.length} of {allNotifications.length}{" "}
             {allNotifications.length === 1 ? "notification" : "notifications"}
           </Text>

@@ -179,7 +179,12 @@ const MonitoringInterpretations = ({
       </HStack>
 
       {interpretations.length === 0 ? (
-        <Box p={8} textAlign="center" color="gray.500">
+        <Box
+          p={8}
+          textAlign="center"
+          color="gray.600"
+          _dark={{ color: "gray.400" }}
+        >
           <FiBox size={48} style={{ margin: "0 auto" }} />
           <Text mt={2}>{emptyMessage}</Text>
         </Box>
@@ -215,21 +220,33 @@ const MonitoringInterpretations = ({
                 <HStack justify="space-between" flexWrap="wrap" gap={2}>
                   <HStack gap={2}>
                     {interpretation.alert_triggered && (
-                      <Badge colorPalette="red" variant="solid" size="sm">
+                      <Badge
+                        bg="alert"
+                        color="gray.950"
+                        variant="solid"
+                        size="sm"
+                      >
                         Alert
                       </Badge>
                     )}
                     {interpretation.confidence !== null &&
                       interpretation.confidence !== undefined && (
                         <Badge
-                          colorPalette={
+                          bg={
                             interpretation.confidence >= 0.8
-                              ? "green"
+                              ? "success.bg"
                               : interpretation.confidence >= 0.5
-                                ? "yellow"
-                                : "gray"
+                                ? "alert"
+                                : "status.muted"
                           }
-                          variant="outline"
+                          color={
+                            interpretation.confidence >= 0.8
+                              ? "white"
+                              : interpretation.confidence >= 0.5
+                                ? "gray.950"
+                                : "white"
+                          }
+                          variant="solid"
                           size="sm"
                         >
                           {Math.round(interpretation.confidence * 100)}%
@@ -238,8 +255,9 @@ const MonitoringInterpretations = ({
                       )}
                     {interpretation.alert_triggered && notification && (
                       <Badge
-                        colorPalette={isRead ? "green" : "gray"}
-                        variant={isRead ? "subtle" : "outline"}
+                        bg={isRead ? "success.bg" : "status.muted"}
+                        color="white"
+                        variant="solid"
                         size="sm"
                       >
                         {isRead ? "Read" : "Unread"}
@@ -271,7 +289,11 @@ const MonitoringInterpretations = ({
                           Mark as unread
                         </Button>
                       )}
-                    <Text fontSize="xs" color="gray.500">
+                    <Text
+                      fontSize="xs"
+                      color="gray.600"
+                      _dark={{ color: "gray.400" }}
+                    >
                       {formatDate(interpretation.created_at)}
                     </Text>
                   </HStack>
@@ -281,7 +303,12 @@ const MonitoringInterpretations = ({
                   {interpretation.interpretation_text}
                 </Text>
 
-                <HStack gap={4} fontSize="xs" color="gray.500">
+                <HStack
+                  gap={4}
+                  fontSize="xs"
+                  color="gray.600"
+                  _dark={{ color: "gray.400" }}
+                >
                   <Text>Model: {interpretation.model_name}</Text>
                   <Text>•</Text>
                   <Text>Version: {interpretation.prompt_version}</Text>

@@ -16,6 +16,7 @@ export default function UseCases() {
           Use Cases
         </Text>
         <Heading
+          as="h2"
           fontSize={{ base: "3xl", md: "5xl" }}
           fontWeight="800"
           textAlign="center"
@@ -34,7 +35,7 @@ export default function UseCases() {
             borderWidth="1px"
             borderColor="whiteAlpha.100"
           >
-            <Heading fontSize="2xl" fontWeight="700" mb={4}>
+            <Heading as="h3" fontSize="2xl" fontWeight="700" mb={4}>
               {useCase.title}
             </Heading>
             <Text color="whiteAlpha.700" lineHeight="1.7" mb={6}>

@@ -35,18 +35,24 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
 
   return (
     <Box>
-      <Heading size="md" mb={4}>
+      <Heading as="h2" size="md" mb={4} color="fg">
         Metadata
       </Heading>
       <Grid templateColumns={{ base: "1fr", md: "1fr 1fr" }} gap={4}>
         <Card.Root>
           <Card.Header>
-            <Heading size="sm">Scene Information</Heading>
+            <Heading as="h3" size="sm" color="fg">
+              Scene Information
+            </Heading>
           </Card.Header>
           <Card.Body>
             <VStack align="stretch" gap={3}>
               <Box>
-                <Text fontSize="sm" color="gray.500">
+                <Text
+                  fontSize="sm"
+                  color="gray.600"
+                  _dark={{ color: "gray.400" }}
+                >
                   Scene ID
                 </Text>
                 <Text fontSize="sm" fontFamily="mono">
@@ -55,7 +61,11 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
               </Box>
               {sceneWithRelations?.monitoring_aoi && (
                 <Box>
-                  <Text fontSize="sm" color="gray.500">
+                  <Text
+                    fontSize="sm"
+                    color="gray.600"
+                    _dark={{ color: "gray.400" }}
+                  >
                     AOI
                   </Text>
                   <Text fontSize="sm">
@@ -64,11 +74,16 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                 </Box>
               )}
               <Box>
-                <Text fontSize="sm" color="gray.500">
+                <Text
+                  fontSize="sm"
+                  color="gray.600"
+                  _dark={{ color: "gray.400" }}
+                >
                   Processing Status
                 </Text>
                 <Badge
-                  colorPalette={scene.processed ? "green" : "yellow"}
+                  bg={scene.processed ? "success.bg" : "alert.bg"}
+                  color={scene.processed ? "white" : "alert.textDark"}
                   size="sm"
                   mt={1}
                 >
@@ -76,7 +91,11 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                 </Badge>
               </Box>
               <Box>
-                <Text fontSize="sm" color="gray.500">
+                <Text
+                  fontSize="sm"
+                  color="gray.600"
+                  _dark={{ color: "gray.400" }}
+                >
                   Cloud Cover
                 </Text>
                 <Text fontSize="sm">
@@ -86,7 +105,11 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                 </Text>
               </Box>
               <Box>
-                <Text fontSize="sm" color="gray.500">
+                <Text
+                  fontSize="sm"
+                  color="gray.600"
+                  _dark={{ color: "gray.400" }}
+                >
                   Data Coverage
                 </Text>
                 <Text fontSize="sm">
@@ -103,12 +126,18 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
         {sceneWithRelations?.image && (
           <Card.Root>
             <Card.Header>
-              <Heading size="sm">Satellite Image Information</Heading>
+              <Heading as="h3" size="sm" color="fg">
+                Satellite Image Information
+              </Heading>
             </Card.Header>
             <Card.Body>
               <VStack align="stretch" gap={3}>
                 <Box>
-                  <Text fontSize="sm" color="gray.500">
+                  <Text
+                    fontSize="sm"
+                    color="gray.600"
+                    _dark={{ color: "gray.400" }}
+                  >
                     Acquisition Time
                   </Text>
                   <Text fontSize="sm">
@@ -120,7 +149,11 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                   </Text>
                 </Box>
                 <Box>
-                  <Text fontSize="sm" color="gray.500">
+                  <Text
+                    fontSize="sm"
+                    color="gray.600"
+                    _dark={{ color: "gray.400" }}
+                  >
                     Satellite Platform
                   </Text>
                   <Text fontSize="sm">
@@ -128,7 +161,11 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                   </Text>
                 </Box>
                 <Box>
-                  <Text fontSize="sm" color="gray.500">
+                  <Text
+                    fontSize="sm"
+                    color="gray.600"
+                    _dark={{ color: "gray.400" }}
+                  >
                     Image ID
                   </Text>
                   <Text fontSize="sm" fontFamily="mono">
@@ -143,21 +180,28 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
         {sceneWithRelations?.interpretation && (
           <Card.Root>
             <Card.Header>
-              <Heading size="sm">Interpretation</Heading>
+              <Heading as="h3" size="sm" color="fg">
+                Interpretation
+              </Heading>
             </Card.Header>
             <Card.Body>
               <VStack align="stretch" gap={3}>
                 <Box>
-                  <Text fontSize="sm" color="gray.500">
+                  <Text
+                    fontSize="sm"
+                    color="gray.600"
+                    _dark={{ color: "gray.400" }}
+                  >
                     Status
                   </Text>
                   <HStack mt={1}>
                     <Badge
-                      colorPalette={
+                      bg={
                         sceneWithRelations.interpretation.alert_triggered
-                          ? "red"
-                          : "green"
+                          ? "alert.bg"
+                          : "success.bg"
                       }
+                      color="white"
                       size="sm"
                     >
                       {sceneWithRelations.interpretation.alert_triggered
@@ -170,7 +214,11 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                   sceneWithRelations.interpretation.confidence !==
                     undefined && (
                     <Box>
-                      <Text fontSize="sm" color="gray.500">
+                      <Text
+                        fontSize="sm"
+                        color="gray.600"
+                        _dark={{ color: "gray.400" }}
+                      >
                         Confidence
                       </Text>
                       <Text fontSize="sm">
@@ -182,7 +230,11 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                     </Box>
                   )}
                 <Box>
-                  <Text fontSize="sm" color="gray.500">
+                  <Text
+                    fontSize="sm"
+                    color="gray.600"
+                    _dark={{ color: "gray.400" }}
+                  >
                     Interpretation
                   </Text>
                   <Text fontSize="sm" mt={1}>

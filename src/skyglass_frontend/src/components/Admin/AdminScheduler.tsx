@@ -128,7 +128,9 @@ function SchedulerJobsTable() {
   if (jobs.length === 0) {
     return (
       <Box py={8} textAlign="center">
-        <Text color="gray.500">No scheduled jobs found.</Text>
+        <Text color="gray.600" _dark={{ color: "gray.400" }}>
+          No scheduled jobs found.
+        </Text>
       </Box>
     )
   }
@@ -151,9 +153,13 @@ function SchedulerJobsTable() {
               <Table.Cell fontWeight="medium">{job.name}</Table.Cell>
               <Table.Cell>
                 {job.next_run_time === null ? (
-                  <Badge colorPalette="orange">Paused</Badge>
+                  <Badge bg="alert.bg" color="white">
+                    Paused
+                  </Badge>
                 ) : (
-                  <Badge colorPalette="green">Active</Badge>
+                  <Badge bg="success.bg" color="white">
+                    Active
+                  </Badge>
                 )}
               </Table.Cell>
               <Table.Cell>

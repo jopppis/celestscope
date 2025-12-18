@@ -15,7 +15,7 @@ export default function Navigation() {
       top="0"
       zIndex="10"
       borderBottomWidth="1px"
-      borderColor="rgba(0, 212, 255, 0.2)"
+      borderColor="accent/20"
       bg="rgba(0, 5, 16, 0.8)"
       css={{
         backdropFilter: "blur(16px)",
@@ -50,9 +50,7 @@ export default function Navigation() {
                   fontWeight="700"
                   fontFamily="heading"
                   letterSpacing="wide"
-                  css={{
-                    boxShadow: "0 0 20px rgba(0, 212, 255, 0.3)",
-                  }}
+                  boxShadow="glow.accent"
                 >
                   Dashboard
                 </Button>
@@ -66,7 +64,7 @@ export default function Navigation() {
                     color="whiteAlpha.900"
                     fontWeight="600"
                     _hover={{
-                      bg: "rgba(0, 212, 255, 0.1)",
+                      bg: "accent/10",
                       color: "orbital.electric.500",
                     }}
                   >
@@ -85,9 +83,7 @@ export default function Navigation() {
                     fontWeight="700"
                     fontFamily="heading"
                     letterSpacing="wide"
-                    css={{
-                      boxShadow: "0 0 20px rgba(0, 212, 255, 0.3)",
-                    }}
+                    boxShadow="glow.accent"
                   >
                     Get Started
                   </Button>

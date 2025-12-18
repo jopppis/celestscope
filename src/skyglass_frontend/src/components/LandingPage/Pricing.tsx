@@ -18,6 +18,7 @@ export default function Pricing() {
           Pricing
         </Text>
         <Heading
+          as="h2"
           fontSize={{ base: "3xl", md: "5xl" }}
           fontWeight="800"
           textAlign="center"
