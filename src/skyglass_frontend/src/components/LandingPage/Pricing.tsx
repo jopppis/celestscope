@@ -12,7 +12,7 @@ export default function Pricing() {
           fontSize="sm"
           fontWeight="600"
           letterSpacing="wider"
-          color="emerald.300"
+          color="orbital.electric.300"
           textTransform="uppercase"
         >
           Pricing
@@ -41,39 +41,24 @@ export default function Pricing() {
           <Box
             key={plan.name}
             p={8}
-            bg={plan.highlighted ? "emerald.500/10" : "whiteAlpha.50"}
+            bg={plan.highlighted ? "orbital.electric.500/10" : "whiteAlpha.50"}
             borderRadius="2xl"
             borderWidth="2px"
-            borderColor={plan.highlighted ? "emerald.400" : "whiteAlpha.100"}
+            borderColor={
+              plan.highlighted ? "orbital.electric.400" : "whiteAlpha.100"
+            }
             position="relative"
             transition="all 0.3s"
             _hover={{
-              borderColor: "emerald.400",
+              borderColor: "orbital.electric.400",
               transform: "translateY(-4px)",
             }}
           >
-            {plan.highlighted && (
-              <Box
-                position="absolute"
-                top="-3"
-                right="8"
-                px={3}
-                py={1}
-                bg="amber.400"
-                color="gray.950"
-                fontSize="xs"
-                fontWeight="700"
-                borderRadius="full"
-              >
-                POPULAR
-              </Box>
-            )}
-
             <Text
               fontSize="sm"
               fontWeight="700"
               letterSpacing="wider"
-              color="emerald.300"
+              color="orbital.electric.300"
               mb={2}
             >
               {plan.name}
@@ -93,7 +78,12 @@ export default function Pricing() {
             <Flex direction="column" gap={4} mb={8}>
               {plan.features.map((feature) => (
                 <Flex key={feature} align="center" gap={3}>
-                  <Box w="5px" h="5px" bg="emerald.400" borderRadius="full" />
+                  <Box
+                    w="5px"
+                    h="5px"
+                    bg="orbital.electric.400"
+                    borderRadius="full"
+                  />
                   <Text fontSize="sm" color="whiteAlpha.800">
                     {feature}
                   </Text>
@@ -104,10 +94,12 @@ export default function Pricing() {
             <Button
               w="full"
               size="lg"
-              bg={plan.highlighted ? "emerald.400" : "whiteAlpha.100"}
+              bg={plan.highlighted ? "orbital.electric.400" : "whiteAlpha.100"}
               color={plan.highlighted ? "gray.950" : "white"}
               _hover={{
-                bg: plan.highlighted ? "emerald.300" : "whiteAlpha.200",
+                bg: plan.highlighted
+                  ? "orbital.electric.300"
+                  : "whiteAlpha.200",
               }}
               fontWeight="600"
             >

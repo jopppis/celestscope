@@ -18,7 +18,7 @@ export function TableContainer({ children }: TableContainerProps) {
         overflowX="auto"
         css={{
           "& thead": {
-            background: "var(--chakra-colors-emerald-50)",
+            background: "var(--chakra-colors-orbital-electric-50)",
           },
           ".dark & thead": {
             background: "#1a2a1e",

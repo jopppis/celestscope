@@ -14,7 +14,7 @@ export default function Footer() {
         >
           <Box>
             <Flex align="center" gap={2} mb={4}>
-              <FiGlobe size={24} color="#34D399" />
+              <FiGlobe size={24} color="#33C1FF" />
               <Text fontSize="xl" fontWeight="700">
                 Skyglass
               </Text>
@@ -25,7 +25,12 @@ export default function Footer() {
           </Box>
 
           <Box>
-            <Text fontSize="sm" fontWeight="700" mb={4} color="emerald.300">
+            <Text
+              fontSize="sm"
+              fontWeight="700"
+              mb={4}
+              color="orbital.electric.300"
+            >
               Product
             </Text>
             <Flex direction="column" gap={2}>
@@ -44,7 +49,12 @@ export default function Footer() {
           </Box>
 
           <Box>
-            <Text fontSize="sm" fontWeight="700" mb={4} color="emerald.300">
+            <Text
+              fontSize="sm"
+              fontWeight="700"
+              mb={4}
+              color="orbital.electric.300"
+            >
               Company
             </Text>
             <Flex direction="column" gap={2}>
@@ -63,7 +73,12 @@ export default function Footer() {
           </Box>
 
           <Box>
-            <Text fontSize="sm" fontWeight="700" mb={4} color="emerald.300">
+            <Text
+              fontSize="sm"
+              fontWeight="700"
+              mb={4}
+              color="orbital.electric.300"
+            >
               Legal
             </Text>
             <Flex direction="column" gap={2}>

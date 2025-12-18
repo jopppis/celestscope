@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons"
-import { FiEye, FiGlobe, FiLayers, FiMap, FiRadio, FiZap } from "react-icons/fi"
+import { FiEye, FiGlobe, FiMap, FiRadio, FiZap } from "react-icons/fi"
 
 export interface Stat {
   label: string
@@ -34,10 +34,10 @@ export interface PricingPlan {
 }
 
 export const stats: Stat[] = [
-  { label: "Satellite Revisit", value: "3.9 days" },
+  { label: "AverageSatellite Revisit", value: "3.9 days" },
   { label: "Coverage Area", value: "Global" },
   { label: "Image Resolution", value: "10m" },
-  { label: "Monitoring Types", value: "Unlimited" },
+  { label: "Things to Monitor", value: "Unlimited" },
 ]
 
 export const features: Feature[] = [
@@ -66,16 +66,10 @@ export const features: Feature[] = [
       "Get notified immediately when significant changes are detected in your monitored areas.",
   },
   {
-    icon: FiLayers,
-    title: "Multi-Band Analysis",
-    description:
-      "Leverage full spectral data from Sentinel-2 for comprehensive Earth observation.",
-  },
-  {
     icon: FiGlobe,
     title: "Global Coverage",
     description:
-      "Monitor any location on Earth with consistent 5-day revisit times.",
+      "Monitor any location on Earth with less than 4-day average revisit times.",
   },
 ]
 
@@ -137,7 +131,7 @@ export const pricingPlans: PricingPlan[] = [
   {
     name: "FREE",
     price: "$0",
-    description: "Perfect for personal projects and testing",
+    description: "To get you started",
     features: [
       "1 active monitoring",
       "100 km² coverage area",
@@ -150,32 +144,28 @@ export const pricingPlans: PricingPlan[] = [
   },
   {
     name: "PRO",
-    price: "$49",
-    description: "For professionals and small teams",
+    price: "$5",
+    description: "For more complex monitoring needs",
     features: [
       "10 active monitorings",
-      "1,000 km² coverage area",
-      "Priority processing",
+      "100 km² coverage area per monitoring",
       "90-day scene history",
-      "API access",
       "Email & chat support",
     ],
     cta: "Get Started",
     highlighted: true,
   },
   {
-    name: "ENTERPRISE",
+    name: "PRO MAX",
     price: "Custom",
-    description: "For organizations with advanced needs",
+    description: "For advanced needs",
     features: [
       "Unlimited monitorings",
       "Unlimited coverage area",
-      "Dedicated processing",
       "Unlimited history",
-      "Custom integrations",
-      "Priority support & SLA",
+      "Priority support",
     ],
-    cta: "Contact Sales",
+    cta: "Get in touch",
     highlighted: false,
   },
 ]

@@ -10,10 +10,10 @@ export default function CTA() {
       <Container maxW="4xl">
         <Box
           p={{ base: 8, md: 16 }}
-          bg="gradient-to-br from-emerald.500/20 to-amber.500/20"
+          bg="gradient-to-br from-orbital.electric.500/20 to-orbital.amber.500/20"
           borderRadius="3xl"
           borderWidth="1px"
-          borderColor="emerald.400/30"
+          borderColor="orbital.electric.400/30"
           textAlign="center"
         >
           <Heading
@@ -37,9 +37,9 @@ export default function CTA() {
           <RouterLink to="/signup">
             <Button
               size="xl"
-              bg="emerald.400"
+              bg="orbital.electric.400"
               color="gray.950"
-              _hover={{ bg: "emerald.300" }}
+              _hover={{ bg: "orbital.electric.300" }}
               fontWeight="600"
               px={10}
               py={7}

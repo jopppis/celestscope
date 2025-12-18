@@ -35,7 +35,7 @@ export default function Hero() {
         >
           <Flex align="center" gap={2} justify="center">
             <FiRadio size={14} />
-            <Text>Orbital Intelligence Platform</Text>
+            <Text>Satellite imagery monitoring platform</Text>
           </Flex>
         </Box>
 
@@ -55,7 +55,7 @@ export default function Hero() {
             textShadow: "0 0 80px rgba(0, 212, 255, 0.3)",
           }}
         >
-          Your Eyes in Orbit
+          Sky as your spyglass
         </Heading>
 
         <Text
@@ -65,9 +65,9 @@ export default function Hero() {
           lineHeight="1.6"
           fontWeight="400"
         >
-          Real-time satellite monitoring powered by Sentinel-2 imagery. Define
-          areas of interest, receive intelligent alerts, and track Earth's
-          changes from space.
+          Satellite-based monitoring to track changes on the ground from space.
+          Define areas of interest, receive intelligent alerts and never miss an
+          event.
         </Text>
 
         <Flex gap={4} flexWrap="wrap" justify="center" mt={4}>
@@ -89,7 +89,7 @@ export default function Hero() {
               letterSpacing="wide"
               boxShadow="glow.accent.strong"
             >
-              Initialize Monitoring
+              Start Monitoring
               <FiArrowRight style={{ marginLeft: "10px" }} size={20} />
             </Button>
           </RouterLink>
