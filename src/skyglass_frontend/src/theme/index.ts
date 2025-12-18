@@ -1,5 +1,0 @@
-export { buttonRecipe } from "./button.recipe"
-export { gradients } from "./gradients"
-export { layerStyles } from "./layerStyles"
-export { semanticShadows, shadows } from "./shadows"
-export { textStyles } from "./textStyles"

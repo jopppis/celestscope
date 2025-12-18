@@ -1,11 +1,10 @@
 import { createSystem, defaultConfig } from "@chakra-ui/react"
-import {
-  buttonRecipe,
-  layerStyles,
-  semanticShadows,
-  shadows,
-  textStyles,
-} from "./theme/"
+import { buttonRecipe } from "./theme/button.recipe"
+import { layerStyles } from "./theme/layerStyles"
+import { semanticShadows, shadows } from "./theme/shadows"
+import { textStyles } from "./theme/textStyles"
+
+export { buttonRecipe, layerStyles, shadows, semanticShadows, textStyles }
 
 export const system = createSystem(defaultConfig, {
   globalCss: {
