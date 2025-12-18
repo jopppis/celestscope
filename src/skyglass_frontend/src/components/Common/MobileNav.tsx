@@ -19,7 +19,7 @@ import {
   MenuTrigger,
 } from "@/components/ui/menu"
 import useAuth from "@/hooks/useAuth"
-import Logo from "/assets/images/logo-wide-small.png"
+import Logo from "/assets/images/logo.png"
 import SidebarItems from "./SidebarItems"
 
 interface MobileNavBarProps {
@@ -52,7 +52,17 @@ export const MobileNavBar = ({ onOpenMenu }: MobileNavBarProps) => {
       </IconButton>
 
       <Box flex="1" display="flex" justifyContent="center">
-        <Image src={Logo} alt="Skyglass" height={7} />
+        <Flex align="center" gap={2}>
+          <Image src={Logo} alt="Skyglass Logo" height={7} />
+          <Text
+            fontSize="md"
+            fontWeight="700"
+            fontFamily="heading"
+            color="white"
+          >
+            Skyglass
+          </Text>
+        </Flex>
       </Box>
 
       <MobileProfileMenu />
@@ -130,7 +140,17 @@ export const MobileNavDrawer = ({
           <Flex flexDir="column" justify="space-between" h="full">
             <Box>
               <Link to="/">
-                <Image src={Logo} alt="Logo" />
+                <Flex align="center" gap={3}>
+                  <Image src={Logo} alt="Skyglass Logo" height="40px" />
+                  <Text
+                    fontSize="xl"
+                    fontWeight="700"
+                    fontFamily="heading"
+                    color="white"
+                  >
+                    Skyglass
+                  </Text>
+                </Flex>
               </Link>
               <SidebarItems onClose={() => onOpenChange(false)} />
             </Box>

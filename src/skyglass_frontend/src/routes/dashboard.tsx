@@ -23,7 +23,7 @@ function Layout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   return (
-    <Flex h="100vh">
+    <Flex h="100vh" bg={{ _light: "bg", _dark: "bg" }}>
       <SkipLink href="#main-content">Skip to main content</SkipLink>
       <SkipLink href="#navigation">Skip to navigation</SkipLink>
       <Sidebar id="navigation" />
@@ -34,7 +34,23 @@ function Layout() {
         direction="column"
         p={{ base: 0, md: 6 }}
         overflowY="auto"
-        bg={{ _light: "white", _dark: "#141414" }}
+        bg={{ _light: "bg", _dark: "bg" }}
+        position="relative"
+        _before={{
+          content: '""',
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          bg: {
+            _light: "bg",
+            _dark: `radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 212, 255, 0.05), transparent),
+                    radial-gradient(ellipse 60% 40% at 80% 60%, rgba(0, 163, 204, 0.03), transparent)`,
+          },
+          zIndex: -1,
+          pointerEvents: "none",
+        }}
       >
         <MobileNavBar onOpenMenu={() => setMobileNavOpen(true)} />
         <MobileNavDrawer

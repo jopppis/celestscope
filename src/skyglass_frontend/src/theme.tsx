@@ -5,27 +5,102 @@ export const system = createSystem(defaultConfig, {
   globalCss: {
     html: {
       fontSize: "16px",
+      scrollBehavior: "smooth",
     },
     body: {
-      fontSize: "0.875rem",
+      fontSize: "0.9375rem",
       margin: 0,
       padding: 0,
+      fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+    },
+    "h1, h2, h3, h4, h5, h6": {
+      fontFamily:
+        "'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+      fontWeight: "600",
     },
     ".main-link": {
       color: "ui.main",
-      fontWeight: "bold",
+      fontWeight: "600",
+      transition: "all 0.2s",
+      _hover: {
+        color: "ui.accent",
+      },
     },
     "*:focus-visible": {
       outline: "2px solid",
-      outlineColor: "emerald.500",
+      outlineColor: "ui.accent",
       outlineOffset: "2px",
     },
   },
   theme: {
     tokens: {
+      fonts: {
+        heading: {
+          value:
+            "'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        },
+        body: {
+          value: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        },
+      },
       colors: {
         ui: {
-          main: { value: "#065F46" },
+          main: { value: "#00D4FF" },
+          accent: { value: "#00FFF5" },
+          surface: { value: "#0A1628" },
+          surfaceLight: { value: "#131F35" },
+        },
+        orbital: {
+          space: {
+            50: { value: "#E6F7FF" },
+            100: { value: "#B3E5FF" },
+            200: { value: "#80D4FF" },
+            300: { value: "#4DC2FF" },
+            400: { value: "#1AB0FF" },
+            500: { value: "#009EE6" },
+            600: { value: "#007BB3" },
+            700: { value: "#005880" },
+            800: { value: "#00354D" },
+            900: { value: "#001219" },
+            950: { value: "#000A0F" },
+          },
+          cyan: {
+            50: { value: "#E0FFFF" },
+            100: { value: "#B3FFFF" },
+            200: { value: "#80FFFF" },
+            300: { value: "#4DFFFF" },
+            400: { value: "#1AFFFF" },
+            500: { value: "#00FFF5" },
+            600: { value: "#00CCC2" },
+            700: { value: "#00998F" },
+            800: { value: "#00665C" },
+            900: { value: "#003329" },
+          },
+          electric: {
+            50: { value: "#E6F9FF" },
+            100: { value: "#CCEFFF" },
+            200: { value: "#99E0FF" },
+            300: { value: "#66D0FF" },
+            400: { value: "#33C1FF" },
+            500: { value: "#00D4FF" },
+            600: { value: "#00A3CC" },
+            700: { value: "#007A99" },
+            800: { value: "#005266" },
+            900: { value: "#002933" },
+          },
+          amber: {
+            50: { value: "#FFF7ED" },
+            100: { value: "#FFEDD5" },
+            200: { value: "#FED7AA" },
+            300: { value: "#FDBA74" },
+            400: { value: "#FFB020" },
+            500: { value: "#FF9500" },
+            600: { value: "#E67E00" },
+            700: { value: "#C26200" },
+            800: { value: "#9A4E00" },
+            900: { value: "#7C3A00" },
+            950: { value: "#431A00" },
+          },
         },
         brand: {
           emerald: {
@@ -54,8 +129,8 @@ export const system = createSystem(defaultConfig, {
           },
         },
         landing: {
-          bg: { value: "#030706" },
-          surface: { value: "#0A110C" },
+          bg: { value: "#000510" },
+          surface: { value: "#0A1628" },
         },
       },
     },
@@ -63,26 +138,26 @@ export const system = createSystem(defaultConfig, {
       colors: {
         bg: {
           DEFAULT: {
-            value: { _light: "#FAFDF7", _dark: "#0A0F0C" },
+            value: { _light: "#F8FAFC", _dark: "#000510" },
           },
           muted: {
-            value: { _light: "#F0FDF4", _dark: "#121A14" },
+            value: { _light: "#F1F5F9", _dark: "#0A1628" },
           },
           subtle: {
-            value: { _light: "#ECFDF5", _dark: "#1A2A1E" },
+            value: { _light: "#E2E8F0", _dark: "#131F35" },
           },
         },
         fg: {
           DEFAULT: {
-            value: { _light: "#1C2617", _dark: "#E8F5E9" },
+            value: { _light: "#0F172A", _dark: "#F1F5F9" },
           },
           muted: {
-            value: { _light: "#4A5D3F", _dark: "#9CB3A0" },
+            value: { _light: "#475569", _dark: "#94A3B8" },
           },
         },
         border: {
           DEFAULT: {
-            value: { _light: "#D1FAE5", _dark: "#2D4033" },
+            value: { _light: "#CBD5E1", _dark: "#1E293B" },
           },
         },
       },

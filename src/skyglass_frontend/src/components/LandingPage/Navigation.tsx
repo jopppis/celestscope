@@ -1,9 +1,9 @@
-import { Box, Container, Flex, Image } from "@chakra-ui/react"
+import { Box, Container, Flex, Image, Text } from "@chakra-ui/react"
 import { Link as RouterLink } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import { isLoggedIn } from "@/hooks/useAuth"
-import Logo from "/assets/images/logo-wide-small.png"
+import Logo from "/assets/images/logo.png"
 
 export default function Navigation() {
   const loggedIn = isLoggedIn()
@@ -15,26 +15,44 @@ export default function Navigation() {
       top="0"
       zIndex="10"
       borderBottomWidth="1px"
-      borderColor="whiteAlpha.100"
-      bg="blackAlpha.500"
+      borderColor="rgba(0, 212, 255, 0.2)"
+      bg="rgba(0, 5, 16, 0.8)"
       css={{
-        backdropFilter: "blur(12px)",
+        backdropFilter: "blur(16px)",
       }}
     >
       <Container maxW="7xl" py={4}>
         <Flex justify="space-between" align="center">
           <RouterLink to="/">
-            <Image src={Logo} alt="Skyglass" height="64px" />
+            <Flex align="center" gap={3}>
+              <Image src={Logo} alt="Skyglass Logo" height="64px" />
+              <Text
+                fontSize="3xl"
+                fontWeight="700"
+                fontFamily="heading"
+                color="white"
+              >
+                Skyglass
+              </Text>
+            </Flex>
           </RouterLink>
-          <Flex gap={4} align="center">
+          <Flex gap={3} align="center">
             {loggedIn ? (
               <RouterLink to="/dashboard">
                 <Button
                   size="md"
-                  bg="emerald.400"
+                  bg="orbital.electric.500"
                   color="gray.950"
-                  _hover={{ bg: "emerald.300" }}
-                  fontWeight="600"
+                  _hover={{
+                    bg: "orbital.cyan.500",
+                    transform: "translateY(-1px)",
+                  }}
+                  fontWeight="700"
+                  fontFamily="heading"
+                  letterSpacing="wide"
+                  css={{
+                    boxShadow: "0 0 20px rgba(0, 212, 255, 0.3)",
+                  }}
                 >
                   Dashboard
                 </Button>
@@ -42,17 +60,34 @@ export default function Navigation() {
             ) : (
               <>
                 <RouterLink to="/login">
-                  <Button variant="ghost" size="md" color="whiteAlpha.900">
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    color="whiteAlpha.900"
+                    fontWeight="600"
+                    _hover={{
+                      bg: "rgba(0, 212, 255, 0.1)",
+                      color: "orbital.electric.500",
+                    }}
+                  >
                     Log In
                   </Button>
                 </RouterLink>
                 <RouterLink to="/signup">
                   <Button
                     size="md"
-                    bg="emerald.400"
+                    bg="orbital.electric.500"
                     color="gray.950"
-                    _hover={{ bg: "emerald.300" }}
-                    fontWeight="600"
+                    _hover={{
+                      bg: "orbital.cyan.500",
+                      transform: "translateY(-1px)",
+                    }}
+                    fontWeight="700"
+                    fontFamily="heading"
+                    letterSpacing="wide"
+                    css={{
+                      boxShadow: "0 0 20px rgba(0, 212, 255, 0.3)",
+                    }}
                   >
                     Get Started
                   </Button>

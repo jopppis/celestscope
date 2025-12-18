@@ -1,14 +1,20 @@
 "use client"
 
+import { FiX } from "react-icons/fi"
 import { ApiError } from "@/client"
 import { toaster } from "@/components/ui/toaster"
 
 const useCustomToast = () => {
   const showSuccessToast = (description: string) => {
-    toaster.create({
+    const toastId = toaster.create({
       title: "Success!",
       description,
       type: "success",
+      duration: 5000,
+      action: {
+        label: (<FiX />) as any,
+        onClick: () => toaster.remove(toastId),
+      },
     })
   }
 
@@ -61,10 +67,15 @@ const useCustomToast = () => {
       }
     }
 
-    toaster.create({
+    const toastId = toaster.create({
       title: "Error",
       description: String(errorMessage),
       type: "error",
+      duration: 7000,
+      action: {
+        label: (<FiX />) as any,
+        onClick: () => toaster.remove(toastId),
+      },
     })
   }
 

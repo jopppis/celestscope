@@ -10,90 +10,143 @@ export default function Hero() {
   return (
     <Container
       maxW="7xl"
-      py={{ base: 16, md: 24 }}
+      py={{ base: 20, md: 32 }}
       position="relative"
       zIndex="1"
     >
-      <Flex direction="column" align="center" textAlign="center" gap={8}>
+      <Flex direction="column" align="center" textAlign="center" gap={10}>
         <Box
-          px={4}
-          py={2}
-          bg="emerald.500/10"
+          px={5}
+          py={2.5}
+          bg="rgba(0, 212, 255, 0.08)"
           borderRadius="full"
           borderWidth="1px"
-          borderColor="emerald.500/20"
-          color="emerald.300"
-          fontSize="sm"
-          fontWeight="500"
-          letterSpacing="wide"
+          borderColor="rgba(0, 212, 255, 0.3)"
+          color="orbital.electric.500"
+          fontSize="xs"
+          fontWeight="600"
+          letterSpacing="0.15em"
+          textTransform="uppercase"
+          fontFamily="heading"
+          css={{
+            backdropFilter: "blur(8px)",
+            boxShadow: "0 0 20px rgba(0, 212, 255, 0.2)",
+          }}
         >
           <Flex align="center" gap={2} justify="center">
-            <FiRadio size={16} />
-            <Text>SATELLITE-POWERED MONITORING</Text>
+            <FiRadio size={14} />
+            <Text>Orbital Intelligence Platform</Text>
           </Flex>
         </Box>
 
         <Heading
-          fontSize={{ base: "4xl", md: "6xl", lg: "7xl" }}
-          fontWeight="800"
-          lineHeight="1.1"
-          maxW="4xl"
+          fontSize={{ base: "5xl", md: "7xl", lg: "8xl" }}
+          fontWeight="700"
+          lineHeight="1"
+          maxW="5xl"
+          letterSpacing="tight"
           css={{
-            background: "linear-gradient(135deg, #ffffff 0%, #34D399 100%)",
+            background:
+              "linear-gradient(135deg, #FFFFFF 0%, #00D4FF 50%, #00FFF5 100%)",
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
             backgroundClip: "text",
+            textShadow: "0 0 80px rgba(0, 212, 255, 0.3)",
           }}
         >
-          Monitor Earth's Changes From Space
+          Your Eyes in Orbit
         </Heading>
 
         <Text
-          fontSize={{ base: "lg", md: "xl" }}
-          color="whiteAlpha.700"
-          maxW="2xl"
-          lineHeight="1.7"
+          fontSize={{ base: "xl", md: "2xl" }}
+          color="whiteAlpha.800"
+          maxW="3xl"
+          lineHeight="1.6"
+          fontWeight="400"
         >
-          Define your areas of interest and receive intelligent alerts when
-          significant events occur. Powered by Sentinel-2 imagery and advanced
-          AI interpretation.
+          Real-time satellite monitoring powered by Sentinel-2 imagery. Define
+          areas of interest, receive intelligent alerts, and track Earth's
+          changes from space.
         </Text>
 
-        <Flex gap={4} flexWrap="wrap" justify="center">
+        <Flex gap={4} flexWrap="wrap" justify="center" mt={4}>
           <RouterLink to="/signup">
             <Button
               size="xl"
-              bg="emerald.400"
+              bg="orbital.electric.500"
               color="gray.950"
-              _hover={{ bg: "emerald.300", transform: "translateY(-2px)" }}
-              fontWeight="600"
-              px={8}
-              py={7}
+              _hover={{
+                bg: "orbital.cyan.500",
+                transform: "translateY(-2px)",
+              }}
+              fontWeight="700"
+              px={10}
+              py={8}
               fontSize="lg"
-              transition="all 0.2s"
+              transition="all 0.3s"
+              fontFamily="heading"
+              letterSpacing="wide"
               css={{
-                boxShadow: "0 0 40px rgba(52, 211, 153, 0.3)",
+                boxShadow:
+                  "0 0 60px rgba(0, 212, 255, 0.4), 0 10px 30px rgba(0, 0, 0, 0.3)",
               }}
             >
-              Start Monitoring Free
-              <FiArrowRight style={{ marginLeft: "8px" }} />
+              Initialize Monitoring
+              <FiArrowRight style={{ marginLeft: "10px" }} size={20} />
             </Button>
           </RouterLink>
         </Flex>
 
         <Grid
           templateColumns={{ base: "repeat(2, 1fr)", md: "repeat(4, 1fr)" }}
-          gap={8}
-          mt={8}
+          gap={10}
+          mt={12}
           w="full"
-          maxW="3xl"
+          maxW="4xl"
         >
-          {stats.map((stat) => (
-            <Box key={stat.label} textAlign="center">
-              <Text fontSize="2xl" fontWeight="700" color="emerald.300">
+          {stats.map((stat, index) => (
+            <Box
+              key={stat.label}
+              textAlign="center"
+              p={4}
+              borderRadius="lg"
+              borderWidth="1px"
+              borderColor="whiteAlpha.100"
+              bg="whiteAlpha.20"
+              css={{
+                backdropFilter: "blur(8px)",
+                animation: `fadeInUp 0.6s ease-out ${index * 0.1}s backwards`,
+                "@keyframes fadeInUp": {
+                  from: {
+                    opacity: 0,
+                    transform: "translateY(20px)",
+                  },
+                  to: {
+                    opacity: 1,
+                    transform: "translateY(0)",
+                  },
+                },
+              }}
+            >
+              <Text
+                fontSize="3xl"
+                fontWeight="700"
+                color="orbital.electric.500"
+                fontFamily="heading"
+                css={{
+                  textShadow: "0 0 20px rgba(0, 212, 255, 0.5)",
+                }}
+              >
                 {stat.value}
               </Text>
-              <Text fontSize="sm" color="whiteAlpha.600" mt={1}>
+              <Text
+                fontSize="xs"
+                color="whiteAlpha.700"
+                mt={2}
+                textTransform="uppercase"
+                letterSpacing="wider"
+                fontWeight="600"
+              >
                 {stat.label}
               </Text>
             </Box>

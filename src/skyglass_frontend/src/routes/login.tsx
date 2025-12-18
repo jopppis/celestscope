@@ -1,4 +1,4 @@
-import { Container, Image, Input, Text } from "@chakra-ui/react"
+import { Container, Flex, Image, Input, Text } from "@chakra-ui/react"
 import {
   createFileRoute,
   Link as RouterLink,
@@ -13,7 +13,7 @@ import { Field } from "@/components/ui/field"
 import { InputGroup } from "@/components/ui/input-group"
 import { PasswordInput } from "@/components/ui/password-input"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
-import Logo from "/assets/images/logo-wide-small.png"
+import Logo from "/assets/images/logo.png"
 import { emailPattern, passwordRules } from "../utils"
 
 export const Route = createFileRoute("/login")({
@@ -66,14 +66,17 @@ function Login() {
       centerContent
     >
       <RouterLink to="/">
-        <Image
-          src={Logo}
-          alt="Skyglass logo"
-          height="auto"
-          maxW="2xs"
-          alignSelf="center"
-          mb={4}
-        />
+        <Flex align="center" gap={3} mb={4} justifyContent="center">
+          <Image src={Logo} alt="Skyglass logo" height="64px" />
+          <Text
+            fontSize="3xl"
+            fontWeight="700"
+            fontFamily="heading"
+            color={{ _light: "gray.900", _dark: "white" }}
+          >
+            Skyglass
+          </Text>
+        </Flex>
       </RouterLink>
       <Field
         invalid={!!errors.username}
