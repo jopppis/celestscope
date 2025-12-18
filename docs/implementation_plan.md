@@ -300,9 +300,14 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
     - [x] Make monitoring detail header responsive
     - [x] Ensure nav menu works on mobile
 
+### Improvements
+
+- [ ] Add cloud masking support
+- [ ] Show Geotiffs on scene detail view
+
 ### End-to-End Testing
 
-3. **E2E Test Suite with Playwright**
+1. **E2E Test Suite with Playwright**
     - [x] Login flow (existing)
     - [x] Signup flow (existing)
     - [x] User settings (existing)
