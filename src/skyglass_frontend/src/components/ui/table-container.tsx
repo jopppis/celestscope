@@ -30,10 +30,10 @@ export function TableContainer({ children }: TableContainerProps) {
             borderBottom: "1px solid #2a2a2a",
           },
           "& tr:not(:last-child) td": {
-            borderBottom: "1px solid var(--chakra-colors-gray-100)",
+            borderBottom: "1px solid var(--chakra-colors-gray-200)",
           },
           ".dark & tr:not(:last-child) td": {
-            borderBottom: "1px solid #222",
+            borderBottom: "1px solid #3a3a3a",
           },
         }}
       >
