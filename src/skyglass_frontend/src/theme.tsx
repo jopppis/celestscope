@@ -1,5 +1,11 @@
 import { createSystem, defaultConfig } from "@chakra-ui/react"
-import { buttonRecipe } from "./theme/button.recipe"
+import {
+  buttonRecipe,
+  layerStyles,
+  semanticShadows,
+  shadows,
+  textStyles,
+} from "./theme/"
 
 export const system = createSystem(defaultConfig, {
   globalCss: {
@@ -43,6 +49,7 @@ export const system = createSystem(defaultConfig, {
           value: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
         },
       },
+      shadows,
       colors: {
         ui: {
           main: { value: "#00D4FF" },
@@ -160,10 +167,105 @@ export const system = createSystem(defaultConfig, {
             value: { _light: "#CBD5E1", _dark: "#1E293B" },
           },
         },
+        accent: {
+          DEFAULT: {
+            value: {
+              _light: "{colors.orbital.electric.500}",
+              _dark: "{colors.orbital.electric.500}",
+            },
+          },
+          subtle: {
+            value: {
+              _light: "{colors.orbital.electric.100}",
+              _dark: "{colors.orbital.electric.900}",
+            },
+          },
+          muted: {
+            value: {
+              _light: "{colors.orbital.electric.200}",
+              _dark: "{colors.orbital.electric.800}",
+            },
+          },
+        },
+        secondary: {
+          DEFAULT: {
+            value: {
+              _light: "{colors.orbital.space.500}",
+              _dark: "{colors.orbital.space.500}",
+            },
+          },
+          subtle: {
+            value: {
+              _light: "{colors.orbital.space.100}",
+              _dark: "{colors.orbital.space.900}",
+            },
+          },
+        },
+        alert: {
+          DEFAULT: {
+            value: {
+              _light: "{colors.orbital.amber.500}",
+              _dark: "{colors.orbital.amber.500}",
+            },
+          },
+          bg: {
+            value: {
+              _light: "{colors.orbital.amber.50}",
+              _dark: "{colors.orbital.amber.950}",
+            },
+          },
+          subtle: {
+            value: {
+              _light: "{colors.orbital.amber.100}",
+              _dark: "{colors.orbital.amber.900}",
+            },
+          },
+        },
+        surface: {
+          overlay: {
+            value: {
+              _light: "rgba(248, 250, 252, 0.8)",
+              _dark: "rgba(0, 5, 16, 0.8)",
+            },
+          },
+          glass: {
+            value: {
+              _light: "rgba(255, 255, 255, 0.6)",
+              _dark: "rgba(19, 31, 53, 0.4)",
+            },
+          },
+          panel: {
+            value: {
+              _light: "rgba(255, 255, 255, 0.4)",
+              _dark: "rgba(10, 22, 40, 0.6)",
+            },
+          },
+        },
       },
+      shadows: semanticShadows,
     },
+    textStyles,
+    layerStyles,
     recipes: {
       button: buttonRecipe,
+    },
+    keyframes: {
+      fadeIn: {
+        from: { opacity: 0 },
+        to: { opacity: 1 },
+      },
+      fadeInUp: {
+        from: { opacity: 0, transform: "translateY(20px)" },
+        to: { opacity: 1, transform: "translateY(0)" },
+      },
+      pulse: {
+        "0%, 100%": { opacity: 1 },
+        "50%": { opacity: 0.7 },
+      },
+      shimmer: {
+        "0%": { backgroundPosition: "-200% 0" },
+        "100%": { backgroundPosition: "200% 0" },
+      },
     },
   },
 })

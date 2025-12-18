@@ -21,6 +21,7 @@ The Skyglass frontend is a React-based Progressive Web Application (PWA) that pr
 
 - Run lint with: `npm run lint`
 - Build with: `npm run build`
+- See [docs/frontend/styling-system.md](docs/frontend/styling-system.md) for the styling system.
 
 ## Already Implemented Features
 

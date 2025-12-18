@@ -45,6 +45,7 @@ Skyglass is a satellite-imagery powered monitoring platform that makes a whole s
 - `README.md` - Project overview
 - `docs/agents/backend.md` - Backend development guide
 - `docs/agents/frontend.md` - Frontend development guide
+- `docs/frontend/styling-system.md` - Frontend styling system
 - `src/skyglass_backend/skyglass_backend/models` - Database models
 - `src/skyglass_backend/skyglass_backend/alembic` - Migrations
 - `docker-compose.yml` - Service orchestration
