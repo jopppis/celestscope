@@ -22,25 +22,30 @@ export default function Navigation() {
       }}
     >
       <Container maxW="7xl" py={4}>
-        <Flex justify="space-between" align="center">
+        <Flex justify="space-between" align="center" gap={4}>
           <RouterLink to="/">
-            <Flex align="center" gap={3}>
-              <Image src={Logo} alt="Skyglass Logo" height="64px" />
+            <Flex align="center" gap={{ base: 2, md: 3 }} flexShrink={0}>
+              <Image
+                src={Logo}
+                alt="Skyglass Logo"
+                height={{ base: "40px", md: "64px" }}
+              />
               <Text
-                fontSize="3xl"
+                fontSize={{ base: "xl", md: "3xl" }}
                 fontWeight="700"
                 fontFamily="heading"
                 color="white"
+                display={{ base: "none", sm: "block" }}
               >
                 Skyglass
               </Text>
             </Flex>
           </RouterLink>
-          <Flex gap={3} align="center">
+          <Flex gap={{ base: 2, md: 3 }} align="center" flexShrink={0}>
             {loggedIn ? (
               <RouterLink to="/dashboard">
                 <Button
-                  size="md"
+                  size={{ base: "sm", md: "md" }}
                   bg="orbital.electric.500"
                   color="gray.950"
                   _hover={{
@@ -60,7 +65,7 @@ export default function Navigation() {
                 <RouterLink to="/login">
                   <Button
                     variant="ghost"
-                    size="md"
+                    size={{ base: "sm", md: "md" }}
                     color="whiteAlpha.900"
                     fontWeight="600"
                     _hover={{
@@ -73,7 +78,7 @@ export default function Navigation() {
                 </RouterLink>
                 <RouterLink to="/signup">
                   <Button
-                    size="md"
+                    size={{ base: "sm", md: "md" }}
                     bg="orbital.electric.500"
                     color="gray.950"
                     _hover={{
