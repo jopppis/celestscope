@@ -92,7 +92,7 @@ export default defineConfig({
     target: "es2022",
     minify: "esbuild",
     cssCodeSplit: true,
-    chunkSizeWarningLimit: 1000,
+    chunkSizeWarningLimit: 1100,
     assetsInlineLimit: 4096,
     rollupOptions: {
       output: {
@@ -100,7 +100,7 @@ export default defineConfig({
           "react-vendor": ["react", "react-dom"],
           "router-vendor": ["@tanstack/react-router", "@tanstack/react-query"],
           "ui-vendor": ["@chakra-ui/react", "@emotion/react"],
-          "map-vendor": ["maplibre-gl", "@turf/turf"],
+          "map-vendor": ["maplibre-gl"],
         },
         assetFileNames: "assets/[name]-[hash][extname]",
         chunkFileNames: "assets/[name]-[hash].js",
