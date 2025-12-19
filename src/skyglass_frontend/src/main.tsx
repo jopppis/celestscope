@@ -5,7 +5,6 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query"
 import { createRouter, RouterProvider } from "@tanstack/react-router"
-import maplibregl from "maplibre-gl"
 import React, { StrictMode } from "react"
 import ReactDOM from "react-dom/client"
 import { ApiError, OpenAPI } from "./client"
@@ -18,12 +17,6 @@ if (import.meta.env.DEV) {
     axe.default(React, ReactDOM, 1000)
   })
 }
-
-// Configure MapLibre to use static worker files instead of blob URLs
-// This fixes build issues with Vite where blob URLs cause scope issues
-import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-csp-worker.js?url"
-
-maplibregl.setWorkerUrl(maplibreWorkerUrl)
 
 OpenAPI.BASE = import.meta.env.VITE_API_URL
 OpenAPI.TOKEN = async () => {

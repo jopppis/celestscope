@@ -78,7 +78,7 @@ const DashboardMonitoringsRoute = DashboardMonitoringsImport.update({
 const DashboardMapRoute = DashboardMapImport.update({
   path: '/map',
   getParentRoute: () => DashboardRoute,
-} as any)
+} as any).lazy(() => import('./routes/dashboard/map.lazy').then((d) => d.Route))
 
 const DashboardAlertsRoute = DashboardAlertsImport.update({
   path: '/alerts',
@@ -103,12 +103,16 @@ const DashboardAlertsIndexRoute = DashboardAlertsIndexImport.update({
 const DashboardScenesIdRoute = DashboardScenesIdImport.update({
   path: '/scenes/$id',
   getParentRoute: () => DashboardRoute,
-} as any)
+} as any).lazy(() =>
+  import('./routes/dashboard/scenes/$id.lazy').then((d) => d.Route),
+)
 
 const DashboardMonitoringsIdRoute = DashboardMonitoringsIdImport.update({
   path: '/$id',
   getParentRoute: () => DashboardMonitoringsRoute,
-} as any)
+} as any).lazy(() =>
+  import('./routes/dashboard/monitorings/$id.lazy').then((d) => d.Route),
+)
 
 // Populate the FileRoutesByPath interface
 

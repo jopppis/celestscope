@@ -33,12 +33,8 @@ import type { ApiError } from "@/client/core/ApiError"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
-import {
-  calculateFormattedArea,
-  MIN_DEFINITION_LENGTH,
-  MIN_NAME_LENGTH,
-  validateAOIArea,
-} from "@/utils/monitoring"
+import { MIN_DEFINITION_LENGTH, MIN_NAME_LENGTH } from "@/utils/monitoring"
+import { calculateFormattedArea, validateAOIArea } from "@/utils/monitoringArea"
 import {
   DialogBody,
   DialogCloseTrigger,

@@ -9,18 +9,20 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { area } from "@turf/area"
 import type { Feature, Polygon } from "geojson"
-import maplibregl from "maplibre-gl"
+import type maplibregl from "maplibre-gl"
 import { useCallback, useRef, useState } from "react"
 import { FiMapPin } from "react-icons/fi"
-import { parse as wktToGeoJSON } from "wellknown"
 import type { MonitoringAOIPublic, MonitoringPublic } from "@/client"
 import InfoPanel from "@/components/Map/InfoPanel"
 import type { SelectedFeatures } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
 import { ErrorBoundary } from "@/components/ui/error-boundary"
-import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
+import {
+  calculateBoundsFromGeometries,
+  calculateBoundsFromWKT,
+} from "@/utils/mapUtils"
+import { calculateAreaFromWKT } from "@/utils/monitoringArea"
 import DeleteAOI from "./DeleteAOI"
 import DrawingModeCard from "./DrawingModeCard"
 import MapFAB from "./MapFAB"
@@ -113,34 +115,6 @@ const MonitoringAOIs = ({
     setSelectedFeatures({ aois: [], scenes: [] })
   }, [])
 
-  const calculateArea = (aoi: MonitoringAOIPublic): string => {
-    try {
-      const geojson = wktToGeoJSON(aoi.geometry)
-      if (
-        !geojson ||
-        !("coordinates" in geojson) ||
-        geojson.type !== "Polygon"
-      ) {
-        return "N/A"
-      }
-
-      const areaM2 = area(geojson)
-      const areaKm2 = areaM2 / 1000000
-      const areaHa = areaM2 / 10000
-
-      if (areaKm2 >= 1) {
-        return `${areaKm2.toFixed(2)} km²`
-      }
-      if (areaHa >= 1) {
-        return `${areaHa.toFixed(2)} ha`
-      }
-      return `${areaM2.toFixed(2)} m²`
-    } catch (error) {
-      console.error("Failed to calculate area:", error)
-      return "N/A"
-    }
-  }
-
   const initialBounds = calculateBoundsFromGeometries(mapAOIs)
 
   if (isLoading) {
@@ -185,37 +159,7 @@ const MonitoringAOIs = ({
         </Heading>
 
         {aois.map((aoi) => {
-          const calculateAOIBounds = ():
-            | [[number, number], [number, number]]
-            | undefined => {
-            try {
-              const geojson = wktToGeoJSON(aoi.geometry)
-              if (
-                geojson &&
-                "coordinates" in geojson &&
-                geojson.type === "Polygon"
-              ) {
-                const bounds = new maplibregl.LngLatBounds()
-                for (const coord of geojson.coordinates[0] as [
-                  number,
-                  number,
-                ][]) {
-                  bounds.extend(coord)
-                }
-                const sw = bounds.getSouthWest()
-                const ne = bounds.getNorthEast()
-                return [
-                  [sw.lng, sw.lat],
-                  [ne.lng, ne.lat],
-                ]
-              }
-            } catch (error) {
-              console.error("Failed to parse AOI geometry:", error)
-            }
-            return undefined
-          }
-
-          const aoiBounds = calculateAOIBounds()
+          const aoiBounds = calculateBoundsFromWKT(aoi.geometry)
 
           const handleAOIMapLoad = (map: maplibregl.Map) => {
             aoiMapsRef.current.set(aoi.id, map)
@@ -261,7 +205,7 @@ const MonitoringAOIs = ({
                 <VStack align="stretch" gap={4}>
                   <HStack gap={4}>
                     <Badge bg="orbital.electric.800" color="white">
-                      Area: {calculateArea(aoi)}
+                      Area: {calculateAreaFromWKT(aoi.geometry)}
                     </Badge>
                   </HStack>
 

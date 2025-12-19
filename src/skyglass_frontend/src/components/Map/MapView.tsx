@@ -7,6 +7,12 @@ import { type StyleItem, StyleSwitcherControl } from "map-gl-style-switcher"
 import "map-gl-style-switcher/dist/map-gl-style-switcher.css"
 import maplibregl from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
+import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-csp-worker.js?url"
+
+// Configure MapLibre to use static worker files instead of blob URLs
+// This fixes build issues with Vite where blob URLs cause scope issues
+maplibregl.setWorkerUrl(maplibreWorkerUrl)
+
 import { useTheme } from "next-themes"
 import { useCallback, useEffect, useRef, useState } from "react"
 import MapControls from "./MapControls"
