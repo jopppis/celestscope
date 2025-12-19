@@ -1,6 +1,18 @@
-import { Container, Heading, Input, Text } from "@chakra-ui/react"
+import {
+  Box,
+  Container,
+  Flex,
+  Heading,
+  Image,
+  Input,
+  Text,
+} from "@chakra-ui/react"
 import { useMutation } from "@tanstack/react-query"
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import {
+  createFileRoute,
+  Link as RouterLink,
+  redirect,
+} from "@tanstack/react-router"
 import { type SubmitHandler, useForm } from "react-hook-form"
 import { FiMail } from "react-icons/fi"
 
@@ -11,6 +23,7 @@ import { InputGroup } from "@/components/ui/input-group"
 import { isLoggedIn } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { emailPattern, handleError } from "@/utils"
+import Logo from "/assets/images/logo.png"
 
 interface FormData {
   email: string
@@ -58,38 +71,59 @@ function RecoverPassword() {
   }
 
   return (
-    <Container
-      as="form"
-      onSubmit={handleSubmit(onSubmit)}
+    <Box
+      as="main"
       h="100vh"
-      maxW="sm"
-      alignItems="stretch"
+      display="flex"
+      alignItems="center"
       justifyContent="center"
-      gap={4}
-      centerContent
     >
-      <Heading as="h1" size="xl" color="ui.main" textAlign="center" mb={2}>
-        Password Recovery
-      </Heading>
-      <Text textAlign="center">
-        A password recovery email will be sent to the registered account.
-      </Text>
-      <Field invalid={!!errors.email} errorText={errors.email?.message}>
-        <InputGroup w="100%" startElement={<FiMail />}>
-          <Input
-            id="email"
-            {...register("email", {
-              required: "Email is required",
-              pattern: emailPattern,
-            })}
-            placeholder="Email"
-            type="email"
-          />
-        </InputGroup>
-      </Field>
-      <Button variant="solid" type="submit" loading={isSubmitting}>
-        Continue
-      </Button>
-    </Container>
+      <Container
+        as="form"
+        onSubmit={handleSubmit(onSubmit)}
+        maxW="sm"
+        alignItems="stretch"
+        justifyContent="center"
+        gap={4}
+        centerContent
+      >
+        <RouterLink to="/">
+          <Flex align="center" gap={3} mb={4} justifyContent="center">
+            <Image src={Logo} alt="Skyglass logo" height="64px" />
+            <Text
+              as="h1"
+              fontSize="3xl"
+              fontWeight="700"
+              fontFamily="heading"
+              color="fg"
+            >
+              Skyglass
+            </Text>
+          </Flex>
+        </RouterLink>
+        <Heading as="h1" size="xl" color="fg" textAlign="center" mb={2}>
+          Password Recovery
+        </Heading>
+        <Text textAlign="center" color="fg.muted">
+          A password recovery email will be sent to the registered account.
+        </Text>
+        <Field invalid={!!errors.email} errorText={errors.email?.message}>
+          <InputGroup w="100%" startElement={<FiMail />}>
+            <Input
+              id="email"
+              {...register("email", {
+                required: "Email is required",
+                pattern: emailPattern,
+              })}
+              placeholder="Email"
+              type="email"
+            />
+          </InputGroup>
+        </Field>
+        <Button variant={"accent" as any} type="submit" loading={isSubmitting}>
+          Continue
+        </Button>
+      </Container>
+    </Box>
   )
 }

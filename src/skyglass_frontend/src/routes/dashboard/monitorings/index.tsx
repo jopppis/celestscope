@@ -397,11 +397,9 @@ function Monitorings() {
       </Heading>
       <HStack justifyContent="space-between" mb={4}>
         <Button
+          variant={"accent" as any}
           onClick={handleCreateMonitoring}
           mt={4}
-          bg="success.bg"
-          color="white"
-          _hover={{ bg: "success.DEFAULT" }}
         >
           Create Monitoring
         </Button>

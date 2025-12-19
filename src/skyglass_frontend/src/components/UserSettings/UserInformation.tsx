@@ -121,8 +121,7 @@ const UserInformation = () => {
         </Field>
         <Flex mt={4} gap={3}>
           <Button
-            variant="solid"
-            colorPalette="blue"
+            variant={"accent" as any}
             onClick={toggleEditMode}
             type={editMode ? "button" : "submit"}
             loading={editMode ? isSubmitting : false}

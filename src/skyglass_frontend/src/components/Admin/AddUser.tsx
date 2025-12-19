@@ -84,7 +84,7 @@ const AddUser = () => {
       onOpenChange={({ open }) => setIsOpen(open)}
     >
       <DialogTrigger asChild>
-        <Button value="add-user" variant="solid" colorPalette="blue" my={4}>
+        <Button variant={"accent" as any} value="add-user" my={4}>
           <FaPlus fontSize="16px" />
           Add User
         </Button>

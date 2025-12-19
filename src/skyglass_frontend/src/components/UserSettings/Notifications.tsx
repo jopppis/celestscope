@@ -148,8 +148,8 @@ const Notifications = () => {
 
         <Box>
           <Button
+            variant={"accent" as any}
             onClick={handleSave}
-            colorPalette="blue"
             disabled={!hasChanges || mutation.isPending}
             loading={mutation.isPending}
           >

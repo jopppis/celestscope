@@ -4,7 +4,7 @@ import { processSteps } from "./content"
 
 export default function HowItWorks() {
   return (
-    <Box bg="blackAlpha.400" py={20} position="relative" zIndex="1">
+    <Box py={20} position="relative" zIndex="1">
       <Container maxW="7xl">
         <Flex direction="column" align="center" gap={4} mb={16}>
           <Text

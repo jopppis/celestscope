@@ -5,7 +5,15 @@ import { footerLinks } from "./content"
 
 export default function Footer() {
   return (
-    <Box bg="blackAlpha.600" py={12} position="relative" zIndex="1">
+    <Box
+      py={12}
+      position="relative"
+      zIndex="1"
+      css={{
+        background:
+          "linear-gradient(to top, rgba(0, 5, 16, 0.95) 0%, rgba(0, 5, 16, 0.5) 100%)",
+      }}
+    >
       <Container maxW="7xl">
         <Grid
           templateColumns={{ base: "1fr", md: "repeat(4, 1fr)" }}

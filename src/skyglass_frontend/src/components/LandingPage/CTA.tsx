@@ -6,15 +6,25 @@ import { Button } from "@/components/ui/button"
 
 export default function CTA() {
   return (
-    <Box bg="blackAlpha.400" py={20} position="relative" zIndex="1">
+    <Box py={20} position="relative" zIndex="1">
       <Container maxW="4xl">
         <Box
           p={{ base: 8, md: 16 }}
-          bg="gradient-to-br from-orbital.electric.500/20 to-orbital.amber.500/20"
+          bg="rgba(0, 212, 255, 0.08)"
           borderRadius="3xl"
           borderWidth="1px"
-          borderColor="orbital.electric.400/30"
+          borderColor="rgba(0, 212, 255, 0.3)"
           textAlign="center"
+          css={{
+            backdropFilter: "blur(16px)",
+            background:
+              "linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(0, 255, 245, 0.08) 100%)",
+          }}
+          _hover={{
+            borderColor: "rgba(0, 212, 255, 0.5)",
+            boxShadow: "0 12px 48px rgba(0, 212, 255, 0.2)",
+          }}
+          transition="all 0.3s ease"
         >
           <Heading
             as="h2"

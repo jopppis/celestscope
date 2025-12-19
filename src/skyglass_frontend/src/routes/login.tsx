@@ -1,4 +1,4 @@
-import { Container, Flex, Image, Input, Text } from "@chakra-ui/react"
+import { Box, Container, Flex, Image, Input, Text } from "@chakra-ui/react"
 import {
   createFileRoute,
   Link as RouterLink,
@@ -55,65 +55,77 @@ function Login() {
   }
 
   return (
-    <Container
-      as="form"
-      onSubmit={handleSubmit(onSubmit)}
+    <Box
+      as="main"
       h="100vh"
-      maxW="sm"
-      alignItems="stretch"
+      display="flex"
+      alignItems="center"
       justifyContent="center"
-      gap={4}
-      centerContent
     >
-      <RouterLink to="/">
-        <Flex align="center" gap={3} mb={4} justifyContent="center">
-          <Image src={Logo} alt="Skyglass logo" height="64px" />
-          <Text
-            as="h1"
-            fontSize="3xl"
-            fontWeight="700"
-            fontFamily="heading"
-            color="fg"
-          >
-            Skyglass
-          </Text>
-        </Flex>
-      </RouterLink>
-      <Field
-        invalid={!!errors.username}
-        errorText={errors.username?.message || !!error}
+      <Container
+        as="form"
+        onSubmit={handleSubmit(onSubmit)}
+        maxW="sm"
+        alignItems="stretch"
+        justifyContent="center"
+        gap={4}
+        centerContent
       >
-        <InputGroup w="100%" startElement={<FiMail />}>
-          <Input
-            id="username"
-            {...register("username", {
-              required: "Username is required",
-              pattern: emailPattern,
-            })}
-            placeholder="Email"
-            type="email"
-          />
-        </InputGroup>
-      </Field>
-      <PasswordInput
-        type="password"
-        startElement={<FiLock />}
-        {...register("password", passwordRules())}
-        placeholder="Password"
-        errors={errors}
-      />
-      <RouterLink to="/recover-password" className="main-link">
-        Forgot Password?
-      </RouterLink>
-      <Button variant="solid" type="submit" loading={isSubmitting} size="md">
-        Log In
-      </Button>
-      <Text>
-        Don't have an account?{" "}
-        <RouterLink to="/signup" className="main-link">
-          Sign Up
+        <RouterLink to="/">
+          <Flex align="center" gap={3} mb={4} justifyContent="center">
+            <Image src={Logo} alt="Skyglass logo" height="64px" />
+            <Text
+              as="h1"
+              fontSize="3xl"
+              fontWeight="700"
+              fontFamily="heading"
+              color="fg"
+            >
+              Skyglass
+            </Text>
+          </Flex>
         </RouterLink>
-      </Text>
-    </Container>
+        <Field
+          invalid={!!errors.username}
+          errorText={errors.username?.message || !!error}
+        >
+          <InputGroup w="100%" startElement={<FiMail />}>
+            <Input
+              id="username"
+              {...register("username", {
+                required: "Username is required",
+                pattern: emailPattern,
+              })}
+              placeholder="Email"
+              type="email"
+            />
+          </InputGroup>
+        </Field>
+        <PasswordInput
+          type="password"
+          startElement={<FiLock />}
+          {...register("password", passwordRules())}
+          placeholder="Password"
+          errors={errors}
+        />
+        <RouterLink to="/recover-password" className="main-link">
+          Forgot Password?
+        </RouterLink>
+        <Button
+          variant={"accent" as any}
+          type="submit"
+          loading={isSubmitting}
+          size="md"
+        >
+          Log In
+        </Button>
+        <Text>
+          Don't have an account?{" "}
+          <RouterLink to="/signup" className="main-link">
+            Sign Up
+          </RouterLink>
+        </Text>
+      </Container>
+    </Box>
   )
 }

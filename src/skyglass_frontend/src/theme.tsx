@@ -24,11 +24,11 @@ export const system = createSystem(defaultConfig, {
       fontWeight: "600",
     },
     ".main-link": {
-      color: "ui.main",
+      color: "accent.text",
       fontWeight: "600",
       transition: "all 0.2s",
       _hover: {
-        color: "ui.accent",
+        color: "accent",
       },
     },
     "*:focus-visible": {

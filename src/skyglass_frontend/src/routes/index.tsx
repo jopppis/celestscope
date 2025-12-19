@@ -27,10 +27,55 @@ function LandingPage() {
       <BackgroundEffects />
       <Navigation />
       <Hero />
+      <Box
+        as="hr"
+        border="none"
+        height="1px"
+        bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.2), transparent)"
+        my={0}
+        position="relative"
+        zIndex="1"
+      />
       <Features />
+      <Box
+        as="hr"
+        border="none"
+        height="1px"
+        bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
+        my={0}
+        position="relative"
+        zIndex="1"
+      />
       <UseCases />
+      <Box
+        as="hr"
+        border="none"
+        height="1px"
+        bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
+        my={0}
+        position="relative"
+        zIndex="1"
+      />
       <HowItWorks />
+      <Box
+        as="hr"
+        border="none"
+        height="1px"
+        bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
+        my={0}
+        position="relative"
+        zIndex="1"
+      />
       <Pricing />
+      <Box
+        as="hr"
+        border="none"
+        height="1px"
+        bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
+        my={0}
+        position="relative"
+        zIndex="1"
+      />
       <CTA />
       <Footer />
     </Box>

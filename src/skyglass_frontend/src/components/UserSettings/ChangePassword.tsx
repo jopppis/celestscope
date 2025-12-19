@@ -71,8 +71,7 @@ const ChangePassword = () => {
           />
         </VStack>
         <Button
-          variant="solid"
-          colorPalette="blue"
+          variant={"accent" as any}
           mt={4}
           type="submit"
           loading={isSubmitting}

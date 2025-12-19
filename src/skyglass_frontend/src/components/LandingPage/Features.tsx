@@ -4,15 +4,7 @@ import { features } from "./content"
 
 export default function Features() {
   return (
-    <Box
-      bg="rgba(10, 22, 40, 0.6)"
-      py={24}
-      position="relative"
-      zIndex="1"
-      css={{
-        backdropFilter: "blur(10px)",
-      }}
-    >
+    <Box py={24} position="relative" zIndex="1">
       <Container maxW="7xl">
         <Flex direction="column" align="center" gap={3} mb={20}>
           <Text
@@ -48,11 +40,11 @@ export default function Features() {
             <Box
               key={feature.title}
               p={8}
-              bg="rgba(19, 31, 53, 0.4)"
+              bg="rgba(19, 31, 53, 0.3)"
               borderRadius="xl"
               borderWidth="1px"
-              borderColor="accent/20"
-              transition="all 0.3s"
+              borderColor="rgba(0, 212, 255, 0.15)"
+              transition="all 0.3s ease"
               position="relative"
               overflow="hidden"
               css={{
@@ -60,10 +52,10 @@ export default function Features() {
                 animation: `fadeIn 0.5s ease-out ${index * 0.1}s backwards`,
               }}
               _hover={{
-                borderColor: "orbital.electric.500",
+                borderColor: "rgba(0, 212, 255, 0.5)",
                 transform: "translateY(-4px)",
-                bg: "rgba(19, 31, 53, 0.6)",
-                boxShadow: "elevation.lg",
+                bg: "rgba(19, 31, 53, 0.5)",
+                boxShadow: "0 8px 32px rgba(0, 212, 255, 0.2)",
               }}
               _before={{
                 content: '""',

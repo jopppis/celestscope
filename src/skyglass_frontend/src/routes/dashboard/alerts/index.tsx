@@ -506,12 +506,10 @@ function Alerts() {
         {unreadCount > 0 && (
           <HStack justify="flex-end" align="center" flexWrap="wrap" gap={2}>
             <Button
+              variant={"accent" as any}
               size="sm"
               onClick={handleMarkAllAsRead}
               disabled={markAllAsReadMutation.isPending}
-              bg="success.bg"
-              color="white"
-              _hover={{ bg: "success.DEFAULT" }}
             >
               Mark All as Read ({unreadCount})
             </Button>

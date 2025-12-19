@@ -242,13 +242,8 @@ function Dashboard() {
             </RouterLink>
             <RouterLink to="/dashboard/map" search={{ createMonitoring: true }}>
               <Button
+                variant={"accent" as any}
                 size="md"
-                bg="secondary.dark"
-                color="white"
-                _hover={{
-                  bg: "secondary.darker",
-                }}
-                fontWeight="600"
                 aria-label="Create new monitoring area"
               >
                 <FiPlus aria-hidden="true" />

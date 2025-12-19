@@ -1,4 +1,4 @@
-import { Container, Flex, Image, Input, Text } from "@chakra-ui/react"
+import { Box, Container, Flex, Image, Input, Text } from "@chakra-ui/react"
 import {
   createFileRoute,
   Link as RouterLink,
@@ -54,84 +54,92 @@ function SignUp() {
   }
 
   return (
-    <Flex flexDir={{ base: "column", md: "row" }} justify="center" h="100vh">
-      <Container
-        as="form"
-        onSubmit={handleSubmit(onSubmit)}
-        h="100vh"
-        maxW="sm"
-        alignItems="stretch"
-        justifyContent="center"
-        gap={4}
-        centerContent
-      >
-        <Flex align="center" gap={3} mb={4} justifyContent="center">
-          <Image src={Logo} alt="Skyglass logo" height="64px" />
-          <Text
-            as="h1"
-            fontSize="3xl"
-            fontWeight="700"
-            fontFamily="heading"
-            color="fg"
-          >
-            Skyglass
-          </Text>
-        </Flex>
-        <Field
-          invalid={!!errors.full_name}
-          errorText={errors.full_name?.message}
+    <Box as="main" h="100vh">
+      <Flex flexDir={{ base: "column", md: "row" }} justify="center" h="100%">
+        <Container
+          as="form"
+          onSubmit={handleSubmit(onSubmit)}
+          h="100vh"
+          maxW="sm"
+          alignItems="stretch"
+          justifyContent="center"
+          gap={4}
+          centerContent
         >
-          <InputGroup w="100%" startElement={<FiUser />}>
-            <Input
-              id="full_name"
-              minLength={3}
-              {...register("full_name", {
-                required: "Full Name is required",
-              })}
-              placeholder="Full Name"
-              type="text"
-            />
-          </InputGroup>
-        </Field>
-
-        <Field invalid={!!errors.email} errorText={errors.email?.message}>
-          <InputGroup w="100%" startElement={<FiUser />}>
-            <Input
-              id="email"
-              {...register("email", {
-                required: "Email is required",
-                pattern: emailPattern,
-              })}
-              placeholder="Email"
-              type="email"
-            />
-          </InputGroup>
-        </Field>
-        <PasswordInput
-          type="password"
-          startElement={<FiLock />}
-          {...register("password", passwordRules())}
-          placeholder="Password"
-          errors={errors}
-        />
-        <PasswordInput
-          type="confirm_password"
-          startElement={<FiLock />}
-          {...register("confirm_password", confirmPasswordRules(getValues))}
-          placeholder="Confirm Password"
-          errors={errors}
-        />
-        <Button variant="solid" type="submit" loading={isSubmitting}>
-          Sign Up
-        </Button>
-        <Text>
-          Already have an account?{" "}
-          <RouterLink to="/login" className="main-link">
-            Log In
+          <RouterLink to="/">
+            <Flex align="center" gap={3} mb={4} justifyContent="center">
+              <Image src={Logo} alt="Skyglass logo" height="64px" />
+              <Text
+                as="h1"
+                fontSize="3xl"
+                fontWeight="700"
+                fontFamily="heading"
+                color="fg"
+              >
+                Skyglass
+              </Text>
+            </Flex>
           </RouterLink>
-        </Text>
-      </Container>
-    </Flex>
+          <Field
+            invalid={!!errors.full_name}
+            errorText={errors.full_name?.message}
+          >
+            <InputGroup w="100%" startElement={<FiUser />}>
+              <Input
+                id="full_name"
+                minLength={3}
+                {...register("full_name", {
+                  required: "Full Name is required",
+                })}
+                placeholder="Full Name"
+                type="text"
+              />
+            </InputGroup>
+          </Field>
+
+          <Field invalid={!!errors.email} errorText={errors.email?.message}>
+            <InputGroup w="100%" startElement={<FiUser />}>
+              <Input
+                id="email"
+                {...register("email", {
+                  required: "Email is required",
+                  pattern: emailPattern,
+                })}
+                placeholder="Email"
+                type="email"
+              />
+            </InputGroup>
+          </Field>
+          <PasswordInput
+            type="password"
+            startElement={<FiLock />}
+            {...register("password", passwordRules())}
+            placeholder="Password"
+            errors={errors}
+          />
+          <PasswordInput
+            type="confirm_password"
+            startElement={<FiLock />}
+            {...register("confirm_password", confirmPasswordRules(getValues))}
+            placeholder="Confirm Password"
+            errors={errors}
+          />
+          <Button
+            variant={"accent" as any}
+            type="submit"
+            loading={isSubmitting}
+          >
+            Sign Up
+          </Button>
+          <Text>
+            Already have an account?{" "}
+            <RouterLink to="/login" className="main-link">
+              Log In
+            </RouterLink>
+          </Text>
+        </Container>
+      </Flex>
+    </Box>
   )
 }
 

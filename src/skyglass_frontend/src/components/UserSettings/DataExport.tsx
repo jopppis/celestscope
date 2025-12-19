@@ -128,8 +128,8 @@ const DataExport = () => {
             </Stack>
           </Box>
           <Button
+            variant={"accent" as any}
             onClick={() => exportUserMutation.mutate()}
-            colorPalette="blue"
             loading={exportUserMutation.isPending}
             disabled={exportUserMutation.isPending}
           >

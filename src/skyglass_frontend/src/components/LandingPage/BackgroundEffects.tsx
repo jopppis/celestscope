@@ -94,7 +94,13 @@ export default function BackgroundEffects() {
         zIndex="0"
         pointerEvents="none"
         css={{
-          background: `radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 212, 255, 0.15), transparent), radial-gradient(ellipse 60% 40% at 80% 60%, rgba(0, 255, 245, 0.08), transparent), radial-gradient(ellipse 50% 30% at 20% 80%, rgba(0, 158, 230, 0.1), transparent)`,
+          background: `
+            radial-gradient(ellipse 100% 60% at 50% 0%, rgba(0, 212, 255, 0.12) 0%, transparent 50%),
+            radial-gradient(ellipse 80% 50% at 50% 100%, rgba(0, 158, 230, 0.08) 0%, transparent 60%),
+            radial-gradient(ellipse 60% 40% at 20% 50%, rgba(0, 255, 245, 0.06) 0%, transparent 70%),
+            radial-gradient(ellipse 50% 35% at 80% 50%, rgba(0, 212, 255, 0.05) 0%, transparent 70%),
+            linear-gradient(180deg, rgba(0, 5, 16, 0) 0%, rgba(0, 5, 16, 0.3) 50%, rgba(0, 5, 16, 0.6) 100%)
+          `,
         }}
       />
       <Box
@@ -102,13 +108,13 @@ export default function BackgroundEffects() {
         top="0"
         left="0"
         right="0"
-        height="1px"
-        bg="linear-gradient(90deg, transparent, orbital.electric.500, transparent)"
-        opacity="0.3"
+        height="2px"
+        bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.4), rgba(0, 255, 245, 0.3), rgba(0, 212, 255, 0.4), transparent)"
+        opacity="0.4"
         zIndex="0"
         pointerEvents="none"
         css={{
-          boxShadow: "0 0 20px rgba(0, 212, 255, 0.5)",
+          boxShadow: "0 0 30px rgba(0, 212, 255, 0.3)",
         }}
       />
     </>
