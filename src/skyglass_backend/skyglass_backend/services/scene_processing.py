@@ -142,6 +142,8 @@ class SceneProcessingService:
         Raises:
             SceneProcessingError: If fetching fails.
         """
+        logger.info("Fetching raster data for scene %s", scene.id)
+
         signed_url = self.sign_planetary_computer_url(scene.image.url)
 
         try:
