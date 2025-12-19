@@ -220,7 +220,7 @@ class SceneProcessingService:
 
                 data_mask = np.isin(data, list(SCL_DATA_MASK.keys()))
                 data_count = np.sum(data_mask)
-                data_cover = 1 - (data_count / (window.width * window.height))
+                data_cover = 1 - (data_count / (data.shape[1] * data.shape[2]))
 
         except Exception:
             logger.exception("Failed to get scene cloud cover")
