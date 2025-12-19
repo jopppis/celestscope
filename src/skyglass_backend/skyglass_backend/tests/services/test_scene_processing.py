@@ -208,6 +208,7 @@ def test_process_scene_success(
     scene.monitoring_aoi.geometry_shape = geom
     scene.image = MagicMock()
     scene.image.url = "https://example.com/image.tif"
+    scene.image.scl_url = None
 
     # Calculate expected buffered geometry
     buffered_geom = buffer_geom_in_meters(geom, CRS_WGS_84, SCENE_BUFFER_METERS)
@@ -319,6 +320,7 @@ def test_process_scene_rasterio_error(
     scene.monitoring_aoi.geometry_shape = geom
     scene.image = MagicMock()
     scene.image.url = "https://example.com/image.tif"
+    scene.image.scl_url = None
 
     mock_sign.return_value = "https://signed.example.com/image.tif"
     mock_rasterio_open.side_effect = Exception("Failed to open COG")

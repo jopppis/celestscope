@@ -42,7 +42,7 @@ class Image(SQLModel, table=True):
 
     url: str = Field(max_length=1000)
 
-    scl_url: str | None = Field(max_length=1000)
+    scl_url: str | None = Field(default=None, max_length=1000)
 
     stored: bool = Field(default=False)
 
@@ -94,7 +94,7 @@ class ImageBase(SQLModel):
     acquisition_datetime: datetime
     geometry: str
     url: str = Field(max_length=1000)
-    scl_url: str | None = Field(max_length=1000)
+    scl_url: str | None = Field(default=None, max_length=1000)
     stored: bool = False
     processed: bool = False
     processing_version: str | None = Field(default=None, max_length=50)
