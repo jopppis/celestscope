@@ -5,6 +5,7 @@ GeoTIFF) imagery using windowed reads based on monitoring AOI geometries. Scenes
 are stored in S3-compatible object storage (Hetzner).
 """
 
+import logging
 import uuid
 from io import BytesIO
 from typing import Any, cast
@@ -33,7 +34,29 @@ from skyglass_backend.core.config import settings
 from skyglass_backend.models import Scene
 from skyglass_backend.utils.projections import buffer_geom_in_meters
 
+logger = logging.getLogger(__name__)
+
 RGB_BAND_COUNT = 3
+
+SCL_DATA_MASK = {
+    0: "NO_DATA",
+    1: "SATURATED_DEFECTIVE",
+    # 3: "CLOUD_SHADOW",
+    7: "CLOUD_LOW_PROBA / UNCLASSIFIED",
+    8: "CLOUD_MEDIUM_PROBA",
+    9: "CLOUD_HIGH_PROBA",
+    10: "THIN_CIRRUS",
+}
+
+
+SCL_CLOUD_MASK = {
+    # 1: "SATURATED_DEFECTIVE",
+    # 3: "CLOUD_SHADOW",
+    7: "CLOUD_LOW_PROBA / UNCLASSIFIED",
+    8: "CLOUD_MEDIUM_PROBA",
+    9: "CLOUD_HIGH_PROBA",
+    10: "THIN_CIRRUS",
+}
 
 
 class SceneProcessingError(Exception):
@@ -153,6 +176,55 @@ class SceneProcessingService:
             raise SceneProcessingError(msg) from e
         else:
             return data, profile
+
+    def _get_scene_cloud_data_cover(
+        self, scene: Scene, bbox: Polygon
+    ) -> tuple[float | None, float | None]:
+        """Get scene cloud cover from SCL layer.
+
+        Args:
+            scene: The scene to fetch cloud cover data for.
+            bbox: The bbox to fetch cloud cover for.
+
+        Returns:
+            Tuple of (cloud cover as a percentage (0-1), data cover as a percentage (0-1)).
+        """
+        if scene.image.scl_url is None:
+            return None, None
+
+        signed_url = self.sign_planetary_computer_url(scene.image.scl_url)
+
+        try:
+            with rasterio.open(signed_url) as src:
+                to_utm = Transformer.from_crs(
+                    CRS_WGS_84, src.crs, always_xy=True
+                ).transform
+
+                bbox_raster_crs = transform(to_utm, bbox)
+
+                window = rasterio.windows.from_bounds(
+                    *bbox_raster_crs.bounds, transform=src.transform
+                )
+
+                self._validate_window(window)
+
+                data = src.read(window=window, boundless=True)
+
+                not_nodata_count = np.sum(data != 0)
+
+                cloud_mask = np.isin(data, list(SCL_CLOUD_MASK.keys()))
+                cloud_count = np.sum(cloud_mask)
+                cloud_cover = cloud_count / not_nodata_count
+
+                data_mask = np.isin(data, list(SCL_DATA_MASK.keys()))
+                data_count = np.sum(data_mask)
+                data_cover = 1 - (data_count / (window.width * window.height))
+
+        except Exception:
+            logger.exception("Failed to get scene cloud cover")
+            return None, None
+        else:
+            return cloud_cover, data_cover
 
     def _improve_aoi_boundary_visibility(
         self, boundary_mask: np.ndarray, raster_height: int, raster_width: int
@@ -324,10 +396,13 @@ class SceneProcessingService:
             s3_path = self._generate_s3_path(scene.id, extension="png")
             s3_url = self._upload_to_s3(png_buffer, s3_path, content_type="image/png")
 
+            cloud_cover, data_cover = self._get_scene_cloud_data_cover(scene, bbox)
+
             # Update scene metadata
             scene.url = s3_url
             scene.geometry = cast(str, from_shape(bbox, srid=4326))
-            scene.cloud_cover = None
+            scene.cloud_cover = cloud_cover
+            scene.data_coverage = data_cover
             scene.processed = True
 
             session.flush()

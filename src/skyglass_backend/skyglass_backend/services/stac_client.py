@@ -65,11 +65,15 @@ class STACClient:
             )
         asset_url = visual_asset.href
 
+        scl_asset = assets.get("SCL")
+        scl_asset_url = scl_asset.href if scl_asset else None
+
         # TODO: Add orbit state?
 
         return ImageCreate(
             product_id=stac_item.id,
             url=asset_url,
+            scl_url=scl_asset_url,
             acquisition_datetime=stac_item.datetime,
             relative_orbit_number=properties.get("sat:relative_orbit"),
             satellite_platform=properties.get("platform"),

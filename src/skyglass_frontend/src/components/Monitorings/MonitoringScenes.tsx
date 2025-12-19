@@ -167,6 +167,13 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
         const cloudB = b.cloud_cover ?? 0
         return sortOrder === "asc" ? cloudA - cloudB : cloudB - cloudA
       }
+      if (sortBy === "data_coverage") {
+        const coverageA = a.data_coverage ?? 0
+        const coverageB = b.data_coverage ?? 0
+        return sortOrder === "asc"
+          ? coverageA - coverageB
+          : coverageB - coverageA
+      }
       return 0
     })
 
@@ -230,15 +237,22 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     })
   }
 
-  const handleSort = (column: "acquisition_time" | "cloud_cover") => {
+  const handleSort = (
+    column: "acquisition_time" | "cloud_cover" | "data_coverage"
+  ) => {
     if (sortBy === column) {
       updateFilters({ scenesSortOrder: sortOrder === "asc" ? "desc" : "asc" })
     } else {
-      updateFilters({ scenesSortBy: column, scenesSortOrder: "desc" })
+      updateFilters({
+        scenesSortBy: column,
+        scenesSortOrder: "desc",
+      } as Partial<typeof search>)
     }
   }
 
-  const getSortIcon = (column: "acquisition_time" | "cloud_cover") => {
+  const getSortIcon = (
+    column: "acquisition_time" | "cloud_cover" | "data_coverage"
+  ) => {
     if (sortBy !== column) return null
     return sortOrder === "asc" ? <FiChevronUp /> : <FiChevronDown />
   }
@@ -357,6 +371,16 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                     {getSortIcon("cloud_cover")}
                   </HStack>
                 </Table.ColumnHeader>
+                <Table.ColumnHeader
+                  cursor="pointer"
+                  onClick={() => handleSort("data_coverage")}
+                  _hover={{ bg: "gray.100", _dark: { bg: "gray.700" } }}
+                >
+                  <HStack gap={1}>
+                    <Text>Data Coverage</Text>
+                    {getSortIcon("data_coverage")}
+                  </HStack>
+                </Table.ColumnHeader>
                 <Table.ColumnHeader>Status</Table.ColumnHeader>
               </Table.Row>
             </Table.Header>
@@ -435,6 +459,22 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                     scene.cloud_cover !== undefined ? (
                       <Text fontSize="sm">
                         {Math.round(scene.cloud_cover * 100)}%
+                      </Text>
+                    ) : (
+                      <Text
+                        fontSize="sm"
+                        color="gray.600"
+                        _dark={{ color: "gray.400" }}
+                      >
+                        N/A
+                      </Text>
+                    )}
+                  </Table.Cell>
+                  <Table.Cell>
+                    {scene.data_coverage !== null &&
+                    scene.data_coverage !== undefined ? (
+                      <Text fontSize="sm">
+                        {Math.round(scene.data_coverage * 100)}%
                       </Text>
                     ) : (
                       <Text

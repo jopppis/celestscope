@@ -152,6 +152,18 @@ export const ImagePublicSchema = {
             maxLength: 1000,
             title: 'Url'
         },
+        scl_url: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 1000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Scl Url'
+        },
         stored: {
             type: 'boolean',
             title: 'Stored',
@@ -277,7 +289,7 @@ export const ImagePublicSchema = {
         }
     },
     type: 'object',
-    required: ['product_id', 'acquisition_datetime', 'geometry', 'url', 'id', 'created_at', 'updated_at'],
+    required: ['product_id', 'acquisition_datetime', 'geometry', 'url', 'scl_url', 'id', 'created_at', 'updated_at'],
     title: 'ImagePublic',
     description: 'Image public API response model.'
 } as const;

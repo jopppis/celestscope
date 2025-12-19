@@ -45,6 +45,7 @@ export type ImagePublic = {
     acquisition_datetime: string;
     geometry: string;
     url: string;
+    scl_url: (string | null);
     stored?: boolean;
     processed?: boolean;
     processing_version?: (string | null);
