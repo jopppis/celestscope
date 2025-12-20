@@ -43,6 +43,7 @@ import MonitoringNotifications from "@/components/Monitorings/MonitoringNotifica
 import MonitoringOverview from "@/components/Monitorings/MonitoringOverview"
 import MonitoringScenes from "@/components/Monitorings/MonitoringScenes"
 import { popFromNavStack } from "@/utils"
+import { getMonitoringTypeName } from "@/utils/monitoring"
 
 export const Route = createLazyFileRoute("/dashboard/monitorings/$id")({
   component: MonitoringDetail,
@@ -180,6 +181,15 @@ function MonitoringDetail() {
               {monitoring.name}
             </Heading>
             <Badge
+              bg="orbital.electric.800"
+              color="white"
+              fontSize="xs"
+              px={2}
+              fontWeight="600"
+            >
+              {getMonitoringTypeName(monitoring.monitoring_type)}
+            </Badge>
+            <Badge
               bg={monitoring.active ? "success.bg" : "status.muted"}
               color="white"
               fontSize="xs"
@@ -193,6 +203,17 @@ function MonitoringDetail() {
             <Text color="gray.600" _dark={{ color: "gray.400" }}>
               {monitoring.description}
             </Text>
+          )}
+          {monitoring.monitoring_definition && (
+            <Box>
+              <Text
+                color="gray.600"
+                _dark={{ color: "gray.400" }}
+                fontStyle="italic"
+              >
+                {monitoring.monitoring_definition}
+              </Text>
+            </Box>
           )}
           <Flex
             direction={{ base: "column", sm: "row" }}
