@@ -458,7 +458,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                     {scene.cloud_cover !== null &&
                     scene.cloud_cover !== undefined ? (
                       <Text fontSize="sm">
-                        {Math.round(scene.cloud_cover * 100)}%
+                        {Math.round(scene.cloud_cover)}%
                       </Text>
                     ) : (
                       <Text
@@ -474,7 +474,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                     {scene.data_coverage !== null &&
                     scene.data_coverage !== undefined ? (
                       <Text fontSize="sm">
-                        {Math.round(scene.data_coverage * 100)}%
+                        {Math.round(scene.data_coverage)}%
                       </Text>
                     ) : (
                       <Text

@@ -103,7 +103,7 @@ class InterpretationService:
             image_metadata = {"Date": scene.image.acquisition_datetime.isoformat()}
             if scene.image.cloud_cover is not None:
                 image_metadata["Cloud cover percentage"] = (
-                    f"{scene.image.cloud_cover * 100:.0f}%"
+                    f"{scene.image.cloud_cover:.0f}%"
                 )
 
             # Call LLM provider for analysis

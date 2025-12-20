@@ -151,7 +151,7 @@ def generate_monitoring_alert_email(
         context["confidence"] = round(interpretation.confidence * 100)
 
     if interpretation.scene.cloud_cover is not None:
-        context["cloud_cover"] = round(interpretation.scene.cloud_cover * 100)
+        context["cloud_cover"] = round(interpretation.scene.cloud_cover)
 
     if signed_scene_image_url:
         context["scene_image_url"] = signed_scene_image_url
@@ -190,9 +190,7 @@ def generate_notification_digest_email(
             alert_data["confidence"] = str(round(interpretation.confidence * 100))
 
         if interpretation.scene.cloud_cover is not None:
-            alert_data["cloud_cover"] = str(
-                round(interpretation.scene.cloud_cover * 100)
-            )
+            alert_data["cloud_cover"] = str(round(interpretation.scene.cloud_cover))
 
         scene_url = signed_scene_urls.get(interpretation.id)
         if scene_url:

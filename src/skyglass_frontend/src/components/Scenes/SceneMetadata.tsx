@@ -100,7 +100,7 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                 </Text>
                 <Text fontSize="sm">
                   {scene.cloud_cover !== null && scene.cloud_cover !== undefined
-                    ? `${Math.round(scene.cloud_cover * 100)}%`
+                    ? `${Math.round(scene.cloud_cover)}%`
                     : "N/A"}
                 </Text>
               </Box>
@@ -115,7 +115,7 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                 <Text fontSize="sm">
                   {scene.data_coverage !== null &&
                   scene.data_coverage !== undefined
-                    ? `${Math.round(scene.data_coverage * 100)}%`
+                    ? `${Math.round(scene.data_coverage)}%`
                     : "N/A"}
                 </Text>
               </Box>

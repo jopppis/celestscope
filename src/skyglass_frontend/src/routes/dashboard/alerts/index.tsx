@@ -793,7 +793,7 @@ function Alerts() {
                         {scene.cloud_cover !== null &&
                         scene.cloud_cover !== undefined ? (
                           <Text fontSize="sm">
-                            {Math.round(scene.cloud_cover * 100)}%
+                            {Math.round(scene.cloud_cover)}%
                           </Text>
                         ) : (
                           <Text fontSize="sm" color="gray.500">

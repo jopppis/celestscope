@@ -189,7 +189,7 @@ class SceneProcessingService:
             bbox: The bbox to fetch cloud cover for.
 
         Returns:
-            Tuple of (cloud cover as a percentage (0-1), data cover as a percentage (0-1)).
+            Tuple of (cloud cover as a percentage (0-100), data cover as a percentage (0-100)).
         """
         if scene.image.scl_url is None:
             return None, None
@@ -216,17 +216,19 @@ class SceneProcessingService:
 
                 cloud_mask = np.isin(data, list(SCL_CLOUD_MASK.keys()))
                 cloud_count = np.sum(cloud_mask)
-                cloud_cover = cloud_count / not_nodata_count
+                cloud_cover = (cloud_count / not_nodata_count) * 100
 
                 data_mask = np.isin(data, list(SCL_DATA_MASK.keys()))
                 data_count = np.sum(data_mask)
-                data_cover = 1 - (data_count / (data.shape[1] * data.shape[2]))
+                data_coverage = (
+                    1 - (data_count / (data.shape[1] * data.shape[2]))
+                ) * 100
 
         except Exception:
             logger.exception("Failed to get scene cloud cover")
             return None, None
         else:
-            return cloud_cover, data_cover
+            return cloud_cover, data_coverage
 
     def _improve_aoi_boundary_visibility(
         self, boundary_mask: np.ndarray, raster_height: int, raster_width: int
@@ -398,13 +400,13 @@ class SceneProcessingService:
             s3_path = self._generate_s3_path(scene.id, extension="png")
             s3_url = self._upload_to_s3(png_buffer, s3_path, content_type="image/png")
 
-            cloud_cover, data_cover = self._get_scene_cloud_data_cover(scene, bbox)
+            cloud_cover, data_coverage = self._get_scene_cloud_data_cover(scene, bbox)
 
             # Update scene metadata
             scene.url = s3_url
             scene.geometry = cast(str, from_shape(bbox, srid=4326))
             scene.cloud_cover = cloud_cover
-            scene.data_coverage = data_cover
+            scene.data_coverage = data_coverage
             scene.processed = True
 
             session.flush()
