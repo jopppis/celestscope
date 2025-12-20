@@ -19,9 +19,7 @@ export const buttonRecipe = defineRecipe({
       accent: {
         bg: "orbital.electric.500",
         color: "gray.950",
-        fontWeight: "700",
-        fontFamily: "heading",
-        letterSpacing: "wide",
+
         boxShadow: "glow.accent",
         _hover: {
           bg: "orbital.cyan.500",
