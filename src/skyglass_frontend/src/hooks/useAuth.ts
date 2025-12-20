@@ -42,6 +42,7 @@ const useAuth = () => {
   })
 
   const login = async (data: AccessToken) => {
+    queryClient.clear()
     const response = await LoginService.loginAccessToken({
       formData: data,
     })
@@ -60,6 +61,7 @@ const useAuth = () => {
 
   const logout = () => {
     localStorage.removeItem("access_token")
+    queryClient.clear()
     navigate({ to: "/login" })
   }
 
