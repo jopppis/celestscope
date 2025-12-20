@@ -324,7 +324,7 @@ def reprocess_scene(
         raise HTTPException(status_code=404, detail="Scene not found")
 
     scene_processing = SceneProcessingService()
-    scene_processing.process_scene(session, scene)
+    scene_processing.process_scene(session, scene.monitoring_aoi.monitoring, scene)
 
     interpretation_service = InterpretationService(llm_provider=AnthropicLLMProvider())
 
