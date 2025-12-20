@@ -61,7 +61,9 @@ def test_real_full_workflow(
     db_session.add(scene)
     db_session.flush()
 
-    scene_processing_service.process_scene(db_session, scene=scene)
+    scene_processing_service.process_scene(
+        db_session, monitoring=test_monitoring, scene=scene
+    )
 
     interpretation_service = InterpretationService(
         llm_provider=llm.AnthropicLLMProvider(),

@@ -289,7 +289,7 @@ export const ImagePublicSchema = {
         }
     },
     type: 'object',
-    required: ['product_id', 'acquisition_datetime', 'geometry', 'url', 'scl_url', 'id', 'created_at', 'updated_at'],
+    required: ['product_id', 'acquisition_datetime', 'geometry', 'url', 'id', 'created_at', 'updated_at'],
     title: 'ImagePublic',
     description: 'Image public API response model.'
 } as const;
@@ -527,6 +527,20 @@ export const MonitoringCreateSchema = {
             title: 'Active',
             default: true
         },
+        max_cloud_cover: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Max Cloud Cover',
+            description: 'Maximum cloud cover percentage (0-100) to filter images'
+        },
         user_id: {
             type: 'string',
             format: 'uuid',
@@ -611,6 +625,20 @@ export const MonitoringPublicSchema = {
             title: 'Active',
             default: true
         },
+        max_cloud_cover: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Max Cloud Cover',
+            description: 'Maximum cloud cover percentage (0-100) to filter images'
+        },
         id: {
             type: 'string',
             format: 'uuid',
@@ -676,6 +704,20 @@ export const MonitoringPublicWithRelationsSchema = {
             type: 'boolean',
             title: 'Active',
             default: true
+        },
+        max_cloud_cover: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Max Cloud Cover',
+            description: 'Maximum cloud cover percentage (0-100) to filter images'
         },
         id: {
             type: 'string',
@@ -881,6 +923,19 @@ export const MonitoringUpdateSchema = {
                 }
             ],
             title: 'Active'
+        },
+        max_cloud_cover: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Max Cloud Cover'
         }
     },
     type: 'object',
@@ -1270,6 +1325,11 @@ export const ScenePublicSchema = {
             ],
             title: 'Data Coverage'
         },
+        ignored: {
+            type: 'boolean',
+            title: 'Ignored',
+            default: false
+        },
         processed: {
             type: 'boolean',
             title: 'Processed',
@@ -1368,6 +1428,11 @@ export const ScenePublicWithRelationsSchema = {
                 }
             ],
             title: 'Data Coverage'
+        },
+        ignored: {
+            type: 'boolean',
+            title: 'Ignored',
+            default: false
         },
         processed: {
             type: 'boolean',

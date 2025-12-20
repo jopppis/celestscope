@@ -54,6 +54,7 @@ interface WizardFormData {
   monitoring_type: MonitoringType
   monitoring_definition: string
   aoi_name: string
+  max_cloud_cover: number | null | undefined
 }
 
 interface CreateMonitoringWizardProps {
@@ -75,6 +76,7 @@ const CreateMonitoringWizard = ({
 }: CreateMonitoringWizardProps) => {
   const [currentStep, setCurrentStep] = useState(0)
   const [areaError, setAreaError] = useState<string | null>(null)
+  const [showAdvanced, setShowAdvanced] = useState(false)
 
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
@@ -97,6 +99,7 @@ const CreateMonitoringWizard = ({
       monitoring_type: "natural_language",
       monitoring_definition: "",
       aoi_name: "",
+      max_cloud_cover: 50,
     },
   })
 
@@ -125,6 +128,7 @@ const CreateMonitoringWizard = ({
           : null,
         active: true,
         user_id: user.id,
+        max_cloud_cover: data.max_cloud_cover ?? 50,
       }
 
       const monitoring = await MonitoringsService.createMonitoring({
@@ -186,7 +190,8 @@ const CreateMonitoringWizard = ({
         return (
           watch("name").trim().length >= MIN_NAME_LENGTH &&
           watch("name").length <= 100 &&
-          !errors.name
+          !errors.name &&
+          !errors.max_cloud_cover
         )
       case 1:
         if (selectedTypeInfo?.requires_definition) {
@@ -256,9 +261,9 @@ const CreateMonitoringWizard = ({
                           ? "green.500"
                           : idx === currentStep
                             ? "blue.500"
-                            : "gray.200"
+                            : "bg.muted"
                       }
-                      color={idx <= currentStep ? "white" : "gray.600"}
+                      color={idx <= currentStep ? "white" : "fg.muted"}
                       display="flex"
                       alignItems="center"
                       justifyContent="center"
@@ -271,7 +276,7 @@ const CreateMonitoringWizard = ({
                       <Box
                         w="6"
                         h="1"
-                        bg={idx < currentStep ? "green.500" : "gray.200"}
+                        bg={idx < currentStep ? "green.500" : "bg.muted"}
                       />
                     )}
                   </HStack>
@@ -328,6 +333,80 @@ const CreateMonitoringWizard = ({
                       rows={3}
                     />
                   </Field>
+
+                  <Box>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowAdvanced(!showAdvanced)}
+                      w="full"
+                      justifyContent="space-between"
+                    >
+                      Advanced Configuration
+                      {showAdvanced ? <FaChevronUp /> : <FaChevronDown />}
+                    </Button>
+
+                    {showAdvanced && (
+                      <VStack gap={4} align="stretch" mt={4}>
+                        <Field
+                          invalid={!!errors.max_cloud_cover}
+                          errorText={errors.max_cloud_cover?.message}
+                          label="Max Cloud Cover (%)"
+                          helperText="Maximum cloud cover percentage (0-100). Images exceeding this threshold will be ignored. Defaults to 50% if not set."
+                        >
+                          <Controller
+                            name="max_cloud_cover"
+                            control={control}
+                            rules={{
+                              validate: (value) => {
+                                if (
+                                  value === undefined ||
+                                  value === null ||
+                                  Number.isNaN(value)
+                                ) {
+                                  return "Please enter a valid number between 0 and 100"
+                                }
+                                if (value < 0) {
+                                  return "Cloud cover must be at least 0%"
+                                }
+                                if (value > 100) {
+                                  return "Cloud cover must be at most 100%"
+                                }
+                                return true
+                              },
+                            }}
+                            render={({ field }) => (
+                              <Input
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="0.1"
+                                value={
+                                  field.value === undefined ||
+                                  field.value === null
+                                    ? ""
+                                    : field.value
+                                }
+                                onChange={(e) => {
+                                  const value =
+                                    e.target.value === ""
+                                      ? null
+                                      : parseFloat(e.target.value)
+                                  field.onChange(value)
+                                  setTimeout(
+                                    () => trigger("max_cloud_cover"),
+                                    300
+                                  )
+                                }}
+                                onBlur={field.onBlur}
+                                placeholder="e.g., 50"
+                              />
+                            )}
+                          />
+                        </Field>
+                      </VStack>
+                    )}
+                  </Box>
                 </VStack>
               )}
 
@@ -360,17 +439,8 @@ const CreateMonitoringWizard = ({
                   </Field>
 
                   {selectedTypeInfo && (
-                    <Box
-                      p={3}
-                      bg="gray.50"
-                      _dark={{ bg: "gray.800" }}
-                      borderRadius="md"
-                    >
-                      <Text
-                        fontSize="sm"
-                        color="gray.600"
-                        _dark={{ color: "gray.400" }}
-                      >
+                    <Box p={3} bg="bg.subtle" borderRadius="md">
+                      <Text fontSize="sm" color="fg.muted">
                         {selectedTypeInfo.description}
                       </Text>
                     </Box>
@@ -416,26 +486,16 @@ const CreateMonitoringWizard = ({
 
               {currentStep === 3 && (
                 <VStack gap={4} align="stretch">
-                  <Text
-                    fontSize="sm"
-                    color="gray.600"
-                    _dark={{ color: "gray.400" }}
-                    mb={2}
-                  >
+                  <Text fontSize="sm" color="fg.muted" mb={2}>
                     Review your monitoring configuration before creating.
                   </Text>
 
-                  <Box
-                    p={4}
-                    bg="gray.50"
-                    _dark={{ bg: "gray.800" }}
-                    borderRadius="md"
-                  >
+                  <Box p={4} bg="bg.subtle" borderRadius="md">
                     <VStack gap={3} align="stretch">
                       <Box>
                         <Text
                           fontSize="xs"
-                          color="gray.500"
+                          color="fg.subtle"
                           fontWeight="semibold"
                         >
                           NAME
@@ -447,7 +507,7 @@ const CreateMonitoringWizard = ({
                         <Box>
                           <Text
                             fontSize="xs"
-                            color="gray.500"
+                            color="fg.subtle"
                             fontWeight="semibold"
                           >
                             DESCRIPTION
@@ -456,10 +516,23 @@ const CreateMonitoringWizard = ({
                         </Box>
                       )}
 
+                      {formValues.max_cloud_cover != null && (
+                        <Box>
+                          <Text
+                            fontSize="xs"
+                            color="fg.subtle"
+                            fontWeight="semibold"
+                          >
+                            MAX CLOUD COVER
+                          </Text>
+                          <Text>{formValues.max_cloud_cover}%</Text>
+                        </Box>
+                      )}
+
                       <Box>
                         <Text
                           fontSize="xs"
-                          color="gray.500"
+                          color="fg.subtle"
                           fontWeight="semibold"
                         >
                           MONITORING TYPE
@@ -474,7 +547,7 @@ const CreateMonitoringWizard = ({
                           <Box>
                             <Text
                               fontSize="xs"
-                              color="gray.500"
+                              color="fg.subtle"
                               fontWeight="semibold"
                             >
                               DETECTION CRITERIA
@@ -486,7 +559,7 @@ const CreateMonitoringWizard = ({
                       <Box>
                         <Text
                           fontSize="xs"
-                          color="gray.500"
+                          color="fg.subtle"
                           fontWeight="semibold"
                         >
                           AREA OF INTEREST
@@ -593,8 +666,7 @@ const DrawingModeCard = ({
         left="50%"
         transform="translateX(-50%)"
         zIndex="1000"
-        bg="white"
-        _dark={{ bg: "gray.800" }}
+        bg="bg"
         borderRadius="full"
         boxShadow="xl"
         px={4}
@@ -633,8 +705,7 @@ const DrawingModeCard = ({
       bottom={{ base: "16px", md: "24px" }}
       right={{ base: "16px", md: "24px" }}
       zIndex="1000"
-      bg="white"
-      _dark={{ bg: "gray.800" }}
+      bg="bg"
       borderRadius="xl"
       boxShadow="xl"
       p={{ base: 3, md: 4 }}

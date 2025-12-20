@@ -54,6 +54,8 @@ class Scene(SQLModel, table=True):
 
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
 
+    ignored: bool = Field(default=False, index=True)
+
     # Scene has been processed to generate a scene image for LLM interpretation
     # Does not mean that the LLM interpretation is done
     processed: bool = Field(default=False, index=True)
@@ -90,6 +92,7 @@ class SceneBase(SQLModel):
     url: str | None = Field(default=None, max_length=1000)
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
+    ignored: bool = False
     processed: bool = False
 
 

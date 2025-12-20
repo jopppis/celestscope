@@ -106,7 +106,9 @@ def test_scene_processing_workflow(
         processing_service = SceneProcessingService(
             s3_client, storage_bucket="test-bucket"
         )
-        processing_service.process_scene(db_session, scene=scene)
+        processing_service.process_scene(
+            db_session, monitoring=test_monitoring, scene=scene
+        )
 
         assert scene.processed == True
         assert scene == scene

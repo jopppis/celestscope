@@ -208,6 +208,14 @@ function MonitoringDetail() {
             <Text>
               Updated: {new Date(monitoring.updated_at).toLocaleDateString()}
             </Text>
+            <Text display={{ base: "none", sm: "block" }}>•</Text>
+            <Text>
+              Max Allowed Cloud Cover:{" "}
+              {monitoring.max_cloud_cover !== null &&
+              monitoring.max_cloud_cover !== undefined
+                ? `${Math.round(monitoring.max_cloud_cover)}%`
+                : "100%"}
+            </Text>
           </Flex>
         </VStack>
 

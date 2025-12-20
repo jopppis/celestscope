@@ -15,7 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { Controller, type SubmitHandler, useForm } from "react-hook-form"
-import { FaExchangeAlt } from "react-icons/fa"
+import { FaChevronDown, FaChevronUp, FaExchangeAlt } from "react-icons/fa"
 
 import {
   type ApiError,
@@ -50,10 +50,12 @@ interface MonitoringUpdateForm {
   monitoring_type: MonitoringType
   monitoring_definition?: string
   active: boolean
+  max_cloud_cover: number | null | undefined
 }
 
 const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
   const [isOpen, setIsOpen] = useState(false)
+  const [showAdvanced, setShowAdvanced] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
   const {
@@ -62,6 +64,7 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
     control,
     watch,
     reset,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<MonitoringUpdateForm>({
     mode: "onBlur",
@@ -72,6 +75,7 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
       monitoring_type: monitoring.monitoring_type,
       monitoring_definition: monitoring.monitoring_definition ?? undefined,
       active: monitoring.active ?? true,
+      max_cloud_cover: monitoring.max_cloud_cover ?? 100,
     },
   })
 
@@ -93,7 +97,9 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
         monitoring_type: monitoring.monitoring_type,
         monitoring_definition: monitoring.monitoring_definition ?? undefined,
         active: monitoring.active ?? true,
+        max_cloud_cover: monitoring.max_cloud_cover ?? 100,
       })
+      setShowAdvanced(false)
     }
   }, [isOpen, monitoring, reset])
 
@@ -107,15 +113,24 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
           ? data.monitoring_definition
           : null,
         active: data.active,
+        max_cloud_cover: data.max_cloud_cover ?? 100,
       }
       return MonitoringsService.updateMonitoring({
         monitoringId: monitoring.id,
         requestBody: updateData,
       })
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       showSuccessToast("Monitoring updated successfully.")
-      reset()
+      // Reset form with the submitted values to prevent flashing back to old values
+      reset({
+        name: variables.name,
+        description: variables.description ?? undefined,
+        monitoring_type: variables.monitoring_type,
+        monitoring_definition: variables.monitoring_definition ?? undefined,
+        active: variables.active,
+        max_cloud_cover: variables.max_cloud_cover ?? 100,
+      })
       setIsOpen(false)
     },
     onError: (err: ApiError) => {
@@ -240,17 +255,8 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
               </Field>
 
               {selectedTypeInfo && (
-                <Box
-                  p={3}
-                  bg="gray.50"
-                  _dark={{ bg: "gray.800" }}
-                  borderRadius="md"
-                >
-                  <Text
-                    fontSize="sm"
-                    color="gray.600"
-                    _dark={{ color: "gray.400" }}
-                  >
+                <Box p={3} bg="bg.subtle" borderRadius="md">
+                  <Text fontSize="sm" color="fg.muted">
                     {selectedTypeInfo.description}
                   </Text>
                 </Box>
@@ -281,6 +287,77 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
                   />
                 </Field>
               )}
+
+              <Box>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAdvanced(!showAdvanced)}
+                  w="full"
+                  justifyContent="space-between"
+                >
+                  Advanced Configuration
+                  {showAdvanced ? <FaChevronUp /> : <FaChevronDown />}
+                </Button>
+
+                {showAdvanced && (
+                  <VStack gap={4} align="stretch" mt={4}>
+                    <Field
+                      invalid={!!errors.max_cloud_cover}
+                      errorText={errors.max_cloud_cover?.message}
+                      label="Max Cloud Cover (%)"
+                      helperText="Maximum cloud cover percentage (0-100). Images exceeding this threshold will be ignored. Defaults to 100% if not set."
+                    >
+                      <Controller
+                        name="max_cloud_cover"
+                        control={control}
+                        rules={{
+                          validate: (value) => {
+                            if (
+                              value === undefined ||
+                              value === null ||
+                              Number.isNaN(value)
+                            ) {
+                              return "Please enter a valid number between 0 and 100"
+                            }
+                            if (value < 0) {
+                              return "Cloud cover must be at least 0%"
+                            }
+                            if (value > 100) {
+                              return "Cloud cover must be at most 100%"
+                            }
+                            return true
+                          },
+                        }}
+                        render={({ field }) => (
+                          <Input
+                            id="max_cloud_cover"
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="0.1"
+                            value={
+                              field.value === undefined || field.value === null
+                                ? ""
+                                : field.value
+                            }
+                            onChange={(e) => {
+                              const value =
+                                e.target.value === ""
+                                  ? null
+                                  : parseFloat(e.target.value)
+                              field.onChange(value)
+                              setTimeout(() => trigger("max_cloud_cover"), 300)
+                            }}
+                            onBlur={field.onBlur}
+                            placeholder="e.g., 50"
+                          />
+                        )}
+                      />
+                    </Field>
+                  </VStack>
+                )}
+              </Box>
             </VStack>
           </DialogBody>
 
@@ -295,7 +372,11 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
                   Cancel
                 </Button>
               </DialogActionTrigger>
-              <Button variant="solid" type="submit" loading={isSubmitting}>
+              <Button
+                variant={"accent" as any}
+                type="submit"
+                loading={isSubmitting}
+              >
                 Save
               </Button>
             </ButtonGroup>

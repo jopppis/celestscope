@@ -45,7 +45,7 @@ export type ImagePublic = {
     acquisition_datetime: string;
     geometry: string;
     url: string;
-    scl_url: (string | null);
+    scl_url?: (string | null);
     stored?: boolean;
     processed?: boolean;
     processing_version?: (string | null);
@@ -135,6 +135,10 @@ export type MonitoringCreate = {
     monitoring_type: MonitoringType;
     monitoring_definition?: (string | null);
     active?: boolean;
+    /**
+     * Maximum cloud cover percentage (0-100) to filter images
+     */
+    max_cloud_cover?: (number | null);
     user_id: string;
 };
 
@@ -157,6 +161,10 @@ export type MonitoringPublic = {
     monitoring_type: MonitoringType;
     monitoring_definition?: (string | null);
     active?: boolean;
+    /**
+     * Maximum cloud cover percentage (0-100) to filter images
+     */
+    max_cloud_cover?: (number | null);
     id: string;
     user_id: string;
     created_at: string;
@@ -172,6 +180,10 @@ export type MonitoringPublicWithRelations = {
     monitoring_type: MonitoringType;
     monitoring_definition?: (string | null);
     active?: boolean;
+    /**
+     * Maximum cloud cover percentage (0-100) to filter images
+     */
+    max_cloud_cover?: (number | null);
     id: string;
     user_id: string;
     created_at: string;
@@ -249,6 +261,7 @@ export type MonitoringUpdate = {
     monitoring_type?: (string | null);
     monitoring_definition?: (string | null);
     active?: (boolean | null);
+    max_cloud_cover?: (number | null);
 };
 
 /**
@@ -336,6 +349,7 @@ export type ScenePublic = {
     url?: (string | null);
     cloud_cover?: (number | null);
     data_coverage?: (number | null);
+    ignored?: boolean;
     processed?: boolean;
     id: string;
     image_id: string;
@@ -353,6 +367,7 @@ export type ScenePublicWithRelations = {
     url?: (string | null);
     cloud_cover?: (number | null);
     data_coverage?: (number | null);
+    ignored?: boolean;
     processed?: boolean;
     id: string;
     image_id: string;

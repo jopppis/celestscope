@@ -31,7 +31,7 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 
 from skyglass_backend.constants import CRS_WGS_84, MAX_PIXELS_S2, SCENE_BUFFER_METERS
 from skyglass_backend.core.config import settings
-from skyglass_backend.models import Scene
+from skyglass_backend.models import Monitoring, Scene
 from skyglass_backend.utils.projections import buffer_geom_in_meters
 
 logger = logging.getLogger(__name__)
@@ -376,6 +376,7 @@ class SceneProcessingService:
     def process_scene(
         self,
         session: Session,
+        monitoring: Monitoring,
         scene: Scene,
     ) -> None:
         """Process a scene from COG imagery for a monitoring AOI.
@@ -389,6 +390,22 @@ class SceneProcessingService:
             buffered_geom = self._buffer_geometry(scene.monitoring_aoi.geometry_shape)
             bbox = box(*buffered_geom.bounds)
 
+            scene.geometry = cast(str, from_shape(bbox, srid=4326))
+
+            scene.cloud_cover, scene.data_coverage = self._get_scene_cloud_data_cover(
+                scene, bbox
+            )
+
+            if monitoring.max_cloud_cover is not None and scene.cloud_cover is not None:
+                scene.ignored = scene.cloud_cover > monitoring.max_cloud_cover
+            else:
+                scene.ignored = False
+
+            if scene.ignored:
+                scene.processed = False
+                session.flush()
+                return
+
             data, profile = self._fetch_raster(scene, bbox)
 
             # Convert to PNG with highlighted AOI boundary
@@ -398,15 +415,10 @@ class SceneProcessingService:
 
             # Upload PNG to S3
             s3_path = self._generate_s3_path(scene.id, extension="png")
-            s3_url = self._upload_to_s3(png_buffer, s3_path, content_type="image/png")
+            scene.url = self._upload_to_s3(
+                png_buffer, s3_path, content_type="image/png"
+            )
 
-            cloud_cover, data_coverage = self._get_scene_cloud_data_cover(scene, bbox)
-
-            # Update scene metadata
-            scene.url = s3_url
-            scene.geometry = cast(str, from_shape(bbox, srid=4326))
-            scene.cloud_cover = cloud_cover
-            scene.data_coverage = data_coverage
             scene.processed = True
 
             session.flush()

@@ -64,6 +64,14 @@ def sample_image_id():
     return uuid.uuid4()
 
 
+@pytest.fixture
+def sample_monitoring():
+    """Create a mock monitoring for testing."""
+    monitoring = MagicMock()
+    monitoring.max_cloud_cover = None
+    return monitoring
+
+
 def test_s3_client_initialization(monkeypatch):
     """Test S3 client initialization."""
     with patch("skyglass_backend.services.scene_processing.settings") as mock_settings:
@@ -191,6 +199,7 @@ def test_process_scene_success(
     sample_aoi_wkt,
     sample_monitoring_aoi_id,
     sample_image_id,
+    sample_monitoring,
 ):
     """Test successful scene processing."""
     # Create a mock scene
@@ -264,7 +273,9 @@ def test_process_scene_success(
             with patch.object(
                 scene_processing_service, "_resize_png", side_effect=lambda buf, _: buf
             ):
-                scene_processing_service.process_scene(session=MagicMock(), scene=scene)
+                scene_processing_service.process_scene(
+                    session=MagicMock(), monitoring=sample_monitoring, scene=scene
+                )
 
             # Verify URL signing was called correctly
             mock_sign.assert_called_once_with("https://example.com/image.tif")
@@ -303,6 +314,7 @@ def test_process_scene_rasterio_error(
     sample_aoi_wkt,
     sample_monitoring_aoi_id,
     sample_image_id,
+    sample_monitoring,
 ):
     """Test scene processing with rasterio error."""
     # Create a mock scene
@@ -326,7 +338,9 @@ def test_process_scene_rasterio_error(
     mock_rasterio_open.side_effect = Exception("Failed to open COG")
 
     with pytest.raises(SceneProcessingError, match="Failed to process scene"):
-        scene_processing_service.process_scene(session=MagicMock(), scene=scene)
+        scene_processing_service.process_scene(
+            session=MagicMock(), monitoring=sample_monitoring, scene=scene
+        )
 
 
 def test_upload_to_s3_error(scene_processing_service, mock_s3_client):
@@ -434,3 +448,467 @@ def test_resize_png_maintains_aspect_ratio(scene_processing_service):
     # Verify aspect ratio maintained (square image stays square)
     resized_img = Image.open(resized_buffer)
     assert resized_img.size == (1024, 1024)
+
+
+class TestCloudCoverageFiltering:
+    """Tests for cloud coverage filtering feature."""
+
+    @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
+    @patch("skyglass_backend.services.scene_processing.rasterio.open")
+    def test_scene_ignored_when_cloud_cover_exceeds_threshold(
+        self,
+        mock_rasterio_open,
+        mock_sign,
+        scene_processing_service,
+        sample_aoi_wkt,
+        sample_monitoring_aoi_id,
+        sample_image_id,
+    ):
+        """Test that scene is marked as ignored when cloud cover exceeds max_cloud_cover."""
+        geom = wkt.loads(sample_aoi_wkt)
+        scene = Scene(
+            id=sample_image_id,
+            image_id=sample_image_id,
+            monitoring_aoi_id=sample_monitoring_aoi_id,
+            url="https://example.com/image.tif",
+            geometry=from_shape(geom, srid=4326),
+        )
+
+        scene.monitoring_aoi = MagicMock()
+        scene.monitoring_aoi.geometry_shape = geom
+        scene.image = MagicMock()
+        scene.image.url = "https://example.com/image.tif"
+        scene.image.scl_url = "https://example.com/scl.tif"
+
+        monitoring = MagicMock()
+        monitoring.max_cloud_cover = 20.0  # 20% threshold
+
+        mock_sign.return_value = "https://signed.example.com/scl.tif"
+
+        # Mock SCL rasterio read to return high cloud cover
+        mock_src = MagicMock()
+        mock_src.crs = "EPSG:32632"
+        mock_src.transform = rasterio.Affine(10, 0, 600000, 0, -10, 5600000)
+        # Create SCL data with 50% cloud pixels (class 9 = CLOUD_HIGH_PROBA)
+        scl_data = np.zeros((1, 100, 100), dtype=np.uint8)
+        scl_data[0, :50, :] = 9  # 50% cloud
+        scl_data[0, 50:, :] = 4  # 50% vegetation (valid data)
+        mock_src.read.return_value = scl_data
+        mock_src.__enter__.return_value = mock_src
+        mock_rasterio_open.return_value = mock_src
+
+        with patch(
+            "skyglass_backend.services.scene_processing.rasterio.windows.from_bounds"
+        ) as mock_from_bounds:
+            mock_window = MagicMock()
+            mock_window.height = 100
+            mock_window.width = 100
+            mock_from_bounds.return_value = mock_window
+
+            mock_session = MagicMock()
+            scene_processing_service.process_scene(
+                session=mock_session, monitoring=monitoring, scene=scene
+            )
+
+            # Verify scene is ignored
+            assert scene.ignored == True
+            assert scene.processed == False
+            assert scene.cloud_cover == 50.0  # 50% cloud cover
+
+            # Verify session.flush was called (early return)
+            mock_session.flush.assert_called_once()
+
+            # Verify rasterio.open was only called once (for SCL, not for TCI)
+            assert mock_rasterio_open.call_count == 1
+
+    @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
+    @patch("skyglass_backend.services.scene_processing.rasterio.open")
+    def test_scene_not_ignored_when_cloud_cover_below_threshold(
+        self,
+        mock_rasterio_open,
+        mock_sign,
+        scene_processing_service,
+        mock_s3_client,
+        sample_aoi_wkt,
+        sample_monitoring_aoi_id,
+        sample_image_id,
+    ):
+        """Test that scene is processed normally when cloud cover is below threshold."""
+        geom = wkt.loads(sample_aoi_wkt)
+        scene = Scene(
+            id=sample_image_id,
+            image_id=sample_image_id,
+            monitoring_aoi_id=sample_monitoring_aoi_id,
+            url="https://example.com/image.tif",
+            geometry=from_shape(geom, srid=4326),
+        )
+
+        scene.monitoring_aoi = MagicMock()
+        scene.monitoring_aoi.geometry_shape = geom
+        scene.image = MagicMock()
+        scene.image.url = "https://example.com/image.tif"
+        scene.image.scl_url = "https://example.com/scl.tif"
+
+        monitoring = MagicMock()
+        monitoring.max_cloud_cover = 20.0  # 20% threshold
+
+        mock_sign.return_value = "https://signed.example.com/image.tif"
+
+        # Create SCL data with 10% cloud cover
+        scl_data = np.zeros((1, 100, 100), dtype=np.uint8)
+        scl_data[0, :10, :] = 9  # 10% cloud
+        scl_data[0, 10:, :] = 4  # 90% vegetation
+
+        # Create mock RGB data
+        rgb_data = np.zeros((3, 50, 50), dtype=np.uint8)
+
+        mock_scl_src = MagicMock()
+        mock_scl_src.crs = "EPSG:32632"
+        mock_scl_src.transform = rasterio.Affine(10, 0, 600000, 0, -10, 5600000)
+        mock_scl_src.read.return_value = scl_data
+        mock_scl_src.__enter__.return_value = mock_scl_src
+
+        mock_rgb_src = MagicMock()
+        mock_rgb_src.crs = "EPSG:32632"
+        mock_rgb_src.transform = rasterio.Affine(10, 0, 600000, 0, -10, 5600000)
+        mock_rgb_src.profile = {"crs": "EPSG:32632"}
+        mock_rgb_src.read.return_value = rgb_data
+        mock_rgb_src.window_transform.return_value = rasterio.Affine(
+            10, 0, 600000, 0, -10, 5600000
+        )
+        mock_rgb_src.__enter__.return_value = mock_rgb_src
+
+        # First call is for SCL, second for RGB
+        mock_rasterio_open.side_effect = [mock_scl_src, mock_rgb_src]
+
+        with patch(
+            "skyglass_backend.services.scene_processing.rasterio.windows.from_bounds"
+        ) as mock_from_bounds:
+            mock_window = MagicMock()
+            mock_window.height = 100
+            mock_window.width = 100
+            mock_from_bounds.return_value = mock_window
+
+            with patch(
+                "skyglass_backend.services.scene_processing.MemoryFile"
+            ) as mock_memfile_class:
+                mock_memfile_instance = MagicMock()
+                mock_memfile_instance.read.return_value = b"test-data"
+                mock_memfile_class.return_value.__enter__.return_value = (
+                    mock_memfile_instance
+                )
+                mock_dataset = MagicMock()
+                mock_memfile_instance.open.return_value.__enter__.return_value = (
+                    mock_dataset
+                )
+
+                with patch.object(
+                    scene_processing_service,
+                    "_resize_png",
+                    side_effect=lambda buf, _: buf,
+                ):
+                    mock_session = MagicMock()
+                    scene_processing_service.process_scene(
+                        session=mock_session, monitoring=monitoring, scene=scene
+                    )
+
+                    # Verify scene is not ignored
+                    assert scene.ignored == False
+                    assert scene.processed == True
+                    assert scene.cloud_cover is not None
+                    assert scene.cloud_cover < 20.0
+
+                    # Verify rasterio.open was called twice (SCL + RGB)
+                    assert mock_rasterio_open.call_count == 2
+
+    @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
+    @patch("skyglass_backend.services.scene_processing.rasterio.open")
+    def test_scene_not_ignored_when_max_cloud_cover_not_set(
+        self,
+        mock_rasterio_open,
+        mock_sign,
+        scene_processing_service,
+        mock_s3_client,
+        sample_aoi_wkt,
+        sample_monitoring_aoi_id,
+        sample_image_id,
+    ):
+        """Test that scene is processed when max_cloud_cover is None (no filtering)."""
+        geom = wkt.loads(sample_aoi_wkt)
+        scene = Scene(
+            id=sample_image_id,
+            image_id=sample_image_id,
+            monitoring_aoi_id=sample_monitoring_aoi_id,
+            url="https://example.com/image.tif",
+            geometry=from_shape(geom, srid=4326),
+        )
+
+        scene.monitoring_aoi = MagicMock()
+        scene.monitoring_aoi.geometry_shape = geom
+        scene.image = MagicMock()
+        scene.image.url = "https://example.com/image.tif"
+        scene.image.scl_url = "https://example.com/scl.tif"
+
+        monitoring = MagicMock()
+        monitoring.max_cloud_cover = None  # No cloud cover threshold
+
+        mock_sign.return_value = "https://signed.example.com/image.tif"
+
+        # Create SCL data with high (80%) cloud cover
+        scl_data = np.zeros((1, 100, 100), dtype=np.uint8)
+        scl_data[0, :80, :] = 9  # 80% cloud
+        scl_data[0, 80:, :] = 4  # 20% vegetation
+
+        rgb_data = np.zeros((3, 50, 50), dtype=np.uint8)
+
+        mock_scl_src = MagicMock()
+        mock_scl_src.crs = "EPSG:32632"
+        mock_scl_src.transform = rasterio.Affine(10, 0, 600000, 0, -10, 5600000)
+        mock_scl_src.read.return_value = scl_data
+        mock_scl_src.__enter__.return_value = mock_scl_src
+
+        mock_rgb_src = MagicMock()
+        mock_rgb_src.crs = "EPSG:32632"
+        mock_rgb_src.transform = rasterio.Affine(10, 0, 600000, 0, -10, 5600000)
+        mock_rgb_src.profile = {"crs": "EPSG:32632"}
+        mock_rgb_src.read.return_value = rgb_data
+        mock_rgb_src.window_transform.return_value = rasterio.Affine(
+            10, 0, 600000, 0, -10, 5600000
+        )
+        mock_rgb_src.__enter__.return_value = mock_rgb_src
+
+        mock_rasterio_open.side_effect = [mock_scl_src, mock_rgb_src]
+
+        with patch(
+            "skyglass_backend.services.scene_processing.rasterio.windows.from_bounds"
+        ) as mock_from_bounds:
+            mock_window = MagicMock()
+            mock_window.height = 100
+            mock_window.width = 100
+            mock_from_bounds.return_value = mock_window
+
+            with patch(
+                "skyglass_backend.services.scene_processing.MemoryFile"
+            ) as mock_memfile_class:
+                mock_memfile_instance = MagicMock()
+                mock_memfile_instance.read.return_value = b"test-data"
+                mock_memfile_class.return_value.__enter__.return_value = (
+                    mock_memfile_instance
+                )
+                mock_dataset = MagicMock()
+                mock_memfile_instance.open.return_value.__enter__.return_value = (
+                    mock_dataset
+                )
+
+                with patch.object(
+                    scene_processing_service,
+                    "_resize_png",
+                    side_effect=lambda buf, _: buf,
+                ):
+                    mock_session = MagicMock()
+                    scene_processing_service.process_scene(
+                        session=mock_session, monitoring=monitoring, scene=scene
+                    )
+
+                    # Verify scene is NOT ignored even with high cloud cover
+                    assert scene.ignored == False
+                    assert scene.processed == True
+                    assert scene.cloud_cover == 80.0
+
+    @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
+    @patch("skyglass_backend.services.scene_processing.rasterio.open")
+    def test_scene_not_ignored_when_cloud_cover_unavailable(
+        self,
+        mock_rasterio_open,
+        mock_sign,
+        scene_processing_service,
+        mock_s3_client,
+        sample_aoi_wkt,
+        sample_monitoring_aoi_id,
+        sample_image_id,
+    ):
+        """Test that scene is processed when cloud cover cannot be determined (no SCL)."""
+        geom = wkt.loads(sample_aoi_wkt)
+        scene = Scene(
+            id=sample_image_id,
+            image_id=sample_image_id,
+            monitoring_aoi_id=sample_monitoring_aoi_id,
+            url="https://example.com/image.tif",
+            geometry=from_shape(geom, srid=4326),
+        )
+
+        scene.monitoring_aoi = MagicMock()
+        scene.monitoring_aoi.geometry_shape = geom
+        scene.image = MagicMock()
+        scene.image.url = "https://example.com/image.tif"
+        scene.image.scl_url = None  # No SCL URL available
+
+        monitoring = MagicMock()
+        monitoring.max_cloud_cover = 20.0  # Threshold set but can't be checked
+
+        mock_sign.return_value = "https://signed.example.com/image.tif"
+
+        rgb_data = np.zeros((3, 50, 50), dtype=np.uint8)
+
+        mock_rgb_src = MagicMock()
+        mock_rgb_src.crs = "EPSG:32632"
+        mock_rgb_src.transform = rasterio.Affine(10, 0, 600000, 0, -10, 5600000)
+        mock_rgb_src.profile = {"crs": "EPSG:32632"}
+        mock_rgb_src.read.return_value = rgb_data
+        mock_rgb_src.window_transform.return_value = rasterio.Affine(
+            10, 0, 600000, 0, -10, 5600000
+        )
+        mock_rgb_src.__enter__.return_value = mock_rgb_src
+
+        mock_rasterio_open.return_value = mock_rgb_src
+
+        with patch(
+            "skyglass_backend.services.scene_processing.rasterio.windows.from_bounds"
+        ) as mock_from_bounds:
+            mock_window = MagicMock()
+            mock_window.height = 50
+            mock_window.width = 50
+            mock_from_bounds.return_value = mock_window
+
+            with patch(
+                "skyglass_backend.services.scene_processing.MemoryFile"
+            ) as mock_memfile_class:
+                mock_memfile_instance = MagicMock()
+                mock_memfile_instance.read.return_value = b"test-data"
+                mock_memfile_class.return_value.__enter__.return_value = (
+                    mock_memfile_instance
+                )
+                mock_dataset = MagicMock()
+                mock_memfile_instance.open.return_value.__enter__.return_value = (
+                    mock_dataset
+                )
+
+                with patch.object(
+                    scene_processing_service,
+                    "_resize_png",
+                    side_effect=lambda buf, _: buf,
+                ):
+                    mock_session = MagicMock()
+                    scene_processing_service.process_scene(
+                        session=mock_session, monitoring=monitoring, scene=scene
+                    )
+
+                    # Verify scene is NOT ignored when cloud cover is None
+                    assert scene.ignored == False
+                    assert scene.processed == True
+                    assert scene.cloud_cover is None
+
+    @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
+    @patch("skyglass_backend.services.scene_processing.rasterio.open")
+    def test_scene_ignored_at_exact_threshold(
+        self,
+        mock_rasterio_open,
+        mock_sign,
+        scene_processing_service,
+        sample_aoi_wkt,
+        sample_monitoring_aoi_id,
+        sample_image_id,
+    ):
+        """Test edge case where cloud cover equals exactly the threshold."""
+        geom = wkt.loads(sample_aoi_wkt)
+        scene = Scene(
+            id=sample_image_id,
+            image_id=sample_image_id,
+            monitoring_aoi_id=sample_monitoring_aoi_id,
+            url="https://example.com/image.tif",
+            geometry=from_shape(geom, srid=4326),
+        )
+
+        scene.monitoring_aoi = MagicMock()
+        scene.monitoring_aoi.geometry_shape = geom
+        scene.image = MagicMock()
+        scene.image.url = "https://example.com/image.tif"
+        scene.image.scl_url = "https://example.com/scl.tif"
+
+        monitoring = MagicMock()
+        monitoring.max_cloud_cover = 50.0  # Exactly 50% threshold
+
+        mock_sign.return_value = "https://signed.example.com/scl.tif"
+
+        # Mock to return exactly 50% cloud cover
+        with (
+            patch.object(
+                scene_processing_service,
+                "_get_scene_cloud_data_cover",
+                return_value=(50.0, 95.0),
+            ),
+            patch.object(
+                scene_processing_service, "_fetch_raster"
+            ) as mock_fetch_raster,
+        ):
+            mock_fetch_raster.return_value = (
+                np.zeros((3, 50, 50), dtype=np.uint8),
+                {"crs": "EPSG:32632"},
+            )
+
+            with (
+                patch.object(
+                    scene_processing_service,
+                    "_raster_to_png_with_aoi",
+                    return_value=BytesIO(b"test"),
+                ),
+                patch.object(
+                    scene_processing_service,
+                    "_upload_to_s3",
+                    return_value="s3://bucket/path.png",
+                ),
+            ):
+                mock_session = MagicMock()
+                scene_processing_service.process_scene(
+                    session=mock_session, monitoring=monitoring, scene=scene
+                )
+
+                # At exact threshold, scene should NOT be ignored (only > threshold)
+                assert scene.ignored == False
+                assert scene.processed == True
+
+    @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
+    @patch("skyglass_backend.services.scene_processing.rasterio.open")
+    def test_scene_ignored_just_above_threshold(
+        self,
+        mock_rasterio_open,
+        mock_sign,
+        scene_processing_service,
+        sample_aoi_wkt,
+        sample_monitoring_aoi_id,
+        sample_image_id,
+    ):
+        """Test that scene just above threshold is ignored."""
+        geom = wkt.loads(sample_aoi_wkt)
+        scene = Scene(
+            id=sample_image_id,
+            image_id=sample_image_id,
+            monitoring_aoi_id=sample_monitoring_aoi_id,
+            url="https://example.com/image.tif",
+            geometry=from_shape(geom, srid=4326),
+        )
+
+        scene.monitoring_aoi = MagicMock()
+        scene.monitoring_aoi.geometry_shape = geom
+        scene.image = MagicMock()
+        scene.image.url = "https://example.com/image.tif"
+        scene.image.scl_url = "https://example.com/scl.tif"
+
+        monitoring = MagicMock()
+        monitoring.max_cloud_cover = 50.0
+
+        # Mock to return just above threshold
+        with patch.object(
+            scene_processing_service,
+            "_get_scene_cloud_data_cover",
+            return_value=(50.01, 95.0),
+        ):
+            mock_session = MagicMock()
+            scene_processing_service.process_scene(
+                session=mock_session, monitoring=monitoring, scene=scene
+            )
+
+            # Just above threshold should be ignored
+            assert scene.ignored == True
+            assert scene.processed == False
+            mock_session.flush.assert_called_once()

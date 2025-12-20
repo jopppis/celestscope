@@ -293,11 +293,12 @@ class SchedulerService:
         start_datetime = end_datetime - timedelta(days=IMAGERY_LOOKBACK_DAYS)
 
         for aoi in monitoring.aois:
-            self._process_aoi(session, aoi, start_datetime, end_datetime)
+            self._process_aoi(session, monitoring, aoi, start_datetime, end_datetime)
 
     def _process_aoi(
         self,
         session: Session,
+        monitoring: Monitoring,
         aoi: MonitoringAOI,
         start_datetime: datetime,
         end_datetime: datetime,
@@ -306,6 +307,7 @@ class SchedulerService:
 
         Args:
             session: Database session.
+            monitoring: Monitoring to process.
             aoi: AOI to process.
             start_datetime: Start of time range to search.
             end_datetime: End of time range to search.
@@ -325,7 +327,7 @@ class SchedulerService:
             logger.info(f"Found {len(images)} images for AOI {aoi.id}")
 
             for image in images:
-                self._process_image_for_aoi(session, image, aoi)
+                self._process_image_for_aoi(session, image, monitoring, aoi)
 
         except Exception:
             logger.exception(f"Error processing AOI {aoi.id}")
@@ -379,6 +381,7 @@ class SchedulerService:
         self,
         session: Session,
         image_create: ImageCreate,
+        monitoring: Monitoring,
         aoi: MonitoringAOI,
     ) -> None:
         """Process an image by creating/updating Image and creating Scene for an AOI.
@@ -386,6 +389,7 @@ class SchedulerService:
         Args:
             session: Database session.
             image_create: Image creation model from STAC search.
+            monitoring: Monitoring that owns this AOI.
             aoi: Monitoring AOI to process.
         """
         # get image
@@ -398,15 +402,19 @@ class SchedulerService:
 
         # get scene
         scene = self._add_or_get_scene(session, image, aoi)
-        if scene.processed:
+        if scene.processed or scene.ignored:
             logger.debug(
-                f"Processed scene already exists for image {image.product_id} and AOI {aoi.id}"
+                f"Processed or ignored scene already exists for image {image.product_id} and AOI {aoi.id}"
             )
             return
 
         # process scene
-        self.scene_processing_service.process_scene(session, scene)
+        self.scene_processing_service.process_scene(session, monitoring, scene)
         logger.info(f"Processed scene {scene.id}")
+
+        if scene.ignored:
+            logger.info(f"Scene {scene.id} ignored, skipping interpretation")
+            return
 
         # interpret scene
         interpretation = self.interpretation_service.interpret_scene(session, scene)
