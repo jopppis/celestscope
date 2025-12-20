@@ -189,7 +189,7 @@ const DrawingModeCard = ({
           </Button>
           <Button
             size="sm"
-            colorPalette="green"
+            variant={"accent" as any}
             onClick={() => createAOIMutation.mutate()}
             loading={createAOIMutation.isPending}
             disabled={!canAdd}

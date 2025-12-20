@@ -1,0 +1,176 @@
+/* MapboxDraw Control Button Styling */
+
+/* Base button styling - make them larger and more visible */
+.mapbox-gl-draw_ctrl-draw-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  background-color: white;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mapbox-gl-draw_ctrl-draw-btn:hover {
+  background-color: #f9fafb;
+  border-color: #3b82f6;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
+}
+
+/* Active/selected button styling - bright blue background */
+.mapbox-gl-draw_ctrl-draw-btn.active {
+  background-color: #3b82f6;
+  border-color: #2563eb;
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+}
+
+.mapbox-gl-draw_ctrl-draw-btn.active:hover {
+  background-color: #2563eb;
+  border-color: #1d4ed8;
+}
+
+/* Icon sizing - make SVG icons larger */
+.mapbox-gl-draw_ctrl-draw-btn svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+/* Polygon button - use blue color scheme */
+.mapbox-gl-draw_polygon {
+  color: #3b82f6;
+}
+
+.mapbox-gl-draw_polygon.active {
+  color: white;
+}
+
+.mapbox-gl-draw_polygon.active svg {
+  color: white;
+}
+
+.mapbox-gl-draw_polygon.active svg path {
+  stroke: white;
+  fill: none;
+}
+
+.mapbox-gl-draw_polygon svg {
+  color: #3b82f6;
+}
+
+.mapbox-gl-draw_polygon svg path {
+  stroke: #3b82f6;
+  fill: none;
+}
+
+.mapbox-gl-draw_polygon:hover {
+  color: #2563eb;
+}
+
+.mapbox-gl-draw_polygon:hover svg {
+  color: #2563eb;
+}
+
+.mapbox-gl-draw_polygon:hover svg path {
+  stroke: #2563eb;
+}
+
+/* Trash button - use red color scheme */
+.mapbox-gl-draw_trash {
+  color: #ef4444;
+}
+
+.mapbox-gl-draw_trash.active {
+  color: white;
+  background-color: #ef4444;
+  border-color: #dc2626;
+}
+
+.mapbox-gl-draw_trash.active:hover {
+  background-color: #dc2626;
+  border-color: #b91c1c;
+}
+
+.mapbox-gl-draw_trash svg {
+  color: #ef4444;
+}
+
+.mapbox-gl-draw_trash svg path {
+  stroke: #ef4444;
+  fill: none;
+}
+
+.mapbox-gl-draw_trash.active svg {
+  color: white;
+}
+
+.mapbox-gl-draw_trash.active svg path {
+  stroke: white;
+  fill: none;
+}
+
+.mapbox-gl-draw_trash:hover {
+  color: #dc2626;
+  border-color: #ef4444;
+}
+
+.mapbox-gl-draw_trash:hover svg {
+  color: #dc2626;
+}
+
+.mapbox-gl-draw_trash:hover svg path {
+  stroke: #dc2626;
+}
+
+/* Control group container */
+.mapbox-gl-draw_ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background-color: rgba(255, 255, 255, 0.95);
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .mapbox-gl-draw_ctrl-draw-btn {
+    background-color: #1f2937;
+    border-color: #374151;
+    color: #f3f4f6;
+  }
+
+  .mapbox-gl-draw_ctrl-draw-btn:hover {
+    background-color: #374151;
+    border-color: #3b82f6;
+  }
+
+  .mapbox-gl-draw_ctrl-group {
+    background-color: rgba(31, 41, 55, 0.95);
+  }
+
+  .mapbox-gl-draw_polygon svg {
+    color: #60a5fa;
+  }
+
+  .mapbox-gl-draw_polygon svg path {
+    stroke: #60a5fa;
+  }
+
+  .mapbox-gl-draw_trash svg {
+    color: #f87171;
+  }
+
+  .mapbox-gl-draw_trash svg path {
+    stroke: #f87171;
+  }
+}

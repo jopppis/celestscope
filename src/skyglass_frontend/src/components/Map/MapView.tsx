@@ -2,6 +2,7 @@ import { Box } from "@chakra-ui/react"
 import MapboxDraw from "@mapbox/mapbox-gl-draw"
 import type { ScenePublicWithRelations } from "@/client"
 import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css"
+import "./MapDrawStyles.css"
 import type { Feature, Polygon } from "geojson"
 import { type StyleItem, StyleSwitcherControl } from "map-gl-style-switcher"
 import "map-gl-style-switcher/dist/map-gl-style-switcher.css"
@@ -501,7 +502,7 @@ const MapView = ({
         positionOptions: {
           enableHighAccuracy: true,
         },
-        trackUserLocation: true,
+        trackUserLocation: false,
       }),
       "top-right"
     )
