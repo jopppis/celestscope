@@ -5,10 +5,11 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
-from sqlmodel import col, func, select
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
+from sqlmodel import Session, col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SchedulerDep, SessionDep
+from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import Interpretation, Message, MonitoringAOI, Scene
 from skyglass_backend.models.export_audit import DataExport, ExportType
 from skyglass_backend.models.export_responses import MonitoringExport
@@ -64,6 +65,7 @@ def create_monitoring(
     monitoring_in: MonitoringCreate,
     current_user: CurrentUser,
     scheduler: SchedulerDep,
+    background_tasks: BackgroundTasks,
 ) -> Monitoring:
     """Create a new monitoring for satellite imagery analysis.
 
@@ -76,6 +78,7 @@ def create_monitoring(
         monitoring_in: Monitoring configuration including name, description, type, and definition.
         current_user: Authenticated user creating the monitoring.
         scheduler: Scheduler service for triggering immediate processing.
+        background_tasks: FastAPI background tasks for async processing.
 
     Returns:
         MonitoringPublic: Created monitoring with generated ID and timestamps.
@@ -97,16 +100,49 @@ def create_monitoring(
     session.refresh(monitoring)
 
     if scheduler and monitoring.active:
-        try:
-            scheduler.process_monitoring(session, monitoring)
-            session.commit()
-        except Exception:
-            logger.exception(
-                f"Error processing monitoring {monitoring.id} after creation"
-            )
-            session.rollback()
+        background_tasks.add_task(
+            _process_monitoring_background,
+            monitoring_id=monitoring.id,
+            scheduler=scheduler,
+        )
 
     return monitoring
+
+
+def _process_monitoring_background(
+    monitoring_id: uuid.UUID, scheduler: SchedulerDep
+) -> None:
+    """Process a monitoring in the background after creation.
+
+    This function runs as a FastAPI background task to avoid blocking the
+    HTTP response when creating a monitoring.
+
+    Args:
+        monitoring_id: UUID of the monitoring to process.
+        scheduler: Scheduler service for processing.
+    """
+    if not scheduler:
+        logger.warning(
+            f"Scheduler not available, skipping background processing of monitoring {monitoring_id}"
+        )
+        return
+
+    try:
+        with Session(get_engine()) as session:
+            monitoring = session.get(Monitoring, monitoring_id)
+            if monitoring:
+                logger.info(
+                    f"Background processing monitoring {monitoring_id} after creation"
+                )
+                scheduler.process_monitoring(session, monitoring)
+                session.commit()
+                logger.info(
+                    f"Completed background processing of monitoring {monitoring_id}"
+                )
+    except Exception:
+        logger.exception(
+            f"Error processing monitoring {monitoring_id} in background task"
+        )
 
 
 @router.get("/")
