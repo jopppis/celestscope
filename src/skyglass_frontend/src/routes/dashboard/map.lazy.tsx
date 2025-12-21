@@ -196,7 +196,7 @@ function MapPage() {
             initialCenter={initialCenter}
             initialZoom={initialZoom}
             initialLayer={initialLayer}
-            height="calc(100vh - 250px)"
+            height="calc(100vh - 150px)"
             onMapLoad={setMapInstance}
             onMapMove={handleMapMove}
             onLayerChange={handleLayerChange}
