@@ -1,6 +1,7 @@
 """Monitoring handling module."""
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
@@ -22,8 +23,33 @@ from skyglass_backend.models.monitoring import (
 )
 from skyglass_backend.models.monitoring_aoi import MonitoringAOIPublic
 from skyglass_backend.models.scene import ScenePublic
+from skyglass_backend.models.user import UserRole
 
 router = APIRouter(prefix="/monitorings", tags=["monitorings"])
+
+
+def validate_monitoring_start_time(
+    start_time: datetime | None, current_user: CurrentUser
+) -> None:
+    """Validate monitoring start time based on user role.
+
+    Free users: max 7 days back.
+    Pro/Enterprise users: max 30 days back.
+    Admins: unlimited.
+    """
+    if not start_time or current_user.is_admin:
+        return
+
+    now = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    max_days = 7 if current_user.role == UserRole.FREE else 30
+    min_start_time = now - timedelta(days=max_days)
+
+    if start_time < min_start_time:
+        role_name = "Free" if current_user.role == UserRole.FREE else "Pro/Enterprise"
+        raise HTTPException(
+            status_code=400,
+            detail=f"{role_name} users can only monitor up to {max_days} days in the past.",
+        )
 
 
 @router.post("/", response_model=MonitoringPublic)
@@ -52,6 +78,8 @@ def create_monitoring(
             status_code=403,
             detail="Not allowed to create monitoring for another user",
         )
+
+    validate_monitoring_start_time(monitoring_in.monitoring_start_time, current_user)
 
     monitoring = Monitoring.model_validate(monitoring_in)
     session.add(monitoring)

@@ -541,6 +541,19 @@ export const MonitoringCreateSchema = {
             title: 'Max Cloud Cover',
             description: 'Maximum cloud cover percentage (0-100) to filter images'
         },
+        monitoring_start_time: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monitoring Start Time',
+            description: 'Earliest time to start monitoring'
+        },
         user_id: {
             type: 'string',
             format: 'uuid',
@@ -639,6 +652,19 @@ export const MonitoringPublicSchema = {
             title: 'Max Cloud Cover',
             description: 'Maximum cloud cover percentage (0-100) to filter images'
         },
+        monitoring_start_time: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monitoring Start Time',
+            description: 'Earliest time to start monitoring'
+        },
         id: {
             type: 'string',
             format: 'uuid',
@@ -718,6 +744,19 @@ export const MonitoringPublicWithRelationsSchema = {
             ],
             title: 'Max Cloud Cover',
             description: 'Maximum cloud cover percentage (0-100) to filter images'
+        },
+        monitoring_start_time: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monitoring Start Time',
+            description: 'Earliest time to start monitoring'
         },
         id: {
             type: 'string',

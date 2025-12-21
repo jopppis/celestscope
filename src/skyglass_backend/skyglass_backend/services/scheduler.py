@@ -290,10 +290,38 @@ class SchedulerService:
         )
 
         end_datetime = datetime.now(UTC)
-        start_datetime = end_datetime - timedelta(days=IMAGERY_LOOKBACK_DAYS)
 
         for aoi in monitoring.aois:
+            start_datetime = self._get_search_start_datetime(
+                monitoring, aoi, end_datetime
+            )
             self._process_aoi(session, monitoring, aoi, start_datetime, end_datetime)
+
+    def _get_search_start_datetime(
+        self, monitoring: Monitoring, aoi: MonitoringAOI, end_datetime: datetime
+    ) -> datetime:
+        """Calculate the start datetime for image search.
+
+        Args:
+            monitoring: Monitoring object.
+            aoi: AOI object.
+            end_datetime: The end datetime for image search (usually now).
+
+        Returns:
+            The start datetime for image search.
+        """
+        lookback_limit = end_datetime - timedelta(days=IMAGERY_LOOKBACK_DAYS)
+        if not monitoring.monitoring_start_time:
+            # no start time set, look for last week but not before monitoring was created
+            return max(monitoring.created_at, lookback_limit)
+
+        if aoi.scenes:
+            # the monitoring has already started, no need to look back beyond newest images
+            # but do not look back beyond the monitoring start time
+            return max(monitoring.monitoring_start_time, lookback_limit)
+
+        # the monitoring has not started yet, look back to the monitoring start time
+        return monitoring.monitoring_start_time
 
     def _process_aoi(
         self,

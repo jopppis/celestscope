@@ -32,6 +32,11 @@ class MonitoringBase(SQLModel):
         le=100.0,
         description="Maximum cloud cover percentage (0-100) to filter images",
     )
+    monitoring_start_time: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+        description="Earliest time to start monitoring",
+    )
 
 
 class MonitoringCreate(MonitoringBase):

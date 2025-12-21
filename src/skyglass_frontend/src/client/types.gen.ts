@@ -139,6 +139,10 @@ export type MonitoringCreate = {
      * Maximum cloud cover percentage (0-100) to filter images
      */
     max_cloud_cover?: (number | null);
+    /**
+     * Earliest time to start monitoring
+     */
+    monitoring_start_time?: (string | null);
     user_id: string;
 };
 
@@ -165,6 +169,10 @@ export type MonitoringPublic = {
      * Maximum cloud cover percentage (0-100) to filter images
      */
     max_cloud_cover?: (number | null);
+    /**
+     * Earliest time to start monitoring
+     */
+    monitoring_start_time?: (string | null);
     id: string;
     user_id: string;
     created_at: string;
@@ -184,6 +192,10 @@ export type MonitoringPublicWithRelations = {
      * Maximum cloud cover percentage (0-100) to filter images
      */
     max_cloud_cover?: (number | null);
+    /**
+     * Earliest time to start monitoring
+     */
+    monitoring_start_time?: (string | null);
     id: string;
     user_id: string;
     created_at: string;

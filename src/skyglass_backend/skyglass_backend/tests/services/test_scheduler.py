@@ -1,7 +1,7 @@
 """Tests for the scheduler service."""
 
 from collections.abc import Generator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock, patch
 
 import pytest
@@ -116,6 +116,11 @@ def test_process_active_monitorings_with_monitoring(
     scheduler_service.stac_client.search_images.return_value = [image_create]
 
     scheduler_service.notification_service.send_alert_notification = Mock()
+
+    # Set monitoring created_at to be old enough so that lookback_limit (7 days) is used
+    test_monitoring.created_at = datetime.now(UTC) - timedelta(days=10)
+    db_session.add(test_monitoring)
+    db_session.commit()
 
     scheduler_service.process_active_monitorings()
 
@@ -708,3 +713,70 @@ def test_send_pending_notification_digests_error_handling(
     scheduler_service.send_pending_notification_digests(db_session)
 
     assert call_count == 2
+
+
+def test_get_search_start_datetime_no_start_time_created_after_lookback(
+    scheduler_service: SchedulerService,
+):
+    """Test when no monitoring start time is set and created_at is after lookback."""
+    end_datetime = datetime(2023, 1, 10, tzinfo=UTC)
+    created_at = datetime(2023, 1, 4, tzinfo=UTC)
+    monitoring = Mock(monitoring_start_time=None, created_at=created_at)
+    aoi = Mock(scenes=[])
+
+    result = scheduler_service._get_search_start_datetime(monitoring, aoi, end_datetime)
+    assert result == created_at
+
+
+def test_get_search_start_datetime_no_start_time_created_before_lookback(
+    scheduler_service: SchedulerService,
+):
+    """Test when no monitoring start time is set and created_at is before lookback."""
+    end_datetime = datetime(2023, 1, 10, tzinfo=UTC)
+    lookback_limit = end_datetime - timedelta(days=7)  # 2023-01-03
+    created_at = datetime(2023, 1, 2, tzinfo=UTC)
+    monitoring = Mock(monitoring_start_time=None, created_at=created_at)
+    aoi = Mock(scenes=[])
+
+    result = scheduler_service._get_search_start_datetime(monitoring, aoi, end_datetime)
+    assert result == lookback_limit
+
+
+def test_get_search_start_datetime_with_start_time_and_scenes_start_after_lookback(
+    scheduler_service: SchedulerService,
+):
+    """Test when start time is set, scenes exist, and start time is after lookback."""
+    end_datetime = datetime(2023, 1, 10, tzinfo=UTC)
+    monitoring_start_time = datetime(2023, 1, 4, tzinfo=UTC)
+    monitoring = Mock(monitoring_start_time=monitoring_start_time)
+    aoi = Mock(scenes=[Mock()])
+
+    result = scheduler_service._get_search_start_datetime(monitoring, aoi, end_datetime)
+    assert result == monitoring_start_time
+
+
+def test_get_search_start_datetime_with_start_time_and_scenes_start_before_lookback(
+    scheduler_service: SchedulerService,
+):
+    """Test when start time is set, scenes exist, and start time is before lookback."""
+    end_datetime = datetime(2023, 1, 10, tzinfo=UTC)
+    lookback_limit = end_datetime - timedelta(days=7)  # 2023-01-03
+    monitoring_start_time = datetime(2023, 1, 2, tzinfo=UTC)
+    monitoring = Mock(monitoring_start_time=monitoring_start_time)
+    aoi = Mock(scenes=[Mock()])
+
+    result = scheduler_service._get_search_start_datetime(monitoring, aoi, end_datetime)
+    assert result == lookback_limit
+
+
+def test_get_search_start_datetime_with_start_time_no_scenes(
+    scheduler_service: SchedulerService,
+):
+    """Test when start time is set but no scenes exist."""
+    end_datetime = datetime(2023, 1, 10, tzinfo=UTC)
+    monitoring_start_time = datetime(2023, 1, 2, tzinfo=UTC)
+    monitoring = Mock(monitoring_start_time=monitoring_start_time)
+    aoi = Mock(scenes=[])
+
+    result = scheduler_service._get_search_start_datetime(monitoring, aoi, end_datetime)
+    assert result == monitoring_start_time

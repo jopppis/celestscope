@@ -1,6 +1,7 @@
 """Tests for monitoring API routes."""
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, func, select
@@ -714,3 +715,414 @@ def test_monitoring_export_creates_audit_record(
     assert data_export.scenes_count == 1
     assert data_export.interpretations_count == 1
     assert data_export.notifications_count == 0
+
+
+def test_validate_monitoring_start_time_free_user_valid(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test valid start time for free user (up to 7 days)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    valid_start_time = datetime.now(UTC) - timedelta(days=6)
+    data = {
+        "user_id": str(user.id),
+        "name": "Valid Free Monitoring",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_start_time": valid_start_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_validate_monitoring_start_time_free_user_invalid(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test invalid start time for free user (more than 7 days)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    invalid_start_time = datetime.now(UTC) - timedelta(days=8)
+    data = {
+        "user_id": str(user.id),
+        "name": "Invalid Free Monitoring",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_start_time": invalid_start_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 400
+    assert "Free users can only monitor up to 7 days in the past" in r.json()["detail"]
+
+
+def test_validate_monitoring_start_time_pro_user_valid(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test valid start time for pro user (up to 30 days)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.PRO,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    valid_start_time = datetime.now(UTC) - timedelta(days=25)
+    data = {
+        "user_id": str(user.id),
+        "name": "Valid Pro Monitoring",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_start_time": valid_start_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_validate_monitoring_start_time_pro_user_invalid(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test invalid start time for pro user (more than 30 days)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.PRO,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    invalid_start_time = datetime.now(UTC) - timedelta(days=32)
+    data = {
+        "user_id": str(user.id),
+        "name": "Invalid Pro Monitoring",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_start_time": invalid_start_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 400
+    assert (
+        "Pro/Enterprise users can only monitor up to 30 days in the past"
+        in r.json()["detail"]
+    )
+
+
+def test_validate_monitoring_start_time_admin_unlimited(
+    client: TestClient, db_session: Session, superuser_token_headers: dict[str, str]
+) -> None:
+    """Test that admins have unlimited lookback."""
+    user_query = select(User).where(User.role == UserRole.ADMIN)
+    admin = db_session.exec(user_query).first()
+    assert admin
+
+    very_old_start_time = datetime.now(UTC) - timedelta(days=100)
+    data = {
+        "user_id": str(admin.id),
+        "name": "Admin Unlimited Monitoring",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_start_time": very_old_start_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=superuser_token_headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_validate_monitoring_start_time_free_user_boundary(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test free user with exactly 7 days back (boundary case - should pass)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    boundary_start_time = datetime.now(UTC) - timedelta(days=7)
+    data = {
+        "user_id": str(user.id),
+        "name": "Boundary Free Monitoring",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_start_time": boundary_start_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_validate_monitoring_start_time_pro_user_boundary(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test pro user with exactly 30 days back (boundary case - should pass)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.PRO,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    boundary_start_time = datetime.now(UTC) - timedelta(days=30)
+    data = {
+        "user_id": str(user.id),
+        "name": "Boundary Pro Monitoring",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_start_time": boundary_start_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_validate_monitoring_start_time_enterprise_user_valid(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test enterprise user with valid start time (should be treated like Pro)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.ENTERPRISE,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    valid_start_time = datetime.now(UTC) - timedelta(days=25)
+    data = {
+        "user_id": str(user.id),
+        "name": "Valid Enterprise Monitoring",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_start_time": valid_start_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_validate_monitoring_start_time_enterprise_user_invalid(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test enterprise user with invalid start time (should be treated like Pro)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.ENTERPRISE,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    invalid_start_time = datetime.now(UTC) - timedelta(days=32)
+    data = {
+        "user_id": str(user.id),
+        "name": "Invalid Enterprise Monitoring",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_start_time": invalid_start_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 400
+    assert (
+        "Pro/Enterprise users can only monitor up to 30 days in the past"
+        in r.json()["detail"]
+    )
+
+
+def test_validate_monitoring_start_time_free_user_none(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test free user with None start_time (should pass)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "user_id": str(user.id),
+        "name": "Free Monitoring No Start Time",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_validate_monitoring_start_time_pro_user_none(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test pro user with None start_time (should pass)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.PRO,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "user_id": str(user.id),
+        "name": "Pro Monitoring No Start Time",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_validate_monitoring_start_time_enterprise_user_none(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test enterprise user with None start_time (should pass)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.ENTERPRISE,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "user_id": str(user.id),
+        "name": "Enterprise Monitoring No Start Time",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_validate_monitoring_start_time_future_start_time(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test that future start times are allowed (function only checks past limit)."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    future_start_time = datetime.now(UTC) + timedelta(days=10)
+    data = {
+        "user_id": str(user.id),
+        "name": "Future Start Time Monitoring",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_start_time": future_start_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200

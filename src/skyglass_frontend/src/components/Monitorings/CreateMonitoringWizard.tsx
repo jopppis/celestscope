@@ -33,7 +33,13 @@ import type { ApiError } from "@/client/core/ApiError"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
-import { MIN_DEFINITION_LENGTH, MIN_NAME_LENGTH } from "@/utils/monitoring"
+import {
+  getTodayDateFormat,
+  MIN_DEFINITION_LENGTH,
+  MIN_NAME_LENGTH,
+  START_TIME_LIMIT_FREE_DAYS,
+  START_TIME_LIMIT_PRO_DAYS,
+} from "@/utils/monitoring"
 import { calculateFormattedArea, validateAOIArea } from "@/utils/monitoringArea"
 import {
   DialogBody,
@@ -55,6 +61,7 @@ interface WizardFormData {
   monitoring_definition: string
   aoi_name: string
   max_cloud_cover: number | null | undefined
+  monitoring_start_time: string | null | undefined
 }
 
 interface CreateMonitoringWizardProps {
@@ -66,6 +73,16 @@ interface CreateMonitoringWizardProps {
 }
 
 const STEPS = ["Basic Info", "Monitoring Type", "Draw AOI", "Review"]
+
+const getInitialValues = (): WizardFormData => ({
+  name: "",
+  description: "",
+  monitoring_type: "natural_language",
+  monitoring_definition: "",
+  aoi_name: "",
+  max_cloud_cover: 50,
+  monitoring_start_time: getTodayDateFormat(),
+})
 
 const CreateMonitoringWizard = ({
   isOpen,
@@ -93,14 +110,7 @@ const CreateMonitoringWizard = ({
   } = useForm<WizardFormData>({
     mode: "onChange",
     reValidateMode: "onChange",
-    defaultValues: {
-      name: "",
-      description: "",
-      monitoring_type: "natural_language",
-      monitoring_definition: "",
-      aoi_name: "",
-      max_cloud_cover: 50,
-    },
+    defaultValues: getInitialValues(),
   })
 
   const { data: monitoringTypes } = useQuery({
@@ -129,6 +139,14 @@ const CreateMonitoringWizard = ({
         active: true,
         user_id: user.id,
         max_cloud_cover: data.max_cloud_cover ?? 50,
+        monitoring_start_time: data.monitoring_start_time
+          ? (() => {
+              const [y, m, d] = data.monitoring_start_time
+                .split("-")
+                .map(Number)
+              return new Date(y, m - 1, d).toISOString()
+            })()
+          : null,
       }
 
       const monitoring = await MonitoringsService.createMonitoring({
@@ -172,13 +190,19 @@ const CreateMonitoringWizard = ({
     setCurrentStep(0)
     setAreaError(null)
     onClose()
-    reset()
+    reset(getInitialValues())
   }
 
   useEffect(() => {
     const error = validateAOIArea(drawnGeometry)
     setAreaError(error)
   }, [drawnGeometry])
+
+  useEffect(() => {
+    if (isOpen) {
+      reset(getInitialValues())
+    }
+  }, [isOpen, reset])
 
   useEffect(() => {
     onDrawingModeChange(isOpen && currentStep === 2)
@@ -242,7 +266,7 @@ const CreateMonitoringWizard = ({
           if (!open && !isDrawingStep) handleClose()
         }}
       >
-        <DialogContent>
+        <DialogContent bg="bg" _dark={{ bg: "gray.800" }}>
           <DialogHeader>
             <DialogTitle>Create New Monitoring</DialogTitle>
           </DialogHeader>
@@ -348,6 +372,91 @@ const CreateMonitoringWizard = ({
 
                     {showAdvanced && (
                       <VStack gap={4} align="stretch" mt={4}>
+                        <Field
+                          invalid={!!errors.monitoring_start_time}
+                          errorText={errors.monitoring_start_time?.message}
+                          label="Monitoring Start Time"
+                          helperText="The earliest time to start monitoring for changes. If not set, monitoring will start from now."
+                        >
+                          <Controller
+                            name="monitoring_start_time"
+                            control={control}
+                            rules={{
+                              validate: (value) => {
+                                if (!value || user?.role === "ADMIN")
+                                  return true
+
+                                const [y, m, d] = value.split("-").map(Number)
+                                const selectedDate = new Date(y, m - 1, d)
+                                const now = new Date()
+                                now.setHours(0, 0, 0, 0)
+                                const diffDays =
+                                  (now.getTime() - selectedDate.getTime()) /
+                                  (1000 * 3600 * 24)
+
+                                const limit =
+                                  user?.role === "FREE"
+                                    ? START_TIME_LIMIT_FREE_DAYS
+                                    : START_TIME_LIMIT_PRO_DAYS
+
+                                if (diffDays > limit) {
+                                  return `${user?.role === "FREE" ? "Free" : "Pro/Enterprise"} users can only monitor up to ${limit} days in the past.`
+                                }
+                                return true
+                              },
+                            }}
+                            render={({ field }) => {
+                              const limit =
+                                user?.role === "FREE"
+                                  ? START_TIME_LIMIT_FREE_DAYS
+                                  : user?.role === "ADMIN"
+                                    ? 0
+                                    : START_TIME_LIMIT_PRO_DAYS
+
+                              const minDateStr =
+                                user?.role === "ADMIN"
+                                  ? undefined
+                                  : (() => {
+                                      const d = new Date()
+                                      d.setDate(d.getDate() - limit)
+                                      const year = d.getFullYear()
+                                      const month = String(
+                                        d.getMonth() + 1
+                                      ).padStart(2, "0")
+                                      const day = String(d.getDate()).padStart(
+                                        2,
+                                        "0"
+                                      )
+                                      return `${year}-${month}-${day}`
+                                    })()
+
+                              return (
+                                <Input
+                                  type="date"
+                                  {...field}
+                                  value={field.value ?? ""}
+                                  min={minDateStr}
+                                  onMouseDown={(e) => {
+                                    // Only trigger showPicker for clicks outside the icon area
+                                    // The icon is typically ~30px from the right edge
+                                    const rect =
+                                      e.currentTarget.getBoundingClientRect()
+                                    if (e.clientX < rect.right - 30) {
+                                      e.preventDefault()
+                                      e.currentTarget.showPicker()
+                                    }
+                                    // Let the browser handle icon clicks natively
+                                  }}
+                                  onChange={(e) => {
+                                    field.onChange(e)
+                                    trigger("monitoring_start_time")
+                                  }}
+                                />
+                              )
+                            }}
+                          />
+                        </Field>
+
                         <Field
                           invalid={!!errors.max_cloud_cover}
                           errorText={errors.max_cloud_cover?.message}
@@ -529,6 +638,28 @@ const CreateMonitoringWizard = ({
                         </Box>
                       )}
 
+                      {formValues.monitoring_start_time && (
+                        <Box>
+                          <Text
+                            fontSize="xs"
+                            color="fg.subtle"
+                            fontWeight="semibold"
+                          >
+                            START TIME
+                          </Text>
+                          <Text>
+                            {(() => {
+                              const [y, m, d] = (
+                                formValues.monitoring_start_time || ""
+                              )
+                                .split("-")
+                                .map(Number)
+                              return new Date(y, m - 1, d).toLocaleDateString()
+                            })()}
+                          </Text>
+                        </Box>
+                      )}
+
                       <Box>
                         <Text
                           fontSize="xs"
@@ -598,7 +729,7 @@ const CreateMonitoringWizard = ({
                 </Button>
               ) : (
                 <Button
-                  colorPalette="green"
+                  variant={"accent" as any}
                   onClick={handleSubmit(onSubmit)}
                   loading={createMonitoringMutation.isPending}
                   disabled={!canProceed()}

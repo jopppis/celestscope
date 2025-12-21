@@ -237,6 +237,15 @@ function MonitoringDetail() {
                 ? `${Math.round(monitoring.max_cloud_cover)}%`
                 : "100%"}
             </Text>
+            {monitoring.monitoring_start_time && (
+              <>
+                <Text display={{ base: "none", sm: "block" }}>•</Text>
+                <Text>
+                  Monitoring Start Time:{" "}
+                  {new Date(monitoring.monitoring_start_time).toLocaleString()}
+                </Text>
+              </>
+            )}
           </Flex>
         </VStack>
 
