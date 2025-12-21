@@ -18,6 +18,7 @@ import InfoPanel from "@/components/Map/InfoPanel"
 import type { SelectedFeatures } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
 import { ErrorBoundary } from "@/components/ui/error-boundary"
+import { useMap } from "@/hooks/useMap"
 import {
   calculateBoundsFromGeometries,
   calculateBoundsFromWKT,
@@ -48,6 +49,7 @@ const MonitoringAOIs = ({
     aois: [],
     scenes: [],
   })
+  const { setMapInstance, fitBounds } = useMap()
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString(undefined, {
@@ -96,6 +98,16 @@ const MonitoringAOIs = ({
     setSelectedFeatures({ aois: [], scenes: [] })
   }, [])
 
+  const handleZoomToAOI = useCallback(
+    (geometry: string) => {
+      const bounds = calculateBoundsFromWKT(geometry)
+      if (bounds) {
+        fitBounds(bounds, { padding: 100 })
+      }
+    },
+    [fitBounds]
+  )
+
   const initialBounds = calculateBoundsFromGeometries(mapAOIs)
 
   if (isLoading) {
@@ -119,6 +131,7 @@ const MonitoringAOIs = ({
               initialBounds={initialBounds}
               drawingEnabled={drawingMode}
               drawnGeometry={drawnGeometry}
+              onMapLoad={setMapInstance}
               onGeometryChange={handleGeometryChange}
               onFeaturesSelected={handleFeaturesSelected}
             />
@@ -126,6 +139,7 @@ const MonitoringAOIs = ({
           <InfoPanel
             aois={selectedFeatures.aois}
             scenes={selectedFeatures.scenes}
+            onZoomToAOI={handleZoomToAOI}
             onClose={handleCloseInfoPanel}
           />
           <MapFAB onClick={handleStartDrawing} ariaLabel="Add AOI" />

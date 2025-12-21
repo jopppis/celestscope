@@ -15,6 +15,7 @@ import CreateMonitoringWizard from "@/components/Monitorings/CreateMonitoringWiz
 import MapFAB from "@/components/Monitorings/MapFAB"
 import { useMap } from "@/hooks/useMap"
 import { pushToNavStack } from "@/utils"
+import { calculateBoundsFromWKT } from "@/utils/mapUtils"
 
 export const Route = createLazyFileRoute("/dashboard/map")({
   component: MapPage,
@@ -23,7 +24,7 @@ export const Route = createLazyFileRoute("/dashboard/map")({
 function MapPage() {
   const { createMonitoring, zoom, lat, lng, layer } = Route.useSearch()
   const navigate = useNavigate()
-  const { setMapInstance } = useMap()
+  const { setMapInstance, fitBounds } = useMap()
   const [wizardOpen, setWizardOpen] = useState(false)
   const [drawingEnabled, setDrawingEnabled] = useState(false)
   const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
@@ -166,6 +167,16 @@ function MapPage() {
     [navigate]
   )
 
+  const handleZoomToAOI = useCallback(
+    (geometry: string) => {
+      const bounds = calculateBoundsFromWKT(geometry)
+      if (bounds) {
+        fitBounds(bounds, { padding: 100 })
+      }
+    },
+    [fitBounds]
+  )
+
   return (
     <Container maxW="full">
       <VStack gap={4} align="stretch">
@@ -201,6 +212,7 @@ function MapPage() {
             scenes={selectedFeatures.scenes}
             onAOIClick={handleAOIClick}
             onSceneClick={handleSceneClick}
+            onZoomToAOI={handleZoomToAOI}
             onClose={handleCloseInfoPanel}
           />
           <MapFAB

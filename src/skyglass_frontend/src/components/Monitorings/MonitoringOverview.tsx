@@ -29,7 +29,11 @@ import InfoPanel from "@/components/Map/InfoPanel"
 import type { SelectedFeatures } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
 import useCustomToast from "@/hooks/useCustomToast"
-import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
+import { useMap } from "@/hooks/useMap"
+import {
+  calculateBoundsFromGeometries,
+  calculateBoundsFromWKT,
+} from "@/utils/mapUtils"
 
 interface MonitoringOverviewProps {
   monitoring: MonitoringPublic
@@ -48,6 +52,7 @@ const MonitoringOverview = ({
   })
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
+  const { setMapInstance, fitBounds } = useMap()
 
   const { data: scenes, isLoading: isLoadingScenes } = useQuery({
     queryKey: ["scenes", "monitoring", monitoring.id],
@@ -150,6 +155,16 @@ const MonitoringOverview = ({
     setSelectedFeatures({ aois: [], scenes: [] })
   }, [])
 
+  const handleZoomToAOI = useCallback(
+    (geometry: string) => {
+      const bounds = calculateBoundsFromWKT(geometry)
+      if (bounds) {
+        fitBounds(bounds, { padding: 100 })
+      }
+    },
+    [fitBounds]
+  )
+
   return (
     <VStack align="stretch" gap={6}>
       <SimpleGrid columns={{ base: 1, md: 3 }} gap={4}>
@@ -233,11 +248,13 @@ const MonitoringOverview = ({
                   height="400px"
                   aois={mapAOIs}
                   initialBounds={initialBounds}
+                  onMapLoad={setMapInstance}
                   onFeaturesSelected={handleFeaturesSelected}
                 />
                 <InfoPanel
                   aois={selectedFeatures.aois}
                   scenes={selectedFeatures.scenes}
+                  onZoomToAOI={handleZoomToAOI}
                   onClose={handleCloseInfoPanel}
                 />
               </>

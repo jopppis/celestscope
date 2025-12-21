@@ -89,6 +89,7 @@ export const updateAOILayer = (
               createdAt: aoi.createdAt,
               name: aoi.name,
               color: getAOIColor(aoi.active),
+              geometry: aoi.geometry,
             },
           }
         } catch (error) {
@@ -366,6 +367,7 @@ export interface SelectedFeatures {
     monitoringType: string
     active: boolean
     name: string
+    geometry: string
   }>
   scenes: Array<{
     id: string
@@ -409,6 +411,7 @@ export const setupCombinedClickHandler = (
       monitoringType: feature.properties?.monitoringType || "",
       active: Boolean(feature.properties?.active),
       name: feature.properties?.name,
+      geometry: feature.properties?.geometry || "",
     }))
 
     // Extract scene data from features

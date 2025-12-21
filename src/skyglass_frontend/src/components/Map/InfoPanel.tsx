@@ -1,5 +1,5 @@
-import { Box, HStack, IconButton, Text, VStack } from "@chakra-ui/react"
-import { FiX } from "react-icons/fi"
+import { Box, Button, HStack, IconButton, Text, VStack } from "@chakra-ui/react"
+import { FiMapPin, FiX } from "react-icons/fi"
 
 interface AOIFeature {
   id: string
@@ -8,6 +8,7 @@ interface AOIFeature {
   monitoringType: string
   active: boolean
   name: string
+  geometry: string
 }
 
 interface SceneFeature {
@@ -24,6 +25,7 @@ interface InfoPanelProps {
   scenes: SceneFeature[]
   onAOIClick?: (monitoringId: string) => void
   onSceneClick?: (sceneId: string) => void
+  onZoomToAOI?: (geometry: string) => void
   onClose: () => void
 }
 
@@ -108,6 +110,7 @@ export default function InfoPanel({
   scenes,
   onAOIClick,
   onSceneClick,
+  onZoomToAOI,
   onClose,
 }: InfoPanelProps) {
   const handleAOIClick = (monitoringId: string) => {
@@ -116,6 +119,11 @@ export default function InfoPanel({
 
   const handleSceneClick = (sceneId: string) => {
     onSceneClick?.(sceneId)
+  }
+
+  const handleZoomToAOI = (geometry: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    onZoomToAOI?.(geometry)
   }
 
   const isEmpty = aois.length === 0 && scenes.length === 0
@@ -224,9 +232,22 @@ export default function InfoPanel({
                         </Box>
                       </HStack>
                     </VStack>
-                    <Text fontSize="xs" color="gray.600">
-                      {formatMonitoringType(aoi.monitoringType)}
-                    </Text>
+                    <HStack justify="space-between" align="center">
+                      <Text fontSize="xs" color="gray.600">
+                        {formatMonitoringType(aoi.monitoringType)}
+                      </Text>
+                      {onZoomToAOI && aoi.geometry && (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          colorPalette="blue"
+                          onClick={(e) => handleZoomToAOI(aoi.geometry, e)}
+                        >
+                          <FiMapPin />
+                          Zoom To
+                        </Button>
+                      )}
+                    </HStack>
                   </VStack>
                 ))}
               </VStack>
