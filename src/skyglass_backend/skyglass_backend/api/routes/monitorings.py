@@ -1,5 +1,6 @@
 """Monitoring handling module."""
 
+import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -7,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import col, func, select
 
-from skyglass_backend.api.deps import CurrentUser, SessionDep
+from skyglass_backend.api.deps import CurrentUser, SchedulerDep, SessionDep
 from skyglass_backend.models import Interpretation, Message, MonitoringAOI, Scene
 from skyglass_backend.models.export_audit import DataExport, ExportType
 from skyglass_backend.models.export_responses import MonitoringExport
@@ -24,6 +25,8 @@ from skyglass_backend.models.monitoring import (
 from skyglass_backend.models.monitoring_aoi import MonitoringAOIPublic
 from skyglass_backend.models.scene import ScenePublic
 from skyglass_backend.models.user import UserRole
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/monitorings", tags=["monitorings"])
 
@@ -54,7 +57,11 @@ def validate_monitoring_start_time(
 
 @router.post("/", response_model=MonitoringPublic)
 def create_monitoring(
-    *, session: SessionDep, monitoring_in: MonitoringCreate, current_user: CurrentUser
+    *,
+    session: SessionDep,
+    monitoring_in: MonitoringCreate,
+    current_user: CurrentUser,
+    scheduler: SchedulerDep,
 ) -> Monitoring:
     """Create a new monitoring for satellite imagery analysis.
 
@@ -66,6 +73,7 @@ def create_monitoring(
         session: Database session dependency.
         monitoring_in: Monitoring configuration including name, description, type, and definition.
         current_user: Authenticated user creating the monitoring.
+        scheduler: Scheduler service for triggering immediate processing.
 
     Returns:
         MonitoringPublic: Created monitoring with generated ID and timestamps.
@@ -85,6 +93,17 @@ def create_monitoring(
     session.add(monitoring)
     session.commit()
     session.refresh(monitoring)
+
+    if scheduler and monitoring.active:
+        try:
+            scheduler.process_monitoring(session, monitoring)
+            session.commit()
+        except Exception:
+            logger.exception(
+                f"Error processing monitoring {monitoring.id} after creation"
+            )
+            session.rollback()
+
     return monitoring
 
 

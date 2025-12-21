@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, func, select
@@ -51,6 +52,72 @@ def test_create_monitoring(
         created_monitoring["monitoring_type"] == MonitoringType.NATURAL_LANGUAGE.value
     )
     assert created_monitoring["active"] == True
+
+
+def test_create_monitoring_triggers_processing(
+    client: TestClient, normal_user_token_headers: dict[str, str], db_session: Session
+) -> None:
+    """Test that creating an active monitoring triggers processing."""
+    user_query = select(User).where(User.email == EMAIL_TEST_USER)
+    user = db_session.exec(user_query).first()
+    assert user
+
+    mock_scheduler = MagicMock()
+    client.app.state.scheduler = mock_scheduler
+
+    data = {
+        "user_id": str(user.id),
+        "name": "Test Monitoring",
+        "description": "Test description",
+        "monitoring_type": MonitoringType.NATURAL_LANGUAGE.value,
+        "monitoring_definition": "Check if there is snow on the ground, more than a dusting",
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=normal_user_token_headers,
+        json=data,
+    )
+    assert r.status_code == 200
+    created_monitoring = r.json()
+    monitoring_id = uuid.UUID(created_monitoring["id"])
+
+    mock_scheduler.process_monitoring.assert_called_once()
+    call_args = mock_scheduler.process_monitoring.call_args
+    assert call_args is not None
+    _, monitoring_arg = call_args[0]
+    assert isinstance(monitoring_arg, Monitoring)
+    assert monitoring_arg.id == monitoring_id
+    assert monitoring_arg.active is True
+
+
+def test_create_inactive_monitoring_does_not_trigger_processing(
+    client: TestClient, normal_user_token_headers: dict[str, str], db_session: Session
+) -> None:
+    """Test that creating an inactive monitoring does not trigger processing."""
+    user_query = select(User).where(User.email == EMAIL_TEST_USER)
+    user = db_session.exec(user_query).first()
+    assert user
+
+    mock_scheduler = MagicMock()
+    client.app.state.scheduler = mock_scheduler
+
+    data = {
+        "user_id": str(user.id),
+        "name": "Test Monitoring",
+        "description": "Test description",
+        "monitoring_type": MonitoringType.NATURAL_LANGUAGE.value,
+        "monitoring_definition": "Check if there is snow on the ground, more than a dusting",
+        "active": False,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=normal_user_token_headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+    mock_scheduler.process_monitoring.assert_not_called()
 
 
 def test_create_monitoring_for_another_user_forbidden(

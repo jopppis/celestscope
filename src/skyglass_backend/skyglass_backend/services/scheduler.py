@@ -264,14 +264,14 @@ class SchedulerService:
 
         for monitoring in active_monitorings:
             try:
-                self._process_monitoring(session, monitoring)
+                self.process_monitoring(session, monitoring)
                 session.commit()
             except Exception:
                 logger.exception(f"Error in processing monitoring job {monitoring.id}")
                 session.rollback()
         logger.info("Completed process_active_monitorings job")
 
-    def _process_monitoring(self, session: Session, monitoring: Monitoring) -> None:
+    def process_monitoring(self, session: Session, monitoring: Monitoring) -> None:
         """Process a single monitoring by searching for new images and creating scenes.
 
         Args:

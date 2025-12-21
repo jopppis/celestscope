@@ -1,5 +1,6 @@
 """AOI handling module."""
 
+import logging
 import uuid
 
 from fastapi import APIRouter, HTTPException
@@ -7,7 +8,7 @@ from shapely import wkt
 from shapely.geometry import Polygon
 from sqlmodel import func, select
 
-from skyglass_backend.api.deps import CurrentUser, SessionDep
+from skyglass_backend.api.deps import CurrentUser, SchedulerDep, SessionDep
 from skyglass_backend.constants import CRS_WGS_84, MAX_AOI_AREA_KM2
 from skyglass_backend.models import Message
 from skyglass_backend.models.monitoring import Monitoring
@@ -19,6 +20,8 @@ from skyglass_backend.models.monitoring_aoi import (
     MonitoringAOIUpdate,
 )
 from skyglass_backend.utils.projections import get_geom_area_sq_meters
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["aois"])
 
@@ -74,11 +77,19 @@ def create_aoi(
     monitoring_id: uuid.UUID,
     aoi_in: MonitoringAOICreate,
     current_user: CurrentUser,
+    scheduler: SchedulerDep,
 ) -> MonitoringAOI:
     """Add an Area of Interest (AOI) to a monitoring.
 
     Creates a new AOI defined by a polygon geometry in WKT format. The AOI geometry
     is validated for proper format, size limits, and topology.
+
+    Args:
+        session: Database session dependency.
+        monitoring_id: UUID of the monitoring to add the AOI to.
+        aoi_in: AOI creation data including geometry.
+        current_user: Authenticated user creating the AOI.
+        scheduler: Scheduler service for triggering immediate processing.
 
     Returns:
         MonitoringAOIPublic: Created AOI with generated ID.
@@ -110,6 +121,18 @@ def create_aoi(
     session.add(aoi)
     session.commit()
     session.refresh(aoi)
+
+    if scheduler and monitoring.active:
+        try:
+            session.refresh(monitoring)
+            scheduler.process_monitoring(session, monitoring)
+            session.commit()
+        except Exception:
+            logger.exception(
+                f"Error processing monitoring {monitoring.id} after AOI creation"
+            )
+            session.rollback()
+
     return aoi
 
 
