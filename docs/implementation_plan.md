@@ -304,13 +304,13 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 - [x] Add cloud masking support
 - [x] Add possibility to limit monitoring with cloud cover
-- [ ] Add links to monitorings to main map view
-- [ ] Show Geotiffs on scene detail view
+- [x] Add links to monitorings to main map view
 - [x] Show icons on map for monitorings
+- [x] Change ugly font on buttons
+- [ ] Show Geotiffs on scene detail view
+- [ ] Add push notifications
 - [ ] Show real time area calculation in drawing mode card
 - [ ] Allow finalizing drawing by clicking save or next
-- [x] Change ugly font on buttons
-- [ ] Add push notifications
 
 ### End-to-End Testing
 

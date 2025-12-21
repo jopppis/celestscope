@@ -25,6 +25,7 @@ import {
   FiFileText,
   FiImage,
   FiInfo,
+  FiMap,
   FiMapPin,
 } from "react-icons/fi"
 
@@ -42,7 +43,8 @@ import MonitoringInterpretations from "@/components/Monitorings/MonitoringInterp
 import MonitoringNotifications from "@/components/Monitorings/MonitoringNotifications"
 import MonitoringOverview from "@/components/Monitorings/MonitoringOverview"
 import MonitoringScenes from "@/components/Monitorings/MonitoringScenes"
-import { popFromNavStack } from "@/utils"
+import { popFromNavStack, pushToNavStack } from "@/utils"
+import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
 import { getMonitoringTypeName } from "@/utils/monitoring"
 
 export const Route = createLazyFileRoute("/dashboard/monitorings/$id")({
@@ -133,6 +135,48 @@ function MonitoringDetail() {
       URL.revokeObjectURL(url)
     } catch (error) {
       console.error("Failed to export monitoring data:", error)
+    }
+  }
+
+  const handleViewOnMap = () => {
+    if (!aois || aois.length === 0) return
+
+    const mapAOIs = aois.map((aoi) => ({
+      id: aoi.id,
+      geometry: aoi.geometry,
+    }))
+
+    const bounds = calculateBoundsFromGeometries(mapAOIs)
+
+    if (bounds) {
+      const [[west, south], [east, north]] = bounds
+      const centerLng = (west + east) / 2
+      const centerLat = (south + north) / 2
+
+      const lngDiff = Math.abs(east - west)
+      const latDiff = Math.abs(north - south)
+      const maxDiff = Math.max(lngDiff, latDiff)
+
+      let zoom = 10
+      if (maxDiff > 10) zoom = 4
+      else if (maxDiff > 5) zoom = 5
+      else if (maxDiff > 2) zoom = 6
+      else if (maxDiff > 1) zoom = 7
+      else if (maxDiff > 0.5) zoom = 8
+      else if (maxDiff > 0.25) zoom = 9
+      else if (maxDiff > 0.1) zoom = 10
+      else if (maxDiff > 0.05) zoom = 11
+      else zoom = 12
+
+      pushToNavStack()
+      navigate({
+        to: "/dashboard/map",
+        search: {
+          lat: Math.round(centerLat * 100000) / 100000,
+          lng: Math.round(centerLng * 100000) / 100000,
+          zoom: zoom,
+        },
+      })
     }
   }
 
@@ -250,6 +294,18 @@ function MonitoringDetail() {
         </VStack>
 
         <HStack gap={2} flexWrap="wrap">
+          <Button
+            variant="outline"
+            borderColor="border"
+            color="fg"
+            _hover={{ bg: "bg.subtle", borderColor: "fg.muted" }}
+            onClick={handleViewOnMap}
+            size="sm"
+            disabled={!aois || aois.length === 0}
+          >
+            <FiMap />
+            View on Map
+          </Button>
           <Button
             variant="outline"
             borderColor="border"
