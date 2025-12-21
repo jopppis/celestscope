@@ -45,9 +45,11 @@ def validate_monitoring_start_time(
 
     now = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     max_days = 7 if current_user.role == UserRole.FREE else 30
-    min_start_time = now - timedelta(days=max_days)
+    min_start_time = now - timedelta(
+        days=max_days, hours=12
+    )  # add 12h of leeway due to timezone differences
 
-    if start_time < min_start_time:
+    if start_time <= min_start_time:
         role_name = "Free" if current_user.role == UserRole.FREE else "Pro/Enterprise"
         raise HTTPException(
             status_code=400,
