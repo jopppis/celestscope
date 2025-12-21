@@ -307,6 +307,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Add links to monitorings to main map view
 - [x] Show icons on map for monitorings
 - [x] Change ugly font on buttons
+- [ ] Alert on scene detail view if scene is hard to see
+- [ ] Change ignored flag to skipped in database and UI
+- [ ] Ignored scenes should show skipped badge instead of unprocessed badge
 - [ ] Show Geotiffs on scene detail view
 - [ ] Add push notifications
 - [ ] Show real time area calculation in drawing mode card
