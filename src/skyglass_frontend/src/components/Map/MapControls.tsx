@@ -7,35 +7,18 @@ interface MapControlsProps {
   showScenes: boolean
   onToggleAOIs: (show: boolean) => void
   onToggleScenes: (show: boolean) => void
-  onZoomToAOIs?: (active: boolean) => void
-  onZoomToScenes?: (status: "processed" | "unprocessed" | "alert") => void
   hideSceneControls?: boolean
   aois?: AOI[]
   scenes?: ScenePublicWithRelations[]
 }
 
-interface LegendButtonProps {
+interface LegendIndicatorProps {
   color: string
   dashed?: boolean
-  title: string
-  onClick: () => void
 }
 
-const LegendButton = ({ color, dashed, title, onClick }: LegendButtonProps) => (
-  <Box
-    as="button"
-    minW="44px"
-    minH="44px"
-    display="flex"
-    alignItems="center"
-    justifyContent="center"
-    cursor="pointer"
-    title={title}
-    aria-label={title}
-    onClick={onClick}
-    _hover={{ bg: "blackAlpha.100", _dark: { bg: "whiteAlpha.100" } }}
-    borderRadius="md"
-  >
+const LegendIndicator = ({ color, dashed }: LegendIndicatorProps) => (
+  <Box display="flex" alignItems="center" justifyContent="center">
     {dashed ? (
       <svg
         width="20"
@@ -64,8 +47,6 @@ const MapControls = ({
   showScenes,
   onToggleAOIs,
   onToggleScenes,
-  onZoomToAOIs,
-  onZoomToScenes,
   hideSceneControls = false,
   aois = [],
   scenes = [],
@@ -97,13 +78,36 @@ const MapControls = ({
       zIndex="1000"
     >
       <Box display="flex" flexDirection="column" gap="1">
-        <Box display="flex" alignItems="center">
+        <Box
+          as="label"
+          display="flex"
+          alignItems="center"
+          gap="2"
+          minH="44px"
+          px="2"
+          cursor="pointer"
+          _hover={{ bg: "blackAlpha.50", _dark: { bg: "whiteAlpha.50" } }}
+          borderRadius="md"
+        >
+          <input
+            type="checkbox"
+            id="show-aois"
+            checked={showAOIs}
+            onChange={(e) => onToggleAOIs(e.target.checked)}
+            style={{ cursor: "pointer", width: "18px", height: "18px" }}
+          />
+          <span style={{ fontSize: "14px" }}>AOIs</span>
+          <Box display="flex" alignItems="center" gap="1" ml="1">
+            {activeAOICount > 0 && <LegendIndicator color="#22c55e" />}
+            {inactiveAOICount > 0 && <LegendIndicator color="#6b7280" />}
+          </Box>
+        </Box>
+        {!hideSceneControls && (
           <Box
             as="label"
             display="flex"
             alignItems="center"
             gap="2"
-            minW="90px"
             minH="44px"
             px="2"
             cursor="pointer"
@@ -112,77 +116,21 @@ const MapControls = ({
           >
             <input
               type="checkbox"
-              id="show-aois"
-              checked={showAOIs}
-              onChange={(e) => onToggleAOIs(e.target.checked)}
+              id="show-scenes"
+              checked={showScenes}
+              onChange={(e) => onToggleScenes(e.target.checked)}
               style={{ cursor: "pointer", width: "18px", height: "18px" }}
             />
-            <span style={{ fontSize: "14px" }}>AOIs</span>
-          </Box>
-          <Box display="flex" alignItems="center">
-            {activeAOICount > 0 && (
-              <LegendButton
-                color="#22c55e"
-                title="Zoom to active AOIs"
-                onClick={() => onZoomToAOIs?.(true)}
-              />
-            )}
-            {inactiveAOICount > 0 && (
-              <LegendButton
-                color="#6b7280"
-                title="Zoom to inactive AOIs"
-                onClick={() => onZoomToAOIs?.(false)}
-              />
-            )}
-          </Box>
-        </Box>
-        {!hideSceneControls && (
-          <Box display="flex" alignItems="center">
-            <Box
-              as="label"
-              display="flex"
-              alignItems="center"
-              gap="2"
-              minW="90px"
-              minH="44px"
-              px="2"
-              cursor="pointer"
-              _hover={{ bg: "blackAlpha.50", _dark: { bg: "whiteAlpha.50" } }}
-              borderRadius="md"
-            >
-              <input
-                type="checkbox"
-                id="show-scenes"
-                checked={showScenes}
-                onChange={(e) => onToggleScenes(e.target.checked)}
-                style={{ cursor: "pointer", width: "18px", height: "18px" }}
-              />
-              <span style={{ fontSize: "14px" }}>Scenes</span>
-            </Box>
-            <Box display="flex" alignItems="center">
+            <span style={{ fontSize: "14px" }}>Scenes</span>
+            <Box display="flex" alignItems="center" gap="1" ml="1">
               {processedSceneCount > 0 && (
-                <LegendButton
-                  color="#22c55e"
-                  dashed
-                  title="Zoom to processed scenes"
-                  onClick={() => onZoomToScenes?.("processed")}
-                />
+                <LegendIndicator color="#22c55e" dashed />
               )}
               {unprocessedSceneCount > 0 && (
-                <LegendButton
-                  color="#eab308"
-                  dashed
-                  title="Zoom to unprocessed scenes"
-                  onClick={() => onZoomToScenes?.("unprocessed")}
-                />
+                <LegendIndicator color="#eab308" dashed />
               )}
               {alertSceneCount > 0 && (
-                <LegendButton
-                  color="#ef4444"
-                  dashed
-                  title="Zoom to alert scenes"
-                  onClick={() => onZoomToScenes?.("alert")}
-                />
+                <LegendIndicator color="#ef4444" dashed />
               )}
             </Box>
           </Box>

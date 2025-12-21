@@ -54,10 +54,6 @@ interface MapViewProps {
   drawnGeometry?: Feature<Polygon> | null
   /** Callback when geometry is drawn/changed */
   onGeometryChange?: (geometry: Feature<Polygon> | null) => void
-  /** Callback to zoom to AOIs by status */
-  onZoomToAOIs?: (active: boolean) => void
-  /** Callback to zoom to scenes by status */
-  onZoomToScenes?: (status: "processed" | "unprocessed" | "alert") => void
   /** Show scenes layer and controls (default: false) */
   showScenesLayer?: boolean
   /** Callback when features are selected on map click */
@@ -96,8 +92,6 @@ const MapView = ({
   drawingEnabled = false,
   drawnGeometry,
   onGeometryChange,
-  onZoomToAOIs,
-  onZoomToScenes,
   showScenesLayer = false,
   onFeaturesSelected,
 }: MapViewProps) => {
@@ -667,8 +661,6 @@ const MapView = ({
         showScenes={showScenes}
         onToggleAOIs={setShowAOIs}
         onToggleScenes={setShowScenes}
-        onZoomToAOIs={onZoomToAOIs}
-        onZoomToScenes={onZoomToScenes}
         hideSceneControls={!showScenesLayer}
         aois={aois}
         scenes={scenes}

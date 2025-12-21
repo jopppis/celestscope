@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query"
 import { createLazyFileRoute, useNavigate } from "@tanstack/react-router"
 import type { Feature, Polygon } from "geojson"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { parse as wktToGeoJSON } from "wellknown"
 import {
   MonitoringsService,
   type ScenePublicWithRelations,
@@ -24,7 +23,7 @@ export const Route = createLazyFileRoute("/dashboard/map")({
 function MapPage() {
   const { createMonitoring, zoom, lat, lng, layer } = Route.useSearch()
   const navigate = useNavigate()
-  const { fitBounds: mapFitBounds, setMapInstance } = useMap()
+  const { setMapInstance } = useMap()
   const [wizardOpen, setWizardOpen] = useState(false)
   const [drawingEnabled, setDrawingEnabled] = useState(false)
   const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
@@ -62,40 +61,6 @@ function MapPage() {
     },
     []
   )
-
-  const calculateBounds = useCallback((geometries: string[]) => {
-    const coords: [number, number][] = []
-    for (const wkt of geometries) {
-      const geojson = wktToGeoJSON(wkt)
-      if (!geojson || !("coordinates" in geojson)) continue
-
-      const extractCoords = (c: unknown): void => {
-        if (Array.isArray(c)) {
-          if (
-            c.length === 2 &&
-            typeof c[0] === "number" &&
-            typeof c[1] === "number"
-          ) {
-            coords.push([c[0], c[1]])
-          } else {
-            for (const item of c) {
-              extractCoords(item)
-            }
-          }
-        }
-      }
-      extractCoords(geojson.coordinates)
-    }
-
-    if (coords.length === 0) return null
-
-    const lngs = coords.map((c) => c[0])
-    const lats = coords.map((c) => c[1])
-    return [
-      [Math.min(...lngs), Math.min(...lats)],
-      [Math.max(...lngs), Math.max(...lats)],
-    ] as [[number, number], [number, number]]
-  }, [])
 
   const { data: monitoringsData } = useQuery({
     queryKey: ["monitorings", "with-aois"],
@@ -139,46 +104,6 @@ function MapPage() {
     if (!scenesData?.data) return []
     return scenesData.data.filter((scene) => scene.geometry)
   }, [scenesData])
-
-  const handleZoomToAOIs = useCallback(
-    (active: boolean) => {
-      const filteredAOIs = aois.filter((aoi) => aoi.active === active)
-      if (filteredAOIs.length === 0) return
-
-      const geometries = filteredAOIs.map((aoi) => aoi.geometry)
-      const bounds = calculateBounds(geometries)
-
-      if (bounds) {
-        mapFitBounds(bounds, { padding: 50 })
-      }
-    },
-    [aois, calculateBounds, mapFitBounds]
-  )
-
-  const handleZoomToScenes = useCallback(
-    (status: "processed" | "unprocessed" | "alert") => {
-      const filteredScenes = scenes.filter((scene) => {
-        const processed = scene.processed ?? false
-        if (status === "processed")
-          return processed && !scene.interpretation?.alert_triggered
-        if (status === "unprocessed") return !processed
-        if (status === "alert") return scene.interpretation?.alert_triggered
-        return false
-      })
-
-      if (filteredScenes.length === 0) return
-
-      const geometries = filteredScenes
-        .map((scene) => scene.geometry)
-        .filter((g): g is string => g !== null && g !== undefined)
-      const bounds = calculateBounds(geometries)
-
-      if (bounds) {
-        mapFitBounds(bounds, { padding: 50 })
-      }
-    },
-    [scenes, calculateBounds, mapFitBounds]
-  )
 
   const handleFeaturesSelected = useCallback((features: SelectedFeatures) => {
     setSelectedFeatures(features)
@@ -269,8 +194,6 @@ function MapPage() {
             drawingEnabled={drawingEnabled}
             drawnGeometry={drawnGeometry}
             onGeometryChange={handleGeometryChange}
-            onZoomToAOIs={handleZoomToAOIs}
-            onZoomToScenes={handleZoomToScenes}
             onFeaturesSelected={handleFeaturesSelected}
           />
           <InfoPanel

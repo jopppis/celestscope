@@ -13,7 +13,6 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type maplibregl from "maplibre-gl"
 import { useCallback, useState } from "react"
 import { FiAlertCircle, FiBox, FiImage, FiMapPin } from "react-icons/fi"
 import type {
@@ -43,7 +42,6 @@ const MonitoringOverview = ({
   aois,
   isLoadingAOIs,
 }: MonitoringOverviewProps) => {
-  const [overviewMap, setOverviewMap] = useState<maplibregl.Map | null>(null)
   const [selectedFeatures, setSelectedFeatures] = useState<SelectedFeatures>({
     aois: [],
     scenes: [],
@@ -144,24 +142,6 @@ const MonitoringOverview = ({
 
   const initialBounds = calculateBoundsFromGeometries(mapAOIs)
 
-  const handleMapLoad = (map: maplibregl.Map) => {
-    setOverviewMap(map)
-  }
-
-  const handleZoomToAOIs = useCallback(
-    (active: boolean) => {
-      if (!overviewMap) return
-
-      const filteredAOIs = mapAOIs.filter((aoi) => aoi.active === active)
-      const bounds = calculateBoundsFromGeometries(filteredAOIs)
-
-      if (bounds) {
-        overviewMap.fitBounds(bounds, { padding: 50, duration: 1000 })
-      }
-    },
-    [overviewMap, mapAOIs]
-  )
-
   const handleFeaturesSelected = useCallback((features: SelectedFeatures) => {
     setSelectedFeatures(features)
   }, [])
@@ -253,8 +233,6 @@ const MonitoringOverview = ({
                   height="400px"
                   aois={mapAOIs}
                   initialBounds={initialBounds}
-                  onMapLoad={handleMapLoad}
-                  onZoomToAOIs={handleZoomToAOIs}
                   onFeaturesSelected={handleFeaturesSelected}
                 />
                 <InfoPanel

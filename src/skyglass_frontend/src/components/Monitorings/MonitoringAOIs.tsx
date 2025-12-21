@@ -43,7 +43,6 @@ const MonitoringAOIs = ({
   const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
     null
   )
-  const [mainMap, setMainMap] = useState<maplibregl.Map | null>(null)
   const aoiMapsRef = useRef<Map<string, maplibregl.Map>>(new Map())
   const [selectedFeatures, setSelectedFeatures] = useState<SelectedFeatures>({
     aois: [],
@@ -89,24 +88,6 @@ const MonitoringAOIs = ({
       name: aoi.name,
     })) ?? []
 
-  const handleMapLoad = (map: maplibregl.Map) => {
-    setMainMap(map)
-  }
-
-  const handleZoomToAOIs = useCallback(
-    (active: boolean) => {
-      if (!mainMap) return
-
-      const filteredAOIs = mapAOIs.filter((aoi) => aoi.active === active)
-      const bounds = calculateBoundsFromGeometries(filteredAOIs)
-
-      if (bounds) {
-        mainMap.fitBounds(bounds, { padding: 50, duration: 1000 })
-      }
-    },
-    [mainMap, mapAOIs]
-  )
-
   const handleFeaturesSelected = useCallback((features: SelectedFeatures) => {
     setSelectedFeatures(features)
   }, [])
@@ -139,8 +120,6 @@ const MonitoringAOIs = ({
               drawingEnabled={drawingMode}
               drawnGeometry={drawnGeometry}
               onGeometryChange={handleGeometryChange}
-              onMapLoad={handleMapLoad}
-              onZoomToAOIs={handleZoomToAOIs}
               onFeaturesSelected={handleFeaturesSelected}
             />
           </ErrorBoundary>
@@ -163,13 +142,6 @@ const MonitoringAOIs = ({
 
           const handleAOIMapLoad = (map: maplibregl.Map) => {
             aoiMapsRef.current.set(aoi.id, map)
-          }
-
-          const handleZoomToAOI = () => {
-            const aoiMap = aoiMapsRef.current.get(aoi.id)
-            if (aoiMap && aoiBounds) {
-              aoiMap.fitBounds(aoiBounds, { padding: 50, duration: 1000 })
-            }
           }
 
           return (
@@ -246,7 +218,6 @@ const MonitoringAOIs = ({
                           ]}
                           initialBounds={aoiBounds}
                           onMapLoad={handleAOIMapLoad}
-                          onZoomToAOIs={handleZoomToAOI}
                           onFeaturesSelected={handleFeaturesSelected}
                         />
                       </ErrorBoundary>
