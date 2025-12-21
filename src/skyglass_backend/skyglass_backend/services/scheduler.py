@@ -370,6 +370,29 @@ class SchedulerService:
         if existing_image:
             return existing_image
 
+        # Check for duplicate observation from different UTM zone
+        if (
+            image_create.satellite_platform
+            and image_create.relative_orbit_number is not None
+            and image_create.instrument
+            and image_create.acquisition_datetime
+        ):
+            duplicate_image = session.exec(
+                select(Image).where(
+                    Image.satellite_platform == image_create.satellite_platform,
+                    Image.relative_orbit_number == image_create.relative_orbit_number,
+                    Image.instrument == image_create.instrument,
+                    Image.acquisition_datetime == image_create.acquisition_datetime,
+                )
+            ).first()
+
+            if duplicate_image:
+                logger.info(
+                    f"Found duplicate observation: {image_create.product_id} "
+                    f"matches existing {duplicate_image.product_id}"
+                )
+                return duplicate_image
+
         image = Image.model_validate(image_create)
         session.add(image)
         session.flush()
