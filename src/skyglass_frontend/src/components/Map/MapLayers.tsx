@@ -1,3 +1,5 @@
+import { centroid } from "@turf/turf"
+import type { Feature, Polygon } from "geojson"
 import type maplibregl from "maplibre-gl"
 import { parse as wktToGeoJSON } from "wellknown"
 import type { ScenePublicWithRelations } from "@/client"
@@ -40,6 +42,8 @@ export const updateAOILayer = (
   const sourceId = "aois"
   const layerId = "aois-layer"
   const outlineLayerId = "aois-outline"
+  const markerSourceId = "aois-markers"
+  const markerLayerId = "aois-markers-layer"
 
   // Remove existing event listeners before removing layers
   if (map.getLayer(layerId)) {
@@ -50,8 +54,16 @@ export const updateAOILayer = (
   if (map.getLayer(outlineLayerId)) {
     map.removeLayer(outlineLayerId)
   }
+  if (map.getLayer(markerLayerId)) {
+    map.off("mouseenter", markerLayerId, aoiHandlers.mouseenter)
+    map.off("mouseleave", markerLayerId, aoiHandlers.mouseleave)
+    map.removeLayer(markerLayerId)
+  }
   if (map.getSource(sourceId)) {
     map.removeSource(sourceId)
+  }
+  if (map.getSource(markerSourceId)) {
+    map.removeSource(markerSourceId)
   }
 
   if (show && aois.length > 0) {
@@ -116,6 +128,47 @@ export const updateAOILayer = (
       },
     })
 
+    // Create centroid markers
+    const markerFeatures = features
+      .map((feature) => {
+        try {
+          const centroidFeature = centroid(feature as Feature<Polygon>)
+          return {
+            ...centroidFeature,
+            properties: feature.properties,
+          }
+        } catch (error) {
+          console.error(
+            `Failed to calculate centroid for AOI ${feature.properties.id}:`,
+            error
+          )
+          return null
+        }
+      })
+      .filter((f) => f !== null)
+
+    if (markerFeatures.length > 0) {
+      map.addSource(markerSourceId, {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: markerFeatures,
+        },
+      })
+
+      map.addLayer({
+        id: markerLayerId,
+        type: "circle",
+        source: markerSourceId,
+        paint: {
+          "circle-radius": 6,
+          "circle-color": ["get", "color"],
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#ffffff",
+        },
+      })
+    }
+
     // Store handler references for cleanup
     aoiHandlers.mouseenter = () => {
       map.getCanvas().style.cursor = "pointer"
@@ -126,6 +179,10 @@ export const updateAOILayer = (
 
     map.on("mouseenter", layerId, aoiHandlers.mouseenter)
     map.on("mouseleave", layerId, aoiHandlers.mouseleave)
+    if (map.getLayer(markerLayerId)) {
+      map.on("mouseenter", markerLayerId, aoiHandlers.mouseenter)
+      map.on("mouseleave", markerLayerId, aoiHandlers.mouseleave)
+    }
   }
 }
 
@@ -143,6 +200,8 @@ export const updateScenesLayer = (
   const sourceId = "scenes"
   const layerId = "scenes-layer"
   const outlineLayerId = "scenes-outline"
+  const markerSourceId = "scenes-markers"
+  const markerLayerId = "scenes-markers-layer"
 
   // Remove existing event listeners before removing layers
   if (map.getLayer(layerId)) {
@@ -153,8 +212,16 @@ export const updateScenesLayer = (
   if (map.getLayer(outlineLayerId)) {
     map.removeLayer(outlineLayerId)
   }
+  if (map.getLayer(markerLayerId)) {
+    map.off("mouseenter", markerLayerId, sceneHandlers.mouseenter)
+    map.off("mouseleave", markerLayerId, sceneHandlers.mouseleave)
+    map.removeLayer(markerLayerId)
+  }
   if (map.getSource(sourceId)) {
     map.removeSource(sourceId)
+  }
+  if (map.getSource(markerSourceId)) {
+    map.removeSource(markerSourceId)
   }
 
   if (show && scenes.length > 0) {
@@ -233,6 +300,47 @@ export const updateScenesLayer = (
       },
     })
 
+    // Create centroid markers
+    const markerFeatures = features
+      .map((feature) => {
+        try {
+          const centroidFeature = centroid(feature as Feature<Polygon>)
+          return {
+            ...centroidFeature,
+            properties: feature.properties,
+          }
+        } catch (error) {
+          console.error(
+            `Failed to calculate centroid for scene ${feature.properties.id}:`,
+            error
+          )
+          return null
+        }
+      })
+      .filter((f) => f !== null)
+
+    if (markerFeatures.length > 0) {
+      map.addSource(markerSourceId, {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: markerFeatures,
+        },
+      })
+
+      map.addLayer({
+        id: markerLayerId,
+        type: "circle",
+        source: markerSourceId,
+        paint: {
+          "circle-radius": 6,
+          "circle-color": ["get", "color"],
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#ffffff",
+        },
+      })
+    }
+
     // Store handler references for cleanup
     sceneHandlers.mouseenter = () => {
       map.getCanvas().style.cursor = "pointer"
@@ -243,6 +351,10 @@ export const updateScenesLayer = (
 
     map.on("mouseenter", layerId, sceneHandlers.mouseenter)
     map.on("mouseleave", layerId, sceneHandlers.mouseleave)
+    if (map.getLayer(markerLayerId)) {
+      map.on("mouseenter", markerLayerId, sceneHandlers.mouseenter)
+      map.on("mouseleave", markerLayerId, sceneHandlers.mouseleave)
+    }
   }
 }
 
@@ -272,18 +384,22 @@ export const setupCombinedClickHandler = (
   const handleClick = (e: maplibregl.MapMouseEvent) => {
     // Check if layers exist before querying
     const aoiLayerExists = map.getLayer("aois-layer")
+    const aoiMarkerLayerExists = map.getLayer("aois-markers-layer")
     const sceneLayerExists = map.getLayer("scenes-layer")
+    const sceneMarkerLayerExists = map.getLayer("scenes-markers-layer")
 
-    const aoiFeatures = aoiLayerExists
-      ? map.queryRenderedFeatures(e.point, {
-          layers: ["aois-layer"],
-        })
-      : []
-    const sceneFeatures = sceneLayerExists
-      ? map.queryRenderedFeatures(e.point, {
-          layers: ["scenes-layer"],
-        })
-      : []
+    const aoiFeatures =
+      aoiLayerExists || aoiMarkerLayerExists
+        ? map.queryRenderedFeatures(e.point, {
+            layers: ["aois-layer", "aois-markers-layer"],
+          })
+        : []
+    const sceneFeatures =
+      sceneLayerExists || sceneMarkerLayerExists
+        ? map.queryRenderedFeatures(e.point, {
+            layers: ["scenes-layer", "scenes-markers-layer"],
+          })
+        : []
 
     // Extract AOI data from features
     const aois = aoiFeatures.map((feature) => ({
