@@ -956,6 +956,12 @@ export type ScenesReadSceneData = {
 
 export type ScenesReadSceneResponse = ((ScenePublic | ScenePublicWithRelations));
 
+export type ScenesDeleteSceneData = {
+    sceneId: string;
+};
+
+export type ScenesDeleteSceneResponse = (Message);
+
 export type ScenesReadScenesForAoiData = {
     aoiId: string;
     endDate?: (string | null);

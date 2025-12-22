@@ -3,7 +3,7 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { AdminListAllMonitoringsData, AdminListAllMonitoringsResponse, AdminListAllScenesData, AdminListAllScenesResponse, AdminListAllInterpretationsData, AdminListAllInterpretationsResponse, AdminListAllNotificationsData, AdminListAllNotificationsResponse, AdminGetSystemStatsResponse, AdminListSchedulerJobsResponse, AdminRunSchedulerJobData, AdminRunSchedulerJobResponse, AdminPauseSchedulerJobData, AdminPauseSchedulerJobResponse, AdminResumeSchedulerJobData, AdminResumeSchedulerJobResponse, AdminReprocessSceneData, AdminReprocessSceneResponse, AoisCreateAoiData, AoisCreateAoiResponse, AoisReadAoisForMonitoringData, AoisReadAoisForMonitoringResponse, AoisReadAoiData, AoisReadAoiResponse, AoisUpdateAoiData, AoisUpdateAoiResponse, AoisDeleteAoiData, AoisDeleteAoiResponse, HealthHealthCheckResponse, HealthHealthCheckDbResponse, HealthHealthCheckStorageResponse, HealthHealthCheckSchedulerResponse, HealthSystemStatusResponse, InterpretationsReadInterpretationForSceneData, InterpretationsReadInterpretationForSceneResponse, InterpretationsReadInterpretationsForMonitoringData, InterpretationsReadInterpretationsForMonitoringResponse, InterpretationsReadAllInterpretationsForUserData, InterpretationsReadAllInterpretationsForUserResponse, InterpretationsReadInterpretationData, InterpretationsReadInterpretationResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, MonitoringsCreateMonitoringData, MonitoringsCreateMonitoringResponse, MonitoringsReadMonitoringsData, MonitoringsReadMonitoringsResponse, MonitoringsReadMonitoringData, MonitoringsReadMonitoringResponse, MonitoringsUpdateMonitoringData, MonitoringsUpdateMonitoringResponse, MonitoringsDeleteMonitoringData, MonitoringsDeleteMonitoringResponse, MonitoringsExportMonitoringDataData, MonitoringsExportMonitoringDataResponse, MonitoringTypesListMonitoringTypesResponse, MonitoringTypesGetMonitoringTypeData, MonitoringTypesGetMonitoringTypeResponse, NotificationsReadAllNotificationsForUserData, NotificationsReadAllNotificationsForUserResponse, NotificationsReadNotificationData, NotificationsReadNotificationResponse, NotificationsDeleteNotificationData, NotificationsDeleteNotificationResponse, NotificationsReadNotificationsForMonitoringData, NotificationsReadNotificationsForMonitoringResponse, NotificationsMarkNotificationAsReadData, NotificationsMarkNotificationAsReadResponse, NotificationsMarkNotificationAsUnreadData, NotificationsMarkNotificationAsUnreadResponse, NotificationsMarkAllNotificationsAsReadResponse, NotificationsBulkDeleteNotificationsData, NotificationsBulkDeleteNotificationsResponse, PrivateCreateUserData, PrivateCreateUserResponse, ScenesReadScenesForMonitoringData, ScenesReadScenesForMonitoringResponse, ScenesReadAllScenesForUserData, ScenesReadAllScenesForUserResponse, ScenesReadSceneData, ScenesReadSceneResponse, ScenesReadScenesForAoiData, ScenesReadScenesForAoiResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersGetUserStatsResponse, UsersGetUserMonitoringsSummaryResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UsersUpdateUserPreferencesData, UsersUpdateUserPreferencesResponse, UsersExportUserDataResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+import type { AdminListAllMonitoringsData, AdminListAllMonitoringsResponse, AdminListAllScenesData, AdminListAllScenesResponse, AdminListAllInterpretationsData, AdminListAllInterpretationsResponse, AdminListAllNotificationsData, AdminListAllNotificationsResponse, AdminGetSystemStatsResponse, AdminListSchedulerJobsResponse, AdminRunSchedulerJobData, AdminRunSchedulerJobResponse, AdminPauseSchedulerJobData, AdminPauseSchedulerJobResponse, AdminResumeSchedulerJobData, AdminResumeSchedulerJobResponse, AdminReprocessSceneData, AdminReprocessSceneResponse, AoisCreateAoiData, AoisCreateAoiResponse, AoisReadAoisForMonitoringData, AoisReadAoisForMonitoringResponse, AoisReadAoiData, AoisReadAoiResponse, AoisUpdateAoiData, AoisUpdateAoiResponse, AoisDeleteAoiData, AoisDeleteAoiResponse, HealthHealthCheckResponse, HealthHealthCheckDbResponse, HealthHealthCheckStorageResponse, HealthHealthCheckSchedulerResponse, HealthSystemStatusResponse, InterpretationsReadInterpretationForSceneData, InterpretationsReadInterpretationForSceneResponse, InterpretationsReadInterpretationsForMonitoringData, InterpretationsReadInterpretationsForMonitoringResponse, InterpretationsReadAllInterpretationsForUserData, InterpretationsReadAllInterpretationsForUserResponse, InterpretationsReadInterpretationData, InterpretationsReadInterpretationResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, MonitoringsCreateMonitoringData, MonitoringsCreateMonitoringResponse, MonitoringsReadMonitoringsData, MonitoringsReadMonitoringsResponse, MonitoringsReadMonitoringData, MonitoringsReadMonitoringResponse, MonitoringsUpdateMonitoringData, MonitoringsUpdateMonitoringResponse, MonitoringsDeleteMonitoringData, MonitoringsDeleteMonitoringResponse, MonitoringsExportMonitoringDataData, MonitoringsExportMonitoringDataResponse, MonitoringTypesListMonitoringTypesResponse, MonitoringTypesGetMonitoringTypeData, MonitoringTypesGetMonitoringTypeResponse, NotificationsReadAllNotificationsForUserData, NotificationsReadAllNotificationsForUserResponse, NotificationsReadNotificationData, NotificationsReadNotificationResponse, NotificationsDeleteNotificationData, NotificationsDeleteNotificationResponse, NotificationsReadNotificationsForMonitoringData, NotificationsReadNotificationsForMonitoringResponse, NotificationsMarkNotificationAsReadData, NotificationsMarkNotificationAsReadResponse, NotificationsMarkNotificationAsUnreadData, NotificationsMarkNotificationAsUnreadResponse, NotificationsMarkAllNotificationsAsReadResponse, NotificationsBulkDeleteNotificationsData, NotificationsBulkDeleteNotificationsResponse, PrivateCreateUserData, PrivateCreateUserResponse, ScenesReadScenesForMonitoringData, ScenesReadScenesForMonitoringResponse, ScenesReadAllScenesForUserData, ScenesReadAllScenesForUserResponse, ScenesReadSceneData, ScenesReadSceneResponse, ScenesDeleteSceneData, ScenesDeleteSceneResponse, ScenesReadScenesForAoiData, ScenesReadScenesForAoiResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersGetUserStatsResponse, UsersGetUserMonitoringsSummaryResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UsersUpdateUserPreferencesData, UsersUpdateUserPreferencesResponse, UsersExportUserDataResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
 
 export class AdminService {
     /**
@@ -1492,6 +1492,39 @@ export class ScenesService {
             query: {
                 include_signed_url: data.includeSignedUrl,
                 include_relations: data.includeRelations
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Delete Scene
+     * Delete a scene and its associated interpretation.
+     *
+     * Args:
+     * session: Database session dependency.
+     * current_user: Authenticated user.
+     * scene_id: UUID of the scene to delete.
+     *
+     * Returns:
+     * Message confirming deletion.
+     *
+     * Raises:
+     * HTTPException: 404 if scene not found.
+     * HTTPException: 403 if user doesn't own the associated monitoring.
+     * @param data The data for the request.
+     * @param data.sceneId
+     * @returns Message Successful Response
+     * @throws ApiError
+     */
+    public static deleteScene(data: ScenesDeleteSceneData): CancelablePromise<ScenesDeleteSceneResponse> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/api/v1/scenes/{scene_id}',
+            path: {
+                scene_id: data.sceneId
             },
             errors: {
                 422: 'Validation Error'

@@ -17,6 +17,7 @@ import { FiChevronDown, FiChevronUp, FiImage } from "react-icons/fi"
 
 import type { MonitoringPublic, ScenePublicWithRelations } from "@/client"
 import { ScenesService } from "@/client"
+import { SceneActionsMenu } from "@/components/Scenes/SceneActionsMenu"
 import {
   DialogBody,
   DialogCloseTrigger,
@@ -395,6 +396,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                   </HStack>
                 </Table.ColumnHeader>
                 <Table.ColumnHeader>Status</Table.ColumnHeader>
+                <Table.ColumnHeader>Actions</Table.ColumnHeader>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -505,6 +507,9 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                       scene.interpretation?.alert_triggered,
                       scene.skipped
                     )}
+                  </Table.Cell>
+                  <Table.Cell onClick={(e) => e.stopPropagation()}>
+                    <SceneActionsMenu sceneId={scene.id} />
                   </Table.Cell>
                 </Table.Row>
               ))}

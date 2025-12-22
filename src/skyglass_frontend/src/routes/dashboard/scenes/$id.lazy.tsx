@@ -22,6 +22,7 @@ import { FiArrowLeft } from "react-icons/fi"
 
 import type { ScenePublicWithRelations } from "@/client"
 import { NotificationsService, ScenesService } from "@/client"
+import DeleteScene from "@/components/Scenes/DeleteScene"
 import SceneMap from "@/components/Scenes/SceneMap"
 import SceneMetadata from "@/components/Scenes/SceneMetadata"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -257,6 +258,8 @@ function SceneDetail() {
                 </Button>
               </>
             )}
+            <Text>•</Text>
+            <DeleteScene id={id} onDeleted={handleBack} />
           </HStack>
         </VStack>
       </Flex>

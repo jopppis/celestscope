@@ -9,6 +9,7 @@ from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
 from skyglass_backend.models import MonitoringAOI, Scene
+from skyglass_backend.models.base import Message
 from skyglass_backend.models.image import ImagePublic
 from skyglass_backend.models.interpretation import InterpretationPublic
 from skyglass_backend.models.monitoring import Monitoring
@@ -307,6 +308,45 @@ def read_scene(
         scene_data.signed_url = _get_signed_url(scene)
 
     return scene_data
+
+
+@router.delete("/scenes/{scene_id}")
+def delete_scene(
+    session: SessionDep,
+    current_user: CurrentUser,
+    scene_id: uuid.UUID,
+) -> Message:
+    """Delete a scene and its associated interpretation.
+
+    Args:
+        session: Database session dependency.
+        current_user: Authenticated user.
+        scene_id: UUID of the scene to delete.
+
+    Returns:
+        Message confirming deletion.
+
+    Raises:
+        HTTPException: 404 if scene not found.
+        HTTPException: 403 if user doesn't own the associated monitoring.
+    """
+    scene = session.get(Scene, scene_id)
+    if not scene:
+        raise HTTPException(status_code=404, detail="Scene not found")
+
+    if (
+        not current_user.is_admin
+        and scene.monitoring_aoi.monitoring.user_id != current_user.id
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to delete this scene",
+        )
+
+    session.delete(scene)
+    session.commit()
+
+    return Message(message="Scene deleted successfully")
 
 
 @router.get("/aois/{aoi_id}/scenes")

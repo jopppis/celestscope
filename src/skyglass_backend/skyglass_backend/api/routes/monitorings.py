@@ -300,7 +300,7 @@ def delete_monitoring(
     monitoring = session.get(Monitoring, monitoring_id)
     if not monitoring:
         raise HTTPException(status_code=404, detail="Monitoring not found")
-    if monitoring.user_id != current_user.id:
+    if not current_user.is_admin and monitoring.user_id != current_user.id:
         raise HTTPException(
             status_code=403,
             detail="Not allowed to delete this monitoring",
