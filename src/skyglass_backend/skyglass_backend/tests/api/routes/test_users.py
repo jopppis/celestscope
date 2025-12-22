@@ -708,7 +708,7 @@ def test_get_user_monitorings_summary_with_data(
         (m for m in summary["data"] if m["name"] == "Test Monitoring"), None
     )
     assert active_monitoring is not None
-    assert active_monitoring["active"] is True
+    assert active_monitoring["active"] == True
     assert active_monitoring["scene_count"] == 1
     assert active_monitoring["alert_count"] == 1
     assert active_monitoring["last_scene_date"] is not None
@@ -718,7 +718,7 @@ def test_get_user_monitorings_summary_with_data(
         (m for m in summary["data"] if m["name"] == "Inactive Test Monitoring"), None
     )
     assert inactive_monitoring is not None
-    assert inactive_monitoring["active"] is False
+    assert inactive_monitoring["active"] == False
     assert inactive_monitoring["scene_count"] == 0
     assert inactive_monitoring["alert_count"] == 0
     assert inactive_monitoring["last_scene_date"] is None

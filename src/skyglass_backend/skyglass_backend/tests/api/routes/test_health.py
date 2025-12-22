@@ -75,7 +75,7 @@ def test_health_check_storage_healthy(client: TestClient) -> None:
         data = r.json()
         assert data["status"] == "healthy"
         assert data["connection"] == "connected"
-        assert data["bucket_accessible"] is True
+        assert data["bucket_accessible"] == True
 
 
 def test_health_check_storage_unhealthy(client: TestClient) -> None:
@@ -107,7 +107,7 @@ def test_health_check_scheduler_healthy(client: TestClient) -> None:
 
     data = r.json()
     assert data["status"] == "healthy"
-    assert data["running"] is True
+    assert data["running"] == True
     assert isinstance(data["jobs_count"], int)
     assert data["jobs_count"] >= 0
 

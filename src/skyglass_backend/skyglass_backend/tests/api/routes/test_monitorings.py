@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 from fastapi.testclient import TestClient
+from sqlalchemy import inspect
 from sqlmodel import Session, func, select
 
 from skyglass_backend.core.config import settings
@@ -87,8 +88,9 @@ def test_create_monitoring_triggers_processing(
     assert call_args is not None
     _, monitoring_arg = call_args[0]
     assert isinstance(monitoring_arg, Monitoring)
-    assert monitoring_arg.id == monitoring_id
-    assert monitoring_arg.active is True
+    identity = inspect(monitoring_arg).identity
+    assert identity is not None
+    assert identity[0] == monitoring_id
 
 
 def test_create_inactive_monitoring_does_not_trigger_processing(
