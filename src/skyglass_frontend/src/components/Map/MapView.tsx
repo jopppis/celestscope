@@ -5,6 +5,7 @@ import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css"
 import "./MapDrawStyles.css"
 import type { Feature, Polygon } from "geojson"
 import { type StyleItem, StyleSwitcherControl } from "map-gl-style-switcher"
+import DrawRectangle from "./DrawRectangleMode"
 import "map-gl-style-switcher/dist/map-gl-style-switcher.css"
 import maplibregl from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
@@ -172,9 +173,14 @@ const MapView = ({
       displayControlsDefault: false,
       controls: {
         polygon: true,
+        line_string: true,
         trash: true,
       },
-      defaultMode: "draw_polygon",
+      defaultMode: "draw_line_string",
+      modes: {
+        ...MapboxDraw.modes,
+        draw_line_string: DrawRectangle,
+      },
       styles: [
         {
           id: "gl-draw-polygon-fill-inactive",
