@@ -55,6 +55,8 @@ packages = ["src/skyglass_backend/skyglass_backend"]
 [dependency-groups]
 dev = [
     "boto3-stubs[s3]>=1.40.74",
+    "geopandas[all]>=1.1.1",
+    "ipykernel>=7.1.0",
     "moto[s3]>=5.1.16",
     "mypy>=1.18.2",
     "pandas>=2.3.3",

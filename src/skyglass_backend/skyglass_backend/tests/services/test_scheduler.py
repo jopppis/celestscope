@@ -151,10 +151,11 @@ def test_process_active_monitorings_avoids_duplicate_images(
     mock_get_engine: Session,
 ):
     """Test that existing images are not duplicated."""
+    acquisition_datetime = datetime.now(UTC)
     existing_image = Image(
         product_id="test-image-1",
         url="https://example.com/test-image-1.tif",
-        acquisition_datetime=datetime.now(UTC),
+        acquisition_datetime=acquisition_datetime,
         geometry=TEST_GEOMETRY,
         cloud_cover=10.0,
         snow_cover=0.0,
@@ -164,20 +165,21 @@ def test_process_active_monitorings_avoids_duplicate_images(
     db_session.refresh(existing_image)
 
     image_create = ImageCreate(
-        product_id="test-image-1",
-        url="https://example.com/test-image-1.tif",
-        acquisition_datetime=datetime.now(UTC),
+        product_id="test-image-2",
+        url="https://example.com/test-image-2.tif",
+        acquisition_datetime=acquisition_datetime,
         geometry=TEST_GEOMETRY,
         cloud_cover=10.0,
         snow_cover=0.0,
     )
 
     scheduler_service.stac_client.search_images.return_value = [image_create]
+    scheduler_service.notification_service.send_alert_notification = Mock()
 
     scheduler_service.process_active_monitorings()
 
     images = db_session.exec(
-        select(Image).where(Image.product_id == "test-image-1")
+        select(Image).where(Image.acquisition_datetime == acquisition_datetime)
     ).all()
     assert len(images) == 1
 

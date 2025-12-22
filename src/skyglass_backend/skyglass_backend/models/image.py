@@ -106,6 +106,14 @@ class ImageBase(SQLModel):
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
     snow_cover: float | None = Field(default=None, ge=0.0, le=100.0)
 
+    @property
+    def geometry_shape(self) -> Polygon:
+        """Get shapely geometry from the geometry."""
+        # Alembic does not work properly if we type the geometry as WKBElement
+        # so keep the type hint as str but what geoalchemy actually returns is a
+        # WKBElement
+        return cast(Polygon, to_shape(cast(WKBElement, self.geometry)))
+
 
 class ImageCreate(ImageBase):
     """Image creation model."""
