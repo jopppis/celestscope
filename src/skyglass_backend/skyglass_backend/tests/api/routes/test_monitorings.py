@@ -833,8 +833,9 @@ def test_validate_monitoring_start_time_free_user_invalid(
     headers = authentication_token_from_email(
         client=client, email=user.email, db_session=db_session
     )
-
-    invalid_start_time = datetime.now(UTC) - timedelta(days=8)
+    # we allow 12h of leeway due to timezone differences and count from start of
+    # today so maximum is 8 hours + 12 hours
+    invalid_start_time = datetime.now(UTC) - timedelta(days=8, hours=12)
     data = {
         "user_id": str(user.id),
         "name": "Invalid Free Monitoring",
