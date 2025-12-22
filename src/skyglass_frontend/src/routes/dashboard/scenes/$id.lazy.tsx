@@ -144,18 +144,19 @@ function SceneDetail() {
       <Flex
         direction={{ base: "column", md: "row" }}
         justifyContent="space-between"
-        alignItems={{ base: "center", md: "start" }}
+        alignItems={{ base: "stretch", md: "start" }}
+        gap={4}
         mb={6}
       >
         <VStack align={{ base: "center", md: "start" }} gap={2}>
-          <HStack
-            justify={{ base: "center", md: "start" }}
-            flexWrap="wrap"
+          <Flex
+            direction={{ base: "column", sm: "row" }}
+            align={{ base: "center", sm: "center" }}
             gap={2}
           >
             <Heading
               as="h1"
-              size="xl"
+              size={{ base: "lg", md: "xl" }}
               textAlign={{ base: "center", md: "left" }}
               color="fg"
             >
@@ -198,70 +199,79 @@ function SceneDetail() {
                     {isRead ? "Read" : "Unread"}
                   </Badge>
                 )}
-                {notification && !isRead && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={handleMarkAsRead}
-                    disabled={markAsReadMutation.isPending}
-                  >
-                    Mark as read
-                  </Button>
-                )}
-                {notification && isRead && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={handleMarkAsUnread}
-                    disabled={markAsUnreadMutation.isPending}
-                  >
-                    Mark as unread
-                  </Button>
-                )}
               </>
             )}
-          </HStack>
-          <HStack
-            gap={4}
+          </Flex>
+          <Flex
+            direction={{ base: "column", sm: "row" }}
+            gap={{ base: 1, sm: 4 }}
             fontSize="sm"
             color="gray.600"
             _dark={{ color: "gray.400" }}
-            justify={{ base: "center", md: "start" }}
-            flexWrap="wrap"
           >
             <Text>
               Created: {new Date(scene.created_at).toLocaleDateString()}
             </Text>
-            <Text>•</Text>
+            <Text display={{ base: "none", sm: "block" }}>•</Text>
             <Text>
               Updated: {new Date(scene.updated_at).toLocaleDateString()}
             </Text>
-            {sceneWithRelations?.monitoring_aoi?.monitoring_id && (
-              <>
-                <Text>•</Text>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  color="fg"
-                  _hover={{ bg: "bg.subtle" }}
-                  onClick={() => {
-                    navigate({
-                      to: "/dashboard/monitorings/$id",
-                      params: {
-                        id: sceneWithRelations.monitoring_aoi!.monitoring_id,
-                      },
-                      search: { tab: "overview" },
-                    })
-                  }}
-                >
-                  View Monitoring
-                </Button>
-              </>
-            )}
-            <Text>•</Text>
-            <DeleteScene id={id} onDeleted={handleBack} />
-          </HStack>
+          </Flex>
         </VStack>
+
+        <HStack gap={2} flexWrap="wrap">
+          {sceneWithRelations?.interpretation?.alert_triggered &&
+            notification &&
+            !isRead && (
+              <Button
+                variant="outline"
+                borderColor="border"
+                color="fg"
+                _hover={{ bg: "bg.subtle", borderColor: "fg.muted" }}
+                size="sm"
+                onClick={handleMarkAsRead}
+                disabled={markAsReadMutation.isPending}
+              >
+                Mark as read
+              </Button>
+            )}
+          {sceneWithRelations?.interpretation?.alert_triggered &&
+            notification &&
+            isRead && (
+              <Button
+                variant="outline"
+                borderColor="border"
+                color="fg"
+                _hover={{ bg: "bg.subtle", borderColor: "fg.muted" }}
+                size="sm"
+                onClick={handleMarkAsUnread}
+                disabled={markAsUnreadMutation.isPending}
+              >
+                Mark as unread
+              </Button>
+            )}
+          {sceneWithRelations?.monitoring_aoi?.monitoring_id && (
+            <Button
+              variant="outline"
+              borderColor="border"
+              color="fg"
+              _hover={{ bg: "bg.subtle", borderColor: "fg.muted" }}
+              size="sm"
+              onClick={() => {
+                navigate({
+                  to: "/dashboard/monitorings/$id",
+                  params: {
+                    id: sceneWithRelations.monitoring_aoi!.monitoring_id,
+                  },
+                  search: { tab: "overview" },
+                })
+              }}
+            >
+              View Monitoring
+            </Button>
+          )}
+          <DeleteScene id={id} onDeleted={handleBack} />
+        </HStack>
       </Flex>
 
       <Separator mb={6} />
