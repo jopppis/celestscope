@@ -427,6 +427,22 @@ const MapView = ({
     map.current.on("draw.create", handleDrawEvent)
     map.current.on("draw.update", handleDrawEvent)
     map.current.on("draw.delete", handleDrawEvent)
+
+    const trashButton = document.querySelector(".mapbox-gl-draw_trash")
+    if (trashButton) {
+      trashButton.addEventListener(
+        "click",
+        (e) => {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          if (drawControl.current) {
+            drawControl.current.deleteAll()
+            checkForFeatures()
+          }
+        },
+        true
+      )
+    }
   }, [checkForFeatures])
 
   const saveAndRemoveDrawControl = useCallback(() => {
