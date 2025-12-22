@@ -125,8 +125,13 @@ const CreateMonitoringWizard = ({
 
   const createMonitoringMutation = useMutation({
     mutationFn: async (data: WizardFormData) => {
-      if (!user?.id || !drawnGeometry) {
-        throw new Error("Missing required data")
+      if (!user?.id) {
+        throw new Error("User not authenticated. Please log in again.")
+      }
+      if (!drawnGeometry) {
+        throw new Error(
+          "No area of interest drawn. Please go back and draw an AOI."
+        )
       }
 
       const monitoringData: MonitoringCreate = {
