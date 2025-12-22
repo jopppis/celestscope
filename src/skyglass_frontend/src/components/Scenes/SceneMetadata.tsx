@@ -81,14 +81,20 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                 >
                   Processing Status
                 </Text>
-                <Badge
-                  bg={scene.processed ? "success.bg" : "alert.bg"}
-                  color={scene.processed ? "white" : "alert.textDark"}
-                  size="sm"
-                  mt={1}
-                >
-                  {scene.processed ? "Processed" : "Not Processed"}
-                </Badge>
+                {scene.skipped ? (
+                  <Badge bg="status.muted" color="white" size="sm" mt={1}>
+                    Skipped
+                  </Badge>
+                ) : (
+                  <Badge
+                    bg={scene.processed ? "success.bg" : "alert.bg"}
+                    color={scene.processed ? "white" : "alert.textDark"}
+                    size="sm"
+                    mt={1}
+                  >
+                    {scene.processed ? "Processed" : "Not Processed"}
+                  </Badge>
+                )}
               </Box>
               <Box>
                 <Text

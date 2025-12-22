@@ -135,7 +135,11 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
       if (statusFilter === "processed") {
         filtered = filtered.filter((scene) => scene.processed)
       } else if (statusFilter === "unprocessed") {
-        filtered = filtered.filter((scene) => !scene.processed)
+        filtered = filtered.filter(
+          (scene) => !scene.processed && !scene.skipped
+        )
+      } else if (statusFilter === "skipped") {
+        filtered = filtered.filter((scene) => scene.skipped)
       } else if (statusFilter === "alert") {
         filtered = filtered.filter(
           (scene) =>
@@ -201,8 +205,16 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
 
   const getProcessingStatusBadge = (
     processed?: boolean,
-    hasAlert?: boolean
+    hasAlert?: boolean,
+    skipped?: boolean
   ) => {
+    if (skipped) {
+      return (
+        <Badge bg="status.muted" color="white" variant="solid" size="sm">
+          Skipped
+        </Badge>
+      )
+    }
     if (!processed) {
       return (
         <Badge bg="alert.bg" color="alert.textDark" variant="solid" size="sm">
@@ -296,6 +308,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
           <option value="all">All Status</option>
           <option value="processed">Processed</option>
           <option value="unprocessed">Not Processed</option>
+          <option value="skipped">Skipped</option>
           <option value="alert">Alert</option>
         </select>
         <select
@@ -489,7 +502,8 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                   <Table.Cell>
                     {getProcessingStatusBadge(
                       scene.processed,
-                      scene.interpretation?.alert_triggered
+                      scene.interpretation?.alert_triggered,
+                      scene.skipped
                     )}
                   </Table.Cell>
                 </Table.Row>

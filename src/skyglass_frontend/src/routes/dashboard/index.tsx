@@ -375,25 +375,33 @@ function Dashboard() {
                 <Skeleton key={i} height="140px" />
               ))}
             </Grid>
-          ) : recentScenes?.data && recentScenes.data.length > 0 ? (
-            <Grid
-              templateColumns={{
-                base: "repeat(2, 1fr)",
-                md: "repeat(3, 1fr)",
-                lg: "repeat(6, 1fr)",
-              }}
-              gap={3}
-            >
-              {recentScenes.data.map((scene: ScenePublic) => (
-                <ScenePanel key={scene.id} scene={scene} />
-              ))}
-            </Grid>
           ) : (
-            <EmptyPanel
-              icon={FiLayers}
-              message="No scenes processed"
-              description="Scenes will appear as they are captured"
-            />
+            (() => {
+              const visibleScenes =
+                recentScenes?.data?.filter(
+                  (scene: ScenePublic) => !scene.skipped
+                ) ?? []
+              return visibleScenes.length > 0 ? (
+                <Grid
+                  templateColumns={{
+                    base: "repeat(2, 1fr)",
+                    md: "repeat(3, 1fr)",
+                    lg: "repeat(6, 1fr)",
+                  }}
+                  gap={3}
+                >
+                  {visibleScenes.map((scene: ScenePublic) => (
+                    <ScenePanel key={scene.id} scene={scene} />
+                  ))}
+                </Grid>
+              ) : (
+                <EmptyPanel
+                  icon={FiLayers}
+                  message="No scenes processed"
+                  description="Scenes will appear as they are captured"
+                />
+              )
+            })()
           )}
         </Box>
       </Box>

@@ -160,15 +160,27 @@ function SceneDetail() {
             >
               Scene Details
             </Heading>
-            <Badge
-              bg={scene.processed ? "success.bg" : "status.muted"}
-              color="white"
-              fontSize="xs"
-              px={2}
-              fontWeight="600"
-            >
-              {scene.processed ? "Processed" : "Not Processed"}
-            </Badge>
+            {scene.skipped ? (
+              <Badge
+                bg="status.muted"
+                color="white"
+                fontSize="xs"
+                px={2}
+                fontWeight="600"
+              >
+                Skipped
+              </Badge>
+            ) : (
+              <Badge
+                bg={scene.processed ? "success.bg" : "status.muted"}
+                color="white"
+                fontSize="xs"
+                px={2}
+                fontWeight="600"
+              >
+                {scene.processed ? "Processed" : "Not Processed"}
+              </Badge>
+            )}
             {sceneWithRelations?.interpretation?.alert_triggered && (
               <>
                 <Badge bg="alert" color="gray.950" fontSize="xs" px={2}>

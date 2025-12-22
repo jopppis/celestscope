@@ -70,6 +70,14 @@ const AdminScenes = () => {
       )
     }
 
+    // Client-side filter for skipped status
+    if (statusFilter === "skipped") {
+      filtered = filtered.filter((scene) => scene.skipped)
+    } else if (statusFilter === "unprocessed") {
+      // Exclude skipped scenes from "Not Processed" filter
+      filtered = filtered.filter((scene) => !scene.skipped)
+    }
+
     // Sort
     const sorted = [...filtered].sort((a, b) => {
       if (sortBy === "created") {
@@ -81,7 +89,7 @@ const AdminScenes = () => {
     })
 
     return sorted
-  }, [scenes?.data, searchQuery, sortBy, sortOrder])
+  }, [scenes?.data, searchQuery, statusFilter, sortBy, sortOrder])
 
   const handleSort = (column: "created") => {
     if (sortBy === column) {
@@ -147,12 +155,12 @@ const AdminScenes = () => {
 
   const handleBatchReprocess = () => {
     const unprocessedScenes = filteredAndSortedScenes.filter(
-      (s) => !s.processed
+      (s) => !s.processed && !s.skipped
     )
     if (unprocessedScenes.length === 0) {
       toaster.create({
         title: "No scenes to reprocess",
-        description: "All scenes are already processed.",
+        description: "All scenes are already processed or skipped.",
         type: "info",
       })
       return
@@ -170,7 +178,7 @@ const AdminScenes = () => {
 
   const count = scenes?.count ?? 0
   const unprocessedCount = filteredAndSortedScenes.filter(
-    (s) => !s.processed
+    (s) => !s.processed && !s.skipped
   ).length
 
   return (
@@ -229,6 +237,7 @@ const AdminScenes = () => {
           <option value="all">All Status</option>
           <option value="processed">Processed</option>
           <option value="unprocessed">Not Processed</option>
+          <option value="skipped">Skipped</option>
         </select>
       </HStack>
 
@@ -292,13 +301,19 @@ const AdminScenes = () => {
                     )}
                   </Table.Cell>
                   <Table.Cell>
-                    <Badge
-                      bg={scene.processed ? "success.bg" : "alert.bg"}
-                      color={scene.processed ? "white" : "alert.textDark"}
-                      size="sm"
-                    >
-                      {scene.processed ? "Processed" : "Not Processed"}
-                    </Badge>
+                    {scene.skipped ? (
+                      <Badge bg="status.muted" color="white" size="sm">
+                        Skipped
+                      </Badge>
+                    ) : (
+                      <Badge
+                        bg={scene.processed ? "success.bg" : "alert.bg"}
+                        color={scene.processed ? "white" : "alert.textDark"}
+                        size="sm"
+                      >
+                        {scene.processed ? "Processed" : "Not Processed"}
+                      </Badge>
+                    )}
                   </Table.Cell>
                   <Table.Cell>
                     <Text fontSize="xs">
