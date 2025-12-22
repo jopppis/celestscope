@@ -466,7 +466,7 @@ const CreateMonitoringWizard = ({
                           invalid={!!errors.max_cloud_cover}
                           errorText={errors.max_cloud_cover?.message}
                           label="Max Cloud Cover (%)"
-                          helperText="Maximum cloud cover percentage (0-100). Images exceeding this threshold will be ignored. Defaults to 50% if not set."
+                          helperText="Maximum cloud cover percentage (0-100). Images exceeding this threshold will be skipped. Defaults to 50% if not set."
                         >
                           <Controller
                             name="max_cloud_cover"

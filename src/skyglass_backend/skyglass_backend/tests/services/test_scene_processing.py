@@ -455,7 +455,7 @@ class TestCloudCoverageFiltering:
 
     @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
     @patch("skyglass_backend.services.scene_processing.rasterio.open")
-    def test_scene_ignored_when_cloud_cover_exceeds_threshold(
+    def test_scene_skipped_when_cloud_cover_exceeds_threshold(
         self,
         mock_rasterio_open,
         mock_sign,
@@ -464,7 +464,7 @@ class TestCloudCoverageFiltering:
         sample_monitoring_aoi_id,
         sample_image_id,
     ):
-        """Test that scene is marked as ignored when cloud cover exceeds max_cloud_cover."""
+        """Test that scene is marked as skipped when cloud cover exceeds max_cloud_cover."""
         geom = wkt.loads(sample_aoi_wkt)
         scene = Scene(
             id=sample_image_id,
@@ -510,8 +510,8 @@ class TestCloudCoverageFiltering:
                 session=mock_session, monitoring=monitoring, scene=scene
             )
 
-            # Verify scene is ignored
-            assert scene.ignored == True
+            # Verify scene is skipped
+            assert scene.skipped == True
             assert scene.processed == False
             assert scene.cloud_cover == 50.0  # 50% cloud cover
 
@@ -523,7 +523,7 @@ class TestCloudCoverageFiltering:
 
     @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
     @patch("skyglass_backend.services.scene_processing.rasterio.open")
-    def test_scene_not_ignored_when_cloud_cover_below_threshold(
+    def test_scene_not_skipped_when_cloud_cover_below_threshold(
         self,
         mock_rasterio_open,
         mock_sign,
@@ -612,8 +612,8 @@ class TestCloudCoverageFiltering:
                         session=mock_session, monitoring=monitoring, scene=scene
                     )
 
-                    # Verify scene is not ignored
-                    assert scene.ignored == False
+                    # Verify scene is not skipped
+                    assert scene.skipped == False
                     assert scene.processed == True
                     assert scene.cloud_cover is not None
                     assert scene.cloud_cover < 20.0
@@ -623,7 +623,7 @@ class TestCloudCoverageFiltering:
 
     @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
     @patch("skyglass_backend.services.scene_processing.rasterio.open")
-    def test_scene_not_ignored_when_max_cloud_cover_not_set(
+    def test_scene_not_skipped_when_max_cloud_cover_not_set(
         self,
         mock_rasterio_open,
         mock_sign,
@@ -710,14 +710,14 @@ class TestCloudCoverageFiltering:
                         session=mock_session, monitoring=monitoring, scene=scene
                     )
 
-                    # Verify scene is NOT ignored even with high cloud cover
-                    assert scene.ignored == False
+                    # Verify scene is NOT skipped even with high cloud cover
+                    assert scene.skipped == False
                     assert scene.processed == True
                     assert scene.cloud_cover == 80.0
 
     @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
     @patch("skyglass_backend.services.scene_processing.rasterio.open")
-    def test_scene_not_ignored_when_cloud_cover_unavailable(
+    def test_scene_not_skipped_when_cloud_cover_unavailable(
         self,
         mock_rasterio_open,
         mock_sign,
@@ -793,14 +793,14 @@ class TestCloudCoverageFiltering:
                         session=mock_session, monitoring=monitoring, scene=scene
                     )
 
-                    # Verify scene is NOT ignored when cloud cover is None
-                    assert scene.ignored == False
+                    # Verify scene is NOT skipped when cloud cover is None
+                    assert scene.skipped == False
                     assert scene.processed == True
                     assert scene.cloud_cover is None
 
     @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
     @patch("skyglass_backend.services.scene_processing.rasterio.open")
-    def test_scene_ignored_at_exact_threshold(
+    def test_scene_skipped_at_exact_threshold(
         self,
         mock_rasterio_open,
         mock_sign,
@@ -863,13 +863,13 @@ class TestCloudCoverageFiltering:
                     session=mock_session, monitoring=monitoring, scene=scene
                 )
 
-                # At exact threshold, scene should NOT be ignored (only > threshold)
-                assert scene.ignored == False
+                # At exact threshold, scene should NOT be skipped (only > threshold)
+                assert scene.skipped == False
                 assert scene.processed == True
 
     @patch("skyglass_backend.services.scene_processing.planetary_computer.sign")
     @patch("skyglass_backend.services.scene_processing.rasterio.open")
-    def test_scene_ignored_just_above_threshold(
+    def test_scene_skipped_just_above_threshold(
         self,
         mock_rasterio_open,
         mock_sign,
@@ -878,7 +878,7 @@ class TestCloudCoverageFiltering:
         sample_monitoring_aoi_id,
         sample_image_id,
     ):
-        """Test that scene just above threshold is ignored."""
+        """Test that scene just above threshold is skipped."""
         geom = wkt.loads(sample_aoi_wkt)
         scene = Scene(
             id=sample_image_id,
@@ -908,7 +908,7 @@ class TestCloudCoverageFiltering:
                 session=mock_session, monitoring=monitoring, scene=scene
             )
 
-            # Just above threshold should be ignored
-            assert scene.ignored == True
+            # Just above threshold should be skipped
+            assert scene.skipped == True
             assert scene.processed == False
             mock_session.flush.assert_called_once()

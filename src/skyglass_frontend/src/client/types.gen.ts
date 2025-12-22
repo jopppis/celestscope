@@ -361,7 +361,7 @@ export type ScenePublic = {
     url?: (string | null);
     cloud_cover?: (number | null);
     data_coverage?: (number | null);
-    ignored?: boolean;
+    skipped?: boolean;
     processed?: boolean;
     id: string;
     image_id: string;
@@ -379,7 +379,7 @@ export type ScenePublicWithRelations = {
     url?: (string | null);
     cloud_cover?: (number | null);
     data_coverage?: (number | null);
-    ignored?: boolean;
+    skipped?: boolean;
     processed?: boolean;
     id: string;
     image_id: string;

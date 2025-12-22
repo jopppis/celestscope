@@ -256,6 +256,14 @@ export class AoisService {
      * Creates a new AOI defined by a polygon geometry in WKT format. The AOI geometry
      * is validated for proper format, size limits, and topology.
      *
+     * Args:
+     * session: Database session dependency.
+     * monitoring_id: UUID of the monitoring to add the AOI to.
+     * aoi_in: AOI creation data including geometry.
+     * current_user: Authenticated user creating the AOI.
+     * scheduler: Scheduler service for triggering immediate processing.
+     * background_tasks: FastAPI background tasks for async processing.
+     *
      * Returns:
      * MonitoringAOIPublic: Created AOI with generated ID.
      *
@@ -824,6 +832,8 @@ export class MonitoringsService {
      * session: Database session dependency.
      * monitoring_in: Monitoring configuration including name, description, type, and definition.
      * current_user: Authenticated user creating the monitoring.
+     * scheduler: Scheduler service for triggering immediate processing.
+     * background_tasks: FastAPI background tasks for async processing.
      *
      * Returns:
      * MonitoringPublic: Created monitoring with generated ID and timestamps.

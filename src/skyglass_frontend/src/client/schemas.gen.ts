@@ -1364,9 +1364,9 @@ export const ScenePublicSchema = {
             ],
             title: 'Data Coverage'
         },
-        ignored: {
+        skipped: {
             type: 'boolean',
-            title: 'Ignored',
+            title: 'Skipped',
             default: false
         },
         processed: {
@@ -1468,9 +1468,9 @@ export const ScenePublicWithRelationsSchema = {
             ],
             title: 'Data Coverage'
         },
-        ignored: {
+        skipped: {
             type: 'boolean',
-            title: 'Ignored',
+            title: 'Skipped',
             default: false
         },
         processed: {

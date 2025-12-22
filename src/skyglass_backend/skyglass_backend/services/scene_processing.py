@@ -397,11 +397,11 @@ class SceneProcessingService:
             )
 
             if monitoring.max_cloud_cover is not None and scene.cloud_cover is not None:
-                scene.ignored = scene.cloud_cover > monitoring.max_cloud_cover
+                scene.skipped = scene.cloud_cover > monitoring.max_cloud_cover
             else:
-                scene.ignored = False
+                scene.skipped = False
 
-            if scene.ignored:
+            if scene.skipped:
                 scene.processed = False
                 session.flush()
                 return

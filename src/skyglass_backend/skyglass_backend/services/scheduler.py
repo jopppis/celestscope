@@ -453,9 +453,9 @@ class SchedulerService:
 
         # get scene
         scene = self._add_or_get_scene(session, image, aoi)
-        if scene.processed or scene.ignored:
+        if scene.processed or scene.skipped:
             logger.debug(
-                f"Processed or ignored scene already exists for image {image.product_id} and AOI {aoi.id}"
+                f"Processed or skipped scene already exists for image {image.product_id} and AOI {aoi.id}"
             )
             return
 
@@ -463,8 +463,8 @@ class SchedulerService:
         self.scene_processing_service.process_scene(session, monitoring, scene)
         logger.info(f"Processed scene {scene.id}")
 
-        if scene.ignored:
-            logger.info(f"Scene {scene.id} ignored, skipping interpretation")
+        if scene.skipped:
+            logger.info(f"Scene {scene.id} skipped, skipping interpretation")
             return
 
         # interpret scene
