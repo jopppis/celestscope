@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
-from geoalchemy2.functions import ST_Centroid, ST_DWithin
+from geoalchemy2.functions import ST_Centroid, ST_DWithin, ST_GeogFromText
 from sqlmodel import Session, col, select
 
 from skyglass_backend.constants import (
@@ -380,7 +380,7 @@ class SchedulerService:
                 Image.acquisition_datetime == image_create.acquisition_datetime,
                 ST_DWithin(
                     ST_Centroid(Image.geometry),
-                    ST_Centroid(image_create.geometry),
+                    ST_Centroid(ST_GeogFromText(f"SRID=4326;{image_create.geometry}")),
                     10.0,
                 ),
             )

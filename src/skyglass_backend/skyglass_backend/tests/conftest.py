@@ -112,9 +112,9 @@ def db_session(_database_setup: None) -> Generator[Session]:
     """Function-scoped fixture that provides a fresh session for each test."""
     engine = get_engine()
     with Session(engine) as session:
+        _clean_tables(session)
         yield session
         session.rollback()  # Rollback any uncommitted changes
-        _clean_tables(session)
 
 
 @pytest.fixture(scope="module")
