@@ -307,8 +307,8 @@ const AdminScenes = () => {
                       </Badge>
                     ) : (
                       <Badge
-                        bg={scene.processed ? "success.bg" : "alert.bg"}
-                        color={scene.processed ? "white" : "alert.textDark"}
+                        bg={scene.processed ? "success.bg" : "alert"}
+                        color={scene.processed ? "white" : "gray.950"}
                         size="sm"
                       >
                         {scene.processed ? "Processed" : "Not Processed"}

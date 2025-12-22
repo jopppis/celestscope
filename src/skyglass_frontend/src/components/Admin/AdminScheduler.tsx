@@ -153,7 +153,7 @@ function SchedulerJobsTable() {
               <Table.Cell fontWeight="medium">{job.name}</Table.Cell>
               <Table.Cell>
                 {job.next_run_time === null ? (
-                  <Badge bg="alert.bg" color="white">
+                  <Badge bg="alert" color="gray.950">
                     Paused
                   </Badge>
                 ) : (

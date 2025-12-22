@@ -87,8 +87,8 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                   </Badge>
                 ) : (
                   <Badge
-                    bg={scene.processed ? "success.bg" : "alert.bg"}
-                    color={scene.processed ? "white" : "alert.textDark"}
+                    bg={scene.processed ? "success.bg" : "alert"}
+                    color={scene.processed ? "white" : "gray.950"}
                     size="sm"
                     mt={1}
                   >
@@ -204,10 +204,14 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                     <Badge
                       bg={
                         sceneWithRelations.interpretation.alert_triggered
-                          ? "alert.bg"
+                          ? "alert"
                           : "success.bg"
                       }
-                      color="white"
+                      color={
+                        sceneWithRelations.interpretation.alert_triggered
+                          ? "gray.950"
+                          : "white"
+                      }
                       size="sm"
                     >
                       {sceneWithRelations.interpretation.alert_triggered

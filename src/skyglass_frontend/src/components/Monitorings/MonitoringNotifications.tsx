@@ -180,13 +180,13 @@ const MonitoringNotifications = ({
         )
       case "pending":
         return (
-          <Badge bg="alert.bg" color="alert.textDark" variant="solid" size="sm">
+          <Badge bg="alert" color="gray.950" variant="solid" size="sm">
             Pending
           </Badge>
         )
       case "failed":
         return (
-          <Badge bg="alert.bg" color="white" variant="solid" size="sm">
+          <Badge bg="alert" color="gray.950" variant="solid" size="sm">
             Failed
           </Badge>
         )

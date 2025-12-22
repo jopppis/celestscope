@@ -217,7 +217,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     }
     if (!processed) {
       return (
-        <Badge bg="alert.bg" color="alert.textDark" variant="solid" size="sm">
+        <Badge bg="alert" color="gray.950" variant="solid" size="sm">
           Not Processed
         </Badge>
       )
@@ -228,7 +228,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
           <Badge bg="success.bg" color="white" variant="solid" size="sm">
             Processed
           </Badge>
-          <Badge bg="alert.bg" color="white" variant="solid" size="sm">
+          <Badge bg="alert" color="gray.950" variant="solid" size="sm">
             Alert
           </Badge>
         </HStack>

@@ -315,7 +315,7 @@ const MonitoringOverview = ({
                       <Card.Body>
                         <HStack justify="space-between" mb={2} flexWrap="wrap">
                           <HStack gap={1}>
-                            <Badge bg="alert.bg" color="white" size="sm">
+                            <Badge bg="alert" color="gray.950" size="sm">
                               Alert
                             </Badge>
                             {alert.confidence !== null &&
