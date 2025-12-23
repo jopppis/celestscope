@@ -111,9 +111,8 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
 
     # Step 7: Notification is created and sent
     notification = Notification(
+        scene_id=scene.id,
         interpretation_id=interpretation.id,
-        email_subject="Alert: Snow Cover Increase Detected",
-        email_body="Your monitoring 'Snow Monitoring - Alpine Region' detected significant changes.",
         delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notification)
@@ -127,6 +126,7 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     assert scene.image == image
     assert scene.interpretation == interpretation
     assert interpretation.notification == notification
+    assert notification.scene == scene
 
     # Verify data integrity
     assert monitoring.user_id == user.id
@@ -213,9 +213,8 @@ def test_full_cascade_delete_chain(db_session: Session) -> None:
     db_session.commit()
 
     notification = Notification(
+        scene_id=scene.id,
         interpretation_id=interpretation.id,
-        email_subject="Test Alert",
-        email_body="Test body",
     )
     db_session.add(notification)
     db_session.commit()
@@ -224,7 +223,7 @@ def test_full_cascade_delete_chain(db_session: Session) -> None:
     user_id = user.id
     monitoring_id = monitoring.id
     aoi_id = aoi.id
-    scene_id = scene.id
+    scene_id_stored = scene.id
     interpretation_id = interpretation.id
     notification_id = notification.id
     image_id = image.id
@@ -237,7 +236,7 @@ def test_full_cascade_delete_chain(db_session: Session) -> None:
     assert db_session.get(User, user_id) is None
     assert db_session.get(Monitoring, monitoring_id) is None
     assert db_session.get(MonitoringAOI, aoi_id) is None
-    assert db_session.get(Scene, scene_id) is None
+    assert db_session.get(Scene, scene_id_stored) is None
     assert db_session.get(Interpretation, interpretation_id) is None
     assert db_session.get(Notification, notification_id) is None
 
@@ -443,15 +442,13 @@ def test_query_user_notifications_across_monitorings(db_session: Session) -> Non
     db_session.commit()
 
     notif1 = Notification(
+        scene_id=scene1.id,
         interpretation_id=interp1.id,
-        email_subject="Alert from Monitoring 1",
-        email_body="Body 1",
         delivery_status=DeliveryStatus.SENT,
     )
     notif2 = Notification(
+        scene_id=scene2.id,
         interpretation_id=interp2.id,
-        email_subject="Alert from Monitoring 2",
-        email_body="Body 2",
         delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notif1)
@@ -459,10 +456,9 @@ def test_query_user_notifications_across_monitorings(db_session: Session) -> Non
     db_session.commit()
 
     # Query all notifications for this user across all monitorings
-    # Using a join through the relationship chain
+    # Using a join through the scene relationship chain
     statement = (
         select(Notification)
-        .join(Interpretation)
         .join(Scene)
         .join(MonitoringAOI)
         .join(Monitoring)
@@ -477,7 +473,6 @@ def test_query_user_notifications_across_monitorings(db_session: Session) -> Non
     # Query only sent notifications for this user
     statement_sent = (
         select(Notification)
-        .join(Interpretation)
         .join(Scene)
         .join(MonitoringAOI)
         .join(Monitoring)
@@ -657,6 +652,7 @@ def test_notification_relationship_chain_queryable(db_session: Session) -> None:
 
     # Create notification
     notification = Notification(
+        scene_id=scene.id,
         interpretation_id=interpretation.id,
         delivery_status=DeliveryStatus.SENT,
         sent_at=datetime.now(UTC),
@@ -664,10 +660,9 @@ def test_notification_relationship_chain_queryable(db_session: Session) -> None:
     db_session.add(notification)
     db_session.commit()
 
-    # Query notification through full relationship chain
+    # Query notification through scene relationship chain
     statement = (
         select(Notification)
-        .join(Interpretation)
         .join(Scene)
         .join(MonitoringAOI)
         .join(Monitoring)
@@ -681,13 +676,11 @@ def test_notification_relationship_chain_queryable(db_session: Session) -> None:
 
     # Verify relationships traverse correctly
     retrieved_notification = user_notifications[0]
+    assert retrieved_notification.scene.id == scene.id
+    assert retrieved_notification.interpretation is not None
     assert retrieved_notification.interpretation.id == interpretation.id
-    assert retrieved_notification.interpretation.scene.id == scene.id
-    assert retrieved_notification.interpretation.scene.monitoring_aoi.id == aoi.id
-    assert (
-        retrieved_notification.interpretation.scene.monitoring_aoi.monitoring.id
-        == monitoring.id
-    )
+    assert retrieved_notification.scene.monitoring_aoi.id == aoi.id
+    assert retrieved_notification.scene.monitoring_aoi.monitoring.id == monitoring.id
     assert (
         retrieved_notification.interpretation.scene.monitoring_aoi.monitoring.user_id
         == user.id

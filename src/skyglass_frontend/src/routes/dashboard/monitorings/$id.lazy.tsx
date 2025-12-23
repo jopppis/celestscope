@@ -344,15 +344,21 @@ function MonitoringDetail() {
               Scenes
             </Text>
           </Tabs.Trigger>
-          <Tabs.Trigger
-            value="interpretations"
-            fontSize={{ base: "xl", lg: "md" }}
-          >
-            <FiFileText />
-            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
-              Interpretations
-            </Text>
-          </Tabs.Trigger>
+          {monitoring.monitoring_type !== "image_only" && (
+            <Tabs.Trigger
+              value="interpretations"
+              fontSize={{ base: "xl", lg: "md" }}
+            >
+              <FiFileText />
+              <Text
+                display={{ base: "none", lg: "inline" }}
+                ml={1}
+                fontSize="sm"
+              >
+                Interpretations
+              </Text>
+            </Tabs.Trigger>
+          )}
           <Tabs.Trigger
             value="notifications"
             fontSize={{ base: "xl", lg: "md" }}
@@ -390,11 +396,13 @@ function MonitoringDetail() {
           </Box>
         </Tabs.Content>
 
-        <Tabs.Content value="interpretations">
-          <Box p={4}>
-            <MonitoringInterpretations monitoring={monitoring} />
-          </Box>
-        </Tabs.Content>
+        {monitoring.monitoring_type !== "image_only" && (
+          <Tabs.Content value="interpretations">
+            <Box p={4}>
+              <MonitoringInterpretations monitoring={monitoring} />
+            </Box>
+          </Tabs.Content>
+        )}
 
         <Tabs.Content value="notifications">
           <Box p={4}>

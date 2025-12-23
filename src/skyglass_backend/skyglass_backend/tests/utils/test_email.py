@@ -277,7 +277,7 @@ def test_generate_monitoring_alert_email(
     email_to = random_email()
     monitoring_name = "Test Monitoring"
     scene_image_url = "https://example.com/scene.jpg"
-    dashboard_link = f"{settings.FRONTEND_HOST}/monitorings/123"
+    dashboard_link = f"{settings.FRONTEND_HOST}/dashboard/monitorings/123"
 
     interpretation = Interpretation(
         scene_id=test_scene.id,
@@ -364,7 +364,7 @@ def test_generate_monitoring_alert_email_minimal(
 def test_generate_monitoring_confirmation_email() -> None:
     """Test generating a monitoring confirmation email."""
     email_to = random_email()
-    dashboard_link = f"{settings.FRONTEND_HOST}/monitorings/123"
+    dashboard_link = f"{settings.FRONTEND_HOST}/dashboard/monitorings/123"
 
     monitoring = Monitoring(
         user_id="fake-user-id",

@@ -2,16 +2,21 @@
 
 ## Overview
 
-Skyglass uses monitoring definitions to analyze satellite imagery and detect events or conditions in your Areas of Interest (AOIs). There are two types of monitoring:
+Skyglass uses monitoring definitions to analyze satellite imagery and detect events or conditions in your Areas of Interest (AOIs). There are three types of monitoring:
 
-1. **Predefined Monitoring Types** - Pre-configured detection tasks with fixed prompts
-2. **Natural Language Monitoring** - Flexible, user-defined monitoring conditions
+1. **AI Monitoring Types** - Pre-configured AI detection tasks with fixed prompts
+2. **Natural Language Monitoring** - Flexible, user-defined AI monitoring conditions
+3. **Image Only Monitoring** - Receive images without AI analysis for manual review
 
 ## Monitoring Types
 
-### Predefined Types
+### AI Monitoring Types
 
-These monitoring types have fixed detection logic and cannot be customized:
+These monitoring types use AI to analyze imagery with fixed detection logic:
+
+#### Predefined Types
+
+These AI monitoring types have fixed detection logic and cannot be customized:
 
 #### Snow Detection
 Detects the presence of snow or ice cover in the monitored area. Useful for:
@@ -41,9 +46,20 @@ Detects military vehicles, equipment, encampments, or troop concentrations. Usef
 - Conflict zone observation
 - Military activity tracking
 
-### Natural Language Monitoring
+#### Natural Language Monitoring
 
 For custom detection needs, use Natural Language monitoring type. You provide a description of what you want to detect, and the AI will analyze imagery based on your definition.
+
+### Image Only Monitoring (Non-AI)
+
+Receive satellite images directly without AI analysis. Perfect for:
+
+- Manual visual inspection
+- Building an image archive
+- Simple change detection by eye
+- Lower-cost monitoring
+
+Cloud cover filtering still applies. You will receive notifications for every new image that passes your cloud cover threshold. This type does not require a monitoring definition.
 
 ## Writing Natural Language Definitions
 
@@ -124,20 +140,33 @@ Alert if significant erosion is visible.
 - **Content**: Cannot be empty or only whitespace
 - **Purpose**: Describe what to monitor and when to alert
 
-### Predefined Types
+### Predefined AI Types
 
 - **Not Allowed**: `monitoring_definition` field should be empty/None
 - **Fixed Logic**: Detection logic is predefined and cannot be modified
 
+### Image Only Type
+
+- **Not Allowed**: `monitoring_definition` field should be empty/None
+- **No AI Analysis**: Images are sent directly without interpretation
+
 ## Technical Details
 
 ### How Monitoring Works
+
+For AI monitoring types (predefined and natural language):
 
 1. **Image Acquisition**: Skyglass fetches Sentinel-2 satellite imagery for your AOI
 2. **Image Processing**: Images are preprocessed (cloud masking, clipping to AOI)
 3. **LLM Analysis**: The monitoring definition is used to prompt an AI vision model
 4. **Interpretation**: The AI analyzes the image and determines if the condition is met
 5. **Alert**: If the condition is met with sufficient confidence, an alert is triggered
+
+For Image Only monitoring:
+
+1. **Image Acquisition**: Skyglass fetches Sentinel-2 satellite imagery for your AOI
+2. **Image Processing**: Images are preprocessed (cloud masking, clipping to AOI)
+3. **Notification**: If cloud cover is below your threshold, you receive a notification with the image
 
 ### Monitoring Definition in Prompts
 

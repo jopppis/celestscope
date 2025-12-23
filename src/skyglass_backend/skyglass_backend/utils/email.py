@@ -13,6 +13,7 @@ from jinja2 import Template
 from skyglass_backend.core.config import settings
 from skyglass_backend.models.interpretation import Interpretation
 from skyglass_backend.models.monitoring import Monitoring
+from skyglass_backend.models.scene import Scene
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -166,35 +167,78 @@ def generate_monitoring_alert_email(
     return EmailData(html_content=html_content, subject=subject)
 
 
+def generate_image_only_alert_email(
+    *,
+    email_to: str,
+    scene: Scene,
+    monitoring: Monitoring,
+    signed_scene_image_url: str | None = None,
+    dashboard_link: str | None = None,
+) -> EmailData:
+    """Generate an image-only alert email (no AI analysis)."""
+    project_name = settings.PROJECT_NAME
+    subject = f"{project_name} - New Image: {monitoring.name}"
+
+    context: dict[str, Any] = {
+        "project_name": project_name,
+        "monitoring_name": monitoring.name,
+        "acquisition_date": scene.image.acquisition_datetime.date().isoformat(),
+    }
+
+    if scene.cloud_cover is not None:
+        context["cloud_cover"] = round(scene.cloud_cover)
+
+    if signed_scene_image_url:
+        context["scene_image_url"] = signed_scene_image_url
+
+    if dashboard_link:
+        context["dashboard_link"] = dashboard_link
+
+    html_content = render_email_template(
+        template_name="image_only_alert.html",
+        context=context,
+    )
+    return EmailData(html_content=html_content, subject=subject)
+
+
 def generate_notification_digest_email(
     *,
     email_to: str,
-    interpretations: list[Interpretation],
+    interpretations: list[Interpretation | None],
+    scenes: list[Scene],
     signed_scene_urls: dict[UUID, str | None],
     dashboard_link: str | None = None,
 ) -> EmailData:
-    """Generate a digest email with multiple alerts."""
+    """Generate a digest email with multiple alerts.
+
+    Handles both AI notifications (with interpretations) and non-AI notifications
+    (with scenes only). The interpretations and scenes lists must be parallel -
+    same length, with None for non-AI items in interpretations.
+    """
     project_name = settings.PROJECT_NAME
-    alert_count = len(interpretations)
+    alert_count = len(scenes)
     subject = f"{project_name} - {alert_count} Alert{'s' if alert_count != 1 else ''} from Your Monitorings"
 
     alerts = []
-    for interpretation in interpretations:
-        alert_data = {
-            "monitoring_name": interpretation.scene.monitoring_aoi.monitoring.name,
-            "interpretation_text": interpretation.interpretation_text,
-            "acquisition_date": interpretation.scene.image.acquisition_datetime.date().isoformat(),
+    for interpretation, scene in zip(interpretations, scenes, strict=True):
+        alert_data: dict[str, Any] = {
+            "monitoring_name": scene.monitoring_aoi.monitoring.name,
+            "acquisition_date": scene.image.acquisition_datetime.date().isoformat(),
         }
 
-        if interpretation.confidence is not None:
-            alert_data["confidence"] = str(round(interpretation.confidence * 100))
-
-        if interpretation.scene.cloud_cover is not None:
-            alert_data["cloud_cover"] = str(round(interpretation.scene.cloud_cover))
-
-        scene_url = signed_scene_urls.get(interpretation.id)
+        scene_url = signed_scene_urls.get(scene.id)
         if scene_url:
             alert_data["scene_image_url"] = scene_url
+
+        # AI notification interpretation
+        if interpretation is not None:
+            alert_data["interpretation_text"] = interpretation.interpretation_text
+
+            if interpretation.confidence is not None:
+                alert_data["confidence"] = str(round(interpretation.confidence * 100))
+
+        if scene.cloud_cover is not None:
+            alert_data["cloud_cover"] = str(round(scene.cloud_cover))
 
         alerts.append(alert_data)
 

@@ -852,7 +852,7 @@ export const MonitoringSummarySchema = {
 
 export const MonitoringTypeSchema = {
     type: 'string',
-    enum: ['natural_language', 'snow_detection', 'wildfire_detection', 'deforestation_detection', 'military_buildup_detection'],
+    enum: ['natural_language', 'snow_detection', 'wildfire_detection', 'deforestation_detection', 'military_buildup_detection', 'image_only'],
     title: 'MonitoringType',
     description: 'Types of monitoring available.'
 } as const;
@@ -874,10 +874,14 @@ export const MonitoringTypePublicSchema = {
         requires_definition: {
             type: 'boolean',
             title: 'Requires Definition'
+        },
+        is_ai: {
+            type: 'boolean',
+            title: 'Is Ai'
         }
     },
     type: 'object',
-    required: ['type', 'name', 'description', 'requires_definition'],
+    required: ['type', 'name', 'description', 'requires_definition', 'is_ai'],
     title: 'MonitoringTypePublic',
     description: 'Monitoring type public API response model.'
 } as const;
@@ -1079,9 +1083,21 @@ export const NotificationPublicSchema = {
             format: 'uuid',
             title: 'Id'
         },
-        interpretation_id: {
+        scene_id: {
             type: 'string',
             format: 'uuid',
+            title: 'Scene Id'
+        },
+        interpretation_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
             title: 'Interpretation Id'
         },
         sent_at: {
@@ -1143,7 +1159,7 @@ export const NotificationPublicSchema = {
         }
     },
     type: 'object',
-    required: ['id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'created_at', 'updated_at'],
+    required: ['id', 'scene_id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'created_at', 'updated_at'],
     title: 'NotificationPublic',
     description: 'Notification public API response model.'
 } as const;
@@ -1159,9 +1175,21 @@ export const NotificationPublicWithRelationsSchema = {
             format: 'uuid',
             title: 'Id'
         },
-        interpretation_id: {
+        scene_id: {
             type: 'string',
             format: 'uuid',
+            title: 'Scene Id'
+        },
+        interpretation_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
             title: 'Interpretation Id'
         },
         sent_at: {
@@ -1230,10 +1258,20 @@ export const NotificationPublicWithRelationsSchema = {
                     type: 'null'
                 }
             ]
+        },
+        scene: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/ScenePublic'
+                },
+                {
+                    type: 'null'
+                }
+            ]
         }
     },
     type: 'object',
-    required: ['id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'created_at', 'updated_at'],
+    required: ['id', 'scene_id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'created_at', 'updated_at'],
     title: 'NotificationPublicWithRelations',
     description: 'Notification public API response model with related data.'
 } as const;

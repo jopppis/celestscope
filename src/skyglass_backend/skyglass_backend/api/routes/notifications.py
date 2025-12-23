@@ -9,7 +9,6 @@ from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
 from skyglass_backend.models import (
-    Interpretation,
     Message,
     MonitoringAOI,
     Notification,
@@ -25,6 +24,18 @@ from skyglass_backend.models.notification import (
 )
 
 router = APIRouter(tags=["notifications"])
+
+
+def _get_notification_owner_user_id(notification: Notification) -> uuid.UUID | None:
+    """Get the owner user ID of a notification.
+
+    Handles both AI notifications (via interpretation) and non-AI notifications (via scene).
+    """
+    if notification.interpretation:
+        return notification.interpretation.scene.monitoring_aoi.monitoring.user_id
+    if notification.scene:
+        return notification.scene.monitoring_aoi.monitoring.user_id
+    return None
 
 
 @router.get("/notifications")
@@ -62,7 +73,6 @@ def read_all_notifications_for_user(  # noqa: PLR0913, PLR0912
     count_statement = (
         select(func.count())
         .select_from(Notification)
-        .join(Interpretation)
         .join(Scene)
         .join(MonitoringAOI)
         .join(Monitoring)
@@ -83,7 +93,6 @@ def read_all_notifications_for_user(  # noqa: PLR0913, PLR0912
 
     statement = (
         select(Notification)
-        .join(Interpretation)
         .join(Scene)
         .join(MonitoringAOI)
         .join(Monitoring)
@@ -152,11 +161,8 @@ def read_notification(
     if not notification:
         raise HTTPException(status_code=404, detail="Notification not found")
 
-    if (
-        not current_user.is_admin
-        and notification.interpretation.scene.monitoring_aoi.monitoring.user_id
-        != current_user.id
-    ):
+    owner_user_id = _get_notification_owner_user_id(notification)
+    if not current_user.is_admin and owner_user_id != current_user.id:
         raise HTTPException(
             status_code=403,
             detail="Not allowed to access this notification",
@@ -219,7 +225,6 @@ def read_notifications_for_monitoring(  # noqa: PLR0913, PLR0912
     count_statement = (
         select(func.count())
         .select_from(Notification)
-        .join(Interpretation)
         .join(Scene)
         .join(MonitoringAOI)
         .where(MonitoringAOI.monitoring_id == monitoring_id)
@@ -239,7 +244,6 @@ def read_notifications_for_monitoring(  # noqa: PLR0913, PLR0912
 
     statement = (
         select(Notification)
-        .join(Interpretation)
         .join(Scene)
         .join(MonitoringAOI)
         .where(MonitoringAOI.monitoring_id == monitoring_id)
@@ -292,11 +296,8 @@ def mark_notification_as_read(
     if not notification:
         raise HTTPException(status_code=404, detail="Notification not found")
 
-    if (
-        not current_user.is_admin
-        and notification.interpretation.scene.monitoring_aoi.monitoring.user_id
-        != current_user.id
-    ):
+    owner_user_id = _get_notification_owner_user_id(notification)
+    if not current_user.is_admin and owner_user_id != current_user.id:
         raise HTTPException(
             status_code=403,
             detail="Not allowed to access this notification",
@@ -324,11 +325,8 @@ def mark_notification_as_unread(
     if not notification:
         raise HTTPException(status_code=404, detail="Notification not found")
 
-    if (
-        not current_user.is_admin
-        and notification.interpretation.scene.monitoring_aoi.monitoring.user_id
-        != current_user.id
-    ):
+    owner_user_id = _get_notification_owner_user_id(notification)
+    if not current_user.is_admin and owner_user_id != current_user.id:
         raise HTTPException(
             status_code=403,
             detail="Not allowed to access this notification",
@@ -351,7 +349,6 @@ def mark_all_notifications_as_read(
     """Mark all notifications as read for current user."""
     statement = (
         select(Notification)
-        .join(Interpretation)
         .join(Scene)
         .join(MonitoringAOI)
         .join(Monitoring)
@@ -382,11 +379,8 @@ def delete_notification(
     if not notification:
         raise HTTPException(status_code=404, detail="Notification not found")
 
-    if (
-        not current_user.is_admin
-        and notification.interpretation.scene.monitoring_aoi.monitoring.user_id
-        != current_user.id
-    ):
+    owner_user_id = _get_notification_owner_user_id(notification)
+    if not current_user.is_admin and owner_user_id != current_user.id:
         raise HTTPException(
             status_code=403,
             detail="Not allowed to delete this notification",
@@ -412,7 +406,6 @@ def bulk_delete_notifications(
 
     statement = (
         select(Notification)
-        .join(Interpretation)
         .join(Scene)
         .join(MonitoringAOI)
         .join(Monitoring)

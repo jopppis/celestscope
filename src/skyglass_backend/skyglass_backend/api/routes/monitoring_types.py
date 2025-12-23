@@ -6,6 +6,7 @@ from skyglass_backend.models.monitoring_type import (
     MonitoringType,
     MonitoringTypePublic,
     MonitoringTypesPublic,
+    is_ai_monitoring_type,
 )
 from skyglass_backend.services.monitoring_prompts import PREDEFINED_PROMPTS
 
@@ -20,10 +21,12 @@ def get_monitoring_type_info(monitoring_type: MonitoringType) -> MonitoringTypeP
         MonitoringType.WILDFIRE_DETECTION: "Wildfire Detection",
         MonitoringType.DEFORESTATION_DETECTION: "Deforestation Detection",
         MonitoringType.MILITARY_BUILDUP_DETECTION: "Military Buildup Detection",
+        MonitoringType.IMAGE_ONLY: "Image Only",
     }
 
     type_descriptions = {
         MonitoringType.NATURAL_LANGUAGE: "Define custom monitoring criteria using natural language. You can describe what you want to monitor in your own words.",
+        MonitoringType.IMAGE_ONLY: "Receive satellite images without AI analysis. Cloud cover filtering applies.",
         **{mt: PREDEFINED_PROMPTS[mt] for mt in PREDEFINED_PROMPTS},
     }
 
@@ -32,6 +35,7 @@ def get_monitoring_type_info(monitoring_type: MonitoringType) -> MonitoringTypeP
         name=type_names[monitoring_type],
         description=type_descriptions[monitoring_type],
         requires_definition=monitoring_type == MonitoringType.NATURAL_LANGUAGE,
+        is_ai=is_ai_monitoring_type(monitoring_type),
     )
 
 

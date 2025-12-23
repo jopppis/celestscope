@@ -244,7 +244,7 @@ export type MonitoringSummary = {
 /**
  * Types of monitoring available.
  */
-export type MonitoringType = 'natural_language' | 'snow_detection' | 'wildfire_detection' | 'deforestation_detection' | 'military_buildup_detection';
+export type MonitoringType = 'natural_language' | 'snow_detection' | 'wildfire_detection' | 'deforestation_detection' | 'military_buildup_detection' | 'image_only';
 
 /**
  * Monitoring type public API response model.
@@ -254,6 +254,7 @@ export type MonitoringTypePublic = {
     name: string;
     description: string;
     requires_definition: boolean;
+    is_ai: boolean;
 };
 
 /**
@@ -295,7 +296,8 @@ export type NotificationFrequency = 'IMMEDIATE' | 'DAILY_DIGEST' | 'WEEKLY_DIGES
 export type NotificationPublic = {
     delivery_status?: DeliveryStatus;
     id: string;
-    interpretation_id: string;
+    scene_id: string;
+    interpretation_id: (string | null);
     sent_at: (string | null);
     failed_at: (string | null);
     failure_reason: (string | null);
@@ -310,7 +312,8 @@ export type NotificationPublic = {
 export type NotificationPublicWithRelations = {
     delivery_status?: DeliveryStatus;
     id: string;
-    interpretation_id: string;
+    scene_id: string;
+    interpretation_id: (string | null);
     sent_at: (string | null);
     failed_at: (string | null);
     failure_reason: (string | null);
@@ -318,6 +321,7 @@ export type NotificationPublicWithRelations = {
     created_at: string;
     updated_at: string;
     interpretation?: (InterpretationPublic | null);
+    scene?: (ScenePublic | null);
 };
 
 /**

@@ -23,6 +23,7 @@ from skyglass_backend.models.notification import (
 from skyglass_backend.models.user import NotificationFrequency
 from skyglass_backend.utils.email import (
     DeliveryStatus,
+    generate_image_only_alert_email,
     generate_monitoring_alert_email,
     generate_monitoring_confirmation_email,
     generate_notification_digest_email,
@@ -126,7 +127,6 @@ class NotificationService:
         """
         statement = (
             select(Notification)
-            .join(Interpretation)
             .join(Scene)
             .join(MonitoringAOI)
             .join(Monitoring)
@@ -175,7 +175,6 @@ class NotificationService:
         """
         statement = (
             select(Notification)
-            .join(Interpretation)
             .join(Scene)
             .join(MonitoringAOI)
             .join(Monitoring)
@@ -222,6 +221,7 @@ class NotificationService:
         user = monitoring.user
 
         notification_create = NotificationCreate(
+            scene_id=scene.id,
             interpretation_id=interpretation.id,
         )
         notification = Notification.model_validate(notification_create)
@@ -260,6 +260,71 @@ class NotificationService:
 
         return notification
 
+    def send_image_notification(
+        self,
+        session: Session,
+        scene: Scene,
+    ) -> Notification:
+        """Send an image notification for a non-AI monitoring.
+
+        Creates a notification linked directly to a scene (no interpretation).
+        Implements the same rate limiting and batching as AI notifications.
+
+        Args:
+            session: Database session.
+            scene: Scene to send notification for.
+
+        Returns:
+            Created notification record.
+
+        Raises:
+            NotificationServiceError: If notification fails.
+        """
+        if not session.is_modified(scene):
+            session.refresh(scene)
+
+        monitoring = scene.monitoring_aoi.monitoring
+        user = monitoring.user
+
+        notification_create = NotificationCreate(
+            scene_id=scene.id,
+        )
+        notification = Notification.model_validate(notification_create)
+        session.add(notification)
+        session.flush()
+
+        if not user.email_notifications_enabled:
+            logger.info(
+                f"Email notifications disabled for user {user.id}, notification {notification.id} created as PENDING"
+            )
+            return notification
+
+        should_send = self._should_send_immediately(session, user)
+
+        if should_send:
+            pending_notifications = self._get_pending_notifications(
+                session, user, exclude_id=notification.id
+            )
+
+            if pending_notifications:
+                logger.info(
+                    f"Sending digest email with {len(pending_notifications) + 1} notifications for user {user.id}"
+                )
+                self._send_digest_email(
+                    session, user, [*pending_notifications, notification]
+                )
+            else:
+                logger.info(
+                    f"Sending immediate image notification {notification.id} for user {user.id}"
+                )
+                self._send_single_image_notification(session, notification)
+        else:
+            logger.info(
+                f"Rate limit prevents sending, notification {notification.id} created as PENDING for user {user.id}"
+            )
+
+        return notification
+
     def _send_single_notification(
         self, session: Session, notification: Notification
     ) -> None:
@@ -267,12 +332,15 @@ class NotificationService:
 
         Args:
             session: Database session.
-            notification: Notification to send.
+            notification: Notification to send (must have interpretation_id set).
 
         Raises:
             NotificationServiceError: If email sending fails.
         """
         interpretation = notification.interpretation
+        if interpretation is None:
+            msg = f"Notification {notification.id} has no interpretation"
+            raise NotificationServiceError(msg)
         scene = interpretation.scene
         monitoring = scene.monitoring_aoi.monitoring
         user = monitoring.user
@@ -285,7 +353,9 @@ class NotificationService:
             )
             signed_scene_image_url = None
 
-        dashboard_link = f"{settings.FRONTEND_HOST}/monitorings/{monitoring.id}"
+        dashboard_link = (
+            f"{settings.FRONTEND_HOST}/dashboard/monitorings/{monitoring.id}"
+        )
 
         email_data = generate_monitoring_alert_email(
             email_to=user.email,
@@ -320,10 +390,78 @@ class NotificationService:
 
             raise NotificationServiceError(msg) from e
 
-    def _send_digest_email(
+    def _send_single_image_notification(
+        self, session: Session, notification: Notification
+    ) -> None:
+        """Send a single image-only notification email.
+
+        Args:
+            session: Database session.
+            notification: Notification to send (must have scene_id set).
+
+        Raises:
+            NotificationServiceError: If email sending fails.
+        """
+        scene = notification.scene
+        if scene is None:
+            msg = f"Notification {notification.id} has no scene"
+            raise NotificationServiceError(msg)
+        monitoring = scene.monitoring_aoi.monitoring
+        user = monitoring.user
+
+        try:
+            signed_scene_image_url = self.generate_signed_scene_url(scene)
+        except NotificationServiceError:
+            logger.warning(
+                f"Failed to generate signed URL for scene {scene.id}, continuing without image"
+            )
+            signed_scene_image_url = None
+
+        dashboard_link = (
+            f"{settings.FRONTEND_HOST}/dashboard/monitorings/{monitoring.id}"
+        )
+
+        email_data = generate_image_only_alert_email(
+            email_to=user.email,
+            scene=scene,
+            monitoring=monitoring,
+            signed_scene_image_url=signed_scene_image_url,
+            dashboard_link=dashboard_link,
+        )
+
+        try:
+            delivery_status = send_email(
+                email_to=user.email,
+                subject=email_data.subject,
+                html_content=email_data.html_content,
+            )
+
+            notification.delivery_status = delivery_status
+
+            if delivery_status == DeliveryStatus.SENT:
+                notification.sent_at = datetime.now(UTC)
+            else:
+                notification.failed_at = datetime.now(UTC)
+            session.flush()
+
+        except Exception as e:
+            msg = f"Failed to send image notification for scene {scene.id}: {e!s}"
+            logger.exception(msg)
+
+            notification.delivery_status = DeliveryStatus.FAILED
+            notification.failed_at = datetime.now(UTC)
+            notification.failure_reason = str(e)[:1000]
+            session.flush()
+
+            raise NotificationServiceError(msg) from e
+
+    def _send_digest_email(  # noqa: PLR0912
         self, session: Session, user: User, notifications: list[Notification]
     ) -> None:
         """Send a digest email with multiple notifications.
+
+        Handles both AI notifications (with interpretations) and non-AI notifications
+        (with direct scene links).
 
         Args:
             session: Database session.
@@ -333,29 +471,51 @@ class NotificationService:
         Raises:
             NotificationServiceError: If email sending fails.
         """
-        interpretations = []
+        interpretations: list[Interpretation | None] = []
+        scenes: list[Scene] = []
         signed_scene_urls: dict[UUID, str | None] = {}
 
         for notification in notifications:
             if not session.is_modified(notification):
                 session.refresh(notification)
-            interpretation = notification.interpretation
-            interpretations.append(interpretation)
 
-            try:
-                signed_scene_urls[interpretation.id] = self.generate_signed_scene_url(
-                    interpretation.scene
-                )
-            except NotificationServiceError:
-                logger.warning(
-                    f"Failed to generate signed URL for scene {interpretation.scene.id}, continuing without image"
-                )
+            if notification.interpretation_id is not None:
+                # AI notification
+                interpretation = notification.interpretation
+                if interpretation is None:
+                    continue
+                interpretations.append(interpretation)
+                scenes.append(interpretation.scene)
 
-        dashboard_link = f"{settings.FRONTEND_HOST}/monitorings"
+                try:
+                    signed_scene_urls[interpretation.scene.id] = (
+                        self.generate_signed_scene_url(interpretation.scene)
+                    )
+                except NotificationServiceError:
+                    logger.warning(
+                        f"Failed to generate signed URL for scene {interpretation.scene.id}, continuing without image"
+                    )
+            else:
+                # Non-AI notification (image only)
+                scene = notification.scene
+                if scene is None:
+                    continue
+                interpretations.append(None)
+                scenes.append(scene)
+
+                try:
+                    signed_scene_urls[scene.id] = self.generate_signed_scene_url(scene)
+                except NotificationServiceError:
+                    logger.warning(
+                        f"Failed to generate signed URL for scene {scene.id}, continuing without image"
+                    )
+
+        dashboard_link = f"{settings.FRONTEND_HOST}/dashboard/monitorings"
 
         email_data = generate_notification_digest_email(
             email_to=user.email,
             interpretations=interpretations,
+            scenes=scenes,
             signed_scene_urls=signed_scene_urls,
             dashboard_link=dashboard_link,
         )
@@ -407,7 +567,9 @@ class NotificationService:
         Raises:
             NotificationServiceError: If email fails to send.
         """
-        dashboard_link = f"{settings.FRONTEND_HOST}/monitorings/{monitoring.id}"
+        dashboard_link = (
+            f"{settings.FRONTEND_HOST}/dashboard/monitorings/{monitoring.id}"
+        )
 
         email_data = generate_monitoring_confirmation_email(
             email_to=user.email,

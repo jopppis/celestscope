@@ -7,9 +7,11 @@ from pydantic import ValidationError
 
 from skyglass_backend.models.monitoring import MonitoringCreate
 from skyglass_backend.models.monitoring_type import (
+    AI_MONITORING_TYPES,
     MAX_DEFINITION_LENGTH,
     MIN_DEFINITION_LENGTH,
     MonitoringType,
+    is_ai_monitoring_type,
 )
 
 
@@ -228,3 +230,88 @@ class TestValidationExamples:
             monitoring_type=MonitoringType.NATURAL_LANGUAGE,
             monitoring_definition=definition,
         )
+
+
+class TestImageOnlyMonitoringType:
+    """Tests for IMAGE_ONLY monitoring type validation."""
+
+    def test_image_only_with_none_definition_passes(self) -> None:
+        """Test that IMAGE_ONLY with no definition passes validation."""
+        MonitoringCreate(
+            user_id=uuid.uuid4(),
+            name="Test",
+            monitoring_type=MonitoringType.IMAGE_ONLY,
+            monitoring_definition=None,
+        )
+
+    def test_image_only_with_empty_definition_passes(self) -> None:
+        """Test that IMAGE_ONLY with empty definition passes validation."""
+        MonitoringCreate(
+            user_id=uuid.uuid4(),
+            name="Test",
+            monitoring_type=MonitoringType.IMAGE_ONLY,
+            monitoring_definition="",
+        )
+
+    def test_image_only_with_whitespace_definition_passes(self) -> None:
+        """Test that IMAGE_ONLY with whitespace-only definition passes validation."""
+        MonitoringCreate(
+            user_id=uuid.uuid4(),
+            name="Test",
+            monitoring_type=MonitoringType.IMAGE_ONLY,
+            monitoring_definition="   ",
+        )
+
+    def test_image_only_with_custom_definition_raises_error(self) -> None:
+        """Test that IMAGE_ONLY rejects custom definitions."""
+        with pytest.raises(ValidationError, match="does not accept custom definitions"):
+            MonitoringCreate(
+                user_id=uuid.uuid4(),
+                name="Test",
+                monitoring_type=MonitoringType.IMAGE_ONLY,
+                monitoring_definition="Custom definition",
+            )
+
+
+class TestAIMonitoringTypeHelpers:
+    """Tests for AI monitoring type helper functions."""
+
+    def test_ai_monitoring_types_excludes_image_only(self) -> None:
+        """Test that AI_MONITORING_TYPES does not include IMAGE_ONLY."""
+        assert MonitoringType.IMAGE_ONLY not in AI_MONITORING_TYPES
+
+    def test_ai_monitoring_types_includes_all_ai_types(self) -> None:
+        """Test that AI_MONITORING_TYPES includes all AI monitoring types."""
+        expected_ai_types = {
+            MonitoringType.NATURAL_LANGUAGE,
+            MonitoringType.SNOW_DETECTION,
+            MonitoringType.WILDFIRE_DETECTION,
+            MonitoringType.DEFORESTATION_DETECTION,
+            MonitoringType.MILITARY_BUILDUP_DETECTION,
+        }
+        assert set(AI_MONITORING_TYPES) == expected_ai_types
+
+    def test_is_ai_monitoring_type_returns_true_for_ai_types(self) -> None:
+        """Test that is_ai_monitoring_type returns True for AI types."""
+        assert is_ai_monitoring_type(MonitoringType.NATURAL_LANGUAGE) is True
+        assert is_ai_monitoring_type(MonitoringType.SNOW_DETECTION) is True
+        assert is_ai_monitoring_type(MonitoringType.WILDFIRE_DETECTION) is True
+        assert is_ai_monitoring_type(MonitoringType.DEFORESTATION_DETECTION) is True
+        assert is_ai_monitoring_type(MonitoringType.MILITARY_BUILDUP_DETECTION) is True
+
+    def test_is_ai_monitoring_type_returns_false_for_image_only(self) -> None:
+        """Test that is_ai_monitoring_type returns False for IMAGE_ONLY."""
+        assert is_ai_monitoring_type(MonitoringType.IMAGE_ONLY) is False
+
+    def test_ai_monitoring_types_is_subset_of_all_types(self) -> None:
+        """Test that AI_MONITORING_TYPES is a subset of all MonitoringType values."""
+        all_types = set(MonitoringType)
+        assert set(AI_MONITORING_TYPES).issubset(all_types)
+
+    def test_all_types_are_either_ai_or_image_only(self) -> None:
+        """Test that every MonitoringType is either AI or IMAGE_ONLY."""
+        for monitoring_type in MonitoringType:
+            if monitoring_type == MonitoringType.IMAGE_ONLY:
+                assert is_ai_monitoring_type(monitoring_type) is False
+            else:
+                assert is_ai_monitoring_type(monitoring_type) is True

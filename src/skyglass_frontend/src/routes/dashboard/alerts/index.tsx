@@ -159,8 +159,10 @@ function Alerts() {
   const notificationReadMap = useMemo(() => {
     const map = new Map<string, boolean>()
     notifications.forEach((notification) => {
-      const isRead = notification.read_at !== null
-      map.set(notification.interpretation_id, isRead)
+      if (notification.interpretation_id) {
+        const isRead = notification.read_at !== null
+        map.set(notification.interpretation_id, isRead)
+      }
     })
     return map
   }, [notifications])
@@ -169,7 +171,9 @@ function Alerts() {
   const interpretationToNotificationMap = useMemo(() => {
     const map = new Map<string, string>()
     notifications.forEach((notification) => {
-      map.set(notification.interpretation_id, notification.id)
+      if (notification.interpretation_id) {
+        map.set(notification.interpretation_id, notification.id)
+      }
     })
     return map
   }, [notifications])

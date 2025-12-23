@@ -26,6 +26,7 @@ def test_create_notification(
 ) -> None:
     """Test creating a notification."""
     notification = Notification(
+        scene_id=test_scene.id,
         interpretation_id=test_interpretation.id,
         delivery_status=DeliveryStatus.PENDING,
     )
@@ -34,6 +35,7 @@ def test_create_notification(
     db_session.refresh(notification)
 
     assert notification.id is not None
+    assert notification.scene_id == test_scene.id
     assert notification.interpretation_id == test_interpretation.id
     assert notification.delivery_status == DeliveryStatus.PENDING
     assert notification.created_at is not None
@@ -41,17 +43,12 @@ def test_create_notification(
     assert notification.sent_at is None
     assert notification.failed_at is None
 
+    assert notification.scene.id == test_scene.id
+    assert notification.interpretation is not None
     assert notification.interpretation.id == test_interpretation.id
-    assert notification.interpretation.scene.id == test_scene.id
-    assert notification.interpretation.scene.monitoring_aoi.id == test_monitoring_aoi.id
-    assert (
-        notification.interpretation.scene.monitoring_aoi.monitoring.id
-        == test_monitoring.id
-    )
-    assert (
-        notification.interpretation.scene.monitoring_aoi.monitoring.user.id
-        == test_user.id
-    )
+    assert notification.scene.monitoring_aoi.id == test_monitoring_aoi.id
+    assert notification.scene.monitoring_aoi.monitoring.id == test_monitoring.id
+    assert notification.scene.monitoring_aoi.monitoring.user.id == test_user.id
 
 
 def test_notification_minimal_creation(
@@ -60,9 +57,8 @@ def test_notification_minimal_creation(
 ) -> None:
     """Test creating notification with only required fields."""
     notification = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Test Subject",
-        email_body="Test Body",
     )
     db_session.add(notification)
     db_session.commit()
@@ -81,9 +77,8 @@ def test_notification_delivery_status_enum(
     """Test all delivery status enum values."""
     # Test SENT status
     notification_sent = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Sent Test",
-        email_body="Body",
         delivery_status=DeliveryStatus.SENT,
         sent_at=datetime.now(UTC),
     )
@@ -102,19 +97,17 @@ def test_notification_user_relationship(
 ) -> None:
     """Test the relationship between Notification and User."""
     notification = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Relationship Test",
-        email_body="Body",
     )
     db_session.add(notification)
     db_session.commit()
     db_session.refresh(test_user)
 
-    # Check relationship
-    user_notification = (
-        test_user.monitorings[0].aois[0].scenes[0].interpretation.notification
-    )
-    assert user_notification == notification
+    # Check relationship via scene
+    scene = test_user.monitorings[0].aois[0].scenes[0]
+    assert len(scene.notifications) > 0
+    assert notification in scene.notifications
 
 
 def test_notification_interpretation_relationship(
@@ -123,9 +116,8 @@ def test_notification_interpretation_relationship(
 ) -> None:
     """Test the relationship between Notification and Interpretation."""
     notification = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Interpretation Test",
-        email_body="Body",
     )
     db_session.add(notification)
     db_session.commit()
@@ -143,9 +135,8 @@ def test_cascade_delete_user_notification(
 ) -> None:
     """Test that deleting a user cascades to delete notifications."""
     notification = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Cascade Test",
-        email_body="Body",
     )
     db_session.add(notification)
     db_session.commit()
@@ -167,9 +158,8 @@ def test_cascade_delete_interpretation_notification(
 ) -> None:
     """Test that deleting an interpretation cascades to delete its notification."""
     notification = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Cascade Test",
-        email_body="Body",
     )
     db_session.add(notification)
     db_session.commit()
@@ -188,9 +178,8 @@ def test_cascade_delete_interpretation_notification(
 def test_notification_foreign_key_constraints(db_session: Session) -> None:
     """Test that foreign key constraints are enforced."""
     notification = Notification(
+        scene_id=uuid.uuid4(),  # Random UUID that doesn't exist
         interpretation_id=uuid.uuid4(),  # Random UUID that doesn't exist
-        email_subject="Invalid Test",
-        email_body="Body",
     )
     db_session.add(notification)
 
@@ -204,9 +193,8 @@ def test_notification_update_delivery_status(
 ) -> None:
     """Test updating notification delivery status."""
     notification = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Update Test",
-        email_body="Body",
         delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notification)
@@ -233,9 +221,8 @@ def test_notification_update_failed_status(
 ) -> None:
     """Test updating notification to failed status."""
     notification = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Failed Test",
-        email_body="Body",
     )
     db_session.add(notification)
     db_session.commit()
@@ -261,18 +248,16 @@ def test_query_notifications_by_delivery_status(
 ) -> None:
     """Test querying notifications by delivery_status."""
     notification = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Query Test",
-        email_body="Body",
         delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notification)
     db_session.commit()
 
     notification_alt = Notification(
+        scene_id=test_interpretation_alt.scene_id,
         interpretation_id=test_interpretation_alt.id,
-        email_subject="Query Test Alt",
-        email_body="Body",
         delivery_status=DeliveryStatus.SENT,
     )
     db_session.add(notification_alt)
@@ -293,9 +278,8 @@ def test_notification_timestamps(
 ) -> None:
     """Test that notification timestamps are set correctly."""
     notification = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Timestamp Test",
-        email_body="Body",
     )
     db_session.add(notification)
     db_session.commit()
@@ -342,9 +326,8 @@ def test_delete_notification(
 ) -> None:
     """Test deleting a notification."""
     notification = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Delete Test",
-        email_body="Body",
     )
     db_session.add(notification)
     db_session.commit()

@@ -386,9 +386,8 @@ def test_notification(
 ) -> Notification:
     """Create a test notification."""
     notification = Notification(
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        email_subject="Timestamp Test",
-        email_body="Body",
     )
 
     db_session.add(notification)
@@ -403,9 +402,8 @@ def test_notification_alt(
 ) -> Notification:
     """Create an alternative test notification."""
     notification = Notification(
+        scene_id=test_interpretation_alt.scene_id,
         interpretation_id=test_interpretation_alt.id,
-        email_subject="Timestamp Test 2",
-        email_body="Body",
         delivery_status=DeliveryStatus.PENDING,
     )
 

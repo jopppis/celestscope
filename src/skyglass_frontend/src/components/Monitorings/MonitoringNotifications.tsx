@@ -363,7 +363,9 @@ const MonitoringNotifications = ({
                     </Table.Cell>
                     <Table.Cell>
                       <Text fontSize="xs" fontFamily="mono" color="gray.600">
-                        {notification.interpretation_id.slice(0, 8)}
+                        {notification.interpretation_id
+                          ? notification.interpretation_id.slice(0, 8)
+                          : "N/A"}
                       </Text>
                     </Table.Cell>
                     <Table.Cell>

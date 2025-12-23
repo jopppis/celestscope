@@ -18,6 +18,7 @@ const MONITORING_TYPE_NAMES: Record<string, string> = {
   wildfire_detection: "Wildfire Detection",
   deforestation_detection: "Deforestation Detection",
   military_buildup_detection: "Military Buildup Detection",
+  image_only: "Image Only",
 }
 
 /**

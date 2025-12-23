@@ -253,6 +253,7 @@ def test_read_notification_forbidden(
     db_session.refresh(other_interpretation)
 
     other_notification = Notification(
+        scene_id=other_scene.id,
         interpretation_id=other_interpretation.id,
     )
     db_session.add(other_notification)
@@ -530,6 +531,7 @@ def test_mark_notification_as_unread_forbidden(
     db_session.refresh(other_interpretation)
 
     other_notification = Notification(
+        scene_id=other_scene.id,
         interpretation_id=other_interpretation.id,
         read_at=datetime.now(UTC),
     )
@@ -651,6 +653,7 @@ def test_delete_notification_forbidden(
     db_session.refresh(other_interpretation)
 
     other_notification = Notification(
+        scene_id=other_scene.id,
         interpretation_id=other_interpretation.id,
     )
     db_session.add(other_notification)

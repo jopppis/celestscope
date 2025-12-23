@@ -2,23 +2,26 @@
 
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import Column, DateTime, Index
 from sqlmodel import Field, Relationship, SQLModel
 
 from skyglass_backend.models.interpretation import InterpretationPublic
+from skyglass_backend.models.scene import ScenePublic
 from skyglass_backend.utils.email import DeliveryStatus
 
 if TYPE_CHECKING:
     from skyglass_backend.models.interpretation import Interpretation
+    from skyglass_backend.models.scene import Scene
 
 
 class Notification(SQLModel, table=True):
     """Notification database table model.
 
-    A notification represents alert sent to a user via email or other means
-    based on an interpretation that triggered an alert condition.
+    A notification represents alert sent to a user via email or other means.
+    All notifications link to a scene. AI notifications additionally link to
+    an interpretation.
     """
 
     __tablename__ = "notifications"
@@ -26,9 +29,10 @@ class Notification(SQLModel, table=True):
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
-    # Foreign keys
-    interpretation_id: uuid.UUID = Field(
-        foreign_key="interpretations.id", index=True, ondelete="CASCADE"
+    # Foreign keys - scene_id is always set, interpretation_id only for AI notifications
+    scene_id: uuid.UUID = Field(foreign_key="scenes.id", index=True, ondelete="CASCADE")
+    interpretation_id: uuid.UUID | None = Field(
+        default=None, foreign_key="interpretations.id", index=True, ondelete="CASCADE"
     )
 
     delivery_status: DeliveryStatus = Field(default=DeliveryStatus.PENDING, index=True)
@@ -55,7 +59,10 @@ class Notification(SQLModel, table=True):
     )
 
     # Relationships
-    interpretation: "Interpretation" = Relationship(back_populates="notification")
+    scene: "Scene" = Relationship(back_populates="notifications")
+    interpretation: Optional["Interpretation"] = Relationship(
+        back_populates="notification"
+    )
 
 
 class NotificationBase(SQLModel):
@@ -67,7 +74,8 @@ class NotificationBase(SQLModel):
 class NotificationCreate(NotificationBase):
     """Notification creation model."""
 
-    interpretation_id: uuid.UUID
+    scene_id: uuid.UUID
+    interpretation_id: uuid.UUID | None = None
 
 
 class NotificationUpdate(SQLModel):
@@ -84,7 +92,8 @@ class NotificationPublic(NotificationBase):
     """Notification public API response model."""
 
     id: uuid.UUID
-    interpretation_id: uuid.UUID
+    scene_id: uuid.UUID
+    interpretation_id: uuid.UUID | None
     sent_at: datetime | None
     failed_at: datetime | None
     failure_reason: str | None
@@ -97,6 +106,7 @@ class NotificationPublicWithRelations(NotificationPublic):
     """Notification public API response model with related data."""
 
     interpretation: InterpretationPublic | None = None
+    scene: ScenePublic | None = None
 
 
 class NotificationsPublic(SQLModel):

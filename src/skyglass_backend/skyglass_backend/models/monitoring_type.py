@@ -20,6 +20,19 @@ class MonitoringType(str, Enum):
     WILDFIRE_DETECTION = "wildfire_detection"
     DEFORESTATION_DETECTION = "deforestation_detection"
     MILITARY_BUILDUP_DETECTION = "military_buildup_detection"
+    IMAGE_ONLY = "image_only"
+
+
+AI_MONITORING_TYPES = [
+    monitoring_type
+    for monitoring_type in MonitoringType
+    if monitoring_type != MonitoringType.IMAGE_ONLY
+]
+
+
+def is_ai_monitoring_type(monitoring_type: MonitoringType) -> bool:
+    """Check if a monitoring type uses AI analysis."""
+    return monitoring_type in AI_MONITORING_TYPES
 
 
 def validate_monitoring_definition(
@@ -71,6 +84,7 @@ class MonitoringTypePublic(SQLModel):
     name: str
     description: str
     requires_definition: bool
+    is_ai: bool
 
 
 class MonitoringTypesPublic(SQLModel):

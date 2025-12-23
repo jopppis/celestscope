@@ -55,9 +55,9 @@ export const features: Feature[] = [
   },
   {
     icon: FiEye,
-    title: "AI-Powered Interpretation",
+    title: "AI or Manual Analysis",
     description:
-      "Advanced vision models analyze imagery and detect events based on your criteria.",
+      "Choose AI-powered interpretation for automatic alerts, or image-only mode for manual review.",
   },
   {
     icon: FiZap,
@@ -115,9 +115,9 @@ export const processSteps: ProcessStep[] = [
   },
   {
     step: "03",
-    title: "AI Analysis",
+    title: "Optional AI Analysis",
     description:
-      "Advanced vision models analyze the imagery based on your monitoring criteria.",
+      "Enable AI analysis for automatic detection, or receive images directly for manual review.",
   },
   {
     step: "04",

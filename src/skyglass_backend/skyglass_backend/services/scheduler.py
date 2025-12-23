@@ -33,6 +33,10 @@ from skyglass_backend.models import (
     User,
 )
 from skyglass_backend.models.image import ImageCreate
+from skyglass_backend.models.monitoring_type import (
+    AI_MONITORING_TYPES,
+    is_ai_monitoring_type,
+)
 from skyglass_backend.models.scene import SceneCreate
 from skyglass_backend.models.user import NotificationFrequency
 from skyglass_backend.services.interpretation_service import InterpretationService
@@ -165,7 +169,6 @@ class SchedulerService:
             .join(Monitoring)
             .join(MonitoringAOI)
             .join(Scene)
-            .join(Interpretation)
             .join(Notification)
             .where(Notification.delivery_status == DeliveryStatus.PENDING)
             .where(User.email_notifications_enabled == True)
@@ -464,16 +467,23 @@ class SchedulerService:
         logger.info(f"Processed scene {scene.id}")
 
         if scene.skipped:
-            logger.info(f"Scene {scene.id} skipped, skipping interpretation")
+            logger.info(f"Scene {scene.id} skipped, skipping notification")
             return
 
-        # interpret scene
-        interpretation = self.interpretation_service.interpret_scene(session, scene)
-        logger.info(f"Interpreted scene {scene.id}")
+        if is_ai_monitoring_type(monitoring.monitoring_type):
+            # AI monitoring: interpret and notify on alert
+            interpretation = self.interpretation_service.interpret_scene(session, scene)
+            logger.info(f"Interpreted scene {scene.id}")
 
-        if interpretation.alert_triggered:
-            self.notification_service.send_alert_notification(session, interpretation)
-            logger.info(f"Sent notification for interpretation {interpretation.id}")
+            if interpretation.alert_triggered:
+                self.notification_service.send_alert_notification(
+                    session, interpretation
+                )
+                logger.info(f"Sent notification for interpretation {interpretation.id}")
+        else:
+            # Non-AI monitoring: send image notification directly
+            self.notification_service.send_image_notification(session, scene)
+            logger.info(f"Sent image notification for scene {scene.id}")
 
     def process_uninterpreted_scenes(self, session: Session | None = None) -> None:
         """Process uninterpreted scenes by running interpretation analysis.
@@ -497,13 +507,16 @@ class SchedulerService:
         """
         logger.info("Starting process_uninterpreted_scenes job")
 
-        # Find all processed scenes that don't have an interpretation
+        # Find all processed scenes from AI monitorings that don't have an interpretation
         uninterpreted_scenes = session.exec(
             select(Scene)
+            .join(MonitoringAOI)
+            .join(Monitoring)
             .join(Interpretation, isouter=True)
             .where(
                 Scene.processed == True,
                 col(Interpretation.id).is_(None),
+                col(Monitoring.monitoring_type).in_(AI_MONITORING_TYPES),
             )
         ).all()
 

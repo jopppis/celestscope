@@ -8,7 +8,11 @@
         <mj-divider border-color="#ccc" border-width="2px"></mj-divider>
         {% for alert in alerts %}
         <mj-text align="left" font-size="18px" padding="20px 25px" font-family="Arial, Helvetica, sans-serif" color="#009688" font-weight="bold">{{ alert.monitoring_name }}</mj-text>
+        {% if alert.interpretation_text %}
         <mj-text align="left" font-size="16px" padding-top="5px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555" line-height="1.4">{{ alert.interpretation_text }}</mj-text>
+        {% else %}
+        <mj-text align="left" font-size="16px" padding-top="5px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555" line-height="1.4">New satellite image available for review.</mj-text>
+        {% endif %}
         <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#888">Acquisition Date: {{ alert.acquisition_date }}{% if alert.confidence %} | Confidence: {{ alert.confidence }}%{% endif %}{% if alert.cloud_cover %} | Cloud Cover: {{ alert.cloud_cover }}%{% endif %}</mj-text>
         {% if alert.scene_image_url %}
         <mj-image src="{{ alert.scene_image_url }}" alt="Satellite scene for {{ alert.monitoring_name }}" padding="10px 25px"></mj-image>

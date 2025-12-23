@@ -344,11 +344,10 @@ def test_get_last_notification_time_with_sent_notification(
     sent_time = datetime(2024, 1, 15, 12, 0, tzinfo=UTC)
     notification = Notification(
         id=uuid.uuid4(),
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
         delivery_status=DeliveryStatus.SENT,
         sent_at=sent_time,
-        email_subject="Alert",
-        email_body="Alert body",
     )
     db_session.add(notification)
     db_session.commit()
@@ -374,10 +373,9 @@ def test_get_last_notification_time_ignores_non_sent(
     """Test that non-sent notifications (pending/failed) are ignored."""
     notification_kwargs = {
         "id": uuid.uuid4(),
+        "scene_id": test_interpretation.scene_id,
         "interpretation_id": test_interpretation.id,
         "delivery_status": delivery_status,
-        "email_subject": "Alert",
-        "email_body": "Alert body",
     }
 
     if delivery_status == DeliveryStatus.FAILED:
@@ -405,21 +403,19 @@ def test_get_last_notification_time_returns_latest(
 
     notification1 = Notification(
         id=uuid.uuid4(),
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
         delivery_status=DeliveryStatus.SENT,
         sent_at=older_time,
-        email_subject="Alert",
-        email_body="Alert body",
     )
     db_session.add(notification1)
 
     notification2 = Notification(
         id=uuid.uuid4(),
+        scene_id=test_interpretation_alt.scene_id,
         interpretation_id=test_interpretation_alt.id,
         delivery_status=DeliveryStatus.SENT,
         sent_at=newer_time,
-        email_subject="Alert",
-        email_body="Alert body",
     )
     db_session.add(notification2)
     db_session.commit()
@@ -493,11 +489,10 @@ def test_should_send_immediately_rate_limit_cleared(
     old_time = datetime.now(UTC) - timedelta(minutes=20)
     notification = Notification(
         id=uuid.uuid4(),
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
         delivery_status=DeliveryStatus.SENT,
         sent_at=old_time,
-        email_subject="Alert",
-        email_body="Alert body",
     )
     db_session.add(notification)
     db_session.commit()
@@ -520,14 +515,298 @@ def test_should_send_immediately_rate_limited(
     recent_time = datetime.now(UTC) - timedelta(minutes=5)
     notification = Notification(
         id=uuid.uuid4(),
+        scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
         delivery_status=DeliveryStatus.SENT,
         sent_at=recent_time,
-        email_subject="Alert",
-        email_body="Alert body",
     )
     db_session.add(notification)
     db_session.commit()
 
     should_send = notification_service._should_send_immediately(db_session, test_user)
-    assert should_send == False
+    assert should_send is False
+
+
+def test_send_image_notification_creates_notification(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+) -> None:
+    """Test that send_image_notification creates a notification for non-AI monitoring."""
+    monitoring = Monitoring(
+        id=uuid.uuid4(),
+        user_id=test_user.id,
+        name="Test Image Monitoring",
+        monitoring_type=MonitoringType.IMAGE_ONLY,
+    )
+    db_session.add(monitoring)
+
+    monitoring_aoi = MonitoringAOI(
+        id=uuid.uuid4(),
+        monitoring_id=monitoring.id,
+        name="Test AOI",
+        geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
+
+    image = Image(
+        id=uuid.uuid4(),
+        product_id="test-product",
+        acquisition_datetime=datetime(2024, 1, 15, 10, 30, tzinfo=UTC),
+        geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
+        url="https://example.com/image.tif",
+    )
+    db_session.add(image)
+
+    scene = Scene(
+        id=uuid.uuid4(),
+        image_id=image.id,
+        monitoring_aoi_id=monitoring_aoi.id,
+        url="s3://test-bucket/scenes/test-scene.jpg",
+        processed=True,
+    )
+    db_session.add(scene)
+    db_session.commit()
+    db_session.refresh(scene)
+
+    with patch(
+        "skyglass_backend.services.notification_service.send_email"
+    ) as mock_send:
+        mock_send.return_value = DeliveryStatus.SENT
+        notification = notification_service.send_image_notification(db_session, scene)
+
+    assert notification is not None
+    assert notification.scene_id == scene.id
+    assert notification.interpretation_id is None
+    assert notification.delivery_status == DeliveryStatus.SENT
+    assert notification.sent_at is not None
+
+
+def test_send_image_notification_respects_disabled_emails(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+) -> None:
+    """Test that send_image_notification creates PENDING notification when emails disabled."""
+    test_user.email_notifications_enabled = False
+    db_session.add(test_user)
+
+    monitoring = Monitoring(
+        id=uuid.uuid4(),
+        user_id=test_user.id,
+        name="Test Image Monitoring",
+        monitoring_type=MonitoringType.IMAGE_ONLY,
+    )
+    db_session.add(monitoring)
+
+    monitoring_aoi = MonitoringAOI(
+        id=uuid.uuid4(),
+        monitoring_id=monitoring.id,
+        name="Test AOI",
+        geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
+
+    image = Image(
+        id=uuid.uuid4(),
+        product_id="test-product",
+        acquisition_datetime=datetime(2024, 1, 15, 10, 30, tzinfo=UTC),
+        geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
+        url="https://example.com/image.tif",
+    )
+    db_session.add(image)
+
+    scene = Scene(
+        id=uuid.uuid4(),
+        image_id=image.id,
+        monitoring_aoi_id=monitoring_aoi.id,
+        processed=True,
+    )
+    db_session.add(scene)
+    db_session.commit()
+    db_session.refresh(scene)
+
+    with patch(
+        "skyglass_backend.services.notification_service.send_email"
+    ) as mock_send:
+        notification = notification_service.send_image_notification(db_session, scene)
+
+    mock_send.assert_not_called()
+    assert notification is not None
+    assert notification.scene_id == scene.id
+    assert notification.interpretation_id is None
+    assert notification.delivery_status == DeliveryStatus.PENDING
+
+
+def test_send_image_notification_email_fails(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+) -> None:
+    """Test send_image_notification when email sending fails."""
+    monitoring = Monitoring(
+        id=uuid.uuid4(),
+        user_id=test_user.id,
+        name="Test Image Monitoring",
+        monitoring_type=MonitoringType.IMAGE_ONLY,
+    )
+    db_session.add(monitoring)
+
+    monitoring_aoi = MonitoringAOI(
+        id=uuid.uuid4(),
+        monitoring_id=monitoring.id,
+        name="Test AOI",
+        geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
+
+    image = Image(
+        id=uuid.uuid4(),
+        product_id="test-product",
+        acquisition_datetime=datetime(2024, 1, 15, 10, 30, tzinfo=UTC),
+        geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
+        url="https://example.com/image.tif",
+    )
+    db_session.add(image)
+
+    scene = Scene(
+        id=uuid.uuid4(),
+        image_id=image.id,
+        monitoring_aoi_id=monitoring_aoi.id,
+        url="s3://test-bucket/scenes/test-scene.jpg",
+        processed=True,
+    )
+    db_session.add(scene)
+    db_session.commit()
+    db_session.refresh(scene)
+
+    with patch(
+        "skyglass_backend.services.notification_service.send_email"
+    ) as mock_send:
+        mock_send.side_effect = Exception("SMTP error")
+        with pytest.raises(
+            NotificationServiceError, match="Failed to send image notification"
+        ):
+            notification_service.send_image_notification(db_session, scene)
+
+    notification = db_session.query(Notification).filter_by(scene_id=scene.id).first()
+    assert notification is not None
+    assert notification.delivery_status == DeliveryStatus.FAILED
+    assert notification.failed_at is not None
+    assert "SMTP error" in notification.failure_reason
+
+
+def test_notification_has_scene_id_and_interpretation_id_for_ai(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+) -> None:
+    """Test that AI notifications have both scene_id and interpretation_id."""
+    monitoring = Monitoring(
+        id=uuid.uuid4(),
+        user_id=test_user.id,
+        name="Test AI Monitoring",
+        monitoring_type=MonitoringType.SNOW_DETECTION,
+    )
+    db_session.add(monitoring)
+
+    monitoring_aoi = MonitoringAOI(
+        id=uuid.uuid4(),
+        monitoring_id=monitoring.id,
+        name="Test AOI",
+        geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
+
+    image = Image(
+        id=uuid.uuid4(),
+        product_id="test-product",
+        acquisition_datetime=datetime(2024, 1, 15, 10, 30, tzinfo=UTC),
+        geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
+        url="https://example.com/image.tif",
+    )
+    db_session.add(image)
+
+    scene = Scene(
+        id=uuid.uuid4(),
+        image_id=image.id,
+        monitoring_aoi_id=monitoring_aoi.id,
+        url="s3://test-bucket/scenes/test-scene.jpg",
+        processed=True,
+    )
+    db_session.add(scene)
+
+    interpretation = Interpretation(
+        id=uuid.uuid4(),
+        scene_id=scene.id,
+        interpretation_text="Snow detected",
+        alert_triggered=True,
+        model_name="claude-sonnet-4-5",
+        prompt_version="v1",
+    )
+    db_session.add(interpretation)
+    db_session.commit()
+    db_session.refresh(interpretation)
+
+    with patch(
+        "skyglass_backend.services.notification_service.send_email"
+    ) as mock_send:
+        mock_send.return_value = DeliveryStatus.SENT
+        notification = notification_service.send_alert_notification(
+            db_session, interpretation
+        )
+
+    assert notification.scene_id == scene.id
+    assert notification.interpretation_id == interpretation.id
+
+
+def test_notification_has_only_scene_id_for_image_only(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+) -> None:
+    """Test that IMAGE_ONLY notifications have scene_id but no interpretation_id."""
+    monitoring = Monitoring(
+        id=uuid.uuid4(),
+        user_id=test_user.id,
+        name="Test Image Monitoring",
+        monitoring_type=MonitoringType.IMAGE_ONLY,
+    )
+    db_session.add(monitoring)
+
+    monitoring_aoi = MonitoringAOI(
+        id=uuid.uuid4(),
+        monitoring_id=monitoring.id,
+        name="Test AOI",
+        geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
+    )
+    db_session.add(monitoring_aoi)
+
+    image = Image(
+        id=uuid.uuid4(),
+        product_id="test-product",
+        acquisition_datetime=datetime(2024, 1, 15, 10, 30, tzinfo=UTC),
+        geometry="POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
+        url="https://example.com/image.tif",
+    )
+    db_session.add(image)
+
+    scene = Scene(
+        id=uuid.uuid4(),
+        image_id=image.id,
+        monitoring_aoi_id=monitoring_aoi.id,
+        url="s3://test-bucket/scenes/test-scene.jpg",
+        processed=True,
+    )
+    db_session.add(scene)
+    db_session.commit()
+    db_session.refresh(scene)
+
+    with patch(
+        "skyglass_backend.services.notification_service.send_email"
+    ) as mock_send:
+        mock_send.return_value = DeliveryStatus.SENT
+        notification = notification_service.send_image_notification(db_session, scene)
+
+    assert notification.scene_id == scene.id
+    assert notification.interpretation_id is None

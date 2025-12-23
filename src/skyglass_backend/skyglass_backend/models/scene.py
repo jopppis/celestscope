@@ -17,6 +17,7 @@ from skyglass_backend.models.monitoring_aoi import MonitoringAOIPublic
 
 if TYPE_CHECKING:
     from skyglass_backend.models import Image, Interpretation, MonitoringAOI
+    from skyglass_backend.models.notification import Notification
 
 
 class Scene(SQLModel, table=True):
@@ -73,6 +74,10 @@ class Scene(SQLModel, table=True):
     image: "Image" = Relationship(back_populates="scenes")
     monitoring_aoi: "MonitoringAOI" = Relationship(back_populates="scenes")
     interpretation: Optional["Interpretation"] = Relationship(
+        back_populates="scene",
+        cascade_delete=True,
+    )
+    notifications: list["Notification"] = Relationship(
         back_populates="scene",
         cascade_delete=True,
     )

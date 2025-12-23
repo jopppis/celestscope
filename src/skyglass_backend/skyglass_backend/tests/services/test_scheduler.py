@@ -455,7 +455,9 @@ def test_send_pending_notification_digests_daily_timing(
     test_user.email_notifications_enabled = True
     db_session.commit()
 
-    notification_create = NotificationCreate(interpretation_id=test_interpretation.id)
+    notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
     notification = Notification.model_validate(notification_create)
     db_session.add(notification)
     db_session.commit()
@@ -485,7 +487,9 @@ def test_send_pending_notification_digests_weekly_timing(
     db_session.add(test_user)
     db_session.commit()
 
-    notification_create = NotificationCreate(interpretation_id=test_interpretation.id)
+    notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
     notification = Notification.model_validate(notification_create)
     db_session.add(notification)
     db_session.commit()
@@ -512,7 +516,9 @@ def test_send_pending_notification_digests_immediate_rate_limit_cleared(
     db_session.add(test_user)
     db_session.commit()
 
-    notification_create = NotificationCreate(interpretation_id=test_interpretation.id)
+    notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
     notification = Notification.model_validate(notification_create)
     db_session.add(notification)
     db_session.commit()
@@ -540,7 +546,7 @@ def test_send_pending_notification_digests_rate_limit_not_cleared(
     db_session.commit()
 
     sent_notification_create = NotificationCreate(
-        interpretation_id=test_interpretation.id
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
     )
     sent_notification = Notification.model_validate(sent_notification_create)
     sent_notification.delivery_status = DeliveryStatus.SENT
@@ -549,7 +555,7 @@ def test_send_pending_notification_digests_rate_limit_not_cleared(
     db_session.commit()
 
     pending_notification_create = NotificationCreate(
-        interpretation_id=test_interpretation.id
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
     )
     pending_notification = Notification.model_validate(pending_notification_create)
     db_session.add(pending_notification)
@@ -579,7 +585,8 @@ def test_send_pending_notification_digests_max_notifications(
 
     for _ in range(60):
         notification_create = NotificationCreate(
-            interpretation_id=test_interpretation.id
+            scene_id=test_interpretation.scene_id,
+            interpretation_id=test_interpretation.id,
         )
         notification = Notification.model_validate(notification_create)
         db_session.add(notification)
@@ -610,7 +617,9 @@ def test_send_pending_notification_digests_email_disabled(
     db_session.add(test_user)
     db_session.commit()
 
-    notification_create = NotificationCreate(interpretation_id=test_interpretation.id)
+    notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
     notification = Notification.model_validate(notification_create)
     db_session.add(notification)
     db_session.commit()
@@ -693,11 +702,15 @@ def test_send_pending_notification_digests_error_handling(
     db_session.add(interp2)
     db_session.commit()
 
-    notification1_create = NotificationCreate(interpretation_id=test_interpretation.id)
+    notification1_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
     notification1 = Notification.model_validate(notification1_create)
     db_session.add(notification1)
 
-    notification2_create = NotificationCreate(interpretation_id=interp2.id)
+    notification2_create = NotificationCreate(
+        scene_id=interp2.scene_id, interpretation_id=interp2.id
+    )
     notification2 = Notification.model_validate(notification2_create)
     db_session.add(notification2)
     db_session.commit()
