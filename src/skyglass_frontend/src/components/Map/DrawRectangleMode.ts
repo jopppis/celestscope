@@ -12,6 +12,17 @@ DrawRectangle.onSetup = function () {
     },
   })
   this.addFeature(polygon)
+
+  const startMarker = this.newFeature({
+    type: "Feature",
+    properties: { meta: "startPoint" },
+    geometry: {
+      type: "Point",
+      coordinates: [],
+    },
+  })
+  this.addFeature(startMarker)
+
   this.clearSelectedFeatures()
   this.updateUIClasses({ mouse: "add" })
   this.activateUIButton("line_string")
@@ -22,13 +33,20 @@ DrawRectangle.onSetup = function () {
   })
   return {
     polygon,
+    startMarker,
     startPoint: null as [number, number] | null,
+    currentPosition: null as [number, number] | null,
   }
 }
 
-DrawRectangle.onClick = function (state: any, e: any) {
+function handleClick(ctx: any, state: any, e: any) {
   if (!state.startPoint) {
     state.startPoint = [e.lngLat.lng, e.lngLat.lat]
+    state.startMarker.updateCoordinate(
+      "0",
+      state.startPoint[0],
+      state.startPoint[1]
+    )
   } else {
     const endPoint: [number, number] = [e.lngLat.lng, e.lngLat.lat]
     const coords = getRectangleCoords(state.startPoint, endPoint)
@@ -37,13 +55,23 @@ DrawRectangle.onClick = function (state: any, e: any) {
     state.polygon.updateCoordinate("0.2", coords[2][0], coords[2][1])
     state.polygon.updateCoordinate("0.3", coords[3][0], coords[3][1])
     state.polygon.updateCoordinate("0.4", coords[4][0], coords[4][1])
-    this.map.fire("draw.create", { features: [state.polygon.toGeoJSON()] })
-    this.changeMode("simple_select", { featureIds: [state.polygon.id] })
+    ctx.deleteFeature(state.startMarker.id, { silent: true })
+    ctx.map.fire("draw.create", { features: [state.polygon.toGeoJSON()] })
+    ctx.changeMode("simple_select", { featureIds: [state.polygon.id] })
   }
 }
 
-// biome-ignore lint/complexity/useArrowFunction: MapboxDraw requires regular function for 'this' binding
-DrawRectangle.onMouseMove = function (state: any, e: any) {
+DrawRectangle.onClick = function (state: any, e: any) {
+  handleClick(this, state, e)
+}
+
+DrawRectangle.onTap = function (state: any, e: any) {
+  handleClick(this, state, e)
+}
+
+function handleMove(state: any, e: any) {
+  state.currentPosition = [e.lngLat.lng, e.lngLat.lat]
+
   if (state.startPoint) {
     const endPoint: [number, number] = [e.lngLat.lng, e.lngLat.lat]
     const coords = getRectangleCoords(state.startPoint, endPoint)
@@ -52,17 +80,43 @@ DrawRectangle.onMouseMove = function (state: any, e: any) {
     state.polygon.updateCoordinate("0.2", coords[2][0], coords[2][1])
     state.polygon.updateCoordinate("0.3", coords[3][0], coords[3][1])
     state.polygon.updateCoordinate("0.4", coords[4][0], coords[4][1])
+  } else {
+    state.startMarker.updateCoordinate("0", e.lngLat.lng, e.lngLat.lat)
   }
+}
+
+// biome-ignore lint/complexity/useArrowFunction: MapboxDraw requires regular function for 'this' binding
+DrawRectangle.onMouseMove = function (state: any, e: any) {
+  handleMove(state, e)
+}
+
+// biome-ignore lint/complexity/useArrowFunction: MapboxDraw requires regular function for 'this' binding
+DrawRectangle.onTouchMove = function (state: any, e: any) {
+  handleMove(state, e)
 }
 
 DrawRectangle.onKeyUp = function (state: any, e: any) {
   if (e.keyCode === 27) {
     this.deleteFeature(state.polygon.id, { silent: true })
+    this.deleteFeature(state.startMarker.id, { silent: true })
     this.changeMode("simple_select")
   }
 }
 
 DrawRectangle.toDisplayFeatures = (state: any, geojson: any, display: any) => {
+  const isStartMarker = geojson.properties.id === state.startMarker?.id
+  if (isStartMarker) {
+    if (
+      geojson.geometry.coordinates &&
+      geojson.geometry.coordinates.length === 2
+    ) {
+      geojson.properties.active = "true"
+      geojson.properties.meta = "startPoint"
+      return display(geojson)
+    }
+    return null
+  }
+
   const isActivePolygon = geojson.properties.id === state.polygon.id
   geojson.properties.active = isActivePolygon ? "true" : "false"
   if (!isActivePolygon) return display(geojson)

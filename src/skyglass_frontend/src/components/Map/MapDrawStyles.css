@@ -124,3 +124,13 @@ button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active:hover {
   button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active:hover {
   background-color: var(--chakra-colors-red-400);
 }
+
+/* Mobile touch improvements */
+@media (hover: none) and (pointer: coarse) {
+  /* Larger touch targets on mobile */
+  .maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn {
+    width: 56px;
+    height: 56px;
+    background-size: 32px 32px;
+  }
+}

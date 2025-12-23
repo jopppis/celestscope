@@ -353,7 +353,48 @@ const MapView = ({
             "all",
             ["==", "$type", "Point"],
             ["!=", "meta", "midpoint"],
+            ["!=", "meta", "startPoint"],
             ["==", "active", "true"],
+          ],
+          paint: {
+            "circle-radius": 6,
+            "circle-color": "#10b981",
+          },
+        },
+        {
+          id: "gl-draw-start-point-outer",
+          type: "circle",
+          filter: [
+            "all",
+            ["==", "$type", "Point"],
+            ["==", "meta", "startPoint"],
+          ],
+          paint: {
+            "circle-radius": 16,
+            "circle-color": "#10b981",
+            "circle-opacity": 0.3,
+          },
+        },
+        {
+          id: "gl-draw-start-point-middle",
+          type: "circle",
+          filter: [
+            "all",
+            ["==", "$type", "Point"],
+            ["==", "meta", "startPoint"],
+          ],
+          paint: {
+            "circle-radius": 10,
+            "circle-color": "#fff",
+          },
+        },
+        {
+          id: "gl-draw-start-point-inner",
+          type: "circle",
+          filter: [
+            "all",
+            ["==", "$type", "Point"],
+            ["==", "meta", "startPoint"],
           ],
           paint: {
             "circle-radius": 6,
