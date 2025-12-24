@@ -13,7 +13,7 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useCallback, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { FiAlertCircle, FiBox, FiImage, FiMapPin } from "react-icons/fi"
 import type {
   InterpretationPublic,
@@ -133,19 +133,31 @@ const MonitoringOverview = ({
     })
     .slice(0, 10)
 
-  const mapAOIs =
-    aois?.map((aoi) => ({
-      id: aoi.id,
-      monitoringId: monitoring.id,
-      monitoringName: monitoring.name,
-      monitoringType: monitoring.monitoring_type,
-      active: monitoring.active ?? false,
-      geometry: aoi.geometry,
-      createdAt: aoi.created_at,
-      name: aoi.name,
-    })) ?? []
+  const mapAOIs = useMemo(
+    () =>
+      aois?.map((aoi) => ({
+        id: aoi.id,
+        monitoringId: monitoring.id,
+        monitoringName: monitoring.name,
+        monitoringType: monitoring.monitoring_type,
+        active: monitoring.active ?? false,
+        geometry: aoi.geometry,
+        createdAt: aoi.created_at,
+        name: aoi.name,
+      })) ?? [],
+    [
+      aois,
+      monitoring.id,
+      monitoring.name,
+      monitoring.monitoring_type,
+      monitoring.active,
+    ]
+  )
 
-  const initialBounds = calculateBoundsFromGeometries(mapAOIs)
+  const initialBounds = useMemo(
+    () => calculateBoundsFromGeometries(mapAOIs),
+    [mapAOIs]
+  )
 
   const handleFeaturesSelected = useCallback((features: SelectedFeatures) => {
     setSelectedFeatures(features)

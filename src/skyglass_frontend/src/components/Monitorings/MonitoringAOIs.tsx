@@ -11,7 +11,7 @@ import {
 } from "@chakra-ui/react"
 import type { Feature, Polygon } from "geojson"
 import type maplibregl from "maplibre-gl"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { FiMapPin } from "react-icons/fi"
 import type { MonitoringAOIPublic, MonitoringPublic } from "@/client"
 import InfoPanel from "@/components/Map/InfoPanel"
@@ -78,17 +78,26 @@ const MonitoringAOIs = ({
     []
   )
 
-  const mapAOIs =
-    aois?.map((aoi) => ({
-      id: aoi.id,
-      monitoringId: monitoring.id,
-      monitoringName: monitoring.name,
-      monitoringType: monitoring.monitoring_type,
-      active: monitoring.active ?? false,
-      geometry: aoi.geometry,
-      createdAt: aoi.created_at,
-      name: aoi.name,
-    })) ?? []
+  const mapAOIs = useMemo(
+    () =>
+      aois?.map((aoi) => ({
+        id: aoi.id,
+        monitoringId: monitoring.id,
+        monitoringName: monitoring.name,
+        monitoringType: monitoring.monitoring_type,
+        active: monitoring.active ?? false,
+        geometry: aoi.geometry,
+        createdAt: aoi.created_at,
+        name: aoi.name,
+      })) ?? [],
+    [
+      aois,
+      monitoring.id,
+      monitoring.name,
+      monitoring.monitoring_type,
+      monitoring.active,
+    ]
+  )
 
   const handleFeaturesSelected = useCallback((features: SelectedFeatures) => {
     setSelectedFeatures(features)
@@ -108,7 +117,10 @@ const MonitoringAOIs = ({
     [fitBounds]
   )
 
-  const initialBounds = calculateBoundsFromGeometries(mapAOIs)
+  const initialBounds = useMemo(
+    () => calculateBoundsFromGeometries(mapAOIs),
+    [mapAOIs]
+  )
 
   if (isLoading) {
     return (
