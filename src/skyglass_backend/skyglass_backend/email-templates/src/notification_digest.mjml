@@ -1,32 +1,49 @@
 <mjml>
-  <mj-body background-color="#fafbfc">
-    <mj-section background-color="#fff" padding="40px 20px">
-      <mj-column vertical-align="middle" width="100%">
-        <mj-text align="center" padding="35px" font-size="20px" font-family="Arial, Helvetica, sans-serif" color="#333">{{ project_name }} - {{ alert_count }} Alert{% if alert_count != 1 %}s{% endif %}</mj-text>
-        <mj-text align="center" font-size="16px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><span>Hello,</span></mj-text>
-        <mj-text align="center" font-size="16px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">You have <strong>{{ alert_count }}</strong> alert{% if alert_count != 1 %}s{% endif %} from your monitorings.</mj-text>
-        <mj-divider border-color="#ccc" border-width="2px"></mj-divider>
+  <mj-head>
+    <mj-font name="Space Grotesk" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" />
+    <mj-attributes>
+      <mj-all font-family="'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" />
+      <mj-text color="#334155" line-height="1.6" />
+      <mj-button background-color="#009EE6" color="#FFFFFF" border-radius="8px" font-weight="500" />
+      <mj-divider border-color="#E2E8F0" border-width="1px" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#F1F5F9">
+    <mj-section padding="40px 20px 20px">
+      <mj-column>
+        <mj-text align="center" font-size="28px" font-weight="700" color="#0F172A" padding-bottom="0">{{ project_name }}</mj-text>
+        <mj-divider border-color="#00D4FF" border-width="3px" width="60px" padding-top="8px" />
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#FFFFFF" border-radius="12px" padding="30px 20px">
+      <mj-column>
+        <mj-text align="center" font-size="20px" font-weight="600" color="#FF9500" padding-bottom="8px">{{ alert_count }} Alert{% if alert_count != 1 %}s{% endif %}</mj-text>
+        <mj-text align="center" font-size="16px" color="#334155" padding-bottom="20px">You have <strong style="color: #0F172A;">{{ alert_count }}</strong> alert{% if alert_count != 1 %}s{% endif %} from your monitorings.</mj-text>
+        <mj-divider border-width="2px" />
         {% for alert in alerts %}
-        <mj-text align="left" font-size="18px" padding="20px 25px" font-family="Arial, Helvetica, sans-serif" color="#009688" font-weight="bold">{{ alert.monitoring_name }}</mj-text>
+        <mj-text font-size="18px" font-weight="600" color="#009EE6" padding-top="24px" padding-bottom="4px">{{ alert.monitoring_name }}</mj-text>
         {% if alert.interpretation_text %}
-        <mj-text align="left" font-size="16px" padding-top="5px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555" line-height="1.4">{{ alert.interpretation_text }}</mj-text>
+        <mj-text font-size="15px" color="#334155" padding-top="4px">{{ alert.interpretation_text }}</mj-text>
         {% else %}
-        <mj-text align="left" font-size="16px" padding-top="5px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555" line-height="1.4">New satellite image available for review.</mj-text>
+        <mj-text font-size="15px" color="#334155" padding-top="4px">New satellite image available for review.</mj-text>
         {% endif %}
-        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#888">Acquisition Date: {{ alert.acquisition_date }}{% if alert.confidence %} | Confidence: {{ alert.confidence }}%{% endif %}{% if alert.cloud_cover %} | Cloud Cover: {{ alert.cloud_cover }}%{% endif %}</mj-text>
+        <mj-text font-size="13px" color="#64748B" padding-top="8px">Acquisition Date: {{ alert.acquisition_date }}{% if alert.confidence %} | Confidence: {{ alert.confidence }}%{% endif %}{% if alert.cloud_cover %} | Cloud Cover: {{ alert.cloud_cover }}%{% endif %}</mj-text>
         {% if alert.scene_image_url %}
-        <mj-image src="{{ alert.scene_image_url }}" alt="Satellite scene for {{ alert.monitoring_name }}" padding="10px 25px"></mj-image>
+        <mj-image src="{{ alert.scene_image_url }}" alt="Satellite scene for {{ alert.monitoring_name }}" padding="12px 0" border-radius="8px" />
         {% endif %}
         {% if not loop.last %}
-        <mj-divider border-color="#ddd" border-width="1px" padding="20px 25px 10px"></mj-divider>
+        <mj-divider padding-top="20px" />
         {% endif %}
         {% endfor %}
-        <mj-divider border-color="#ccc" border-width="2px" padding="30px 25px 10px"></mj-divider>
+        <mj-divider border-width="2px" padding-top="24px" />
         {% if dashboard_link %}
-        <mj-button align="center" font-size="18px" background-color="#009688" border-radius="8px" color="#fff" href="{{ dashboard_link }}" padding="15px 30px">View All in Dashboard</mj-button>
+        <mj-button href="{{ dashboard_link }}" font-size="16px" padding="24px 0 8px">View All in Dashboard</mj-button>
         {% endif %}
-        <mj-divider border-color="#ccc" border-width="2px"></mj-divider>
-        <mj-text align="center" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">You received this digest because you created monitorings on {{ project_name }}.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="20px">
+      <mj-column>
+        <mj-text align="center" font-size="12px" color="#64748B">You received this digest because you created monitorings on {{ project_name }}.</mj-text>
       </mj-column>
     </mj-section>
   </mj-body>

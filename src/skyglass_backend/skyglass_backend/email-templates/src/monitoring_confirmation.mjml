@@ -1,27 +1,44 @@
 <mjml>
-  <mj-body background-color="#fafbfc">
-    <mj-section background-color="#fff" padding="40px 20px">
-      <mj-column vertical-align="middle" width="100%">
-        <mj-text align="center" padding="35px" font-size="20px" font-family="Arial, Helvetica, sans-serif" color="#333">{{ project_name }} - Monitoring Activated</mj-text>
-        <mj-text align="center" font-size="16px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><span>Hello,</span></mj-text>
-        <mj-text align="center" font-size="16px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">Your monitoring <strong>{{ monitoring_name }}</strong> has been successfully created and is now active.</mj-text>
-        <mj-divider border-color="#ccc" border-width="1px"></mj-divider>
-        <mj-text align="left" font-size="18px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#333" font-weight="bold">Monitoring Details</mj-text>
-        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><strong>Name:</strong> {{ monitoring_name }}</mj-text>
+  <mj-head>
+    <mj-font name="Space Grotesk" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" />
+    <mj-attributes>
+      <mj-all font-family="'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" />
+      <mj-text color="#334155" line-height="1.6" />
+      <mj-button background-color="#009EE6" color="#FFFFFF" border-radius="8px" font-weight="500" />
+      <mj-divider border-color="#E2E8F0" border-width="1px" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#F1F5F9">
+    <mj-section padding="40px 20px 20px">
+      <mj-column>
+        <mj-text align="center" font-size="28px" font-weight="700" color="#0F172A" padding-bottom="0">{{ project_name }}</mj-text>
+        <mj-divider border-color="#00D4FF" border-width="3px" width="60px" padding-top="8px" />
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#FFFFFF" border-radius="12px" padding="30px 20px">
+      <mj-column>
+        <mj-text align="center" font-size="20px" font-weight="600" color="#22C55E" padding-bottom="8px">Monitoring Activated</mj-text>
+        <mj-text align="center" font-size="16px" color="#334155" padding-bottom="20px">Your monitoring <strong style="color: #0F172A;">{{ monitoring_name }}</strong> has been successfully created and is now active.</mj-text>
+        <mj-divider />
+        <mj-text font-size="16px" font-weight="600" color="#0F172A" padding-top="20px" padding-bottom="8px">Monitoring Details</mj-text>
+        <mj-text font-size="14px" color="#334155"><strong>Name:</strong> {{ monitoring_name }}</mj-text>
         {% if monitoring_description %}
-        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><strong>Description:</strong> {{ monitoring_description }}</mj-text>
+        <mj-text font-size="14px" color="#334155"><strong>Description:</strong> {{ monitoring_description }}</mj-text>
         {% endif %}
-        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><strong>Type:</strong> {{ monitoring_type }}</mj-text>
+        <mj-text font-size="14px" color="#334155"><strong>Type:</strong> {{ monitoring_type }}</mj-text>
         {% if monitoring_definition %}
-        <mj-text align="left" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555"><strong>Definition:</strong> {{ monitoring_definition }}</mj-text>
+        <mj-text font-size="14px" color="#334155"><strong>Definition:</strong> {{ monitoring_definition }}</mj-text>
         {% endif %}
-        <mj-divider border-color="#ccc" border-width="1px"></mj-divider>
-        <mj-text align="center" font-size="16px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">We will monitor your area of interest and send you alerts when changes matching your criteria are detected.</mj-text>
+        <mj-divider padding-top="16px" />
+        <mj-text align="center" font-size="15px" color="#334155" padding-top="20px">We will monitor your area of interest and send you alerts when changes matching your criteria are detected.</mj-text>
         {% if dashboard_link %}
-        <mj-button align="center" font-size="18px" background-color="#009688" border-radius="8px" color="#fff" href="{{ dashboard_link }}" padding="15px 30px">View in Dashboard</mj-button>
+        <mj-button href="{{ dashboard_link }}" font-size="16px" padding="24px 0 8px">View in Dashboard</mj-button>
         {% endif %}
-        <mj-divider border-color="#ccc" border-width="2px"></mj-divider>
-        <mj-text align="center" font-size="14px" padding-left="25px" padding-right="25px" font-family="Arial, Helvetica, sans-serif" color="#555">Thank you for using {{ project_name }}.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="20px">
+      <mj-column>
+        <mj-text align="center" font-size="12px" color="#64748B">Thank you for using {{ project_name }}.</mj-text>
       </mj-column>
     </mj-section>
   </mj-body>
