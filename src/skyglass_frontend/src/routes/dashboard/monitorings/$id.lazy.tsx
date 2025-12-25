@@ -183,6 +183,9 @@ function MonitoringDetail() {
   if (isLoading) {
     return (
       <Container maxW="full">
+        <Heading as="h1" srOnly>
+          Loading monitoring
+        </Heading>
         <Skeleton height="40px" width="300px" mt={12} mb={4} />
         <Skeleton height="200px" />
       </Container>
@@ -192,7 +195,9 @@ function MonitoringDetail() {
   if (!monitoring) {
     return (
       <Container maxW="full">
-        <Text mt={12}>Monitoring not found</Text>
+        <Heading as="h1" size="lg" mt={12}>
+          Monitoring not found
+        </Heading>
       </Container>
     )
   }
@@ -372,6 +377,9 @@ function MonitoringDetail() {
 
         <Tabs.Content value="overview">
           <Box p={4}>
+            <Heading as="h2" size="md" mb={4}>
+              Overview
+            </Heading>
             <MonitoringOverview
               monitoring={monitoring}
               aois={aois}
@@ -382,6 +390,9 @@ function MonitoringDetail() {
 
         <Tabs.Content value="aois">
           <Box p={4}>
+            <Heading as="h2" size="md" mb={4}>
+              Areas of Interest
+            </Heading>
             <MonitoringAOIs
               monitoring={monitoring}
               aois={aois}
@@ -392,6 +403,9 @@ function MonitoringDetail() {
 
         <Tabs.Content value="scenes">
           <Box p={4}>
+            <Heading as="h2" size="md" mb={4}>
+              Satellite Scenes
+            </Heading>
             <MonitoringScenes monitoring={monitoring} />
           </Box>
         </Tabs.Content>
@@ -399,6 +413,9 @@ function MonitoringDetail() {
         {monitoring.monitoring_type !== "image_only" && (
           <Tabs.Content value="interpretations">
             <Box p={4}>
+              <Heading as="h2" size="md" mb={4}>
+                AI Interpretations
+              </Heading>
               <MonitoringInterpretations monitoring={monitoring} />
             </Box>
           </Tabs.Content>
@@ -406,6 +423,9 @@ function MonitoringDetail() {
 
         <Tabs.Content value="notifications">
           <Box p={4}>
+            <Heading as="h2" size="md" mb={4}>
+              Notifications
+            </Heading>
             <MonitoringNotifications monitoring={monitoring} />
           </Box>
         </Tabs.Content>
