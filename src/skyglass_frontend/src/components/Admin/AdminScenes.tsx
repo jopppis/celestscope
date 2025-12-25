@@ -45,6 +45,7 @@ const AdminScenes = () => {
     data: scenes,
     isLoading,
     refetch,
+    isRefetching,
     isPlaceholderData,
   } = useQuery({
     queryKey: ["adminScenes", { page, statusFilter }],
@@ -205,6 +206,7 @@ const AdminScenes = () => {
             variant="outline"
             onClick={() => refetch()}
             disabled={isLoading}
+            loading={isRefetching}
           >
             <FiRefreshCw />
             Refresh

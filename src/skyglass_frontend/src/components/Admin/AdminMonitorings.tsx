@@ -64,6 +64,7 @@ const AdminMonitorings = () => {
     data: monitorings,
     isLoading,
     refetch,
+    isRefetching,
     isPlaceholderData,
   } = useQuery({
     queryKey: ["adminMonitorings", { page, statusFilter }],
@@ -217,6 +218,7 @@ const AdminMonitorings = () => {
           variant="outline"
           onClick={() => refetch()}
           disabled={isLoading}
+          loading={isRefetching}
         >
           <FiRefreshCw />
           Refresh
