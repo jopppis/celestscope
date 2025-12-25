@@ -6,6 +6,7 @@ import "./MapDrawStyles.css"
 import type { Feature, Polygon } from "geojson"
 import { type StyleItem, StyleSwitcherControl } from "map-gl-style-switcher"
 import DirectSelectRectangle from "./DirectSelectRectangleMode"
+import DrawPolygon from "./DrawPolygonMode"
 import DrawRectangle from "./DrawRectangleMode"
 import "map-gl-style-switcher/dist/map-gl-style-switcher.css"
 import maplibregl from "maplibre-gl"
@@ -56,6 +57,8 @@ interface MapViewProps {
   drawnGeometry?: Feature<Polygon> | null
   /** Callback when geometry is drawn/changed */
   onGeometryChange?: (geometry: Feature<Polygon> | null) => void
+  /** Callback when drawing feature changes during drawing (for live area calculation) */
+  onDrawingFeatureChange?: (feature: Feature<Polygon> | null) => void
   /** Show scenes layer and controls (default: false) */
   showScenesLayer?: boolean
   /** Callback when features are selected on map click */
@@ -94,6 +97,7 @@ const MapView = ({
   drawingEnabled = false,
   drawnGeometry,
   onGeometryChange,
+  onDrawingFeatureChange,
   showScenesLayer = false,
   onFeaturesSelected,
 }: MapViewProps) => {
@@ -124,12 +128,14 @@ const MapView = ({
   const [currentLayer, setCurrentLayer] = useState<"osm" | "aerial">(
     initialLayer
   )
+  const onDrawingFeatureChangeRef = useRef(onDrawingFeatureChange)
 
   drawingEnabledRef.current = drawingEnabled
   onMapLoadRef.current = onMapLoad
   onMapMoveRef.current = onMapMove
   onLayerChangeRef.current = onLayerChange
   onFeaturesSelectedRef.current = onFeaturesSelected
+  onDrawingFeatureChangeRef.current = onDrawingFeatureChange
   aoisRef.current = aois
   scenesRef.current = scenes
   showAOIsRef.current = showAOIs
@@ -180,6 +186,7 @@ const MapView = ({
       defaultMode: "draw_line_string",
       modes: {
         ...MapboxDraw.modes,
+        draw_polygon: DrawPolygon,
         draw_line_string: DrawRectangle,
         direct_select: DirectSelectRectangle,
       },
@@ -464,12 +471,27 @@ const MapView = ({
 
     const handleDrawEvent = () => {
       checkForFeatures()
+      onDrawingFeatureChangeRef.current?.(null)
     }
     drawEventHandlerRef.current = handleDrawEvent
+
+    let lastFeatureUpdate = 0
+    const FEATURE_THROTTLE_MS = 50
+
+    const handleDrawRender = (e: { features: Feature<Polygon>[] }) => {
+      const now = Date.now()
+      if (now - lastFeatureUpdate < FEATURE_THROTTLE_MS) return
+      lastFeatureUpdate = now
+
+      if (e.features && e.features.length > 0) {
+        onDrawingFeatureChangeRef.current?.(e.features[0])
+      }
+    }
 
     map.current.on("draw.create", handleDrawEvent)
     map.current.on("draw.update", handleDrawEvent)
     map.current.on("draw.delete", handleDrawEvent)
+    map.current.on("draw.render", handleDrawRender as any)
 
     const trashButton = document.querySelector(".mapbox-gl-draw_trash")
     if (trashButton) {

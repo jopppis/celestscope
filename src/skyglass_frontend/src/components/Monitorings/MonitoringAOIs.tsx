@@ -44,6 +44,9 @@ const MonitoringAOIs = ({
   const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
     null
   )
+  const [drawingFeature, setDrawingFeature] = useState<Feature<Polygon> | null>(
+    null
+  )
   const aoiMapsRef = useRef<Map<string, maplibregl.Map>>(new Map())
   const [selectedFeatures, setSelectedFeatures] = useState<SelectedFeatures>({
     aois: [],
@@ -69,7 +72,15 @@ const MonitoringAOIs = ({
   const handleCloseDrawing = () => {
     setDrawingMode(false)
     setDrawnGeometry(null)
+    setDrawingFeature(null)
   }
+
+  const handleDrawingFeatureChange = useCallback(
+    (feature: Feature<Polygon> | null) => {
+      setDrawingFeature(feature)
+    },
+    []
+  )
 
   const handleGeometryChange = useCallback(
     (geometry: Feature<Polygon> | null) => {
@@ -122,6 +133,33 @@ const MonitoringAOIs = ({
     [mapAOIs]
   )
 
+  const perAOIMapData = useMemo(
+    () =>
+      aois.map((aoi) => ({
+        aoi,
+        mapAOIs: [
+          {
+            id: aoi.id,
+            monitoringId: monitoring.id,
+            monitoringName: monitoring.name,
+            monitoringType: monitoring.monitoring_type,
+            active: monitoring.active ?? false,
+            geometry: aoi.geometry,
+            createdAt: aoi.created_at,
+            name: aoi.name,
+          },
+        ],
+        bounds: calculateBoundsFromWKT(aoi.geometry),
+      })),
+    [
+      aois,
+      monitoring.id,
+      monitoring.name,
+      monitoring.monitoring_type,
+      monitoring.active,
+    ]
+  )
+
   if (isLoading) {
     return (
       <VStack align="stretch" gap={4}>
@@ -145,6 +183,7 @@ const MonitoringAOIs = ({
               drawnGeometry={drawnGeometry}
               onMapLoad={setMapInstance}
               onGeometryChange={handleGeometryChange}
+              onDrawingFeatureChange={handleDrawingFeatureChange}
               onFeaturesSelected={handleFeaturesSelected}
             />
           </ErrorBoundary>
@@ -163,97 +202,86 @@ const MonitoringAOIs = ({
             : "Areas of Interest"}
         </Heading>
 
-        {aois.map((aoi) => {
-          const aoiBounds = calculateBoundsFromWKT(aoi.geometry)
+        {perAOIMapData.map(
+          ({ aoi, mapAOIs: aoiMapData, bounds: aoiBounds }) => {
+            const handleAOIMapLoad = (map: maplibregl.Map) => {
+              aoiMapsRef.current.set(aoi.id, map)
+            }
 
-          const handleAOIMapLoad = (map: maplibregl.Map) => {
-            aoiMapsRef.current.set(aoi.id, map)
-          }
-
-          return (
-            <Card.Root key={aoi.id}>
-              <Card.Header>
-                <Flex justify="space-between" align="start">
-                  <VStack align="start" gap={1}>
-                    <HStack>
-                      <FiMapPin />
-                      <Heading as="h3" size="sm">
-                        {aoi.name}
-                      </Heading>
-                    </HStack>
-                    <Text
-                      fontSize="sm"
-                      color="gray.600"
-                      _dark={{ color: "gray.400" }}
-                    >
-                      Created {formatDate(aoi.created_at)}
-                    </Text>
-                  </VStack>
-                  <HStack gap={1}>
-                    <RenameAOI
-                      aoiId={aoi.id}
-                      monitoringId={monitoring.id}
-                      currentName={aoi.name}
-                    />
-                    <DeleteAOI aoiId={aoi.id} monitoringId={monitoring.id} />
-                  </HStack>
-                </Flex>
-              </Card.Header>
-              <Card.Body>
-                <VStack align="stretch" gap={4}>
-                  <HStack gap={4}>
-                    <Badge bg="orbital.electric.800" color="white">
-                      Area: {calculateAreaFromWKT(aoi.geometry)}
-                    </Badge>
-                  </HStack>
-
-                  {aoi.geometry && (
-                    <Box position="relative">
-                      <ErrorBoundary
-                        fallback={
-                          <Box
-                            p={4}
-                            bg="gray.50"
-                            _dark={{ bg: "gray.900" }}
-                            borderRadius="md"
-                            textAlign="center"
-                          >
-                            <Text
-                              fontSize="sm"
-                              color="gray.600"
-                              _dark={{ color: "gray.400" }}
-                            >
-                              Unable to display map
-                            </Text>
-                          </Box>
-                        }
+            return (
+              <Card.Root key={aoi.id}>
+                <Card.Header>
+                  <Flex justify="space-between" align="start">
+                    <VStack align="start" gap={1}>
+                      <HStack>
+                        <FiMapPin />
+                        <Heading as="h3" size="sm">
+                          {aoi.name}
+                        </Heading>
+                      </HStack>
+                      <Text
+                        fontSize="sm"
+                        color="gray.600"
+                        _dark={{ color: "gray.400" }}
                       >
-                        <MapView
-                          height="300px"
-                          aois={[
-                            {
-                              id: aoi.id,
-                              monitoringId: monitoring.id,
-                              monitoringName: monitoring.name,
-                              monitoringType: monitoring.monitoring_type,
-                              active: monitoring.active ?? false,
-                              geometry: aoi.geometry,
-                              createdAt: aoi.created_at,
-                              name: aoi.name,
-                            },
-                          ]}
-                          initialBounds={aoiBounds}
-                          onMapLoad={handleAOIMapLoad}
-                          onFeaturesSelected={handleFeaturesSelected}
-                        />
-                      </ErrorBoundary>
-                    </Box>
-                  )}
-                </VStack>
-              </Card.Body>
-            </Card.Root>
-          )
-        })}
+                        Created {formatDate(aoi.created_at)}
+                      </Text>
+                    </VStack>
+                    <HStack gap={1}>
+                      <RenameAOI
+                        aoiId={aoi.id}
+                        monitoringId={monitoring.id}
+                        currentName={aoi.name}
+                      />
+                      <DeleteAOI aoiId={aoi.id} monitoringId={monitoring.id} />
+                    </HStack>
+                  </Flex>
+                </Card.Header>
+                <Card.Body>
+                  <VStack align="stretch" gap={4}>
+                    <HStack gap={4}>
+                      <Badge bg="orbital.electric.800" color="white">
+                        Area: {calculateAreaFromWKT(aoi.geometry)}
+                      </Badge>
+                    </HStack>
+
+                    {aoi.geometry && (
+                      <Box position="relative">
+                        <ErrorBoundary
+                          fallback={
+                            <Box
+                              p={4}
+                              bg="gray.50"
+                              _dark={{ bg: "gray.900" }}
+                              borderRadius="md"
+                              textAlign="center"
+                            >
+                              <Text
+                                fontSize="sm"
+                                color="gray.600"
+                                _dark={{ color: "gray.400" }}
+                              >
+                                Unable to display map
+                              </Text>
+                            </Box>
+                          }
+                        >
+                          <MapView
+                            height="300px"
+                            aois={aoiMapData}
+                            initialBounds={aoiBounds}
+                            onMapLoad={handleAOIMapLoad}
+                            onFeaturesSelected={handleFeaturesSelected}
+                          />
+                        </ErrorBoundary>
+                      </Box>
+                    )}
+                  </VStack>
+                </Card.Body>
+              </Card.Root>
+            )
+          }
+        )}
       </VStack>
 
       {drawingMode && (
@@ -261,6 +289,7 @@ const MonitoringAOIs = ({
           monitoringId={monitoring.id}
           monitoringName={monitoring.name}
           drawnGeometry={drawnGeometry}
+          drawingFeature={drawingFeature}
           onClose={handleCloseDrawing}
         />
       )}

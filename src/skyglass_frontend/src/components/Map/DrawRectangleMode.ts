@@ -69,7 +69,7 @@ DrawRectangle.onTap = function (state: any, e: any) {
   handleClick(this, state, e)
 }
 
-function handleMove(state: any, e: any) {
+function handleMove(ctx: any, state: any, e: any) {
   state.currentPosition = [e.lngLat.lng, e.lngLat.lat]
 
   if (state.startPoint) {
@@ -80,19 +80,18 @@ function handleMove(state: any, e: any) {
     state.polygon.updateCoordinate("0.2", coords[2][0], coords[2][1])
     state.polygon.updateCoordinate("0.3", coords[3][0], coords[3][1])
     state.polygon.updateCoordinate("0.4", coords[4][0], coords[4][1])
+    ctx.map.fire("draw.render", { features: [state.polygon.toGeoJSON()] })
   } else {
     state.startMarker.updateCoordinate("0", e.lngLat.lng, e.lngLat.lat)
   }
 }
 
-// biome-ignore lint/complexity/useArrowFunction: MapboxDraw requires regular function for 'this' binding
 DrawRectangle.onMouseMove = function (state: any, e: any) {
-  handleMove(state, e)
+  handleMove(this, state, e)
 }
 
-// biome-ignore lint/complexity/useArrowFunction: MapboxDraw requires regular function for 'this' binding
 DrawRectangle.onTouchMove = function (state: any, e: any) {
-  handleMove(state, e)
+  handleMove(this, state, e)
 }
 
 DrawRectangle.onKeyUp = function (state: any, e: any) {

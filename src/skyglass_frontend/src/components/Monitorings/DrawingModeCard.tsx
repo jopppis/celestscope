@@ -17,6 +17,7 @@ interface DrawingModeCardProps {
   monitoringId: string
   monitoringName: string
   drawnGeometry: Feature<Polygon> | null
+  drawingFeature: Feature<Polygon> | null
   onClose: () => void
 }
 
@@ -24,6 +25,7 @@ const DrawingModeCard = ({
   monitoringId,
   monitoringName,
   drawnGeometry,
+  drawingFeature,
   onClose,
 }: DrawingModeCardProps) => {
   const [isExpanded, setIsExpanded] = useState(true)
@@ -32,8 +34,9 @@ const DrawingModeCard = ({
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
 
-  const calculatedArea = calculateFormattedArea(drawnGeometry)
-  const areaError = validateAOIArea(drawnGeometry)
+  const activeFeature = drawingFeature || drawnGeometry
+  const calculatedArea = calculateFormattedArea(activeFeature)
+  const areaError = validateAOIArea(activeFeature)
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
@@ -175,7 +178,7 @@ const DrawingModeCard = ({
           />
         </Field>
 
-        {drawnGeometry && (
+        {activeFeature && (
           <AOIAreaDisplay
             calculatedArea={calculatedArea}
             areaError={areaError}

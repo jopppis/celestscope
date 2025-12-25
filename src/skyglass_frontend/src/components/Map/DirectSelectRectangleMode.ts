@@ -114,6 +114,7 @@ DirectSelectRectangle.onDrag = function (state: any, e: any) {
           feature.updateCoordinate(`0.${i}`, newCoords[i][0], newCoords[i][1])
         }
 
+        this.map.fire("draw.render", { features: [feature.toGeoJSON()] })
         state.dragMoveLocation = e.lngLat
         return
       }
@@ -123,6 +124,11 @@ DirectSelectRectangle.onDrag = function (state: any, e: any) {
   if (originalOnDrag) {
     originalOnDrag.call(this, state, e)
   }
+
+  if (feature) {
+    this.map.fire("draw.render", { features: [feature.toGeoJSON()] })
+  }
+
   state.dragMoveLocation = e.lngLat
 }
 

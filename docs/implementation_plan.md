@@ -315,7 +315,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Only show one instance per item in map info panel when clicking from feature icon
 - [ ] Show Geotiffs on scene detail view
 - [ ] Add push notifications
-- [ ] Show real time area calculation in drawing mode card
+- [x] Show real time area calculation in drawing mode card
 - [ ] Allow finalizing drawing by clicking save or next
 
 
