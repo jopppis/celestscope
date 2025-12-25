@@ -13,6 +13,7 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { Feature, Polygon } from "geojson"
 import { useCallback, useMemo, useState } from "react"
 import { FiAlertCircle, FiBox, FiImage, FiMapPin } from "react-icons/fi"
 import type {
@@ -34,6 +35,8 @@ import {
   calculateBoundsFromGeometries,
   calculateBoundsFromWKT,
 } from "@/utils/mapUtils"
+import DrawingModeCard from "./DrawingModeCard"
+import MapFAB from "./MapFAB"
 
 interface MonitoringOverviewProps {
   monitoring: MonitoringPublic
@@ -50,9 +53,41 @@ const MonitoringOverview = ({
     aois: [],
     scenes: [],
   })
+  const [drawingMode, setDrawingMode] = useState(false)
+  const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
+    null
+  )
+  const [drawingFeature, setDrawingFeature] = useState<Feature<Polygon> | null>(
+    null
+  )
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const { setMapInstance, fitBounds } = useMap()
+
+  const handleStartDrawing = () => {
+    setDrawingMode(true)
+    setDrawnGeometry(null)
+  }
+
+  const handleCloseDrawing = () => {
+    setDrawingMode(false)
+    setDrawnGeometry(null)
+    setDrawingFeature(null)
+  }
+
+  const handleDrawingFeatureChange = useCallback(
+    (feature: Feature<Polygon> | null) => {
+      setDrawingFeature(feature)
+    },
+    []
+  )
+
+  const handleGeometryChange = useCallback(
+    (geometry: Feature<Polygon> | null) => {
+      setDrawnGeometry(geometry)
+    },
+    []
+  )
 
   const { data: scenes, isLoading: isLoadingScenes } = useQuery({
     queryKey: ["scenes", "monitoring", monitoring.id],
@@ -254,13 +289,17 @@ const MonitoringOverview = ({
           <Card.Body position="relative">
             {isLoadingAOIs ? (
               <Skeleton height="400px" />
-            ) : aois.length > 0 ? (
+            ) : (
               <>
                 <MapView
                   height="400px"
                   aois={mapAOIs}
                   initialBounds={initialBounds}
+                  drawingEnabled={drawingMode}
+                  drawnGeometry={drawnGeometry}
                   onMapLoad={setMapInstance}
+                  onGeometryChange={handleGeometryChange}
+                  onDrawingFeatureChange={handleDrawingFeatureChange}
                   onFeaturesSelected={handleFeaturesSelected}
                 />
                 <InfoPanel
@@ -269,17 +308,8 @@ const MonitoringOverview = ({
                   onZoomToAOI={handleZoomToAOI}
                   onClose={handleCloseInfoPanel}
                 />
+                <MapFAB onClick={handleStartDrawing} ariaLabel="Add AOI" />
               </>
-            ) : (
-              <Box
-                p={4}
-                textAlign="center"
-                color="gray.600"
-                _dark={{ color: "gray.400" }}
-              >
-                <FiMapPin size={48} style={{ margin: "0 auto" }} />
-                <Text mt={2}>No AOIs defined yet</Text>
-              </Box>
             )}
           </Card.Body>
         </Card.Root>
@@ -403,6 +433,16 @@ const MonitoringOverview = ({
           </Card.Body>
         </Card.Root>
       </Grid>
+
+      {drawingMode && (
+        <DrawingModeCard
+          monitoringId={monitoring.id}
+          monitoringName={monitoring.name}
+          drawnGeometry={drawnGeometry}
+          drawingFeature={drawingFeature}
+          onClose={handleCloseDrawing}
+        />
+      )}
     </VStack>
   )
 }
