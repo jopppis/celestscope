@@ -23,7 +23,7 @@
         <mj-text font-size="16px" font-weight="600" color="#0F172A" padding-top="20px" padding-bottom="8px">Analysis</mj-text>
         <mj-text font-size="15px" color="#334155">{{ interpretation_text }}</mj-text>
         <mj-raw>{% if confidence %}</mj-raw>
-        <mj-text font-size="14px" color="#64748B" padding-top="8px">Confidence: {{ confidence }}%</mj-text>
+        <mj-text font-size="14px" color="#334155" padding-top="8px">Confidence: {{ confidence }}%</mj-text>
         <mj-raw>{% endif %}</mj-raw>
         <mj-divider padding-top="16px" />
         <mj-text font-size="16px" font-weight="600" color="#0F172A" padding-top="20px" padding-bottom="8px">Scene Details</mj-text>

@@ -33,7 +33,7 @@
     </mj-section>
     <mj-section background-color="#FFFFFF" border-radius="12px" padding="10px 20px 30px">
       <mj-column>
-        <mj-text align="center" font-size="14px" color="#64748B" padding-top="20px">We recommend changing your password after your first login.</mj-text>
+        <mj-text align="center" font-size="14px" color="#334155" padding-top="20px">We recommend changing your password after your first login.</mj-text>
         <mj-button href="{{ link }}" font-size="16px" padding="12px 32px">Go to Dashboard</mj-button>
       </mj-column>
     </mj-section>

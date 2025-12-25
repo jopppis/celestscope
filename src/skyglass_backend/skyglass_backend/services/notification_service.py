@@ -364,9 +364,7 @@ class NotificationService:
             )
             signed_scene_image_url = None
 
-        dashboard_link = (
-            f"{settings.FRONTEND_HOST}/dashboard/monitorings/{monitoring.id}"
-        )
+        dashboard_link = f"{settings.FRONTEND_HOST}/dashboard/scenes/{scene.id}"
 
         email_data = generate_monitoring_alert_email(
             email_to=user.email,
@@ -428,9 +426,7 @@ class NotificationService:
             )
             signed_scene_image_url = None
 
-        dashboard_link = (
-            f"{settings.FRONTEND_HOST}/dashboard/monitorings/{monitoring.id}"
-        )
+        dashboard_link = f"{settings.FRONTEND_HOST}/dashboard/scenes/{scene.id}"
 
         email_data = generate_image_only_alert_email(
             email_to=user.email,

@@ -161,6 +161,11 @@
                       <td align="left" style="font-size:0px;padding:10px 25px;padding-top:24px;padding-bottom:4px;word-break:break-word;">
                         <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:18px;font-weight:600;line-height:1.6;text-align:left;color:#009EE6;">{{ alert.monitoring_name }}</div>
                       </td>
+                    </tr>
+                    <tr>
+                      <td align="left" style="font-size:0px;padding:10px 25px;padding-top:2px;padding-bottom:4px;word-break:break-word;">
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:14px;line-height:1.6;text-align:left;color:#334155;">AOI: {{ alert.aoi_name }}</div>
+                      </td>
                     </tr> {% if alert.interpretation_text %} <tr>
                       <td align="left" style="font-size:0px;padding:10px 25px;padding-top:4px;word-break:break-word;">
                         <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:15px;line-height:1.6;text-align:left;color:#334155;">{{ alert.interpretation_text }}</div>
@@ -171,7 +176,20 @@
                       </td>
                     </tr> {% endif %} <tr>
                       <td align="left" style="font-size:0px;padding:10px 25px;padding-top:8px;word-break:break-word;">
-                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:13px;line-height:1.6;text-align:left;color:#64748B;">Acquisition Date: {{ alert.acquisition_date }}{% if alert.confidence %} | Confidence: {{ alert.confidence }}%{% endif %}{% if alert.cloud_cover %} | Cloud Cover: {{ alert.cloud_cover }}%{% endif %}</div>
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:13px;line-height:1.6;text-align:left;color:#334155;">Acquisition Date: {{ alert.acquisition_date }}{% if alert.confidence %} | Confidence: {{ alert.confidence }}%{% endif %}{% if alert.cloud_cover %} | Cloud Cover: {{ alert.cloud_cover }}%{% endif %}</div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td align="center" style="font-size:0px;padding:12px 0 4px;word-break:break-word;">
+                        <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:separate;line-height:100%;">
+                          <tbody>
+                            <tr>
+                              <td align="center" bgcolor="#64748B" role="presentation" style="border:none;border-radius:8px;cursor:auto;mso-padding-alt:10px 25px;background:#64748B;" valign="middle">
+                                <a href="{{ alert.scene_link }}" style="display:inline-block;background:#64748B;color:#FFFFFF;font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:14px;font-weight:500;line-height:120%;margin:0;text-decoration:none;text-transform:none;padding:10px 25px;mso-padding-alt:0px;border-radius:8px;" target="_blank"> View Scene </a>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
                       </td>
                     </tr> {% if alert.scene_image_url %} <tr>
                       <td align="center" style="font-size:0px;padding:12px 0;word-break:break-word;">

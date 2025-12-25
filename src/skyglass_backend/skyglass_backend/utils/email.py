@@ -221,6 +221,8 @@ def generate_notification_digest_email(
     for interpretation, scene in zip(interpretations, scenes, strict=True):
         alert_data: dict[str, Any] = {
             "monitoring_name": scene.monitoring_aoi.monitoring.name,
+            "aoi_name": scene.monitoring_aoi.name,
+            "scene_link": f"{settings.FRONTEND_HOST}/dashboard/scenes/{scene.id}",
             "acquisition_date": scene.image.acquisition_datetime.date().isoformat(),
         }
 

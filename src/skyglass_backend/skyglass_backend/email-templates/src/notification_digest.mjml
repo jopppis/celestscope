@@ -22,12 +22,14 @@
         <mj-divider border-width="2px" />
         <mj-raw>{% for alert in alerts %}</mj-raw>
         <mj-text font-size="18px" font-weight="600" color="#009EE6" padding-top="24px" padding-bottom="4px">{{ alert.monitoring_name }}</mj-text>
+        <mj-text font-size="14px" color="#334155" padding-top="2px" padding-bottom="4px">AOI: {{ alert.aoi_name }}</mj-text>
         <mj-raw>{% if alert.interpretation_text %}</mj-raw>
         <mj-text font-size="15px" color="#334155" padding-top="4px">{{ alert.interpretation_text }}</mj-text>
         <mj-raw>{% else %}</mj-raw>
         <mj-text font-size="15px" color="#334155" padding-top="4px">New satellite image available for review.</mj-text>
         <mj-raw>{% endif %}</mj-raw>
-        <mj-text font-size="13px" color="#64748B" padding-top="8px">Acquisition Date: {{ alert.acquisition_date }}{% if alert.confidence %} | Confidence: {{ alert.confidence }}%{% endif %}{% if alert.cloud_cover %} | Cloud Cover: {{ alert.cloud_cover }}%{% endif %}</mj-text>
+        <mj-text font-size="13px" color="#334155" padding-top="8px">Acquisition Date: {{ alert.acquisition_date }}{% if alert.confidence %} | Confidence: {{ alert.confidence }}%{% endif %}{% if alert.cloud_cover %} | Cloud Cover: {{ alert.cloud_cover }}%{% endif %}</mj-text>
+        <mj-button href="{{ alert.scene_link }}" font-size="14px" padding="12px 0 4px" background-color="#64748B">View Scene</mj-button>
         <mj-raw>{% if alert.scene_image_url %}</mj-raw>
         <mj-image src="{{ alert.scene_image_url }}" alt="Satellite scene for {{ alert.monitoring_name }}" padding="12px 0" border-radius="8px" />
         <mj-raw>{% endif %}</mj-raw>
