@@ -219,27 +219,24 @@ class SchedulerService:
         Returns:
             True if digest should be sent, False otherwise.
         """
-        last_notification_time = self.notification_service._get_last_notification_time(
+        if user.notification_frequency == NotificationFrequency.IMMEDIATE:
+            interval_seconds = settings.EMAIL_RATE_LIMIT_MINUTES * 60
+        elif user.notification_frequency == NotificationFrequency.DAILY_DIGEST:
+            interval_seconds = DAILY_DIGEST_HOURS * 3600
+        elif user.notification_frequency == NotificationFrequency.WEEKLY_DIGEST:
+            interval_seconds = WEEKLY_DIGEST_HOURS * 3600
+        else:
+            return False
+
+        # Check time since last sent notification for consistent intervals
+        last_sent_time = self.notification_service._get_last_notification_time(
             session, user
         )
+        if last_sent_time is None:
+            return True  # First-time user: send immediately
 
-        if last_notification_time is None:
-            return True
-
-        time_since_last = datetime.now(UTC) - last_notification_time
-        hours_since_last = time_since_last.total_seconds() / 3600
-        minutes_since_last = time_since_last.total_seconds() / 60
-
-        if user.notification_frequency == NotificationFrequency.IMMEDIATE:
-            return minutes_since_last >= settings.EMAIL_RATE_LIMIT_MINUTES
-
-        if user.notification_frequency == NotificationFrequency.DAILY_DIGEST:
-            return hours_since_last >= DAILY_DIGEST_HOURS
-
-        if user.notification_frequency == NotificationFrequency.WEEKLY_DIGEST:
-            return hours_since_last >= WEEKLY_DIGEST_HOURS
-
-        return False
+        seconds_since_sent = (datetime.now(UTC) - last_sent_time).total_seconds()
+        return seconds_since_sent >= interval_seconds
 
     def process_active_monitorings(self, session: Session | None = None) -> None:
         """Process all active monitorings by fetching new images and creating scenes.

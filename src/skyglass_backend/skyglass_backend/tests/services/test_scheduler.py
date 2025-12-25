@@ -450,11 +450,21 @@ def test_send_pending_notification_digests_daily_timing(
     test_interpretation: Interpretation,
     mock_get_engine: Session,
 ):
-    """Test that daily digest is sent after 24 hours."""
+    """Test that daily digest is sent after 24 hours since last sent notification."""
     test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
     test_user.email_notifications_enabled = True
     db_session.commit()
 
+    # Create a previously sent notification 25 hours ago
+    old_notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    old_notification = Notification.model_validate(old_notification_create)
+    old_notification.delivery_status = DeliveryStatus.SENT
+    old_notification.sent_at = datetime.now(UTC) - timedelta(hours=25)
+    db_session.add(old_notification)
+
+    # Create a new pending notification
     notification_create = NotificationCreate(
         scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
     )
@@ -474,6 +484,72 @@ def test_send_pending_notification_digests_daily_timing(
     assert len(call_args.args[2]) == 1
 
 
+def test_send_pending_notification_digests_daily_timing_not_ready(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that daily digest is NOT sent if less than 24 hours since last sent notification."""
+    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notifications_enabled = True
+    db_session.commit()
+
+    # Create a previously sent notification only 1 hour ago
+    old_notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    old_notification = Notification.model_validate(old_notification_create)
+    old_notification.delivery_status = DeliveryStatus.SENT
+    old_notification.sent_at = datetime.now(UTC) - timedelta(hours=1)
+    db_session.add(old_notification)
+
+    # Create a new pending notification
+    notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    notification = Notification.model_validate(notification_create)
+    db_session.add(notification)
+    db_session.commit()
+
+    scheduler_service.notification_service._send_digest_email = Mock()
+    scheduler_service.notification_service._send_single_notification = Mock()
+
+    scheduler_service.send_pending_notification_digests(db_session)
+
+    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_digest_email.assert_not_called()
+
+
+def test_send_pending_notification_digests_daily_first_time_user(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that first-time daily user gets immediate digest."""
+    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notifications_enabled = True
+    db_session.commit()
+
+    # No previous sent notifications - first time user gets immediate send
+    notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    notification = Notification.model_validate(notification_create)
+    db_session.add(notification)
+    db_session.commit()
+
+    scheduler_service.notification_service._send_digest_email = Mock()
+    scheduler_service.notification_service._send_single_notification = Mock()
+
+    scheduler_service.send_pending_notification_digests(db_session)
+
+    scheduler_service.notification_service._send_digest_email.assert_called_once()
+
+
 def test_send_pending_notification_digests_weekly_timing(
     scheduler_service: SchedulerService,
     db_session: Session,
@@ -481,12 +557,22 @@ def test_send_pending_notification_digests_weekly_timing(
     test_interpretation: Interpretation,
     mock_get_engine: Session,
 ):
-    """Test that weekly digest is sent after 7 days."""
+    """Test that weekly digest is sent after 7 days since last sent notification."""
     test_user.notification_frequency = NotificationFrequency.WEEKLY_DIGEST
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
     db_session.commit()
 
+    # Create a previously sent notification 8 days ago
+    old_notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    old_notification = Notification.model_validate(old_notification_create)
+    old_notification.delivery_status = DeliveryStatus.SENT
+    old_notification.sent_at = datetime.now(UTC) - timedelta(days=8)
+    db_session.add(old_notification)
+
+    # Create a new pending notification
     notification_create = NotificationCreate(
         scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
     )
@@ -501,6 +587,74 @@ def test_send_pending_notification_digests_weekly_timing(
 
     scheduler_service.notification_service._send_digest_email.assert_called_once()
     scheduler_service.notification_service._send_single_notification.assert_not_called()
+
+
+def test_send_pending_notification_digests_weekly_timing_not_ready(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that weekly digest is NOT sent if less than 7 days since last sent notification."""
+    test_user.notification_frequency = NotificationFrequency.WEEKLY_DIGEST
+    test_user.email_notifications_enabled = True
+    db_session.add(test_user)
+    db_session.commit()
+
+    # Create a previously sent notification only 3 days ago
+    old_notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    old_notification = Notification.model_validate(old_notification_create)
+    old_notification.delivery_status = DeliveryStatus.SENT
+    old_notification.sent_at = datetime.now(UTC) - timedelta(days=3)
+    db_session.add(old_notification)
+
+    # Create a new pending notification
+    notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    notification = Notification.model_validate(notification_create)
+    db_session.add(notification)
+    db_session.commit()
+
+    scheduler_service.notification_service._send_digest_email = Mock()
+    scheduler_service.notification_service._send_single_notification = Mock()
+
+    scheduler_service.send_pending_notification_digests(db_session)
+
+    scheduler_service.notification_service._send_digest_email.assert_not_called()
+    scheduler_service.notification_service._send_single_notification.assert_not_called()
+
+
+def test_send_pending_notification_digests_weekly_first_time_user(
+    scheduler_service: SchedulerService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that first-time weekly user gets immediate digest."""
+    test_user.notification_frequency = NotificationFrequency.WEEKLY_DIGEST
+    test_user.email_notifications_enabled = True
+    db_session.add(test_user)
+    db_session.commit()
+
+    # No previous sent notifications - first time user gets immediate send
+    notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    notification = Notification.model_validate(notification_create)
+    db_session.add(notification)
+    db_session.commit()
+
+    scheduler_service.notification_service._send_digest_email = Mock()
+    scheduler_service.notification_service._send_single_notification = Mock()
+
+    scheduler_service.send_pending_notification_digests(db_session)
+
+    scheduler_service.notification_service._send_digest_email.assert_called_once()
 
 
 def test_send_pending_notification_digests_immediate_rate_limit_cleared(
@@ -583,12 +737,15 @@ def test_send_pending_notification_digests_max_notifications(
     db_session.add(test_user)
     db_session.commit()
 
+    # Create notifications with old created_at so they trigger the digest
+    old_time = datetime.now(UTC) - timedelta(hours=25)
     for _ in range(60):
         notification_create = NotificationCreate(
             scene_id=test_interpretation.scene_id,
             interpretation_id=test_interpretation.id,
         )
         notification = Notification.model_validate(notification_create)
+        notification.created_at = old_time
         db_session.add(notification)
 
     db_session.commit()
@@ -702,16 +859,21 @@ def test_send_pending_notification_digests_error_handling(
     db_session.add(interp2)
     db_session.commit()
 
+    # Create notifications with old created_at so they trigger the digest
+    old_time = datetime.now(UTC) - timedelta(hours=25)
+
     notification1_create = NotificationCreate(
         scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
     )
     notification1 = Notification.model_validate(notification1_create)
+    notification1.created_at = old_time
     db_session.add(notification1)
 
     notification2_create = NotificationCreate(
         scene_id=interp2.scene_id, interpretation_id=interp2.id
     )
     notification2 = Notification.model_validate(notification2_create)
+    notification2.created_at = old_time
     db_session.add(notification2)
     db_session.commit()
 
