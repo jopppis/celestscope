@@ -216,8 +216,6 @@ def generate_notification_digest_email(
     same length, with None for non-AI items in interpretations.
     """
     project_name = settings.PROJECT_NAME
-    alert_count = len(scenes)
-    subject = f"{project_name} - {alert_count} Alert{'s' if alert_count != 1 else ''} from Your Monitorings"
 
     alerts = []
     for interpretation, scene in zip(interpretations, scenes, strict=True):
@@ -241,6 +239,9 @@ def generate_notification_digest_email(
             alert_data["cloud_cover"] = str(round(scene.cloud_cover))
 
         alerts.append(alert_data)
+
+    alert_count = len(alerts)
+    subject = f"{project_name} - {alert_count} Alert{'s' if alert_count != 1 else ''} from Your Monitorings"
 
     context: dict[str, Any] = {
         "project_name": project_name,
