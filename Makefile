@@ -1,4 +1,4 @@
-.PHONY: help backend-install backend-pre-commit backend-lint backend-typecheck backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-preview
+.PHONY: help backend-install backend-pre-commit backend-lint backend-typecheck backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-preview email-templates
 
 # Default target
 help:
@@ -13,6 +13,7 @@ help:
 	@echo "  frontend-build     Build frontend for production"
 	@echo "  frontend-lint      Run frontend linting (biome)"
 	@echo "  frontend-preview   Preview production build"
+	@echo "  email-templates 	Build MJML email templates to HTML"
 	@echo "  generate-client    Generate API client for frontend"
 	@echo "  clean              Clean up generated files"
 	@echo "  down               Stop development environment"
@@ -94,3 +95,13 @@ frontend-lint:
 
 frontend-preview:
 	npm run preview --prefix src/skyglass_frontend
+
+email-templates:
+	@echo "📧 Building MJML email templates..."
+	@mkdir -p src/skyglass_backend/skyglass_backend/email-templates/build
+	for mjml_file in src/skyglass_backend/skyglass_backend/email-templates/src/*.mjml; do \
+		html_file="src/skyglass_backend/skyglass_backend/email-templates/build/$$(basename $$mjml_file .mjml).html"; \
+		echo "  Compiling $$(basename $$mjml_file)..."; \
+		npx mjml "$$mjml_file" -o "$$html_file"; \
+	done
+	@echo "✅ Email templates built successfully"
