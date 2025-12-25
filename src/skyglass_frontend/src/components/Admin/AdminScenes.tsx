@@ -62,12 +62,14 @@ const AdminScenes = () => {
   const filteredAndSortedScenes = useMemo(() => {
     let filtered = scenes?.data ?? []
 
-    // Filter by search query (monitoring AOI ID)
+    // Filter by search query (Scene ID, AOI ID, or Image ID)
     if (searchQuery) {
-      filtered = filtered.filter((scene) =>
-        scene.monitoring_aoi_id
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase())
+      const query = searchQuery.toLowerCase()
+      filtered = filtered.filter(
+        (scene) =>
+          scene.id.toLowerCase().includes(query) ||
+          scene.monitoring_aoi_id.toLowerCase().includes(query) ||
+          scene.image_id.toLowerCase().includes(query)
       )
     }
 
@@ -216,7 +218,7 @@ const AdminScenes = () => {
 
       <HStack gap={2} flexWrap="wrap">
         <Input
-          placeholder="Search by AOI ID..."
+          placeholder="Search by Scene, AOI, or Image ID..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           maxW="300px"
@@ -254,6 +256,7 @@ const AdminScenes = () => {
           <Table.Root size="sm">
             <Table.Header>
               <Table.Row>
+                <Table.ColumnHeader>Scene ID</Table.ColumnHeader>
                 <Table.ColumnHeader>AOI ID</Table.ColumnHeader>
                 <Table.ColumnHeader>Image ID</Table.ColumnHeader>
                 <Table.ColumnHeader>Cloud Cover</Table.ColumnHeader>
@@ -280,6 +283,11 @@ const AdminScenes = () => {
                   _hover={{ bg: "gray.50", _dark: { bg: "gray.800" } }}
                   onClick={() => handleRowClick(scene.id)}
                 >
+                  <Table.Cell>
+                    <Text fontSize="xs" fontFamily="mono">
+                      {scene.id.slice(0, 8)}...
+                    </Text>
+                  </Table.Cell>
                   <Table.Cell>
                     <Text fontSize="xs" fontFamily="mono">
                       {scene.monitoring_aoi_id.slice(0, 8)}...
