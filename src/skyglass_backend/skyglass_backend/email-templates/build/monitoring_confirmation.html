@@ -155,23 +155,19 @@
                       <td align="left" style="font-size:0px;padding:10px 25px;word-break:break-word;">
                         <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:14px;line-height:1.6;text-align:left;color:#334155;"><strong>Name:</strong> {{ monitoring_name }}</div>
                       </td>
-                    </tr>
-                    <tr>
+                    </tr> {% if monitoring_description %} <tr>
                       <td align="left" style="font-size:0px;padding:10px 25px;word-break:break-word;">
                         <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:14px;line-height:1.6;text-align:left;color:#334155;"><strong>Description:</strong> {{ monitoring_description }}</div>
                       </td>
-                    </tr>
-                    <tr>
+                    </tr> {% endif %} <tr>
                       <td align="left" style="font-size:0px;padding:10px 25px;word-break:break-word;">
                         <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:14px;line-height:1.6;text-align:left;color:#334155;"><strong>Type:</strong> {{ monitoring_type }}</div>
                       </td>
-                    </tr>
-                    <tr>
+                    </tr> {% if monitoring_definition %} <tr>
                       <td align="left" style="font-size:0px;padding:10px 25px;word-break:break-word;">
                         <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:14px;line-height:1.6;text-align:left;color:#334155;"><strong>Definition:</strong> {{ monitoring_definition }}</div>
                       </td>
-                    </tr>
-                    <tr>
+                    </tr> {% endif %} <tr>
                       <td align="center" style="font-size:0px;padding:10px 25px;padding-top:16px;word-break:break-word;">
                         <p style="border-top:solid 1px #E2E8F0;font-size:1px;margin:0px auto;width:100%;">
                         </p>
@@ -183,8 +179,7 @@
                       <td align="center" style="font-size:0px;padding:10px 25px;padding-top:20px;word-break:break-word;">
                         <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:15px;line-height:1.6;text-align:center;color:#334155;">We will monitor your area of interest and send you alerts when changes matching your criteria are detected.</div>
                       </td>
-                    </tr>
-                    <tr>
+                    </tr> {% if dashboard_link %} <tr>
                       <td align="center" style="font-size:0px;padding:24px 0 8px;word-break:break-word;">
                         <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:separate;line-height:100%;">
                           <tbody>
@@ -196,7 +191,7 @@
                           </tbody>
                         </table>
                       </td>
-                    </tr>
+                    </tr> {% endif %}
                   </tbody>
                 </table>
               </div>

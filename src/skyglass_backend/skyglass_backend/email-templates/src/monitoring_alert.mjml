@@ -22,23 +22,23 @@
         <mj-divider />
         <mj-text font-size="16px" font-weight="600" color="#0F172A" padding-top="20px" padding-bottom="8px">Analysis</mj-text>
         <mj-text font-size="15px" color="#334155">{{ interpretation_text }}</mj-text>
-        {% if confidence %}
+        <mj-raw>{% if confidence %}</mj-raw>
         <mj-text font-size="14px" color="#64748B" padding-top="8px">Confidence: {{ confidence }}%</mj-text>
-        {% endif %}
+        <mj-raw>{% endif %}</mj-raw>
         <mj-divider padding-top="16px" />
         <mj-text font-size="16px" font-weight="600" color="#0F172A" padding-top="20px" padding-bottom="8px">Scene Details</mj-text>
         <mj-text font-size="14px" color="#334155">Acquisition Date: {{ acquisition_date }}</mj-text>
-        {% if cloud_cover %}
+        <mj-raw>{% if cloud_cover %}</mj-raw>
         <mj-text font-size="14px" color="#334155">Cloud Cover: {{ cloud_cover }}%</mj-text>
-        {% endif %}
-        {% if scene_image_url %}
+        <mj-raw>{% endif %}</mj-raw>
+        <mj-raw>{% if scene_image_url %}</mj-raw>
         <mj-divider padding-top="16px" />
         <mj-text align="center" font-size="16px" font-weight="600" color="#0F172A" padding-top="20px" padding-bottom="8px">Scene Image</mj-text>
         <mj-image src="{{ scene_image_url }}" alt="Satellite scene" padding="8px 0" border-radius="8px" />
-        {% endif %}
-        {% if dashboard_link %}
+        <mj-raw>{% endif %}</mj-raw>
+        <mj-raw>{% if dashboard_link %}</mj-raw>
         <mj-button href="{{ dashboard_link }}" font-size="16px" padding="24px 0 8px">View in Dashboard</mj-button>
-        {% endif %}
+        <mj-raw>{% endif %}</mj-raw>
       </mj-column>
     </mj-section>
     <mj-section padding="20px">

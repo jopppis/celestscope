@@ -167,13 +167,11 @@
                       <td align="left" style="font-size:0px;padding:10px 25px;word-break:break-word;">
                         <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:14px;line-height:1.6;text-align:left;color:#334155;">Acquisition Date: {{ acquisition_date }}</div>
                       </td>
-                    </tr>
-                    <tr>
+                    </tr> {% if cloud_cover %} <tr>
                       <td align="left" style="font-size:0px;padding:10px 25px;word-break:break-word;">
                         <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:14px;line-height:1.6;text-align:left;color:#334155;">Cloud Cover: {{ cloud_cover }}%</div>
                       </td>
-                    </tr>
-                    <tr>
+                    </tr> {% endif %}{% if scene_image_url %} <tr>
                       <td align="center" style="font-size:0px;padding:10px 25px;padding-top:16px;word-break:break-word;">
                         <p style="border-top:solid 1px #E2E8F0;font-size:1px;margin:0px auto;width:100%;">
                         </p>
@@ -198,8 +196,7 @@
                           </tbody>
                         </table>
                       </td>
-                    </tr>
-                    <tr>
+                    </tr> {% endif %}{% if dashboard_link %} <tr>
                       <td align="center" style="font-size:0px;padding:24px 0 8px;word-break:break-word;">
                         <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:separate;line-height:100%;">
                           <tbody>
@@ -211,7 +208,7 @@
                           </tbody>
                         </table>
                       </td>
-                    </tr>
+                    </tr> {% endif %}
                   </tbody>
                 </table>
               </div>

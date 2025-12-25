@@ -22,18 +22,18 @@
         <mj-divider />
         <mj-text font-size="16px" font-weight="600" color="#0F172A" padding-top="20px" padding-bottom="8px">Monitoring Details</mj-text>
         <mj-text font-size="14px" color="#334155"><strong>Name:</strong> {{ monitoring_name }}</mj-text>
-        {% if monitoring_description %}
+        <mj-raw>{% if monitoring_description %}</mj-raw>
         <mj-text font-size="14px" color="#334155"><strong>Description:</strong> {{ monitoring_description }}</mj-text>
-        {% endif %}
+        <mj-raw>{% endif %}</mj-raw>
         <mj-text font-size="14px" color="#334155"><strong>Type:</strong> {{ monitoring_type }}</mj-text>
-        {% if monitoring_definition %}
+        <mj-raw>{% if monitoring_definition %}</mj-raw>
         <mj-text font-size="14px" color="#334155"><strong>Definition:</strong> {{ monitoring_definition }}</mj-text>
-        {% endif %}
+        <mj-raw>{% endif %}</mj-raw>
         <mj-divider padding-top="16px" />
         <mj-text align="center" font-size="15px" color="#334155" padding-top="20px">We will monitor your area of interest and send you alerts when changes matching your criteria are detected.</mj-text>
-        {% if dashboard_link %}
+        <mj-raw>{% if dashboard_link %}</mj-raw>
         <mj-button href="{{ dashboard_link }}" font-size="16px" padding="24px 0 8px">View in Dashboard</mj-button>
-        {% endif %}
+        <mj-raw>{% endif %}</mj-raw>
       </mj-column>
     </mj-section>
     <mj-section padding="20px">
