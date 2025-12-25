@@ -1,6 +1,7 @@
 """Service for managing notifications and sending email alerts."""
 
 import logging
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -35,6 +36,16 @@ logger = logging.getLogger(__name__)
 
 class NotificationServiceError(Exception):
     """Base exception for notification service errors."""
+
+
+@dataclass
+class DigestData:
+    """Data prepared for sending a digest email."""
+
+    interpretations: list[Interpretation | None] = field(default_factory=list)
+    scenes: list[Scene] = field(default_factory=list)
+    signed_scene_urls: dict[UUID, str | None] = field(default_factory=dict)
+    included_notifications: list[Notification] = field(default_factory=list)
 
 
 class NotificationService:
@@ -455,7 +466,7 @@ class NotificationService:
 
             raise NotificationServiceError(msg) from e
 
-    def _send_digest_email(  # noqa: PLR0912
+    def _send_digest_email(
         self, session: Session, user: User, notifications: list[Notification]
     ) -> None:
         """Send a digest email with multiple notifications.
@@ -471,53 +482,21 @@ class NotificationService:
         Raises:
             NotificationServiceError: If email sending fails.
         """
-        interpretations: list[Interpretation | None] = []
-        scenes: list[Scene] = []
-        signed_scene_urls: dict[UUID, str | None] = {}
+        digest_data = self._prepare_digest_data(session, notifications)
 
-        for notification in notifications:
-            if not session.is_modified(notification):
-                session.refresh(notification)
-
-            if notification.interpretation_id is not None:
-                # AI notification
-                interpretation = notification.interpretation
-                if interpretation is None:
-                    continue
-                interpretations.append(interpretation)
-                scenes.append(interpretation.scene)
-
-                try:
-                    signed_scene_urls[interpretation.scene.id] = (
-                        self.generate_signed_scene_url(interpretation.scene)
-                    )
-                except NotificationServiceError:
-                    logger.warning(
-                        f"Failed to generate signed URL for scene {interpretation.scene.id}, continuing without image"
-                    )
-            else:
-                # Non-AI notification (image only)
-                scene = notification.scene
-                if scene is None:
-                    continue
-                interpretations.append(None)
-                scenes.append(scene)
-
-                try:
-                    signed_scene_urls[scene.id] = self.generate_signed_scene_url(scene)
-                except NotificationServiceError:
-                    logger.warning(
-                        f"Failed to generate signed URL for scene {scene.id}, continuing without image"
-                    )
-
-        dashboard_link = f"{settings.FRONTEND_HOST}/dashboard/monitorings"
+        if not digest_data.included_notifications:
+            logger.warning(
+                f"No valid notifications to include in digest for user {user.id}, "
+                "skipping email"
+            )
+            return
 
         email_data = generate_notification_digest_email(
             email_to=user.email,
-            interpretations=interpretations,
-            scenes=scenes,
-            signed_scene_urls=signed_scene_urls,
-            dashboard_link=dashboard_link,
+            interpretations=digest_data.interpretations,
+            scenes=digest_data.scenes,
+            signed_scene_urls=digest_data.signed_scene_urls,
+            dashboard_link=f"{settings.FRONTEND_HOST}/dashboard/monitorings",
         )
 
         try:
@@ -526,32 +505,166 @@ class NotificationService:
                 subject=email_data.subject,
                 html_content=email_data.html_content,
             )
-
-            sent_at = datetime.now(UTC)
-
-            for notification in notifications:
-                notification.delivery_status = delivery_status
-
-                if delivery_status == DeliveryStatus.SENT:
-                    notification.sent_at = sent_at
-                else:
-                    notification.failed_at = sent_at
-
-            session.flush()
-
+            self._update_notification_statuses(
+                session,
+                notifications,
+                digest_data.included_notifications,
+                delivery_status,
+            )
         except Exception as e:
-            msg = f"Failed to send digest email for user {user.id}: {e!s}"
-            logger.exception(msg)
+            self._handle_digest_send_failure(
+                session, user, digest_data.included_notifications, e
+            )
 
-            failed_at = datetime.now(UTC)
-            for notification in notifications:
+    def _prepare_digest_data(
+        self, session: Session, notifications: list[Notification]
+    ) -> DigestData:
+        """Prepare data for a digest email from notifications.
+
+        Extracts interpretations, scenes, and generates signed URLs for each
+        valid notification.
+
+        Args:
+            session: Database session.
+            notifications: List of notifications to process.
+
+        Returns:
+            DigestData containing prepared email content.
+        """
+        digest_data = DigestData()
+
+        for notification in notifications:
+            if not session.is_modified(notification):
+                session.refresh(notification)
+
+            if notification.interpretation_id is not None:
+                self._prepare_ai_notification_for_digest(notification, digest_data)
+            else:
+                self._prepare_image_notification_for_digest(notification, digest_data)
+
+        return digest_data
+
+    def _prepare_ai_notification_for_digest(
+        self, notification: Notification, digest_data: DigestData
+    ) -> None:
+        """Prepare an AI notification for inclusion in a digest.
+
+        Args:
+            notification: Notification with interpretation to process.
+            digest_data: DigestData to append results to.
+        """
+        interpretation = notification.interpretation
+        if interpretation is None:
+            logger.warning(
+                f"Notification {notification.id} has interpretation_id "
+                "but no interpretation, skipping"
+            )
+            return
+
+        digest_data.interpretations.append(interpretation)
+        digest_data.scenes.append(interpretation.scene)
+        digest_data.included_notifications.append(notification)
+
+        try:
+            digest_data.signed_scene_urls[interpretation.scene.id] = (
+                self.generate_signed_scene_url(interpretation.scene)
+            )
+        except NotificationServiceError:
+            logger.warning(
+                f"Failed to generate signed URL for scene {interpretation.scene.id}, "
+                "continuing without image"
+            )
+
+    def _prepare_image_notification_for_digest(
+        self, notification: Notification, digest_data: DigestData
+    ) -> None:
+        """Prepare a non-AI (image-only) notification for inclusion in a digest.
+
+        Args:
+            notification: Notification with scene to process.
+            digest_data: DigestData to append results to.
+        """
+        scene = notification.scene
+        if scene is None:
+            logger.warning(f"Notification {notification.id} has no scene, skipping")
+            return
+
+        digest_data.interpretations.append(None)
+        digest_data.scenes.append(scene)
+        digest_data.included_notifications.append(notification)
+
+        try:
+            digest_data.signed_scene_urls[scene.id] = self.generate_signed_scene_url(
+                scene
+            )
+        except NotificationServiceError:
+            logger.warning(
+                f"Failed to generate signed URL for scene {scene.id}, "
+                "continuing without image"
+            )
+
+    def _update_notification_statuses(
+        self,
+        session: Session,
+        all_notifications: list[Notification],
+        included_notifications: list[Notification],
+        delivery_status: DeliveryStatus,
+    ) -> None:
+        """Update notification statuses after sending a digest.
+
+        Args:
+            session: Database session.
+            all_notifications: All notifications that were candidates for the digest.
+            included_notifications: Notifications actually included in the email.
+            delivery_status: Result of the email send attempt.
+        """
+        timestamp = datetime.now(UTC)
+
+        for notification in included_notifications:
+            notification.delivery_status = delivery_status
+            if delivery_status == DeliveryStatus.SENT:
+                notification.sent_at = timestamp
+            else:
+                notification.failed_at = timestamp
+
+        for notification in all_notifications:
+            if notification not in included_notifications:
                 notification.delivery_status = DeliveryStatus.FAILED
-                notification.failed_at = failed_at
-                notification.failure_reason = str(e)[:1000]
+                notification.failed_at = timestamp
+                notification.failure_reason = "Missing scene or interpretation data"
 
-            session.flush()
+        session.flush()
 
-            raise NotificationServiceError(msg) from e
+    def _handle_digest_send_failure(
+        self,
+        session: Session,
+        user: User,
+        included_notifications: list[Notification],
+        error: Exception,
+    ) -> None:
+        """Handle a failed digest email send attempt.
+
+        Args:
+            session: Database session.
+            user: User the digest was for.
+            included_notifications: Notifications that were in the digest.
+            error: The exception that occurred.
+
+        Raises:
+            NotificationServiceError: Always raised after updating statuses.
+        """
+        msg = f"Failed to send digest email for user {user.id}: {error!s}"
+        logger.exception(msg)
+
+        failed_at = datetime.now(UTC)
+        for notification in included_notifications:
+            notification.delivery_status = DeliveryStatus.FAILED
+            notification.failed_at = failed_at
+            notification.failure_reason = str(error)[:1000]
+
+        session.flush()
+
+        raise NotificationServiceError(msg) from error
 
     def send_monitoring_confirmation(
         self,
