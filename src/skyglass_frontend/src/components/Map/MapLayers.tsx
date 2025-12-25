@@ -403,29 +403,68 @@ export const setupCombinedClickHandler = (
           })
         : []
 
-    // Extract AOI data from features
-    const aois = aoiFeatures.map((feature) => ({
-      id: feature.properties?.id || "",
-      monitoringId: feature.properties?.monitoringId || "",
-      monitoringName: feature.properties?.monitoringName || "Unknown",
-      monitoringType: feature.properties?.monitoringType || "",
-      active: Boolean(feature.properties?.active),
-      name: feature.properties?.name,
-      geometry: feature.properties?.geometry || "",
-    }))
+    // Extract AOI data from features and deduplicate by monitoringId
+    // (both marker and polygon layers can return the same AOI)
+    const aoiMap = new Map<
+      string,
+      {
+        id: string
+        monitoringId: string
+        monitoringName: string
+        monitoringType: string
+        active: boolean
+        name: string
+        geometry: string
+      }
+    >()
 
-    // Extract scene data from features
-    const scenes = sceneFeatures.map((feature) => ({
-      id: feature.properties?.id || "",
-      imageId: feature.properties?.imageId || "Unknown",
-      processed: Boolean(feature.properties?.processed),
-      alertTriggered: Boolean(feature.properties?.alertTriggered),
-      cloudCover:
-        typeof feature.properties?.cloudCover === "number"
-          ? feature.properties.cloudCover
-          : undefined,
-      createdAt: feature.properties?.createdAt || new Date().toISOString(),
-    }))
+    for (const feature of aoiFeatures) {
+      const monitoringId = feature.properties?.monitoringId || ""
+      if (monitoringId && !aoiMap.has(monitoringId)) {
+        aoiMap.set(monitoringId, {
+          id: feature.properties?.id || "",
+          monitoringId,
+          monitoringName: feature.properties?.monitoringName || "Unknown",
+          monitoringType: feature.properties?.monitoringType || "",
+          active: Boolean(feature.properties?.active),
+          name: feature.properties?.name || "",
+          geometry: feature.properties?.geometry || "",
+        })
+      }
+    }
+    const aois = Array.from(aoiMap.values())
+
+    // Extract scene data from features and deduplicate by id
+    // (both marker and polygon layers can return the same scene)
+    const sceneMap = new Map<
+      string,
+      {
+        id: string
+        imageId: string
+        processed: boolean
+        alertTriggered?: boolean
+        cloudCover?: number
+        createdAt: string
+      }
+    >()
+
+    for (const feature of sceneFeatures) {
+      const id = feature.properties?.id || ""
+      if (id && !sceneMap.has(id)) {
+        sceneMap.set(id, {
+          id,
+          imageId: feature.properties?.imageId || "Unknown",
+          processed: Boolean(feature.properties?.processed),
+          alertTriggered: Boolean(feature.properties?.alertTriggered),
+          cloudCover:
+            typeof feature.properties?.cloudCover === "number"
+              ? feature.properties.cloudCover
+              : undefined,
+          createdAt: feature.properties?.createdAt || new Date().toISOString(),
+        })
+      }
+    }
+    const scenes = Array.from(sceneMap.values())
 
     // Call the callback with the selected features (empty arrays close the panel)
     onFeaturesSelected?.({ aois, scenes })
