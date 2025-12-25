@@ -113,7 +113,7 @@ def test_generate_signed_scene_url_s3_error(
         notification_service.generate_signed_scene_url(scene)
 
 
-def test_send_alert_notification(
+def test_send_ai_alert_notification(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
@@ -124,7 +124,7 @@ def test_send_alert_notification(
         "skyglass_backend.services.notification_service.send_email"
     ) as mock_send:
         mock_send.return_value = DeliveryStatus.SENT
-        notification = notification_service.send_alert_notification(
+        notification = notification_service.send_ai_alert_notification(
             db_session, test_interpretation
         )
 
@@ -140,7 +140,7 @@ def test_send_alert_notification(
     assert "Test Monitoring" in call_kwargs["subject"]
 
 
-def test_send_alert_notification_no_alert(
+def test_send_ai_alert_notification_no_alert(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
@@ -191,10 +191,10 @@ def test_send_alert_notification_no_alert(
     db_session.commit()
 
     with pytest.raises(NotificationServiceError, match="did not trigger an alert"):
-        notification_service.send_alert_notification(db_session, interpretation)
+        notification_service.send_ai_alert_notification(db_session, interpretation)
 
 
-def test_send_alert_notification_email_fails(
+def test_send_ai_alert_notification_email_fails(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
@@ -253,7 +253,7 @@ def test_send_alert_notification_email_fails(
         with pytest.raises(
             NotificationServiceError, match="Failed to send alert email"
         ):
-            notification_service.send_alert_notification(db_session, interpretation)
+            notification_service.send_ai_alert_notification(db_session, interpretation)
 
     notification = (
         db_session.query(Notification)
@@ -752,7 +752,7 @@ def test_notification_has_scene_id_and_interpretation_id_for_ai(
         "skyglass_backend.services.notification_service.send_email"
     ) as mock_send:
         mock_send.return_value = DeliveryStatus.SENT
-        notification = notification_service.send_alert_notification(
+        notification = notification_service.send_ai_alert_notification(
             db_session, interpretation
         )
 

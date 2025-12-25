@@ -473,7 +473,7 @@ class SchedulerService:
             logger.info(f"Interpreted scene {scene.id}")
 
             if interpretation.alert_triggered:
-                self.notification_service.send_alert_notification(
+                self.notification_service.send_ai_alert_notification(
                     session, interpretation
                 )
                 logger.info(f"Sent notification for interpretation {interpretation.id}")
@@ -528,7 +528,7 @@ class SchedulerService:
                 logger.info(f"Interpreted scene {scene.id}")
 
                 if interpretation.alert_triggered:
-                    self.notification_service.send_alert_notification(
+                    self.notification_service.send_ai_alert_notification(
                         session, interpretation
                     )
                     session.commit()

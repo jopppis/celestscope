@@ -197,18 +197,12 @@ class NotificationService:
             statement = statement.where(Notification.id != exclude_id)
         return list(session.exec(statement).all())
 
-    def send_alert_notification(
+    def send_ai_alert_notification(
         self,
         session: Session,
         interpretation: Interpretation,
     ) -> Notification:
-        """Send an alert notification for a triggered interpretation.
-
-        Implements rate limiting and batching:
-        - If user has email_notifications_enabled=False, creates PENDING notification
-        - If IMMEDIATE frequency and rate limit allows, sends immediately
-        - If rate limited, creates PENDING notification and sends digest with all pending
-        - If DAILY/WEEKLY frequency, creates PENDING notification
+        """Send an alert notification for a triggered ai interpretation.
 
         Args:
             session: Database session.
@@ -228,48 +222,11 @@ class NotificationService:
             session.refresh(interpretation)
 
         scene = interpretation.scene
-        monitoring = scene.monitoring_aoi.monitoring
-        user = monitoring.user
-
-        notification_create = NotificationCreate(
-            scene_id=scene.id,
+        return self._send_notification(
+            session=session,
+            scene=scene,
             interpretation_id=interpretation.id,
         )
-        notification = Notification.model_validate(notification_create)
-        session.add(notification)
-        session.flush()
-
-        if not user.email_notifications_enabled:
-            logger.info(
-                f"Email notifications disabled for user {user.id}, notification {notification.id} created as PENDING"
-            )
-            return notification
-
-        should_send = self._should_send_immediately(session, user)
-
-        if should_send:
-            pending_notifications = self._get_pending_notifications(
-                session, user, exclude_id=notification.id
-            )
-
-            if pending_notifications:
-                logger.info(
-                    f"Sending digest email with {len(pending_notifications) + 1} notifications for user {user.id}"
-                )
-                self._send_digest_email(
-                    session, user, [*pending_notifications, notification]
-                )
-            else:
-                logger.info(
-                    f"Sending immediate notification {notification.id} for user {user.id}"
-                )
-                self._send_single_notification(session, notification)
-        else:
-            logger.info(
-                f"Rate limit prevents sending, notification {notification.id} created as PENDING for user {user.id}"
-            )
-
-        return notification
 
     def send_image_notification(
         self,
@@ -278,10 +235,6 @@ class NotificationService:
     ) -> Notification:
         """Send an image notification for a non-AI monitoring.
 
-        Creates a notification linked directly to a scene (no interpretation).
-        Implements the same rate limiting and batching as AI notifications.
-
-        Args:
             session: Database session.
             scene: Scene to send notification for.
 
@@ -294,11 +247,45 @@ class NotificationService:
         if not session.is_modified(scene):
             session.refresh(scene)
 
+        return self._send_notification(
+            session=session,
+            scene=scene,
+            interpretation_id=None,
+        )
+
+    def _send_notification(
+        self,
+        session: Session,
+        scene: Scene,
+        interpretation_id: UUID | None,
+    ) -> Notification:
+        """Common logic for sending notifications.
+
+        Implements rate limiting and batching:
+        - If user has email_notifications_enabled=False, creates PENDING notification
+        - If IMMEDIATE frequency and rate limit allows, sends immediately
+        - If rate limited, creates PENDING notification and sends digest with all pending
+        - If DAILY/WEEKLY frequency, creates PENDING notification
+
+        Args:
+            session: Database session.
+            scene: Scene to send notification for.
+            interpretation_id: Optional interpretation ID for alert notifications.
+
+        Returns:
+            Created notification record.
+
+        Raises:
+            NotificationServiceError: If notification fails.
+        """
+        is_ai_notification = interpretation_id is not None
+
         monitoring = scene.monitoring_aoi.monitoring
         user = monitoring.user
 
         notification_create = NotificationCreate(
             scene_id=scene.id,
+            interpretation_id=interpretation_id,
         )
         notification = Notification.model_validate(notification_create)
         session.add(notification)
@@ -325,10 +312,11 @@ class NotificationService:
                     session, user, [*pending_notifications, notification]
                 )
             else:
+                notification_type = "alert" if is_ai_notification else "image"
                 logger.info(
-                    f"Sending immediate image notification {notification.id} for user {user.id}"
+                    f"Sending immediate {notification_type} notification {notification.id} for user {user.id}"
                 )
-                self._send_single_image_notification(session, notification)
+                self._send_single_notification_email(session, notification)
         else:
             logger.info(
                 f"Rate limit prevents sending, notification {notification.id} created as PENDING for user {user.id}"
@@ -336,77 +324,14 @@ class NotificationService:
 
         return notification
 
-    def _send_single_notification(
+    def _send_single_notification_email(
         self, session: Session, notification: Notification
     ) -> None:
         """Send a single notification email.
 
         Args:
             session: Database session.
-            notification: Notification to send (must have interpretation_id set).
-
-        Raises:
-            NotificationServiceError: If email sending fails.
-        """
-        interpretation = notification.interpretation
-        if interpretation is None:
-            msg = f"Notification {notification.id} has no interpretation"
-            raise NotificationServiceError(msg)
-        scene = interpretation.scene
-        monitoring = scene.monitoring_aoi.monitoring
-        user = monitoring.user
-
-        try:
-            signed_scene_image_url = self.generate_signed_scene_url(scene)
-        except NotificationServiceError:
-            logger.warning(
-                f"Failed to generate signed URL for scene {scene.id}, continuing without image"
-            )
-            signed_scene_image_url = None
-
-        dashboard_link = f"{settings.FRONTEND_HOST}/dashboard/scenes/{scene.id}"
-
-        email_data = generate_monitoring_alert_email(
-            email_to=user.email,
-            interpretation=interpretation,
-            signed_scene_image_url=signed_scene_image_url,
-            dashboard_link=dashboard_link,
-        )
-
-        try:
-            delivery_status = send_email(
-                email_to=user.email,
-                subject=email_data.subject,
-                html_content=email_data.html_content,
-            )
-
-            notification.delivery_status = delivery_status
-
-            if delivery_status == DeliveryStatus.SENT:
-                notification.sent_at = datetime.now(UTC)
-            else:
-                notification.failed_at = datetime.now(UTC)
-            session.flush()
-
-        except Exception as e:
-            msg = f"Failed to send alert email for interpretation {interpretation.id}: {e!s}"
-            logger.exception(msg)
-
-            notification.delivery_status = DeliveryStatus.FAILED
-            notification.failed_at = datetime.now(UTC)
-            notification.failure_reason = str(e)[:1000]
-            session.flush()
-
-            raise NotificationServiceError(msg) from e
-
-    def _send_single_image_notification(
-        self, session: Session, notification: Notification
-    ) -> None:
-        """Send a single image-only notification email.
-
-        Args:
-            session: Database session.
-            notification: Notification to send (must have scene_id set).
+            notification: Notification to send.
 
         Raises:
             NotificationServiceError: If email sending fails.
@@ -415,6 +340,7 @@ class NotificationService:
         if scene is None:
             msg = f"Notification {notification.id} has no scene"
             raise NotificationServiceError(msg)
+
         monitoring = scene.monitoring_aoi.monitoring
         user = monitoring.user
 
@@ -428,13 +354,27 @@ class NotificationService:
 
         dashboard_link = f"{settings.FRONTEND_HOST}/dashboard/scenes/{scene.id}"
 
-        email_data = generate_image_only_alert_email(
-            email_to=user.email,
-            scene=scene,
-            monitoring=monitoring,
-            signed_scene_image_url=signed_scene_image_url,
-            dashboard_link=dashboard_link,
-        )
+        if notification.interpretation_id is not None:
+            interpretation = notification.interpretation
+            if interpretation is None:
+                msg = f"Notification {notification.id} has no interpretation"
+                raise NotificationServiceError(msg)
+            email_data = generate_monitoring_alert_email(
+                email_to=user.email,
+                interpretation=interpretation,
+                signed_scene_image_url=signed_scene_image_url,
+                dashboard_link=dashboard_link,
+            )
+            error_context = f"interpretation {interpretation.id}"
+        else:
+            email_data = generate_image_only_alert_email(
+                email_to=user.email,
+                scene=scene,
+                monitoring=monitoring,
+                signed_scene_image_url=signed_scene_image_url,
+                dashboard_link=dashboard_link,
+            )
+            error_context = f"scene {scene.id}"
 
         try:
             delivery_status = send_email(
@@ -452,7 +392,7 @@ class NotificationService:
             session.flush()
 
         except Exception as e:
-            msg = f"Failed to send image notification for scene {scene.id}: {e!s}"
+            msg = f"Failed to send notification email for {error_context}: {e!s}"
             logger.exception(msg)
 
             notification.delivery_status = DeliveryStatus.FAILED

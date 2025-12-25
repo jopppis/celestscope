@@ -115,7 +115,7 @@ def test_process_active_monitorings_with_monitoring(
 
     scheduler_service.stac_client.search_images.return_value = [image_create]
 
-    scheduler_service.notification_service.send_alert_notification = Mock()
+    scheduler_service.notification_service.send_ai_alert_notification = Mock()
 
     # Set monitoring created_at to be old enough so that lookback_limit (7 days) is used
     test_monitoring.created_at = datetime.now(UTC) - timedelta(days=10)
@@ -174,7 +174,7 @@ def test_process_active_monitorings_avoids_duplicate_images(
     )
 
     scheduler_service.stac_client.search_images.return_value = [image_create]
-    scheduler_service.notification_service.send_alert_notification = Mock()
+    scheduler_service.notification_service.send_ai_alert_notification = Mock()
 
     scheduler_service.process_active_monitorings()
 
@@ -346,12 +346,12 @@ def test_process_uninterpreted_scenes_sends_notification_on_alert(
     scheduler_service.interpretation_service.interpret_scene = Mock(
         return_value=interpretation
     )
-    scheduler_service.notification_service.send_alert_notification = Mock()
+    scheduler_service.notification_service.send_ai_alert_notification = Mock()
 
     scheduler_service.process_uninterpreted_scenes(db_session)
 
     scheduler_service.interpretation_service.interpret_scene.assert_called_once()
-    scheduler_service.notification_service.send_alert_notification.assert_called_once()
+    scheduler_service.notification_service.send_ai_alert_notification.assert_called_once()
 
 
 def test_process_uninterpreted_scenes_no_notification_when_no_alert(
@@ -373,12 +373,12 @@ def test_process_uninterpreted_scenes_no_notification_when_no_alert(
     scheduler_service.interpretation_service.interpret_scene = Mock(
         return_value=interpretation
     )
-    scheduler_service.notification_service.send_alert_notification = Mock()
+    scheduler_service.notification_service.send_ai_alert_notification = Mock()
 
     scheduler_service.process_uninterpreted_scenes(db_session)
 
     scheduler_service.interpretation_service.interpret_scene.assert_called_once()
-    scheduler_service.notification_service.send_alert_notification.assert_not_called()
+    scheduler_service.notification_service.send_ai_alert_notification.assert_not_called()
 
 
 def test_notification_failure_does_not_rollback_interpretation(
@@ -409,14 +409,14 @@ def test_notification_failure_does_not_rollback_interpretation(
     scheduler_service.interpretation_service.interpret_scene = Mock(
         side_effect=mock_interpret_scene
     )
-    scheduler_service.notification_service.send_alert_notification = Mock(
+    scheduler_service.notification_service.send_ai_alert_notification = Mock(
         side_effect=NotificationServiceError("Email failed")
     )
 
     scheduler_service.process_uninterpreted_scenes(db_session)
 
     scheduler_service.interpretation_service.interpret_scene.assert_called_once()
-    scheduler_service.notification_service.send_alert_notification.assert_called_once()
+    scheduler_service.notification_service.send_ai_alert_notification.assert_called_once()
 
     db_interpretations = db_session.exec(
         select(Interpretation).join(Scene).where(Scene.id == test_scene.id)
@@ -436,11 +436,11 @@ def test_send_pending_notification_digests_no_pending(
 ):
     """Test that job completes successfully when there are no pending notifications."""
     scheduler_service.notification_service._send_digest_email = Mock()
-    scheduler_service.notification_service._send_single_notification = Mock()
+    scheduler_service.notification_service._send_single_notification_email = Mock()
 
     scheduler_service.send_pending_notification_digests(db_session)
     scheduler_service.notification_service._send_digest_email.assert_not_called()
-    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_single_notification_email.assert_not_called()
 
 
 def test_send_pending_notification_digests_daily_timing(
@@ -473,11 +473,11 @@ def test_send_pending_notification_digests_daily_timing(
     db_session.commit()
 
     scheduler_service.notification_service._send_digest_email = Mock()
-    scheduler_service.notification_service._send_single_notification = Mock()
+    scheduler_service.notification_service._send_single_notification_email = Mock()
 
     scheduler_service.send_pending_notification_digests(db_session)
 
-    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_single_notification_email.assert_not_called()
     scheduler_service.notification_service._send_digest_email.assert_called_once()
     call_args = scheduler_service.notification_service._send_digest_email.call_args
     assert call_args.args[1] == test_user
@@ -514,11 +514,11 @@ def test_send_pending_notification_digests_daily_timing_not_ready(
     db_session.commit()
 
     scheduler_service.notification_service._send_digest_email = Mock()
-    scheduler_service.notification_service._send_single_notification = Mock()
+    scheduler_service.notification_service._send_single_notification_email = Mock()
 
     scheduler_service.send_pending_notification_digests(db_session)
 
-    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_single_notification_email.assert_not_called()
     scheduler_service.notification_service._send_digest_email.assert_not_called()
 
 
@@ -543,7 +543,7 @@ def test_send_pending_notification_digests_daily_first_time_user(
     db_session.commit()
 
     scheduler_service.notification_service._send_digest_email = Mock()
-    scheduler_service.notification_service._send_single_notification = Mock()
+    scheduler_service.notification_service._send_single_notification_email = Mock()
 
     scheduler_service.send_pending_notification_digests(db_session)
 
@@ -581,12 +581,12 @@ def test_send_pending_notification_digests_weekly_timing(
     db_session.commit()
 
     scheduler_service.notification_service._send_digest_email = Mock()
-    scheduler_service.notification_service._send_single_notification = Mock()
+    scheduler_service.notification_service._send_single_notification_email = Mock()
 
     scheduler_service.send_pending_notification_digests(db_session)
 
     scheduler_service.notification_service._send_digest_email.assert_called_once()
-    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_single_notification_email.assert_not_called()
 
 
 def test_send_pending_notification_digests_weekly_timing_not_ready(
@@ -620,12 +620,12 @@ def test_send_pending_notification_digests_weekly_timing_not_ready(
     db_session.commit()
 
     scheduler_service.notification_service._send_digest_email = Mock()
-    scheduler_service.notification_service._send_single_notification = Mock()
+    scheduler_service.notification_service._send_single_notification_email = Mock()
 
     scheduler_service.send_pending_notification_digests(db_session)
 
     scheduler_service.notification_service._send_digest_email.assert_not_called()
-    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_single_notification_email.assert_not_called()
 
 
 def test_send_pending_notification_digests_weekly_first_time_user(
@@ -650,7 +650,7 @@ def test_send_pending_notification_digests_weekly_first_time_user(
     db_session.commit()
 
     scheduler_service.notification_service._send_digest_email = Mock()
-    scheduler_service.notification_service._send_single_notification = Mock()
+    scheduler_service.notification_service._send_single_notification_email = Mock()
 
     scheduler_service.send_pending_notification_digests(db_session)
 
@@ -678,12 +678,12 @@ def test_send_pending_notification_digests_immediate_rate_limit_cleared(
     db_session.commit()
 
     scheduler_service.notification_service._send_digest_email = Mock()
-    scheduler_service.notification_service._send_single_notification = Mock()
+    scheduler_service.notification_service._send_single_notification_email = Mock()
 
     scheduler_service.send_pending_notification_digests(db_session)
 
     scheduler_service.notification_service._send_digest_email.assert_called_once()
-    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_single_notification_email.assert_not_called()
 
 
 def test_send_pending_notification_digests_rate_limit_not_cleared(
@@ -716,11 +716,11 @@ def test_send_pending_notification_digests_rate_limit_not_cleared(
     db_session.commit()
 
     scheduler_service.notification_service._send_digest_email = Mock()
-    scheduler_service.notification_service._send_single_notification = Mock()
+    scheduler_service.notification_service._send_single_notification_email = Mock()
 
     scheduler_service.send_pending_notification_digests(db_session)
 
-    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_single_notification_email.assert_not_called()
     scheduler_service.notification_service._send_digest_email.assert_not_called()
 
 
@@ -751,11 +751,11 @@ def test_send_pending_notification_digests_max_notifications(
     db_session.commit()
 
     scheduler_service.notification_service._send_digest_email = Mock()
-    scheduler_service.notification_service._send_single_notification = Mock()
+    scheduler_service.notification_service._send_single_notification_email = Mock()
 
     scheduler_service.send_pending_notification_digests(db_session)
 
-    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_single_notification_email.assert_not_called()
     scheduler_service.notification_service._send_digest_email.assert_called_once()
     call_args = scheduler_service.notification_service._send_digest_email.call_args
     assert len(call_args.args[2]) == 50
@@ -782,11 +782,11 @@ def test_send_pending_notification_digests_email_disabled(
     db_session.commit()
 
     scheduler_service.notification_service._send_digest_email = Mock()
-    scheduler_service.notification_service._send_single_notification = Mock()
+    scheduler_service.notification_service._send_single_notification_email = Mock()
 
     scheduler_service.send_pending_notification_digests(db_session)
 
-    scheduler_service.notification_service._send_single_notification.assert_not_called()
+    scheduler_service.notification_service._send_single_notification_email.assert_not_called()
     scheduler_service.notification_service._send_digest_email.assert_not_called()
 
 
