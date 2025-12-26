@@ -310,8 +310,8 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Alert on scene detail view if scene is hard to see
 - [x] Change ignored flag to skipped in database and UI
 - [x] Ignored scenes should show skipped badge instead of unprocessed badge
-- [ ] Add email notification settings for monitorings (edit in monitoring detail view)
-- [ ] Add email unsubscribe link in notification email (for instant and digest notifications)
+- [x] Add email notification settings for monitorings (edit in monitoring detail view)
+- [x] Add email unsubscribe link in notification email (for instant and digest notifications)
 - [x] Only show one instance per item in map info panel when clicking from feature icon
 - [ ] Show Geotiffs on scene detail view
 - [ ] Add push notifications
