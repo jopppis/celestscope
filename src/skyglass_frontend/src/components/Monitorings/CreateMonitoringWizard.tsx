@@ -73,6 +73,7 @@ interface CreateMonitoringWizardProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
   drawnGeometry: Feature<Polygon> | null
+  drawingFeature: Feature<Polygon> | null
   onDrawingModeChange: (enabled: boolean) => void
   onClose: () => void
 }
@@ -95,6 +96,7 @@ const CreateMonitoringWizard = ({
   isOpen,
   onOpenChange,
   drawnGeometry,
+  drawingFeature,
   onDrawingModeChange,
   onClose,
 }: CreateMonitoringWizardProps) => {
@@ -208,9 +210,10 @@ const CreateMonitoringWizard = ({
   }
 
   useEffect(() => {
-    const error = validateAOIArea(drawnGeometry)
+    const activeFeature = drawingFeature || drawnGeometry
+    const error = validateAOIArea(activeFeature)
     setAreaError(error)
-  }, [drawnGeometry])
+  }, [drawingFeature, drawnGeometry])
 
   useEffect(() => {
     if (isOpen) {
@@ -265,7 +268,8 @@ const CreateMonitoringWizard = ({
   }
 
   const formValues = watch()
-  const calculatedArea = calculateFormattedArea(drawnGeometry)
+  const activeFeature = drawingFeature || drawnGeometry
+  const calculatedArea = calculateFormattedArea(activeFeature)
 
   const isDrawingStep = currentStep === 2
   const showModal = isOpen && !isDrawingStep
@@ -990,6 +994,7 @@ const CreateMonitoringWizard = ({
       {isOpen && isDrawingStep && (
         <DrawingModeCard
           drawnGeometry={drawnGeometry}
+          drawingFeature={drawingFeature}
           calculatedArea={calculatedArea}
           areaError={areaError}
           onBack={handleBack}
@@ -1007,6 +1012,7 @@ const CreateMonitoringWizard = ({
 
 interface DrawingModeCardProps {
   drawnGeometry: Feature<Polygon> | null
+  drawingFeature: Feature<Polygon> | null
   calculatedArea: string | null
   areaError: string | null
   onBack: () => void
@@ -1020,6 +1026,7 @@ interface DrawingModeCardProps {
 
 const DrawingModeCard = ({
   drawnGeometry,
+  drawingFeature,
   calculatedArea,
   areaError,
   onBack,
@@ -1131,7 +1138,7 @@ const DrawingModeCard = ({
           />
         </Field>
 
-        {drawnGeometry && (
+        {(drawingFeature || drawnGeometry) && (
           <AOIAreaDisplay
             calculatedArea={calculatedArea}
             areaError={areaError}

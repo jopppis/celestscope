@@ -30,6 +30,9 @@ function MapPage() {
   const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
     null
   )
+  const [drawingFeature, setDrawingFeature] = useState<Feature<Polygon> | null>(
+    null
+  )
   const [selectedFeatures, setSelectedFeatures] = useState<SelectedFeatures>({
     aois: [],
     scenes: [],
@@ -54,11 +57,19 @@ function MapPage() {
     setWizardOpen(false)
     setDrawingEnabled(false)
     setDrawnGeometry(null)
+    setDrawingFeature(null)
   }, [])
 
   const handleGeometryChange = useCallback(
     (geometry: Feature<Polygon> | null) => {
       setDrawnGeometry(geometry)
+    },
+    []
+  )
+
+  const handleDrawingFeatureChange = useCallback(
+    (feature: Feature<Polygon> | null) => {
+      setDrawingFeature(feature)
     },
     []
   )
@@ -205,6 +216,7 @@ function MapPage() {
             drawingEnabled={drawingEnabled}
             drawnGeometry={drawnGeometry}
             onGeometryChange={handleGeometryChange}
+            onDrawingFeatureChange={handleDrawingFeatureChange}
             onFeaturesSelected={handleFeaturesSelected}
           />
           <InfoPanel
@@ -225,6 +237,7 @@ function MapPage() {
         isOpen={wizardOpen}
         onOpenChange={setWizardOpen}
         drawnGeometry={drawnGeometry}
+        drawingFeature={drawingFeature}
         onDrawingModeChange={handleDrawingModeChange}
         onClose={handleWizardClose}
       />
