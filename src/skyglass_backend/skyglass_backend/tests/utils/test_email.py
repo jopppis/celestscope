@@ -180,6 +180,7 @@ def test_send_email_with_tls() -> None:
             subject=subject,
             html=html_content,
             mail_from=(settings.EMAILS_FROM_NAME, settings.EMAILS_FROM_EMAIL),
+            headers=None,
         )
 
         # Verify send was called with correct SMTP options
