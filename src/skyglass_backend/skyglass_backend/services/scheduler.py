@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from geoalchemy2.functions import ST_Centroid, ST_DWithin, ST_GeogFromText
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, or_, select
 
 from skyglass_backend.constants import (
     DAILY_DIGEST_HOURS,
@@ -173,6 +173,12 @@ class SchedulerService:
             .join(Notification)
             .where(Notification.delivery_status == DeliveryStatus.PENDING)
             .where(User.email_notifications_enabled == True)
+            .where(
+                or_(
+                    Monitoring.email_notifications_enabled == True,
+                    col(Monitoring.email_notifications_enabled).is_(None),
+                )
+            )
             .distinct()
         )
         return list(session.exec(statement).all())

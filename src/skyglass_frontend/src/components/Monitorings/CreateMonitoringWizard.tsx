@@ -5,6 +5,7 @@ import {
   Input,
   NativeSelectField,
   NativeSelectRoot,
+  Stack,
   Text,
   Textarea,
   VStack,
@@ -28,6 +29,7 @@ import {
   type MonitoringType,
   type MonitoringTypePublic,
   MonitoringTypesService,
+  type NotificationFrequency,
 } from "@/client"
 import type { ApiError } from "@/client/core/ApiError"
 import useAuth from "@/hooks/useAuth"
@@ -51,6 +53,7 @@ import {
   DialogTitle,
 } from "../ui/dialog"
 import { Field } from "../ui/field"
+import { Radio, RadioGroup } from "../ui/radio"
 import AOIAreaDisplay from "./AOIAreaDisplay"
 import DrawingInstructions from "./DrawingInstructions"
 
@@ -62,6 +65,8 @@ interface WizardFormData {
   aoi_name: string
   max_cloud_cover: number | null | undefined
   monitoring_start_time: string | null | undefined
+  email_notifications_enabled: boolean | null
+  notification_frequency: NotificationFrequency | null
 }
 
 interface CreateMonitoringWizardProps {
@@ -82,6 +87,8 @@ const getInitialValues = (): WizardFormData => ({
   aoi_name: "",
   max_cloud_cover: 50,
   monitoring_start_time: getTodayDateFormat(),
+  email_notifications_enabled: null,
+  notification_frequency: null,
 })
 
 const CreateMonitoringWizard = ({
@@ -97,7 +104,7 @@ const CreateMonitoringWizard = ({
 
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
-  const { user } = useAuth()
+  const { user: currentUser } = useAuth()
 
   const {
     register,
@@ -125,7 +132,7 @@ const CreateMonitoringWizard = ({
 
   const createMonitoringMutation = useMutation({
     mutationFn: async (data: WizardFormData) => {
-      if (!user?.id) {
+      if (!currentUser?.id) {
         throw new Error("User not authenticated. Please log in again.")
       }
       if (!drawnGeometry) {
@@ -142,7 +149,7 @@ const CreateMonitoringWizard = ({
           ? data.monitoring_definition
           : null,
         active: true,
-        user_id: user.id,
+        user_id: currentUser.id,
         max_cloud_cover: data.max_cloud_cover ?? 50,
         monitoring_start_time: data.monitoring_start_time
           ? (() => {
@@ -152,6 +159,8 @@ const CreateMonitoringWizard = ({
               return new Date(y, m - 1, d).toISOString()
             })()
           : null,
+        email_notifications_enabled: data.email_notifications_enabled,
+        notification_frequency: data.notification_frequency,
       }
 
       const monitoring = await MonitoringsService.createMonitoring({
@@ -388,7 +397,7 @@ const CreateMonitoringWizard = ({
                             control={control}
                             rules={{
                               validate: (value) => {
-                                if (!value || user?.role === "ADMIN")
+                                if (!value || currentUser?.role === "ADMIN")
                                   return true
 
                                 const [y, m, d] = value.split("-").map(Number)
@@ -400,26 +409,26 @@ const CreateMonitoringWizard = ({
                                   (1000 * 3600 * 24)
 
                                 const limit =
-                                  user?.role === "FREE"
+                                  currentUser?.role === "FREE"
                                     ? START_TIME_LIMIT_FREE_DAYS
                                     : START_TIME_LIMIT_PRO_DAYS
 
                                 if (diffDays > limit) {
-                                  return `${user?.role === "FREE" ? "Free" : "Pro/Enterprise"} users can only monitor up to ${limit} days in the past.`
+                                  return `${currentUser?.role === "FREE" ? "Free" : "Pro/Enterprise"} users can only monitor up to ${limit} days in the past.`
                                 }
                                 return true
                               },
                             }}
                             render={({ field }) => {
                               const limit =
-                                user?.role === "FREE"
+                                currentUser?.role === "FREE"
                                   ? START_TIME_LIMIT_FREE_DAYS
-                                  : user?.role === "ADMIN"
+                                  : currentUser?.role === "ADMIN"
                                     ? 0
                                     : START_TIME_LIMIT_PRO_DAYS
 
                               const minDateStr =
-                                user?.role === "ADMIN"
+                                currentUser?.role === "ADMIN"
                                   ? undefined
                                   : (() => {
                                       const d = new Date()
@@ -518,6 +527,174 @@ const CreateMonitoringWizard = ({
                             )}
                           />
                         </Field>
+
+                        {currentUser?.email_notifications_enabled === false ? (
+                          <Box
+                            p={3}
+                            bg="orange.50"
+                            borderRadius="md"
+                            borderWidth="1px"
+                            borderColor="orange.200"
+                            _dark={{
+                              bg: "orange.900",
+                              borderColor: "orange.800",
+                            }}
+                          >
+                            <Text
+                              fontSize="sm"
+                              color="orange.800"
+                              _dark={{ color: "orange.200" }}
+                            >
+                              Email notifications are disabled in your global
+                              settings. Enable them in your user settings to
+                              configure per-monitoring email preferences.
+                            </Text>
+                          </Box>
+                        ) : (
+                          <>
+                            <Field label="Email Notifications">
+                              <Controller
+                                name="email_notifications_enabled"
+                                control={control}
+                                render={({ field }) => (
+                                  <RadioGroup
+                                    value={
+                                      field.value === null
+                                        ? "use_global"
+                                        : "disable"
+                                    }
+                                    onValueChange={(e) => {
+                                      if (e.value === "use_global") {
+                                        field.onChange(null)
+                                      } else {
+                                        field.onChange(false)
+                                      }
+                                    }}
+                                    colorPalette="teal"
+                                  >
+                                    <Stack gap={2}>
+                                      <Radio value="use_global">
+                                        <Box>
+                                          <Text fontWeight="medium">
+                                            Use global setting (
+                                            {currentUser?.email_notifications_enabled
+                                              ? "Enabled"
+                                              : "Disabled"}
+                                            )
+                                          </Text>
+                                          <Text fontSize="sm" color="gray.500">
+                                            Use your account-wide email
+                                            notification preference
+                                          </Text>
+                                        </Box>
+                                      </Radio>
+                                      <Radio value="disable">
+                                        <Box>
+                                          <Text fontWeight="medium">
+                                            Disable for this monitoring
+                                          </Text>
+                                          <Text fontSize="sm" color="gray.500">
+                                            Never send email notifications for
+                                            this monitoring
+                                          </Text>
+                                        </Box>
+                                      </Radio>
+                                    </Stack>
+                                  </RadioGroup>
+                                )}
+                              />
+                            </Field>
+
+                            <Field label="Notification Frequency">
+                              <Controller
+                                name="notification_frequency"
+                                control={control}
+                                render={({ field }) => (
+                                  <RadioGroup
+                                    value={
+                                      field.value === null
+                                        ? "use_global"
+                                        : field.value === "IMMEDIATE"
+                                          ? "IMMEDIATE"
+                                          : field.value === "DAILY_DIGEST"
+                                            ? "DAILY_DIGEST"
+                                            : "WEEKLY_DIGEST"
+                                    }
+                                    onValueChange={(e) => {
+                                      if (e.value === "use_global") {
+                                        field.onChange(null)
+                                      } else {
+                                        field.onChange(
+                                          e.value as NotificationFrequency
+                                        )
+                                      }
+                                    }}
+                                    colorPalette="teal"
+                                    disabled={
+                                      watch("email_notifications_enabled") ===
+                                      false
+                                    }
+                                  >
+                                    <Stack gap={2}>
+                                      <Radio value="use_global">
+                                        <Box>
+                                          <Text fontWeight="medium">
+                                            Use global setting (
+                                            {currentUser?.notification_frequency ===
+                                            "IMMEDIATE"
+                                              ? "Immediate"
+                                              : currentUser?.notification_frequency ===
+                                                  "DAILY_DIGEST"
+                                                ? "Daily Digest"
+                                                : "Weekly Digest"}
+                                            )
+                                          </Text>
+                                          <Text fontSize="sm" color="gray.500">
+                                            Use your account-wide notification
+                                            frequency
+                                          </Text>
+                                        </Box>
+                                      </Radio>
+                                      <Radio value="IMMEDIATE">
+                                        <Box>
+                                          <Text fontWeight="medium">
+                                            Immediate
+                                          </Text>
+                                          <Text fontSize="sm" color="gray.500">
+                                            Receive an email as soon as an alert
+                                            is triggered
+                                          </Text>
+                                        </Box>
+                                      </Radio>
+                                      <Radio value="DAILY_DIGEST">
+                                        <Box>
+                                          <Text fontWeight="medium">
+                                            Daily Digest
+                                          </Text>
+                                          <Text fontSize="sm" color="gray.500">
+                                            Receive a daily summary of all
+                                            alerts
+                                          </Text>
+                                        </Box>
+                                      </Radio>
+                                      <Radio value="WEEKLY_DIGEST">
+                                        <Box>
+                                          <Text fontWeight="medium">
+                                            Weekly Digest
+                                          </Text>
+                                          <Text fontSize="sm" color="gray.500">
+                                            Receive a weekly summary of all
+                                            alerts
+                                          </Text>
+                                        </Box>
+                                      </Radio>
+                                    </Stack>
+                                  </RadioGroup>
+                                )}
+                              />
+                            </Field>
+                          </>
+                        )}
                       </VStack>
                     )}
                   </Box>
@@ -705,6 +882,51 @@ const CreateMonitoringWizard = ({
                         </Text>
                         <Text>{calculatedArea}</Text>
                       </Box>
+
+                      {currentUser?.email_notifications_enabled !== false && (
+                        <>
+                          <Box>
+                            <Text
+                              fontSize="xs"
+                              color="fg.subtle"
+                              fontWeight="semibold"
+                            >
+                              EMAIL NOTIFICATIONS
+                            </Text>
+                            <Text>
+                              {formValues.email_notifications_enabled === null
+                                ? `Use global setting (${currentUser?.email_notifications_enabled ? "Enabled" : "Disabled"})`
+                                : formValues.email_notifications_enabled ===
+                                    false
+                                  ? "Disabled for this monitoring"
+                                  : "Enabled"}
+                            </Text>
+                          </Box>
+
+                          {formValues.email_notifications_enabled !== false && (
+                            <Box>
+                              <Text
+                                fontSize="xs"
+                                color="fg.subtle"
+                                fontWeight="semibold"
+                              >
+                                NOTIFICATION FREQUENCY
+                              </Text>
+                              <Text>
+                                {formValues.notification_frequency === null
+                                  ? `Use global setting (${currentUser?.notification_frequency === "IMMEDIATE" ? "Immediate" : currentUser?.notification_frequency === "DAILY_DIGEST" ? "Daily Digest" : "Weekly Digest"})`
+                                  : formValues.notification_frequency ===
+                                      "IMMEDIATE"
+                                    ? "Immediate"
+                                    : formValues.notification_frequency ===
+                                        "DAILY_DIGEST"
+                                      ? "Daily Digest"
+                                      : "Weekly Digest"}
+                              </Text>
+                            </Box>
+                          )}
+                        </>
+                      )}
                     </VStack>
                   </Box>
                 </VStack>

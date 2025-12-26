@@ -153,23 +153,30 @@ class NotificationService:
         last_notification = session.exec(statement).first()
         return last_notification.sent_at if last_notification else None
 
-    def _should_send_immediately(self, session: Session, user: User) -> bool:
+    def _should_send_immediately(
+        self, session: Session, monitoring: Monitoring
+    ) -> bool:
         """Check if a notification should be sent immediately based on rate limits.
 
         Args:
             session: Database session.
-            user: User to check.
+            monitoring: Monitoring to check settings for.
 
         Returns:
             True if notification should be sent, False if rate limited.
         """
-        if not user.email_notifications_enabled:
+        if not monitoring.get_effective_email_notifications_enabled():
             return False
 
-        if user.notification_frequency != NotificationFrequency.IMMEDIATE:
+        if (
+            monitoring.get_effective_notification_frequency()
+            != NotificationFrequency.IMMEDIATE
+        ):
             return False
 
-        last_notification_time = self._get_last_notification_time(session, user)
+        last_notification_time = self._get_last_notification_time(
+            session, monitoring.user
+        )
         if last_notification_time is None:
             return True
 
@@ -181,13 +188,17 @@ class NotificationService:
     ) -> list[Notification]:
         """Get all pending notifications for a user.
 
+        Only includes notifications from monitorings where email notifications
+        are enabled.
+
         Args:
             session: Database session.
             user: User to get pending notifications for.
             exclude_id: Optional notification ID to exclude from results.
 
         Returns:
-            List of pending notifications.
+            List of pending notifications from monitorings with email
+            notifications enabled.
         """
         statement = (
             select(Notification)
@@ -200,7 +211,16 @@ class NotificationService:
         )
         if exclude_id is not None:
             statement = statement.where(Notification.id != exclude_id)
-        return list(session.exec(statement).all())
+        notifications = list(session.exec(statement).all())
+
+        # Filter to only include notifications from monitorings where emails are enabled
+        filtered_notifications = []
+        for notification in notifications:
+            monitoring = notification.scene.monitoring_aoi.monitoring
+            if monitoring.get_effective_email_notifications_enabled():
+                filtered_notifications.append(notification)
+
+        return filtered_notifications
 
     def send_ai_alert_notification(
         self,
@@ -296,13 +316,13 @@ class NotificationService:
         session.add(notification)
         session.flush()
 
-        if not user.email_notifications_enabled:
+        if not monitoring.get_effective_email_notifications_enabled():
             logger.info(
-                f"Email notifications disabled for user {user.id}, notification {notification.id} created as PENDING"
+                f"Email notifications disabled for monitoring {monitoring.id} (user {user.id}), notification {notification.id} created as PENDING"
             )
             return notification
 
-        should_send = self._should_send_immediately(session, user)
+        should_send = self._should_send_immediately(session, monitoring)
 
         if should_send:
             pending_notifications = self._get_pending_notifications(

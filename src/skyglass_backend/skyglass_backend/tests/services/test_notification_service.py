@@ -429,13 +429,16 @@ def test_should_send_immediately_email_disabled(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
+    test_monitoring: Monitoring,
 ) -> None:
     """Test that notification is not sent when email is disabled."""
     test_user.email_notifications_enabled = False
     db_session.add(test_user)
     db_session.commit()
 
-    should_send = notification_service._should_send_immediately(db_session, test_user)
+    should_send = notification_service._should_send_immediately(
+        db_session, test_monitoring
+    )
     assert should_send == False
 
 
@@ -450,6 +453,7 @@ def test_should_send_immediately_not_immediate_frequency(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
+    test_monitoring: Monitoring,
     frequency: NotificationFrequency,
 ) -> None:
     """Test that notification is not sent for non-immediate frequency."""
@@ -457,7 +461,9 @@ def test_should_send_immediately_not_immediate_frequency(
     db_session.add(test_user)
     db_session.commit()
 
-    should_send = notification_service._should_send_immediately(db_session, test_user)
+    should_send = notification_service._should_send_immediately(
+        db_session, test_monitoring
+    )
     assert should_send == False
 
 
@@ -465,6 +471,7 @@ def test_should_send_immediately_no_previous_notifications(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
+    test_monitoring: Monitoring,
 ) -> None:
     """Test that notification is sent when there are no previous notifications."""
     test_user.email_notifications_enabled = True
@@ -472,7 +479,9 @@ def test_should_send_immediately_no_previous_notifications(
     db_session.add(test_user)
     db_session.commit()
 
-    should_send = notification_service._should_send_immediately(db_session, test_user)
+    should_send = notification_service._should_send_immediately(
+        db_session, test_monitoring
+    )
     assert should_send == True
 
 
@@ -480,6 +489,7 @@ def test_should_send_immediately_rate_limit_cleared(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
+    test_monitoring: Monitoring,
     test_interpretation: Interpretation,
 ) -> None:
     """Test that notification is sent when rate limit window has passed."""
@@ -498,7 +508,9 @@ def test_should_send_immediately_rate_limit_cleared(
     db_session.add(notification)
     db_session.commit()
 
-    should_send = notification_service._should_send_immediately(db_session, test_user)
+    should_send = notification_service._should_send_immediately(
+        db_session, test_monitoring
+    )
     assert should_send == True
 
 
@@ -506,6 +518,7 @@ def test_should_send_immediately_rate_limited(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
+    test_monitoring: Monitoring,
     test_interpretation: Interpretation,
 ) -> None:
     """Test that notification is not sent when within rate limit window."""
@@ -524,7 +537,9 @@ def test_should_send_immediately_rate_limited(
     db_session.add(notification)
     db_session.commit()
 
-    should_send = notification_service._should_send_immediately(db_session, test_user)
+    should_send = notification_service._should_send_immediately(
+        db_session, test_monitoring
+    )
     assert should_send is False
 
 
@@ -812,3 +827,159 @@ def test_notification_has_only_scene_id_for_image_only(
 
     assert notification.scene_id == scene.id
     assert notification.interpretation_id is None
+
+
+def test_monitoring_email_settings_override_user_settings(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+) -> None:
+    """Test that monitoring-specific email settings override user settings."""
+    test_user.email_notifications_enabled = True
+    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_monitoring.email_notifications_enabled = False
+    db_session.add(test_user)
+    db_session.add(test_monitoring)
+    db_session.commit()
+    db_session.refresh(test_monitoring)
+
+    assert test_monitoring.get_effective_email_notifications_enabled() == False
+
+
+def test_monitoring_email_settings_fallback_to_user_settings(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+) -> None:
+    """Test that monitoring falls back to user settings when monitoring settings are None."""
+    test_user.email_notifications_enabled = True
+    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_monitoring.email_notifications_enabled = None
+    test_monitoring.notification_frequency = None
+    db_session.add(test_user)
+    db_session.add(test_monitoring)
+    db_session.commit()
+    db_session.refresh(test_monitoring)
+
+    assert test_monitoring.get_effective_email_notifications_enabled() == True
+    assert (
+        test_monitoring.get_effective_notification_frequency()
+        == NotificationFrequency.DAILY_DIGEST
+    )
+
+
+def test_monitoring_email_disabled_when_user_disabled(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+) -> None:
+    """Test that monitoring email is disabled when user email is disabled, even if monitoring setting is True."""
+    test_user.email_notifications_enabled = False
+    test_monitoring.email_notifications_enabled = True
+    db_session.add(test_user)
+    db_session.add(test_monitoring)
+    db_session.commit()
+    db_session.refresh(test_monitoring)
+
+    assert test_monitoring.get_effective_email_notifications_enabled() is False
+
+
+def test_monitoring_notification_frequency_override(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+) -> None:
+    """Test that monitoring-specific notification frequency overrides user setting."""
+    test_user.email_notifications_enabled = True
+    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_monitoring.email_notifications_enabled = True
+    test_monitoring.notification_frequency = NotificationFrequency.WEEKLY_DIGEST
+    db_session.add(test_user)
+    db_session.add(test_monitoring)
+    db_session.commit()
+    db_session.refresh(test_monitoring)
+
+    assert (
+        test_monitoring.get_effective_notification_frequency()
+        == NotificationFrequency.WEEKLY_DIGEST
+    )
+
+
+def test_send_notification_with_monitoring_email_disabled(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+    test_interpretation: Interpretation,
+) -> None:
+    """Test that notification is created as PENDING when monitoring email is disabled."""
+    test_user.email_notifications_enabled = True
+    test_monitoring.email_notifications_enabled = False
+    db_session.add(test_user)
+    db_session.add(test_monitoring)
+    db_session.commit()
+    db_session.refresh(test_interpretation)
+
+    notification = notification_service.send_ai_alert_notification(
+        db_session, test_interpretation
+    )
+
+    assert notification.delivery_status == DeliveryStatus.PENDING
+    assert notification.sent_at is None
+
+
+def test_get_pending_notifications_filters_by_monitoring_settings(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+    test_interpretation: Interpretation,
+) -> None:
+    """Test that _get_pending_notifications filters out notifications from monitorings with disabled emails."""
+    test_user.email_notifications_enabled = True
+    test_monitoring.email_notifications_enabled = False
+    db_session.add(test_user)
+    db_session.add(test_monitoring)
+
+    notification = Notification(
+        id=uuid.uuid4(),
+        scene_id=test_interpretation.scene_id,
+        interpretation_id=test_interpretation.id,
+        delivery_status=DeliveryStatus.PENDING,
+    )
+    db_session.add(notification)
+    db_session.commit()
+
+    pending = notification_service._get_pending_notifications(db_session, test_user)
+    assert len(pending) == 0
+
+
+def test_get_pending_notifications_includes_enabled_monitorings(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+    test_interpretation: Interpretation,
+) -> None:
+    """Test that _get_pending_notifications includes notifications from monitorings with enabled emails."""
+    test_user.email_notifications_enabled = True
+    test_monitoring.email_notifications_enabled = True
+    db_session.add(test_user)
+    db_session.add(test_monitoring)
+
+    notification = Notification(
+        id=uuid.uuid4(),
+        scene_id=test_interpretation.scene_id,
+        interpretation_id=test_interpretation.id,
+        delivery_status=DeliveryStatus.PENDING,
+    )
+    db_session.add(notification)
+    db_session.commit()
+
+    pending = notification_service._get_pending_notifications(db_session, test_user)
+    assert len(pending) == 1
+    assert pending[0].id == notification.id

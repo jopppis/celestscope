@@ -143,6 +143,14 @@ export type MonitoringCreate = {
      * Earliest time to start monitoring
      */
     monitoring_start_time?: (string | null);
+    /**
+     * Override user's global email notification setting. None means use global setting.
+     */
+    email_notifications_enabled?: (boolean | null);
+    /**
+     * Override user's global notification frequency. None means use global setting.
+     */
+    notification_frequency?: (NotificationFrequency | null);
     user_id: string;
 };
 
@@ -173,6 +181,14 @@ export type MonitoringPublic = {
      * Earliest time to start monitoring
      */
     monitoring_start_time?: (string | null);
+    /**
+     * Override user's global email notification setting. None means use global setting.
+     */
+    email_notifications_enabled?: (boolean | null);
+    /**
+     * Override user's global notification frequency. None means use global setting.
+     */
+    notification_frequency?: (NotificationFrequency | null);
     id: string;
     user_id: string;
     created_at: string;
@@ -196,6 +212,14 @@ export type MonitoringPublicWithRelations = {
      * Earliest time to start monitoring
      */
     monitoring_start_time?: (string | null);
+    /**
+     * Override user's global email notification setting. None means use global setting.
+     */
+    email_notifications_enabled?: (boolean | null);
+    /**
+     * Override user's global notification frequency. None means use global setting.
+     */
+    notification_frequency?: (NotificationFrequency | null);
     id: string;
     user_id: string;
     created_at: string;
@@ -275,6 +299,8 @@ export type MonitoringUpdate = {
     monitoring_definition?: (string | null);
     active?: (boolean | null);
     max_cloud_cover?: (number | null);
+    email_notifications_enabled?: (boolean | null);
+    notification_frequency?: (NotificationFrequency | null);
 };
 
 /**

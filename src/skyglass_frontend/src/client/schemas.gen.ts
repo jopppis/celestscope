@@ -554,6 +554,29 @@ export const MonitoringCreateSchema = {
             title: 'Monitoring Start Time',
             description: 'Earliest time to start monitoring'
         },
+        email_notifications_enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Email Notifications Enabled',
+            description: "Override user's global email notification setting. None means use global setting."
+        },
+        notification_frequency: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/NotificationFrequency'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            description: "Override user's global notification frequency. None means use global setting."
+        },
         user_id: {
             type: 'string',
             format: 'uuid',
@@ -665,6 +688,29 @@ export const MonitoringPublicSchema = {
             title: 'Monitoring Start Time',
             description: 'Earliest time to start monitoring'
         },
+        email_notifications_enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Email Notifications Enabled',
+            description: "Override user's global email notification setting. None means use global setting."
+        },
+        notification_frequency: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/NotificationFrequency'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            description: "Override user's global notification frequency. None means use global setting."
+        },
         id: {
             type: 'string',
             format: 'uuid',
@@ -757,6 +803,29 @@ export const MonitoringPublicWithRelationsSchema = {
             ],
             title: 'Monitoring Start Time',
             description: 'Earliest time to start monitoring'
+        },
+        email_notifications_enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Email Notifications Enabled',
+            description: "Override user's global email notification setting. None means use global setting."
+        },
+        notification_frequency: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/NotificationFrequency'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            description: "Override user's global notification frequency. None means use global setting."
         },
         id: {
             type: 'string',
@@ -979,6 +1048,27 @@ export const MonitoringUpdateSchema = {
                 }
             ],
             title: 'Max Cloud Cover'
+        },
+        email_notifications_enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Email Notifications Enabled'
+        },
+        notification_frequency: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/NotificationFrequency'
+                },
+                {
+                    type: 'null'
+                }
+            ]
         }
     },
     type: 'object',
