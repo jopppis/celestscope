@@ -251,7 +251,8 @@ def test_send_ai_alert_notification_email_fails(
         mock_send.return_value = DeliveryStatus.FAILED
         mock_send.side_effect = Exception("SMTP connection failed")
         with pytest.raises(
-            NotificationServiceError, match="Failed to send alert email"
+            NotificationServiceError,
+            match="Failed to send notification email for interpretation",
         ):
             notification_service.send_ai_alert_notification(db_session, interpretation)
 
@@ -685,7 +686,8 @@ def test_send_image_notification_email_fails(
     ) as mock_send:
         mock_send.side_effect = Exception("SMTP error")
         with pytest.raises(
-            NotificationServiceError, match="Failed to send image notification"
+            NotificationServiceError,
+            match="Failed to send notification email for scene",
         ):
             notification_service.send_image_notification(db_session, scene)
 
