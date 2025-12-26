@@ -1,6 +1,7 @@
 """User handling module."""
 
 # ruff: noqa ANN401
+import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -46,6 +47,8 @@ from skyglass_backend.models.user import (
     UserUpdateMe,
 )
 from skyglass_backend import utils
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -109,6 +112,9 @@ def update_user_me(
     session.add(current_user)
     session.commit()
     session.refresh(current_user)
+    logger.info(
+        f"User updated profile (user_id={current_user.id}, fields={list(user_data.keys())})"
+    )
     return current_user
 
 
@@ -127,6 +133,7 @@ def update_password_me(
     current_user.hashed_password = hashed_password
     session.add(current_user)
     session.commit()
+    logger.info(f"User updated password (user_id={current_user.id})")
     return Message(message="Password updated successfully")
 
 
@@ -153,6 +160,9 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
         raise HTTPException(
             status_code=403, detail="Admin users are not allowed to delete themselves"
         )
+    logger.info(
+        f"User deleted account (user_id={current_user.id}, email={current_user.email})"
+    )
     session.delete(current_user)
     session.commit()
     return Message(message="User deleted successfully")

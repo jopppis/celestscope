@@ -10,6 +10,7 @@ from sqlmodel import Session, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SchedulerDep, SessionDep
 from skyglass_backend.constants import CRS_WGS_84, MAX_AOI_AREA_KM2
+from skyglass_backend.core.logging import set_user_id
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import Message
 from skyglass_backend.models.monitoring import Monitoring
@@ -129,14 +130,18 @@ def create_aoi(  # noqa: PLR0913
         background_tasks.add_task(
             _process_monitoring_after_aoi_background,
             monitoring_id=monitoring_id,
+            user_id=str(current_user.id),
             scheduler=scheduler,
         )
 
+    logger.info(
+        f"Created AOI {aoi.id} for monitoring {monitoring_id} (user_id={current_user.id})"
+    )
     return aoi
 
 
 def _process_monitoring_after_aoi_background(
-    monitoring_id: uuid.UUID, scheduler: SchedulerDep
+    monitoring_id: uuid.UUID, user_id: str, scheduler: SchedulerDep
 ) -> None:
     """Process a monitoring in the background after AOI creation.
 
@@ -145,30 +150,34 @@ def _process_monitoring_after_aoi_background(
 
     Args:
         monitoring_id: UUID of the monitoring to process.
+        user_id: ID of the user who owns the monitoring.
         scheduler: Scheduler service for processing.
     """
-    if not scheduler:
-        logger.warning(
-            f"Scheduler not available, skipping background processing of monitoring {monitoring_id}"
-        )
-        return
-
+    set_user_id(user_id)
     try:
+        if not scheduler:
+            logger.warning(
+                f"Scheduler not available, skipping background processing of monitoring {monitoring_id} (user_id={user_id})"
+            )
+            return
+
         with Session(get_engine()) as session:
             monitoring = session.get(Monitoring, monitoring_id)
             if monitoring:
                 logger.info(
-                    f"Background processing monitoring {monitoring_id} after AOI creation"
+                    f"Background processing monitoring {monitoring_id} after AOI creation (user_id={user_id})"
                 )
                 scheduler.process_monitoring(session, monitoring)
                 session.commit()
                 logger.info(
-                    f"Completed background processing of monitoring {monitoring_id}"
+                    f"Completed background processing of monitoring {monitoring_id} (user_id={user_id})"
                 )
     except Exception:
         logger.exception(
-            f"Error processing monitoring {monitoring_id} in background task after AOI creation"
+            f"Error processing monitoring {monitoring_id} in background task after AOI creation (user_id={user_id})"
         )
+    finally:
+        set_user_id(None)
 
 
 @router.get("/monitorings/{monitoring_id}/aois")

@@ -122,7 +122,12 @@ class NotificationService:
                 ExpiresIn=expiration,
             )
         except Exception as e:
-            msg = f"Failed to generate signed URL for {scene.url}: {e!s}"
+            user_id = (
+                scene.monitoring_aoi.monitoring.user_id
+                if scene.monitoring_aoi
+                else None
+            )
+            msg = f"Failed to generate signed URL for {scene.url} (scene_id={scene.id}, user_id={user_id}): {e!s}"
             logger.exception(msg)
             raise NotificationServiceError(msg) from e
 
@@ -392,7 +397,7 @@ class NotificationService:
             session.flush()
 
         except Exception as e:
-            msg = f"Failed to send notification email for {error_context}: {e!s}"
+            msg = f"Failed to send notification email for {error_context} (user_id={user.id}, notification_id={notification.id}): {e!s}"
             logger.exception(msg)
 
             notification.delivery_status = DeliveryStatus.FAILED
@@ -633,6 +638,6 @@ class NotificationService:
                 html_content=email_data.html_content,
             )
         except Exception as e:
-            msg = f"Failed to send monitoring confirmation email for monitoring {monitoring.id}: {e!s}"
+            msg = f"Failed to send monitoring confirmation email for monitoring {monitoring.id} (user_id={monitoring.user_id}): {e!s}"
             logger.exception(msg)
             raise NotificationServiceError(msg) from e

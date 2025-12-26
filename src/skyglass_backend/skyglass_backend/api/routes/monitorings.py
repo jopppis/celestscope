@@ -9,6 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from sqlmodel import Session, col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SchedulerDep, SessionDep
+from skyglass_backend.core.logging import set_user_id
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import Interpretation, Message, MonitoringAOI, Scene
 from skyglass_backend.models.export_audit import DataExport, ExportType
@@ -99,10 +100,15 @@ def create_monitoring(
     session.commit()
     session.refresh(monitoring)
 
+    logger.info(
+        f"Created monitoring {monitoring.id} (user_id={current_user.id}, type={monitoring.monitoring_type})"
+    )
+
     if scheduler and monitoring.active:
         background_tasks.add_task(
             _process_monitoring_background,
             monitoring_id=monitoring.id,
+            user_id=str(current_user.id),
             scheduler=scheduler,
         )
 
@@ -110,7 +116,7 @@ def create_monitoring(
 
 
 def _process_monitoring_background(
-    monitoring_id: uuid.UUID, scheduler: SchedulerDep
+    monitoring_id: uuid.UUID, user_id: str, scheduler: SchedulerDep
 ) -> None:
     """Process a monitoring in the background after creation.
 
@@ -119,11 +125,14 @@ def _process_monitoring_background(
 
     Args:
         monitoring_id: UUID of the monitoring to process.
+        user_id: ID of the user who owns the monitoring.
         scheduler: Scheduler service for processing.
     """
+    set_user_id(user_id)
+
     if not scheduler:
         logger.warning(
-            f"Scheduler not available, skipping background processing of monitoring {monitoring_id}"
+            f"Scheduler not available, skipping background processing of monitoring {monitoring_id} (user_id={user_id})"
         )
         return
 
@@ -132,17 +141,19 @@ def _process_monitoring_background(
             monitoring = session.get(Monitoring, monitoring_id)
             if monitoring:
                 logger.info(
-                    f"Background processing monitoring {monitoring_id} after creation"
+                    f"Background processing monitoring {monitoring_id} after creation (user_id={user_id})"
                 )
                 scheduler.process_monitoring(session, monitoring)
                 session.commit()
                 logger.info(
-                    f"Completed background processing of monitoring {monitoring_id}"
+                    f"Completed background processing of monitoring {monitoring_id} (user_id={user_id})"
                 )
     except Exception:
         logger.exception(
-            f"Error processing monitoring {monitoring_id} in background task"
+            f"Error processing monitoring {monitoring_id} in background task (user_id={user_id})"
         )
+    finally:
+        set_user_id(None)
 
 
 @router.get("/")
@@ -272,6 +283,9 @@ def update_monitoring(
         session.add(monitoring)
         session.commit()
         session.refresh(monitoring)
+        logger.info(
+            f"Updated monitoring {monitoring_id} (user_id={current_user.id}, fields={list(update_data.keys())})"
+        )
 
     return monitoring
 
@@ -306,6 +320,9 @@ def delete_monitoring(
             detail="Not allowed to delete this monitoring",
         )
 
+    logger.info(
+        f"Deleting monitoring {monitoring_id} (user_id={current_user.id}, name={monitoring.name})"
+    )
     session.delete(monitoring)
     session.commit()
     return Message(message="Monitoring deleted successfully")

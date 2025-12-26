@@ -127,7 +127,12 @@ class InterpretationService:
             session.flush()
 
         except Exception as e:
-            msg = f"Failed to interpret scene {scene.id}: {e!s}"
+            user_id = (
+                scene.monitoring_aoi.monitoring.user_id
+                if scene.monitoring_aoi
+                else None
+            )
+            msg = f"Failed to interpret scene {scene.id} (user_id={user_id}): {e!s}"
             logger.exception(msg)
             raise InterpretationError(msg) from e
 
@@ -164,6 +169,11 @@ class InterpretationService:
             response = self.s3_client.get_object(Bucket=bucket, Key=key)
             return response["Body"].read(), response["ContentType"]
         except Exception as e:
-            msg = f"Failed to download scene image from {scene.url}: {e!s}"
+            user_id = (
+                scene.monitoring_aoi.monitoring.user_id
+                if scene.monitoring_aoi
+                else None
+            )
+            msg = f"Failed to download scene image from {scene.url} (scene_id={scene.id}, user_id={user_id}): {e!s}"
             logger.exception(msg)
             raise InterpretationError(msg) from e

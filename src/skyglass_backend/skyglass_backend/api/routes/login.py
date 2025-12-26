@@ -1,5 +1,6 @@
 """Login handling module."""
 
+import logging
 from datetime import timedelta
 from typing import Annotated
 
@@ -21,6 +22,8 @@ from skyglass_backend.models import Message
 from skyglass_backend.models.password import NewPassword
 from skyglass_backend.models.token import Token
 from skyglass_backend.models.user import UserPublic
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["login"])
 
@@ -53,9 +56,12 @@ async def login_access_token(
         session=session, email=form_data.username, password=form_data.password
     )
     if not user:
+        logger.warning(f"Failed login attempt for email: {form_data.username}")
         raise HTTPException(status_code=400, detail="Incorrect email or password")
     if not user.is_active:
+        logger.warning(f"Login attempt for inactive user: {user.id}")
         raise HTTPException(status_code=400, detail="Inactive user")
+    logger.info(f"User logged in successfully (user_id={user.id})")
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     return Token(
         access_token=security.create_access_token(
@@ -138,15 +144,19 @@ def reset_password(session: SessionDep, body: NewPassword) -> Message:
     """
     email = utils.token.verify_password_reset_token(token=body.token)
     if not email:
+        logger.warning("Password reset attempt with invalid token")
         raise HTTPException(status_code=400, detail="Invalid token")
     user = db.user.get_user_by_email(session=session, email=email)
     if not user:
+        logger.warning(f"Password reset attempt for non-existent email: {email}")
         raise HTTPException(
             status_code=404,
             detail="The user with this email does not exist in the system.",
         )
     if not user.is_active:
+        logger.warning(f"Password reset attempt for inactive user: {user.id}")
         raise HTTPException(status_code=400, detail="Inactive user")
+    logger.info(f"Password reset successful (user_id={user.id})")
     hashed_password = get_password_hash(password=body.new_password)
     user.hashed_password = hashed_password
     session.add(user)

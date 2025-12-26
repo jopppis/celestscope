@@ -22,6 +22,7 @@ from skyglass_backend.constants import (
     WEEKLY_DIGEST_HOURS,
 )
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.logging import set_user_id
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import (
     Image,
@@ -183,31 +184,35 @@ class SchedulerService:
             session: Database session.
             user: User to process notifications for.
         """
-        if not self._should_send_digest(session, user):
-            logger.debug(
-                f"Not time to send digest for user {user.id} "
-                f"(frequency: {user.notification_frequency})"
+        set_user_id(str(user.id))
+        try:
+            if not self._should_send_digest(session, user):
+                logger.debug(
+                    f"Not time to send digest for user {user.id} "
+                    f"(frequency: {user.notification_frequency})"
+                )
+                return
+
+            pending_notifications = (
+                self.notification_service._get_pending_notifications(session, user)
             )
-            return
 
-        pending_notifications = self.notification_service._get_pending_notifications(
-            session, user
-        )
+            if not pending_notifications:
+                logger.debug(f"No pending notifications for user {user.id}")
+                return
 
-        if not pending_notifications:
-            logger.debug(f"No pending notifications for user {user.id}")
-            return
+            notifications_to_send = pending_notifications[:MAX_NOTIFICATIONS_PER_DIGEST]
 
-        notifications_to_send = pending_notifications[:MAX_NOTIFICATIONS_PER_DIGEST]
+            logger.info(
+                f"Sending digest with {len(notifications_to_send)} notifications "
+                f"for user {user.id} (frequency: {user.notification_frequency})"
+            )
 
-        logger.info(
-            f"Sending digest with {len(notifications_to_send)} notifications "
-            f"for user {user.id} (frequency: {user.notification_frequency})"
-        )
-
-        self.notification_service._send_digest_email(
-            session, user, notifications_to_send
-        )
+            self.notification_service._send_digest_email(
+                session, user, notifications_to_send
+            )
+        finally:
+            set_user_id(None)
 
     def _should_send_digest(self, session: Session, user: User) -> bool:
         """Determine if a digest should be sent for a user.
@@ -265,11 +270,16 @@ class SchedulerService:
 
         for monitoring in active_monitorings:
             try:
+                set_user_id(str(monitoring.user_id))
                 self.process_monitoring(session, monitoring)
                 session.commit()
             except Exception:
-                logger.exception(f"Error in processing monitoring job {monitoring.id}")
+                logger.exception(
+                    f"Error in processing monitoring job {monitoring.id} (user_id={monitoring.user_id})"
+                )
                 session.rollback()
+            finally:
+                set_user_id(None)
         logger.info("Completed process_active_monitorings job")
 
     def process_monitoring(self, session: Session, monitoring: Monitoring) -> None:
@@ -281,13 +291,13 @@ class SchedulerService:
         """
         if not monitoring.aois:
             logger.info(
-                f"Monitoring {monitoring.id} has no AOIs, skipping",
+                f"Monitoring {monitoring.id} has no AOIs, skipping (user_id={monitoring.user_id})",
             )
             return
 
         logger.info(
             f"Processing monitoring {monitoring.id} ({monitoring.name}) "
-            f"with {len(monitoring.aois)} AOIs"
+            f"with {len(monitoring.aois)} AOIs (user_id={monitoring.user_id})"
         )
 
         end_datetime = datetime.now(UTC)
@@ -343,7 +353,7 @@ class SchedulerService:
         """
         logger.info(
             f"Searching STAC for images from {start_datetime} to {end_datetime} "
-            f"for AOI {aoi.id}"
+            f"for AOI {aoi.id} (user_id={monitoring.user_id})"
         )
 
         try:
@@ -353,13 +363,17 @@ class SchedulerService:
                 end_datetime=end_datetime,
             )
 
-            logger.info(f"Found {len(images)} images for AOI {aoi.id}")
+            logger.info(
+                f"Found {len(images)} images for AOI {aoi.id} (user_id={monitoring.user_id})"
+            )
 
             for image in images:
                 self._process_image_for_aoi(session, image, monitoring, aoi)
 
         except Exception:
-            logger.exception(f"Error processing AOI {aoi.id}")
+            logger.exception(
+                f"Error processing AOI {aoi.id} (user_id={monitoring.user_id})"
+            )
             raise
 
     def _add_or_get_image(self, session: Session, image_create: ImageCreate) -> Image:
@@ -461,26 +475,32 @@ class SchedulerService:
 
         # process scene
         self.scene_processing_service.process_scene(session, monitoring, scene)
-        logger.info(f"Processed scene {scene.id}")
+        logger.info(f"Processed scene {scene.id} (user_id={monitoring.user_id})")
 
         if scene.skipped:
-            logger.info(f"Scene {scene.id} skipped, skipping notification")
+            logger.info(
+                f"Scene {scene.id} skipped, skipping notification (user_id={monitoring.user_id})"
+            )
             return
 
         if is_ai_monitoring_type(monitoring.monitoring_type):
             # AI monitoring: interpret and notify on alert
             interpretation = self.interpretation_service.interpret_scene(session, scene)
-            logger.info(f"Interpreted scene {scene.id}")
+            logger.info(f"Interpreted scene {scene.id} (user_id={monitoring.user_id})")
 
             if interpretation.alert_triggered:
                 self.notification_service.send_ai_alert_notification(
                     session, interpretation
                 )
-                logger.info(f"Sent notification for interpretation {interpretation.id}")
+                logger.info(
+                    f"Sent notification for interpretation {interpretation.id} (user_id={monitoring.user_id})"
+                )
         else:
             # Non-AI monitoring: send image notification directly
             self.notification_service.send_image_notification(session, scene)
-            logger.info(f"Sent image notification for scene {scene.id}")
+            logger.info(
+                f"Sent image notification for scene {scene.id} (user_id={monitoring.user_id})"
+            )
 
     def process_uninterpreted_scenes(self, session: Session | None = None) -> None:
         """Process uninterpreted scenes by running interpretation analysis.
@@ -520,12 +540,18 @@ class SchedulerService:
         logger.info(f"Found {len(uninterpreted_scenes)} uninterpreted scenes")
 
         for scene in uninterpreted_scenes:
+            user_id = (
+                scene.monitoring_aoi.monitoring.user_id
+                if scene.monitoring_aoi
+                else None
+            )
+            set_user_id(str(user_id) if user_id else None)
             try:
                 interpretation = self.interpretation_service.interpret_scene(
                     session, scene
                 )
                 session.commit()
-                logger.info(f"Interpreted scene {scene.id}")
+                logger.info(f"Interpreted scene {scene.id} (user_id={user_id})")
 
                 if interpretation.alert_triggered:
                     self.notification_service.send_ai_alert_notification(
@@ -533,11 +559,15 @@ class SchedulerService:
                     )
                     session.commit()
                     logger.info(
-                        f"Sent notification for interpretation {interpretation.id}"
+                        f"Sent notification for interpretation {interpretation.id} (user_id={user_id})"
                     )
 
             except Exception:
-                logger.exception(f"Error handling uninterpreted scene {scene.id}")
+                logger.exception(
+                    f"Error handling uninterpreted scene {scene.id} (user_id={user_id})"
+                )
                 session.rollback()
+            finally:
+                set_user_id(None)
 
         logger.info("Completed process_uninterpreted_scenes job")

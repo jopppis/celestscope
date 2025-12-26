@@ -14,9 +14,12 @@ from starlette.middleware.cors import CORSMiddleware
 from skyglass_backend.api.main import api_router
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.limiter import limiter
+from skyglass_backend.core.logging import configure_logging
 from skyglass_backend.middleware.timing import TimingMiddleware
+from skyglass_backend.middleware.user_context import UserContextMiddleware
 from skyglass_backend.services.scheduler import SchedulerService
 
+configure_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -78,6 +81,7 @@ skyglass_backend.add_middleware(
     compresslevel=6,
 )
 
+skyglass_backend.add_middleware(UserContextMiddleware)
 skyglass_backend.add_middleware(TimingMiddleware)
 
 skyglass_backend.include_router(api_router, prefix=settings.API_V1_STR)

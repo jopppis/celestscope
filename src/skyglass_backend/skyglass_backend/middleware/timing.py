@@ -9,6 +9,15 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 logger = logging.getLogger(__name__)
 
+# Paths to exclude from logging
+NOISY_PATHS = {
+    "/api/v1/utils/health-check/",
+    "/api/v1/health/",
+    "/api/v1/health/db",
+    "/api/v1/health/storage",
+    "/api/v1/health/scheduler",
+}
+
 
 class TimingMiddleware(BaseHTTPMiddleware):
     """Middleware to log response times for all API requests."""
@@ -26,8 +35,10 @@ class TimingMiddleware(BaseHTTPMiddleware):
 
         response.headers["X-Response-Time"] = f"{duration_ms}ms"
 
-        logger.info(
-            f"{request.method} {request.url.path} - {response.status_code} - {duration_ms}ms"
-        )
+        # Only log non-health-check endpoints
+        if request.url.path not in NOISY_PATHS:
+            logger.info(
+                f"{request.method} {request.url.path} - {response.status_code} - {duration_ms}ms"
+            )
 
         return response
