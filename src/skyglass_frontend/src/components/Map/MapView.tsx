@@ -633,6 +633,17 @@ const MapView = ({
           onMapLoadRef.current(map.current)
         }
         setupCombinedClickHandler(map.current, onFeaturesSelectedRef.current)
+
+        map.current.once("idle", () => {
+          if (map.current) {
+            updateAOILayer(map.current, aoisRef.current, showAOIsRef.current)
+            updateScenesLayer(
+              map.current,
+              showScenesLayerRef.current ? scenesRef.current : [],
+              showScenesRef.current && showScenesLayerRef.current
+            )
+          }
+        })
       }
     })
 
