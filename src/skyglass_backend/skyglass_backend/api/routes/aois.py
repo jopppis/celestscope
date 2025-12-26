@@ -73,7 +73,7 @@ def validate_geometry(geometry_wkt: str) -> None:
 
 
 @router.post("/monitorings/{monitoring_id}/aois", response_model=MonitoringAOIPublic)
-def create_aoi(  # noqa: PLR0913
+def create_aoi(
     *,
     session: SessionDep,
     monitoring_id: uuid.UUID,

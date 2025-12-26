@@ -72,7 +72,7 @@ def list_all_monitorings(
 
 
 @router.get("/scenes")
-def list_all_scenes(  # noqa: PLR0913
+def list_all_scenes(
     *,
     session: SessionDep,
     skip: int = 0,
@@ -107,7 +107,7 @@ def list_all_scenes(  # noqa: PLR0913
 
 
 @router.get("/interpretations")
-def list_all_interpretations(  # noqa: PLR0913
+def list_all_interpretations(
     *,
     session: SessionDep,
     skip: int = 0,
@@ -144,7 +144,7 @@ def list_all_interpretations(  # noqa: PLR0913
 
 
 @router.get("/notifications")
-def list_all_notifications(  # noqa: PLR0913
+def list_all_notifications(
     *,
     session: SessionDep,
     skip: int = 0,

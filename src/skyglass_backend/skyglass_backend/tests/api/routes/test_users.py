@@ -598,6 +598,95 @@ def test_update_user_preferences(
             assert getattr(user_db, key) == expected_value
 
 
+def test_unsubscribe_user(
+    client: TestClient, db_session: Session, test_user: User
+) -> None:
+    """Test unsubscribing a user from all email notifications."""
+    from skyglass_backend.utils import token as token_utils
+
+    # Ensure user has email notifications enabled
+    test_user.email_notifications_enabled = True
+    db_session.add(test_user)
+    db_session.commit()
+
+    unsubscribe_token = token_utils.generate_unsubscribe_token(test_user.id)
+    r = client.post(
+        f"{settings.API_V1_STR}/users/unsubscribe/{unsubscribe_token}",
+    )
+    assert r.status_code == 200
+    assert "unsubscribed" in r.json()["message"].lower()
+
+    # Verify user's email notifications are disabled
+    db_session.refresh(test_user)
+    assert test_user.email_notifications_enabled is False
+
+
+def test_unsubscribe_user_invalid_token(client: TestClient) -> None:
+    """Test unsubscribing with an invalid token."""
+    invalid_token = "invalid.token.here"
+    r = client.post(f"{settings.API_V1_STR}/users/unsubscribe/{invalid_token}")
+    assert r.status_code == 400
+    assert "invalid" in r.json()["detail"].lower()
+
+
+def test_unsubscribe_monitoring(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+) -> None:
+    """Test unsubscribing from a specific monitoring's email notifications."""
+    from skyglass_backend.utils import token as token_utils
+
+    # Ensure monitoring has email notifications enabled
+    test_monitoring.email_notifications_enabled = True
+    db_session.add(test_monitoring)
+    db_session.commit()
+
+    unsubscribe_token = token_utils.generate_monitoring_unsubscribe_token(
+        test_user.id, test_monitoring.id
+    )
+    r = client.post(
+        f"{settings.API_V1_STR}/users/monitorings/unsubscribe/{unsubscribe_token}",
+    )
+    assert r.status_code == 200
+    assert "unsubscribed" in r.json()["message"].lower()
+    assert test_monitoring.name in r.json()["message"]
+
+    # Verify monitoring's email notifications are disabled
+    db_session.refresh(test_monitoring)
+    assert test_monitoring.email_notifications_enabled == False
+
+
+def test_unsubscribe_monitoring_invalid_token(client: TestClient) -> None:
+    """Test unsubscribing from monitoring with an invalid token."""
+    invalid_token = "invalid.token.here"
+    r = client.post(
+        f"{settings.API_V1_STR}/users/monitorings/unsubscribe/{invalid_token}"
+    )
+    assert r.status_code == 400
+    assert "invalid" in r.json()["detail"].lower()
+
+
+def test_unsubscribe_monitoring_nonexistent_monitoring(
+    client: TestClient, db_session: Session, test_user: User
+) -> None:
+    """Test unsubscribing from a non-existent monitoring."""
+    import uuid
+
+    from skyglass_backend.utils import token as token_utils
+
+    nonexistent_monitoring_id = uuid.uuid4()
+    unsubscribe_token = token_utils.generate_monitoring_unsubscribe_token(
+        test_user.id, nonexistent_monitoring_id
+    )
+    r = client.post(
+        f"{settings.API_V1_STR}/users/monitorings/unsubscribe/{unsubscribe_token}",
+    )
+    assert r.status_code == 404
+    assert "monitoring" in r.json()["detail"].lower()
+
+
 def test_get_user_stats_empty(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:

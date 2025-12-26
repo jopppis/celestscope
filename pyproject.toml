@@ -106,6 +106,7 @@ ignore = [
     "D301", # use r""" for regex docstrings (not compatible with click)
     "TRY003",  # exception with a message
     "ERA001",  # commented out code
+    "PLR0913",  # too many arguments
 ]
 exclude = [
     ".git",

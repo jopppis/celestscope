@@ -92,3 +92,124 @@ def test_password_reset_token_expiration_time() -> None:
 
     # Allow 1 second tolerance for test execution time
     assert abs(actual_delta.total_seconds() - expected_delta.total_seconds()) < 1
+
+
+def test_generate_unsubscribe_token() -> None:
+    """Test generating an unsubscribe token."""
+    import uuid
+
+    user_id = uuid.uuid4()
+    token_str = token.generate_unsubscribe_token(user_id)
+    assert token_str is not None
+    assert isinstance(token_str, str)
+    assert len(token_str) > 0
+
+    # Verify the token can be decoded
+    decoded = jwt.decode(
+        token_str, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
+    )
+    assert decoded["sub"] == str(user_id)
+    assert decoded["type"] == "unsubscribe"
+
+
+def test_verify_unsubscribe_token() -> None:
+    """Test verifying a valid unsubscribe token."""
+    import uuid
+
+    user_id = uuid.uuid4()
+    token_str = token.generate_unsubscribe_token(user_id)
+    verified_user_id = token.verify_unsubscribe_token(token_str)
+    assert verified_user_id == user_id
+
+
+def test_verify_unsubscribe_token_invalid() -> None:
+    """Test verifying an invalid unsubscribe token."""
+    invalid_token = "invalid.token.here"
+    result = token.verify_unsubscribe_token(invalid_token)
+    assert result is None
+
+
+def test_verify_unsubscribe_token_wrong_type() -> None:
+    """Test verifying a token with wrong type."""
+    import uuid
+
+    user_id = uuid.uuid4()
+    # Create a token with wrong type
+    delta = timedelta(days=30)
+    now = datetime.now(UTC)
+    expires = now + delta
+    exp = expires.timestamp()
+    wrong_token = jwt.encode(
+        {"exp": exp, "nbf": now, "sub": str(user_id), "type": "wrong_type"},
+        settings.SECRET_KEY,
+        algorithm=security.ALGORITHM,
+    )
+    result = token.verify_unsubscribe_token(wrong_token)
+    assert result is None
+
+
+def test_generate_monitoring_unsubscribe_token() -> None:
+    """Test generating a monitoring unsubscribe token."""
+    import uuid
+
+    user_id = uuid.uuid4()
+    monitoring_id = uuid.uuid4()
+    token_str = token.generate_monitoring_unsubscribe_token(user_id, monitoring_id)
+    assert token_str is not None
+    assert isinstance(token_str, str)
+    assert len(token_str) > 0
+
+    # Verify the token can be decoded
+    decoded = jwt.decode(
+        token_str, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
+    )
+    assert decoded["sub"] == str(user_id)
+    assert decoded["monitoring_id"] == str(monitoring_id)
+    assert decoded["type"] == "monitoring_unsubscribe"
+
+
+def test_verify_monitoring_unsubscribe_token() -> None:
+    """Test verifying a valid monitoring unsubscribe token."""
+    import uuid
+
+    user_id = uuid.uuid4()
+    monitoring_id = uuid.uuid4()
+    token_str = token.generate_monitoring_unsubscribe_token(user_id, monitoring_id)
+    result = token.verify_monitoring_unsubscribe_token(token_str)
+    assert result is not None
+    verified_user_id, verified_monitoring_id = result
+    assert verified_user_id == user_id
+    assert verified_monitoring_id == monitoring_id
+
+
+def test_verify_monitoring_unsubscribe_token_invalid() -> None:
+    """Test verifying an invalid monitoring unsubscribe token."""
+    invalid_token = "invalid.token.here"
+    result = token.verify_monitoring_unsubscribe_token(invalid_token)
+    assert result is None
+
+
+def test_verify_monitoring_unsubscribe_token_wrong_type() -> None:
+    """Test verifying a token with wrong type."""
+    import uuid
+
+    user_id = uuid.uuid4()
+    monitoring_id = uuid.uuid4()
+    # Create a token with wrong type
+    delta = timedelta(days=30)
+    now = datetime.now(UTC)
+    expires = now + delta
+    exp = expires.timestamp()
+    wrong_token = jwt.encode(
+        {
+            "exp": exp,
+            "nbf": now,
+            "sub": str(user_id),
+            "monitoring_id": str(monitoring_id),
+            "type": "wrong_type",
+        },
+        settings.SECRET_KEY,
+        algorithm=security.ALGORITHM,
+    )
+    result = token.verify_monitoring_unsubscribe_token(wrong_token)
+    assert result is None

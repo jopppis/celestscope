@@ -39,7 +39,7 @@ def _get_notification_owner_user_id(notification: Notification) -> uuid.UUID | N
 
 
 @router.get("/notifications")
-def read_all_notifications_for_user(  # noqa: PLR0913, PLR0912
+def read_all_notifications_for_user(  # noqa: PLR0912
     *,
     session: SessionDep,
     current_user: CurrentUser,
@@ -182,7 +182,7 @@ def read_notification(
 
 
 @router.get("/monitorings/{monitoring_id}/notifications")
-def read_notifications_for_monitoring(  # noqa: PLR0913, PLR0912
+def read_notifications_for_monitoring(  # noqa: PLR0912
     *,
     session: SessionDep,
     monitoring_id: uuid.UUID,

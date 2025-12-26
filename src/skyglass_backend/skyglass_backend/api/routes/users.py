@@ -408,6 +408,94 @@ def update_user_preferences(
     return current_user
 
 
+@router.post("/unsubscribe/{token}", response_model=Message)
+def unsubscribe_user(token: str, session: SessionDep) -> Message:
+    """Unsubscribe user from all email notifications using a token.
+
+    Args:
+        token: Unsubscribe token from email link.
+        session: Database session dependency.
+
+    Returns:
+        Message: Confirmation that user was unsubscribed.
+
+    Raises:
+        HTTPException: 400 if token is invalid.
+        HTTPException: 404 if user does not exist.
+    """
+    user_id = utils.token.verify_unsubscribe_token(token=token)
+    if not user_id:
+        logger.warning("Unsubscribe attempt with invalid token")
+        raise HTTPException(status_code=400, detail="Invalid unsubscribe token")
+    user = session.get(User, user_id)
+    if not user:
+        logger.warning(f"Unsubscribe attempt for non-existent user: {user_id}")
+        raise HTTPException(
+            status_code=404,
+            detail="The user does not exist in the system.",
+        )
+    user.email_notifications_enabled = False
+    session.add(user)
+    session.commit()
+    logger.info(f"User {user_id} unsubscribed from all email notifications")
+    return Message(message="You have been unsubscribed from all email notifications")
+
+
+@router.post("/monitorings/unsubscribe/{token}", response_model=Message)
+def unsubscribe_monitoring(token: str, session: SessionDep) -> Message:
+    """Unsubscribe user from email notifications for a specific monitoring using a token.
+
+    Args:
+        token: Monitoring unsubscribe token from email link.
+        session: Database session dependency.
+
+    Returns:
+        Message: Confirmation that user was unsubscribed from the monitoring.
+
+    Raises:
+        HTTPException: 400 if token is invalid.
+        HTTPException: 404 if user or monitoring does not exist.
+    """
+    result = utils.token.verify_monitoring_unsubscribe_token(token=token)
+    if not result:
+        logger.warning("Monitoring unsubscribe attempt with invalid token")
+        raise HTTPException(status_code=400, detail="Invalid unsubscribe token")
+    user_id, monitoring_id = result
+    user = session.get(User, user_id)
+    if not user:
+        logger.warning(
+            f"Monitoring unsubscribe attempt for non-existent user: {user_id}"
+        )
+        raise HTTPException(
+            status_code=404,
+            detail="The user does not exist in the system.",
+        )
+    monitoring = session.get(Monitoring, monitoring_id)
+    if not monitoring:
+        logger.warning(
+            f"Monitoring unsubscribe attempt for non-existent monitoring: {monitoring_id}"
+        )
+        raise HTTPException(
+            status_code=404,
+            detail="The monitoring does not exist in the system.",
+        )
+    if monitoring.user_id != user_id:
+        logger.warning(
+            f"Monitoring unsubscribe attempt for monitoring {monitoring_id} "
+            f"owned by different user than token user {user_id}"
+        )
+        raise HTTPException(status_code=400, detail="Invalid unsubscribe token")
+    monitoring.email_notifications_enabled = False
+    session.add(monitoring)
+    session.commit()
+    logger.info(
+        f"User {user_id} unsubscribed from email notifications for monitoring {monitoring_id}"
+    )
+    return Message(
+        message=f"You have been unsubscribed from email notifications for monitoring '{monitoring.name}'"
+    )
+
+
 @router.get("/me/export")
 def export_user_data(session: SessionDep, current_user: CurrentUser) -> UserDataExport:
     """Export all user data for GDPR compliance and data portability.

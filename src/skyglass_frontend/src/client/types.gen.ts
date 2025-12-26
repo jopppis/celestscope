@@ -1076,6 +1076,18 @@ export type UsersUpdateUserPreferencesData = {
 
 export type UsersUpdateUserPreferencesResponse = (UserPublic);
 
+export type UsersUnsubscribeUserData = {
+    token: string;
+};
+
+export type UsersUnsubscribeUserResponse = (Message);
+
+export type UsersUnsubscribeMonitoringData = {
+    token: string;
+};
+
+export type UsersUnsubscribeMonitoringResponse = (Message);
+
 export type UsersExportUserDataResponse = (UserDataExport);
 
 export type UtilsTestEmailData = {

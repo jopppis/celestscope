@@ -157,7 +157,7 @@ def _process_monitoring_background(
 
 
 @router.get("/")
-def read_monitorings(  # noqa: PLR0913
+def read_monitorings(
     session: SessionDep,
     current_user: CurrentUser,
     skip: int = 0,

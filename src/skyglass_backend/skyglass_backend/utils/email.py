@@ -134,6 +134,8 @@ def generate_monitoring_alert_email(
     interpretation: Interpretation,
     signed_scene_image_url: str | None = None,
     dashboard_link: str | None = None,
+    unsubscribe_link: str | None = None,
+    monitoring_unsubscribe_link: str | None = None,
 ) -> EmailData:
     """Generate a monitoring alert email."""
     project_name = settings.PROJECT_NAME
@@ -160,6 +162,12 @@ def generate_monitoring_alert_email(
     if dashboard_link:
         context["dashboard_link"] = dashboard_link
 
+    if unsubscribe_link:
+        context["unsubscribe_link"] = unsubscribe_link
+
+    if monitoring_unsubscribe_link:
+        context["monitoring_unsubscribe_link"] = monitoring_unsubscribe_link
+
     html_content = render_email_template(
         template_name="monitoring_alert.html",
         context=context,
@@ -174,6 +182,8 @@ def generate_image_only_alert_email(
     monitoring: Monitoring,
     signed_scene_image_url: str | None = None,
     dashboard_link: str | None = None,
+    unsubscribe_link: str | None = None,
+    monitoring_unsubscribe_link: str | None = None,
 ) -> EmailData:
     """Generate an image-only alert email (no AI analysis)."""
     project_name = settings.PROJECT_NAME
@@ -194,6 +204,12 @@ def generate_image_only_alert_email(
     if dashboard_link:
         context["dashboard_link"] = dashboard_link
 
+    if unsubscribe_link:
+        context["unsubscribe_link"] = unsubscribe_link
+
+    if monitoring_unsubscribe_link:
+        context["monitoring_unsubscribe_link"] = monitoring_unsubscribe_link
+
     html_content = render_email_template(
         template_name="image_only_alert.html",
         context=context,
@@ -208,6 +224,7 @@ def generate_notification_digest_email(
     scenes: list[Scene],
     signed_scene_urls: dict[UUID, str | None],
     dashboard_link: str | None = None,
+    unsubscribe_link: str | None = None,
 ) -> EmailData:
     """Generate a digest email with multiple alerts.
 
@@ -253,6 +270,9 @@ def generate_notification_digest_email(
 
     if dashboard_link:
         context["dashboard_link"] = dashboard_link
+
+    if unsubscribe_link:
+        context["unsubscribe_link"] = unsubscribe_link
 
     html_content = render_email_template(
         template_name="notification_digest.html",

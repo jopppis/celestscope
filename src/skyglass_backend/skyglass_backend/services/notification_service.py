@@ -22,6 +22,7 @@ from skyglass_backend.models.notification import (
     NotificationCreate,
 )
 from skyglass_backend.models.user import NotificationFrequency
+from skyglass_backend.utils import token as token_utils
 from skyglass_backend.utils.email import (
     DeliveryStatus,
     generate_image_only_alert_email,
@@ -378,6 +379,14 @@ class NotificationService:
             signed_scene_image_url = None
 
         dashboard_link = f"{settings.FRONTEND_HOST}/dashboard/scenes/{scene.id}"
+        unsubscribe_token = token_utils.generate_unsubscribe_token(user.id)
+        unsubscribe_link = (
+            f"{settings.FRONTEND_HOST}/unsubscribe?token={unsubscribe_token}"
+        )
+        monitoring_unsubscribe_token = (
+            token_utils.generate_monitoring_unsubscribe_token(user.id, monitoring.id)
+        )
+        monitoring_unsubscribe_link = f"{settings.FRONTEND_HOST}/monitoring-unsubscribe?token={monitoring_unsubscribe_token}"
 
         if notification.interpretation_id is not None:
             interpretation = notification.interpretation
@@ -389,6 +398,8 @@ class NotificationService:
                 interpretation=interpretation,
                 signed_scene_image_url=signed_scene_image_url,
                 dashboard_link=dashboard_link,
+                unsubscribe_link=unsubscribe_link,
+                monitoring_unsubscribe_link=monitoring_unsubscribe_link,
             )
             error_context = f"interpretation {interpretation.id}"
         else:
@@ -398,6 +409,8 @@ class NotificationService:
                 monitoring=monitoring,
                 signed_scene_image_url=signed_scene_image_url,
                 dashboard_link=dashboard_link,
+                unsubscribe_link=unsubscribe_link,
+                monitoring_unsubscribe_link=monitoring_unsubscribe_link,
             )
             error_context = f"scene {scene.id}"
 
@@ -452,12 +465,18 @@ class NotificationService:
             )
             return
 
+        unsubscribe_token = token_utils.generate_unsubscribe_token(user.id)
+        unsubscribe_link = (
+            f"{settings.FRONTEND_HOST}/unsubscribe?token={unsubscribe_token}"
+        )
+
         email_data = generate_notification_digest_email(
             email_to=user.email,
             interpretations=digest_data.interpretations,
             scenes=digest_data.scenes,
             signed_scene_urls=digest_data.signed_scene_urls,
             dashboard_link=f"{settings.FRONTEND_HOST}/dashboard/monitorings",
+            unsubscribe_link=unsubscribe_link,
         )
 
         try:

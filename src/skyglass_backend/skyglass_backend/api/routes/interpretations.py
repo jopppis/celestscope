@@ -62,7 +62,7 @@ def read_interpretation_for_scene(
 
 
 @router.get("/monitorings/{monitoring_id}/interpretations")
-def read_interpretations_for_monitoring(  # noqa: PLR0913
+def read_interpretations_for_monitoring(
     *,
     session: SessionDep,
     monitoring_id: uuid.UUID,
@@ -125,7 +125,7 @@ def read_interpretations_for_monitoring(  # noqa: PLR0913
 
 
 @router.get("/interpretations")
-def read_all_interpretations_for_user(  # noqa: PLR0913
+def read_all_interpretations_for_user(
     *,
     session: SessionDep,
     current_user: CurrentUser,

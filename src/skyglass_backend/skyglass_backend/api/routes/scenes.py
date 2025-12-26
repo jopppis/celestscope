@@ -48,7 +48,7 @@ def _get_signed_url(scene: Scene) -> str | None:
 
 
 @router.get("/monitorings/{monitoring_id}/scenes")
-def read_scenes_for_monitoring(  # noqa: PLR0913, PLR0912
+def read_scenes_for_monitoring(  # noqa: PLR0912
     *,
     session: SessionDep,
     monitoring_id: uuid.UUID,
@@ -161,7 +161,7 @@ def read_scenes_for_monitoring(  # noqa: PLR0913, PLR0912
 
 
 @router.get("/scenes")
-def read_all_scenes_for_user(  # noqa: PLR0913, PLR0912
+def read_all_scenes_for_user(  # noqa: PLR0912
     *,
     session: SessionDep,
     current_user: CurrentUser,
@@ -355,7 +355,7 @@ def delete_scene(
 
 
 @router.get("/aois/{aoi_id}/scenes")
-def read_scenes_for_aoi(  # noqa: PLR0913, PLR0912
+def read_scenes_for_aoi(  # noqa: PLR0912
     *,
     session: SessionDep,
     aoi_id: uuid.UUID,

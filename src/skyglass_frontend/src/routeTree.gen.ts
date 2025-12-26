@@ -11,9 +11,11 @@
 // Import Routes
 
 import { Route as rootRoute } from './routes/__root'
+import { Route as UnsubscribeImport } from './routes/unsubscribe'
 import { Route as SignupImport } from './routes/signup'
 import { Route as ResetPasswordImport } from './routes/reset-password'
 import { Route as RecoverPasswordImport } from './routes/recover-password'
+import { Route as MonitoringUnsubscribeImport } from './routes/monitoring-unsubscribe'
 import { Route as LoginImport } from './routes/login'
 import { Route as DashboardImport } from './routes/dashboard'
 import { Route as IndexImport } from './routes/index'
@@ -30,6 +32,11 @@ import { Route as DashboardMonitoringsIdImport } from './routes/dashboard/monito
 
 // Create/Update Routes
 
+const UnsubscribeRoute = UnsubscribeImport.update({
+  path: '/unsubscribe',
+  getParentRoute: () => rootRoute,
+} as any)
+
 const SignupRoute = SignupImport.update({
   path: '/signup',
   getParentRoute: () => rootRoute,
@@ -42,6 +49,11 @@ const ResetPasswordRoute = ResetPasswordImport.update({
 
 const RecoverPasswordRoute = RecoverPasswordImport.update({
   path: '/recover-password',
+  getParentRoute: () => rootRoute,
+} as any)
+
+const MonitoringUnsubscribeRoute = MonitoringUnsubscribeImport.update({
+  path: '/monitoring-unsubscribe',
   getParentRoute: () => rootRoute,
 } as any)
 
@@ -130,6 +142,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginImport
       parentRoute: typeof rootRoute
     }
+    '/monitoring-unsubscribe': {
+      preLoaderRoute: typeof MonitoringUnsubscribeImport
+      parentRoute: typeof rootRoute
+    }
     '/recover-password': {
       preLoaderRoute: typeof RecoverPasswordImport
       parentRoute: typeof rootRoute
@@ -140,6 +156,10 @@ declare module '@tanstack/react-router' {
     }
     '/signup': {
       preLoaderRoute: typeof SignupImport
+      parentRoute: typeof rootRoute
+    }
+    '/unsubscribe': {
+      preLoaderRoute: typeof UnsubscribeImport
       parentRoute: typeof rootRoute
     }
     '/dashboard/admin': {
@@ -202,9 +222,11 @@ export const routeTree = rootRoute.addChildren([
     DashboardScenesIdRoute,
   ]),
   LoginRoute,
+  MonitoringUnsubscribeRoute,
   RecoverPasswordRoute,
   ResetPasswordRoute,
   SignupRoute,
+  UnsubscribeRoute,
 ])
 
 /* prettier-ignore-end */
