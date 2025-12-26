@@ -49,6 +49,15 @@
   color: #3b82f6;
 }
 
+.mapbox-gl-draw_polygon svg {
+  color: #3b82f6;
+}
+
+.mapbox-gl-draw_polygon svg path {
+  stroke: #3b82f6;
+  fill: none;
+}
+
 .mapbox-gl-draw_polygon.active {
   color: white;
 }
@@ -59,15 +68,6 @@
 
 .mapbox-gl-draw_polygon.active svg path {
   stroke: white;
-  fill: none;
-}
-
-.mapbox-gl-draw_polygon svg {
-  color: #3b82f6;
-}
-
-.mapbox-gl-draw_polygon svg path {
-  stroke: #3b82f6;
   fill: none;
 }
 
@@ -88,6 +88,15 @@
   color: #ef4444;
 }
 
+.mapbox-gl-draw_trash svg {
+  color: #ef4444;
+}
+
+.mapbox-gl-draw_trash svg path {
+  stroke: #ef4444;
+  fill: none;
+}
+
 .mapbox-gl-draw_trash.active {
   color: white;
   background-color: #ef4444;
@@ -97,15 +106,6 @@
 .mapbox-gl-draw_trash.active:hover {
   background-color: #dc2626;
   border-color: #b91c1c;
-}
-
-.mapbox-gl-draw_trash svg {
-  color: #ef4444;
-}
-
-.mapbox-gl-draw_trash svg path {
-  stroke: #ef4444;
-  fill: none;
 }
 
 .mapbox-gl-draw_trash.active svg {
