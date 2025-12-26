@@ -77,6 +77,7 @@ function Dashboard() {
     queryFn: () =>
       ScenesService.readAllScenesForUser({
         limit: 6,
+        skipped: false,
         includeSignedUrl: true,
       }),
     refetchInterval: 10 * 60 * 1000,
@@ -377,11 +378,8 @@ function Dashboard() {
             </Grid>
           ) : (
             (() => {
-              const visibleScenes =
-                recentScenes?.data?.filter(
-                  (scene: ScenePublic) => !scene.skipped
-                ) ?? []
-              return visibleScenes.length > 0 ? (
+              const scenes = recentScenes?.data ?? []
+              return scenes.length > 0 ? (
                 <Grid
                   templateColumns={{
                     base: "repeat(2, 1fr)",
@@ -390,7 +388,7 @@ function Dashboard() {
                   }}
                   gap={3}
                 >
-                  {visibleScenes.map((scene: ScenePublic) => (
+                  {scenes.map((scene: ScenePublic) => (
                     <ScenePanel key={scene.id} scene={scene} />
                   ))}
                 </Grid>

@@ -168,6 +168,7 @@ def read_all_scenes_for_user(  # noqa: PLR0913, PLR0912
     skip: int = 0,
     limit: int = 100,
     processed: bool | None = None,
+    skipped: bool | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     include_relations: Annotated[
@@ -187,6 +188,8 @@ def read_all_scenes_for_user(  # noqa: PLR0913, PLR0912
     )
     if processed is not None:
         count_statement = count_statement.where(Scene.processed == processed)
+    if skipped is not None:
+        count_statement = count_statement.where(Scene.skipped == skipped)
     if start_date is not None:
         count_statement = count_statement.where(Scene.created_at >= start_date)
     if end_date is not None:
@@ -201,6 +204,8 @@ def read_all_scenes_for_user(  # noqa: PLR0913, PLR0912
     )
     if processed is not None:
         statement = statement.where(Scene.processed == processed)
+    if skipped is not None:
+        statement = statement.where(Scene.skipped == skipped)
     if start_date is not None:
         statement = statement.where(Scene.created_at >= start_date)
     if end_date is not None:

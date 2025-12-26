@@ -941,6 +941,7 @@ export type ScenesReadAllScenesForUserData = {
     limit?: number;
     processed?: (boolean | null);
     skip?: number;
+    skipped?: (boolean | null);
     startDate?: (string | null);
 };
 

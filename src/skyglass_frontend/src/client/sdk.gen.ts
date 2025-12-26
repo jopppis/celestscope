@@ -1429,6 +1429,7 @@ export class ScenesService {
      * @param data.skip
      * @param data.limit
      * @param data.processed
+     * @param data.skipped
      * @param data.startDate
      * @param data.endDate
      * @param data.includeRelations Include interpretations and image data for each scene
@@ -1444,6 +1445,7 @@ export class ScenesService {
                 skip: data.skip,
                 limit: data.limit,
                 processed: data.processed,
+                skipped: data.skipped,
                 start_date: data.startDate,
                 end_date: data.endDate,
                 include_relations: data.includeRelations,
