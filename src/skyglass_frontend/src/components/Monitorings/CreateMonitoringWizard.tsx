@@ -461,6 +461,22 @@ const CreateMonitoringWizard = ({
                                     }
                                     // Let the browser handle icon clicks natively
                                   }}
+                                  onTouchStart={(e) => {
+                                    // Handle touch events for mobile devices
+                                    // Only trigger showPicker for touches outside the icon area
+                                    // The icon is typically ~30px from the right edge
+                                    const rect =
+                                      e.currentTarget.getBoundingClientRect()
+                                    const touch = e.touches[0]
+                                    if (
+                                      touch &&
+                                      touch.clientX < rect.right - 30
+                                    ) {
+                                      e.preventDefault()
+                                      e.currentTarget.showPicker()
+                                    }
+                                    // Let the browser handle icon touches natively
+                                  }}
                                   onChange={(e) => {
                                     field.onChange(e)
                                     trigger("monitoring_start_time")
