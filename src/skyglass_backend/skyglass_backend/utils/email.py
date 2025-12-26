@@ -36,6 +36,7 @@ class EmailData:
 
     html_content: str
     subject: str
+    unsubscribe_link: str | None = None
 
 
 def render_email_template(*, template_name: str, context: dict[str, Any]) -> str:
@@ -51,17 +52,36 @@ def send_email(
     email_to: str,
     subject: str = "",
     html_content: str = "",
+    unsubscribe_link: str | None = None,
 ) -> DeliveryStatus:
-    """Send an email."""
+    """Send an email.
+
+    Args:
+        email_to: Recipient email address.
+        subject: Email subject.
+        html_content: HTML email content.
+        unsubscribe_link: Optional generic unsubscribe link for List-Unsubscribe header.
+    """
     if not settings.emails_enabled:
         logger.warning("Email sending is not enabled")
         return DeliveryStatus.PENDING
+
+    # Build headers dict for List-Unsubscribe (RFC 2369 and RFC 8058)
+    # Email clients like Gmail and Outlook automatically detect these headers
+    # and show unsubscribe buttons in their UI
+    # Always use generic unsubscribe link for the header
+    headers: dict[str, str] = {}
+    if unsubscribe_link:
+        headers["List-Unsubscribe"] = f"<{unsubscribe_link}>"
+        headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 
     message = emails.Message(
         subject=subject,
         html=html_content,
         mail_from=(settings.EMAILS_FROM_NAME, settings.EMAILS_FROM_EMAIL),
+        headers=headers if headers else None,
     )
+
     smtp_options = {"host": settings.SMTP_HOST, "port": settings.SMTP_PORT}
     if settings.SMTP_TLS:
         smtp_options["tls"] = True
@@ -172,7 +192,11 @@ def generate_monitoring_alert_email(
         template_name="monitoring_alert.html",
         context=context,
     )
-    return EmailData(html_content=html_content, subject=subject)
+    return EmailData(
+        html_content=html_content,
+        subject=subject,
+        unsubscribe_link=unsubscribe_link,
+    )
 
 
 def generate_image_only_alert_email(
@@ -214,7 +238,11 @@ def generate_image_only_alert_email(
         template_name="image_only_alert.html",
         context=context,
     )
-    return EmailData(html_content=html_content, subject=subject)
+    return EmailData(
+        html_content=html_content,
+        subject=subject,
+        unsubscribe_link=unsubscribe_link,
+    )
 
 
 def generate_notification_digest_email(
@@ -278,7 +306,11 @@ def generate_notification_digest_email(
         template_name="notification_digest.html",
         context=context,
     )
-    return EmailData(html_content=html_content, subject=subject)
+    return EmailData(
+        html_content=html_content,
+        subject=subject,
+        unsubscribe_link=unsubscribe_link,
+    )
 
 
 def generate_monitoring_confirmation_email(

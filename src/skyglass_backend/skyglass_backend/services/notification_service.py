@@ -484,6 +484,7 @@ class NotificationService:
                 email_to=user.email,
                 subject=email_data.subject,
                 html_content=email_data.html_content,
+                unsubscribe_link=email_data.unsubscribe_link,
             )
             self._update_notification_statuses(
                 session,
