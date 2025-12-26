@@ -198,7 +198,7 @@ def get_user_stats(session: SessionDep, current_user: CurrentUser) -> Any:
         .select_from(Scene)
         .join(MonitoringAOI)
         .join(Monitoring)
-        .where(Monitoring.user_id == current_user.id)
+        .where(Monitoring.user_id == current_user.id, Scene.skipped == False)
     )
     total_scenes = session.exec(total_scenes_stmt).one()
 
@@ -250,7 +250,7 @@ def get_user_monitorings_summary(session: SessionDep, current_user: CurrentUser)
             select(func.count())
             .select_from(Scene)
             .join(MonitoringAOI)
-            .where(MonitoringAOI.monitoring_id == monitoring.id)
+            .where(MonitoringAOI.monitoring_id == monitoring.id, Scene.skipped == False)
         )
         scene_count = session.exec(scene_count_stmt).one()
 

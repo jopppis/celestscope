@@ -153,7 +153,7 @@ const MonitoringOverview = ({
     },
   })
 
-  const sceneCount = scenes?.data.length ?? 0
+  const sceneCount = scenes?.data.filter((scene) => !scene.skipped).length ?? 0
   const alertCount =
     interpretations?.data.filter((i) => i.alert_triggered).length ?? 0
 

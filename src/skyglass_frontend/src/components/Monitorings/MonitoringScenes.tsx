@@ -55,7 +55,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
   const search = route.useSearch()
 
   const searchQuery = search.scenesSearch ?? ""
-  const statusFilter = search.scenesStatus ?? "all"
+  const statusFilter = search.scenesStatus ?? "processed"
   const satelliteFilter = search.scenesSatellite ?? "all"
   const sortBy = search.scenesSortBy ?? "acquisition_time"
   const sortOrder = search.scenesSortOrder ?? "desc"
@@ -80,6 +80,18 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
   useEffect(() => {
     setLocalSearchQuery(searchQuery)
   }, [searchQuery])
+
+  // Initialize default filter in URL if not present
+  useEffect(() => {
+    if (!search.scenesStatus) {
+      navigate({
+        search: (prev) => ({
+          ...prev,
+          scenesStatus: "processed",
+        }),
+      })
+    }
+  }, [search.scenesStatus, navigate])
 
   const updateFilters = (updates: Partial<typeof search>) => {
     navigate({
