@@ -50,7 +50,7 @@
     "axe-core": "^4.11.0",
     "dotenv": "^16.4.5",
     "typescript": "^5.2.2",
-    "vite": "^6.3.4",
+    "vite": "^7.0.0",
     "vite-plugin-pwa": "^1.2.0",
     "workbox-window": "^7.4.0"
   }
