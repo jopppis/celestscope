@@ -91,19 +91,27 @@ def test_token(current_user: CurrentUser) -> CurrentUser:
 
 
 @router.post("/password-recovery/{email}")
-def recover_password(email: str, session: SessionDep) -> Message:
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def recover_password(
+    request: Request, email: str, session: SessionDep
+) -> Message:
     """Initiate password recovery process by sending a reset email.
 
     Generates a password reset token and sends an email with reset instructions
     to the specified email address. The reset token is valid for a limited time.
     Returns same message regardless of whether user exists to prevent enumeration.
+    Rate limited to prevent abuse.
 
     Args:
+        request: FastAPI request object.
         email: Email address of the user requesting password reset.
         session: Database session dependency.
 
     Returns:
         Message: Generic confirmation message (same for all cases).
+
+    Raises:
+        HTTPException: 429 if rate limit is exceeded.
     """
     user = db.user.get_user_by_email(session=session, email=email)
 

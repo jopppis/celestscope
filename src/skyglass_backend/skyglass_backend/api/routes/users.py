@@ -311,17 +311,21 @@ def get_user_monitorings_summary(session: SessionDep, current_user: CurrentUser)
 
 
 @router.post("/signup", response_model=Message)
-def register_user(session: SessionDep, user_in: UserRegister) -> Message:
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def register_user(
+    request: Request, session: SessionDep, user_in: UserRegister
+) -> Message:
     """Register a new user account (public endpoint, no authentication required).
 
     Creates a new user with the FREE tier by default. Email must be unique and
     password must meet security requirements. A verification email is sent to
-    the user's email address.
+    the user's email address. Rate limited to prevent registration spam.
 
     Returns same message regardless of whether email exists to prevent enumeration.
     If email exists, sends a different email notifying the user.
 
     Args:
+        request: FastAPI request object.
         session: Database session dependency.
         user_in: User registration data (email, password, full_name).
 
