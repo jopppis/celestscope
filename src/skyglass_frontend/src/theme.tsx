@@ -1,20 +1,10 @@
 import { createSystem, defaultConfig } from "@chakra-ui/react"
 import { buttonRecipe } from "./theme/button.recipe"
-import { inputRecipe } from "./theme/input.recipe"
 import { layerStyles } from "./theme/layerStyles"
 import { semanticShadows, shadows } from "./theme/shadows"
-import { textareaRecipe } from "./theme/textarea.recipe"
 import { textStyles } from "./theme/textStyles"
 
-export {
-  buttonRecipe,
-  inputRecipe,
-  layerStyles,
-  shadows,
-  semanticShadows,
-  textareaRecipe,
-  textStyles,
-}
+export { buttonRecipe, layerStyles, shadows, semanticShadows, textStyles }
 
 export const system = createSystem(defaultConfig, {
   globalCss: {
@@ -307,8 +297,6 @@ export const system = createSystem(defaultConfig, {
     layerStyles,
     recipes: {
       button: buttonRecipe,
-      input: inputRecipe,
-      textarea: textareaRecipe,
     },
     keyframes: {
       fadeIn: {
