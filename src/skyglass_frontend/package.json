@@ -23,7 +23,7 @@
     "@tanstack/react-router": "1.19.1",
     "@turf/turf": "^7.3.1",
     "axios": "^1.13.2",
-    "form-data": "4.0.4",
+    "form-data": "4.0.5",
     "map-gl-style-switcher": "^0.9.1",
     "maplibre-gl": "^5.13.0",
     "next-themes": "^0.4.6",
