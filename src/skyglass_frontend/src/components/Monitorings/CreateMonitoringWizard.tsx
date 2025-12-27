@@ -465,6 +465,29 @@ const CreateMonitoringWizard = ({
                                     }
                                     // Let the browser handle icon clicks natively
                                   }}
+                                  onTouchStart={(e) => {
+                                    // Handle touch events for mobile devices
+                                    const rect =
+                                      e.currentTarget.getBoundingClientRect()
+                                    const touch = e.touches[0]
+                                    if (
+                                      touch &&
+                                      touch.clientX < rect.right - 30
+                                    ) {
+                                      e.preventDefault()
+                                      e.currentTarget.showPicker()
+                                    }
+                                    // Let the browser handle icon touches natively
+                                  }}
+                                  css={{
+                                    // Ensure the calendar icon is visible on mobile
+                                    "&::-webkit-calendar-picker-indicator": {
+                                      opacity: 1,
+                                      cursor: "pointer",
+                                      width: "20px",
+                                      height: "20px",
+                                    },
+                                  }}
                                   onChange={(e) => {
                                     field.onChange(e)
                                     trigger("monitoring_start_time")
