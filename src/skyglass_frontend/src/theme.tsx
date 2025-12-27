@@ -36,6 +36,9 @@ export const system = createSystem(defaultConfig, {
       outlineColor: "ui.accent",
       outlineOffset: "2px",
     },
+    "input, textarea, select": {
+      fontSize: "16px",
+    },
   },
   theme: {
     tokens: {
