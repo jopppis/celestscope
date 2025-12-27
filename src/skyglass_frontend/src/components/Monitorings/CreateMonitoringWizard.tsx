@@ -454,16 +454,18 @@ const CreateMonitoringWizard = ({
                                   {...field}
                                   value={field.value ?? ""}
                                   min={minDateStr}
-                                  onMouseDown={(e) => {
-                                    // Only trigger showPicker for clicks outside the icon area
-                                    // The icon is typically ~30px from the right edge
+                                  onClick={(e) => {
                                     const rect =
                                       e.currentTarget.getBoundingClientRect()
-                                    if (e.clientX < rect.right - 30) {
-                                      e.preventDefault()
-                                      e.currentTarget.showPicker()
+                                    const isIconClick =
+                                      e.clientX > rect.right - 40
+                                    if (!isIconClick) {
+                                      const input =
+                                        e.currentTarget as HTMLInputElement
+                                      if (input.showPicker) {
+                                        input.showPicker()
+                                      }
                                     }
-                                    // Let the browser handle icon clicks natively
                                   }}
                                   onChange={(e) => {
                                     field.onChange(e)

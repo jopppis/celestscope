@@ -39,6 +39,11 @@ export const system = createSystem(defaultConfig, {
     "input, textarea, select": {
       fontSize: "16px",
     },
+    "input[type='date']::-webkit-calendar-picker-indicator": {
+      opacity: 1,
+      cursor: "pointer",
+      padding: "4px",
+    },
   },
   theme: {
     tokens: {
