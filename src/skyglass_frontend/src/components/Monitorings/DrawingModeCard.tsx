@@ -19,6 +19,7 @@ interface DrawingModeCardProps {
   drawnGeometry: Feature<Polygon> | null
   drawingFeature: Feature<Polygon> | null
   onClose: () => void
+  onFinalizeDrawing?: () => void
 }
 
 const DrawingModeCard = ({
@@ -27,6 +28,7 @@ const DrawingModeCard = ({
   drawnGeometry,
   drawingFeature,
   onClose,
+  onFinalizeDrawing,
 }: DrawingModeCardProps) => {
   const [isExpanded, setIsExpanded] = useState(true)
   const [aoiName, setAoiName] = useState("")
@@ -77,7 +79,17 @@ const DrawingModeCard = ({
     },
   })
 
-  const canAdd = drawnGeometry !== null && !areaError && !nameError
+  const hasValidGeometry = drawnGeometry !== null
+  const hasValidDrawing =
+    drawingFeature !== null &&
+    drawingFeature.geometry.coordinates[0]?.length >= 5
+  const canAdd =
+    (hasValidGeometry || hasValidDrawing) && !areaError && !nameError
+
+  const handleAdd = () => {
+    onFinalizeDrawing?.()
+    setTimeout(() => createAOIMutation.mutate(), 50)
+  }
 
   if (!isExpanded) {
     return (
@@ -110,7 +122,7 @@ const DrawingModeCard = ({
           <Button
             size="sm"
             colorPalette="green"
-            onClick={() => createAOIMutation.mutate()}
+            onClick={handleAdd}
             loading={createAOIMutation.isPending}
             disabled={!canAdd}
           >
@@ -161,7 +173,7 @@ const DrawingModeCard = ({
           </HStack>
         </HStack>
 
-        <DrawingInstructions />
+        <DrawingInstructions buttonLabel="Add AOI button" />
 
         <Field
           invalid={!!nameError}
@@ -193,7 +205,7 @@ const DrawingModeCard = ({
           <Button
             size="sm"
             variant={"accent" as any}
-            onClick={() => createAOIMutation.mutate()}
+            onClick={handleAdd}
             loading={createAOIMutation.isPending}
             disabled={!canAdd}
           >

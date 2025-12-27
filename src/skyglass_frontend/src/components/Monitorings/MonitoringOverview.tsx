@@ -14,7 +14,7 @@ import {
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Feature, Polygon } from "geojson"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { FiAlertCircle, FiBox, FiImage, FiMapPin } from "react-icons/fi"
 import type {
   InterpretationPublic,
@@ -28,7 +28,7 @@ import {
 } from "@/client"
 import InfoPanel from "@/components/Map/InfoPanel"
 import type { SelectedFeatures } from "@/components/Map/MapLayers"
-import MapView from "@/components/Map/MapView"
+import MapView, { type MapViewRef } from "@/components/Map/MapView"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useMap } from "@/hooks/useMap"
 import {
@@ -60,6 +60,7 @@ const MonitoringOverview = ({
   const [drawingFeature, setDrawingFeature] = useState<Feature<Polygon> | null>(
     null
   )
+  const mapViewRef = useRef<MapViewRef>(null)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const { setMapInstance, fitBounds } = useMap()
@@ -292,6 +293,7 @@ const MonitoringOverview = ({
             ) : (
               <>
                 <MapView
+                  ref={mapViewRef}
                   height="400px"
                   aois={mapAOIs}
                   initialBounds={initialBounds}
@@ -441,6 +443,7 @@ const MonitoringOverview = ({
           drawnGeometry={drawnGeometry}
           drawingFeature={drawingFeature}
           onClose={handleCloseDrawing}
+          onFinalizeDrawing={() => mapViewRef.current?.finalizeDrawing()}
         />
       )}
     </VStack>

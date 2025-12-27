@@ -1,7 +1,13 @@
 import { Box, Text, VStack } from "@chakra-ui/react"
 import { MAX_AOI_AREA_SQ_KM } from "@/utils/monitoring"
 
-const DrawingInstructions = () => {
+interface DrawingInstructionsProps {
+  buttonLabel?: string
+}
+
+const DrawingInstructions = ({
+  buttonLabel = "the button",
+}: DrawingInstructionsProps) => {
   return (
     <VStack align="stretch" gap={3}>
       <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
@@ -13,8 +19,8 @@ const DrawingInstructions = () => {
             • Click on the map to add points to polygon or to draw a rectangle
           </Text>
           <Text fontSize="sm" color="blue.700" _dark={{ color: "blue.300" }}>
-            • Finish drawing the polygon by click on a vertex or by pressing
-            Enter
+            • Finish drawing the polygon by click on a vertex, pressing Enter or
+            clicking {buttonLabel}
           </Text>
           <Text fontSize="sm" color="blue.700" _dark={{ color: "blue.300" }}>
             • Maximum monitored area: {MAX_AOI_AREA_SQ_KM} km²

@@ -18,7 +18,14 @@ import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-csp-worker.js?url"
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
 
 import { useTheme } from "next-themes"
-import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react"
 import MapControls from "./MapControls"
 import {
   type AOI,
@@ -27,6 +34,10 @@ import {
   updateAOILayer,
   updateScenesLayer,
 } from "./MapLayers"
+
+export interface MapViewRef {
+  finalizeDrawing: () => void
+}
 
 interface MapViewProps {
   /** Initial center coordinates [longitude, latitude] */
@@ -82,531 +93,594 @@ const mapStyles: StyleItem[] = [
   },
 ]
 
-const MapView = ({
-  initialCenter = [0, 20],
-  initialZoom = 2,
-  initialLayer = "osm",
-  initialBounds,
-  height = "600px",
-  onMapLoad,
-  onMapMove,
-  onLayerChange,
-  className,
-  aois = [],
-  scenes = [],
-  drawingEnabled = false,
-  drawnGeometry,
-  onGeometryChange,
-  onDrawingFeatureChange,
-  showScenesLayer = false,
-  onFeaturesSelected,
-}: MapViewProps) => {
-  const mapContainer = useRef<HTMLDivElement>(null)
-  const map = useRef<maplibregl.Map | null>(null)
-  const drawControl = useRef<MapboxDraw | null>(null)
-  const drawingEnabledRef = useRef(drawingEnabled)
-  const drawnGeometryRef = useRef<Feature<Polygon> | null>(null)
-  const addDrawControlRef = useRef<(() => void) | null>(null)
-  const saveAndRemoveDrawControlRef = useRef<(() => void) | null>(null)
-  const drawEventHandlerRef = useRef<(() => void) | null>(null)
-  const initialCenterRef = useRef(initialCenter)
-  const initialZoomRef = useRef(initialZoom)
-  const initialLayerRef = useRef(initialLayer)
-  const initialBoundsRef = useRef(initialBounds)
-  const onMapLoadRef = useRef(onMapLoad)
-  const onMapMoveRef = useRef(onMapMove)
-  const onLayerChangeRef = useRef(onLayerChange)
-  const onFeaturesSelectedRef = useRef(onFeaturesSelected)
-  const aoisRef = useRef(aois)
-  const scenesRef = useRef(scenes)
-  const showAOIsRef = useRef(true)
-  const showScenesRef = useRef(showScenesLayer)
-  const showScenesLayerRef = useRef(showScenesLayer)
-  const { resolvedTheme } = useTheme()
-  const [showAOIs, setShowAOIs] = useState(true)
-  const [showScenes, setShowScenes] = useState(showScenesLayer)
-  const [currentLayer, setCurrentLayer] = useState<"osm" | "aerial">(
-    initialLayer
-  )
-  const onDrawingFeatureChangeRef = useRef(onDrawingFeatureChange)
-
-  drawingEnabledRef.current = drawingEnabled
-  onMapLoadRef.current = onMapLoad
-  onMapMoveRef.current = onMapMove
-  onLayerChangeRef.current = onLayerChange
-  onFeaturesSelectedRef.current = onFeaturesSelected
-  onDrawingFeatureChangeRef.current = onDrawingFeatureChange
-  aoisRef.current = aois
-  scenesRef.current = scenes
-  showAOIsRef.current = showAOIs
-  showScenesRef.current = showScenes
-  showScenesLayerRef.current = showScenesLayer
-
-  const checkForFeatures = useCallback(() => {
-    if (!drawControl.current || !onGeometryChange) return
-
-    const data = drawControl.current.getAll()
-    const polygons = data.features.filter(
-      (f: Feature) => f.geometry.type === "Polygon"
+const MapView = forwardRef<MapViewRef, MapViewProps>(
+  (
+    {
+      initialCenter = [0, 20],
+      initialZoom = 2,
+      initialLayer = "osm",
+      initialBounds,
+      height = "600px",
+      onMapLoad,
+      onMapMove,
+      onLayerChange,
+      className,
+      aois = [],
+      scenes = [],
+      drawingEnabled = false,
+      drawnGeometry,
+      onGeometryChange,
+      onDrawingFeatureChange,
+      showScenesLayer = false,
+      onFeaturesSelected,
+    },
+    ref
+  ) => {
+    const mapContainer = useRef<HTMLDivElement>(null)
+    const map = useRef<maplibregl.Map | null>(null)
+    const drawControl = useRef<MapboxDraw | null>(null)
+    const drawingEnabledRef = useRef(drawingEnabled)
+    const drawnGeometryRef = useRef<Feature<Polygon> | null>(null)
+    const addDrawControlRef = useRef<(() => void) | null>(null)
+    const saveAndRemoveDrawControlRef = useRef<(() => void) | null>(null)
+    const drawEventHandlerRef = useRef<(() => void) | null>(null)
+    const initialCenterRef = useRef(initialCenter)
+    const initialZoomRef = useRef(initialZoom)
+    const initialLayerRef = useRef(initialLayer)
+    const initialBoundsRef = useRef(initialBounds)
+    const onMapLoadRef = useRef(onMapLoad)
+    const onMapMoveRef = useRef(onMapMove)
+    const onLayerChangeRef = useRef(onLayerChange)
+    const onFeaturesSelectedRef = useRef(onFeaturesSelected)
+    const aoisRef = useRef(aois)
+    const scenesRef = useRef(scenes)
+    const showAOIsRef = useRef(true)
+    const showScenesRef = useRef(showScenesLayer)
+    const showScenesLayerRef = useRef(showScenesLayer)
+    const { resolvedTheme } = useTheme()
+    const [showAOIs, setShowAOIs] = useState(true)
+    const [showScenes, setShowScenes] = useState(showScenesLayer)
+    const [currentLayer, setCurrentLayer] = useState<"osm" | "aerial">(
+      initialLayer
     )
+    const onDrawingFeatureChangeRef = useRef(onDrawingFeatureChange)
 
-    if (polygons.length > 1) {
-      const idsToRemove = polygons.slice(0, -1).map((f) => f.id as string)
-      drawControl.current.delete(idsToRemove)
-    }
+    drawingEnabledRef.current = drawingEnabled
+    onMapLoadRef.current = onMapLoad
+    onMapMoveRef.current = onMapMove
+    onLayerChangeRef.current = onLayerChange
+    onFeaturesSelectedRef.current = onFeaturesSelected
+    onDrawingFeatureChangeRef.current = onDrawingFeatureChange
+    aoisRef.current = aois
+    scenesRef.current = scenes
+    showAOIsRef.current = showAOIs
+    showScenesRef.current = showScenes
+    showScenesLayerRef.current = showScenesLayer
 
-    if (polygons.length > 0) {
-      const lastPolygon = polygons[polygons.length - 1] as Feature<Polygon>
-      drawnGeometryRef.current = lastPolygon
-      onGeometryChange(lastPolygon)
-    } else {
-      drawnGeometryRef.current = null
-      onGeometryChange(null)
-    }
-  }, [onGeometryChange])
+    const finalizeDrawing = useCallback(() => {
+      if (!drawControl.current || !map.current) return
 
-  const addDrawControl = useCallback(() => {
-    if (!map.current || drawControl.current) return
-
-    ;(MapboxDraw.constants.classes as any).CANVAS = "maplibregl-canvas"
-    ;(MapboxDraw.constants.classes as any).CONTROL_BASE = "maplibregl-ctrl"
-    ;(MapboxDraw.constants.classes as any).CONTROL_PREFIX = "maplibregl-ctrl-"
-    ;(MapboxDraw.constants.classes as any).CONTROL_GROUP =
-      "maplibregl-ctrl-group"
-    ;(MapboxDraw.constants.classes as any).ATTRIBUTION =
-      "maplibregl-ctrl-attrib"
-
-    const draw = new MapboxDraw({
-      displayControlsDefault: false,
-      controls: {
-        polygon: true,
-        line_string: true,
-        trash: true,
-      },
-      defaultMode: "draw_line_string",
-      modes: {
-        ...MapboxDraw.modes,
-        draw_polygon: DrawPolygon,
-        draw_line_string: DrawRectangle,
-        direct_select: DirectSelectRectangle,
-      },
-      styles: [
-        {
-          id: "gl-draw-polygon-fill-inactive",
-          type: "fill",
-          filter: [
-            "all",
-            ["==", "active", "false"],
-            ["==", "$type", "Polygon"],
-            ["!=", "mode", "static"],
-          ],
-          paint: {
-            "fill-color": "#3b82f6",
-            "fill-outline-color": "#3b82f6",
-            "fill-opacity": 0.3,
-          },
-        },
-        {
-          id: "gl-draw-polygon-fill-active",
-          type: "fill",
-          filter: ["all", ["==", "active", "true"], ["==", "$type", "Polygon"]],
-          paint: {
-            "fill-color": "#10b981",
-            "fill-outline-color": "#10b981",
-            "fill-opacity": 0.3,
-          },
-        },
-        {
-          id: "gl-draw-polygon-stroke-inactive",
-          type: "line",
-          filter: [
-            "all",
-            ["==", "active", "false"],
-            ["==", "$type", "Polygon"],
-            ["!=", "mode", "static"],
-          ],
-          layout: {
-            "line-cap": "round",
-            "line-join": "round",
-          },
-          paint: {
-            "line-color": "#3b82f6",
-            "line-width": 3,
-          },
-        },
-        {
-          id: "gl-draw-polygon-stroke-active",
-          type: "line",
-          filter: ["all", ["==", "active", "true"], ["==", "$type", "Polygon"]],
-          layout: {
-            "line-cap": "round",
-            "line-join": "round",
-          },
-          paint: {
-            "line-color": "#10b981",
-            "line-width": 3,
-          },
-        },
-        {
-          id: "gl-draw-line-inactive",
-          type: "line",
-          filter: [
-            "all",
-            ["==", "active", "false"],
-            ["==", "$type", "LineString"],
-            ["!=", "mode", "static"],
-          ],
-          layout: {
-            "line-cap": "round",
-            "line-join": "round",
-          },
-          paint: {
-            "line-color": "#3b82f6",
-            "line-width": 3,
-          },
-        },
-        {
-          id: "gl-draw-line-active",
-          type: "line",
-          filter: [
-            "all",
-            ["==", "$type", "LineString"],
-            ["==", "active", "true"],
-          ],
-          layout: {
-            "line-cap": "round",
-            "line-join": "round",
-          },
-          paint: {
-            "line-color": "#10b981",
-            "line-width": 3,
-          },
-        },
-        {
-          id: "gl-draw-polygon-and-line-vertex-stroke-inactive",
-          type: "circle",
-          filter: [
-            "all",
-            ["==", "meta", "vertex"],
-            ["==", "$type", "Point"],
-            ["!=", "mode", "static"],
-          ],
-          paint: {
-            "circle-radius": 6,
-            "circle-color": "#fff",
-          },
-        },
-        {
-          id: "gl-draw-polygon-and-line-vertex-inactive",
-          type: "circle",
-          filter: [
-            "all",
-            ["==", "meta", "vertex"],
-            ["==", "$type", "Point"],
-            ["!=", "mode", "static"],
-          ],
-          paint: {
-            "circle-radius": 4,
-            "circle-color": "#3b82f6",
-          },
-        },
-        {
-          id: "gl-draw-point-point-stroke-inactive",
-          type: "circle",
-          filter: [
-            "all",
-            ["==", "active", "false"],
-            ["==", "$type", "Point"],
-            ["==", "meta", "feature"],
-            ["!=", "mode", "static"],
-          ],
-          paint: {
-            "circle-radius": 6,
-            "circle-opacity": 1,
-            "circle-color": "#fff",
-          },
-        },
-        {
-          id: "gl-draw-point-inactive",
-          type: "circle",
-          filter: [
-            "all",
-            ["==", "active", "false"],
-            ["==", "$type", "Point"],
-            ["==", "meta", "feature"],
-            ["!=", "mode", "static"],
-          ],
-          paint: {
-            "circle-radius": 4,
-            "circle-color": "#3b82f6",
-          },
-        },
-        {
-          id: "gl-draw-point-stroke-active",
-          type: "circle",
-          filter: [
-            "all",
-            ["==", "$type", "Point"],
-            ["==", "active", "true"],
-            ["!=", "meta", "midpoint"],
-          ],
-          paint: {
-            "circle-radius": 8,
-            "circle-color": "#fff",
-          },
-        },
-        {
-          id: "gl-draw-point-active",
-          type: "circle",
-          filter: [
-            "all",
-            ["==", "$type", "Point"],
-            ["!=", "meta", "midpoint"],
-            ["!=", "meta", "startPoint"],
-            ["==", "active", "true"],
-          ],
-          paint: {
-            "circle-radius": 6,
-            "circle-color": "#10b981",
-          },
-        },
-        {
-          id: "gl-draw-start-point-outer",
-          type: "circle",
-          filter: [
-            "all",
-            ["==", "$type", "Point"],
-            ["==", "meta", "startPoint"],
-          ],
-          paint: {
-            "circle-radius": 16,
-            "circle-color": "#10b981",
-            "circle-opacity": 0.3,
-          },
-        },
-        {
-          id: "gl-draw-start-point-middle",
-          type: "circle",
-          filter: [
-            "all",
-            ["==", "$type", "Point"],
-            ["==", "meta", "startPoint"],
-          ],
-          paint: {
-            "circle-radius": 10,
-            "circle-color": "#fff",
-          },
-        },
-        {
-          id: "gl-draw-start-point-inner",
-          type: "circle",
-          filter: [
-            "all",
-            ["==", "$type", "Point"],
-            ["==", "meta", "startPoint"],
-          ],
-          paint: {
-            "circle-radius": 6,
-            "circle-color": "#10b981",
-          },
-        },
-        {
-          id: "gl-draw-polygon-fill-static",
-          type: "fill",
-          filter: ["all", ["==", "mode", "static"], ["==", "$type", "Polygon"]],
-          paint: {
-            "fill-color": "#404040",
-            "fill-outline-color": "#404040",
-            "fill-opacity": 0.1,
-          },
-        },
-        {
-          id: "gl-draw-polygon-stroke-static",
-          type: "line",
-          filter: ["all", ["==", "mode", "static"], ["==", "$type", "Polygon"]],
-          layout: {
-            "line-cap": "round",
-            "line-join": "round",
-          },
-          paint: {
-            "line-color": "#404040",
-            "line-width": 2,
-          },
-        },
-        {
-          id: "gl-draw-line-static",
-          type: "line",
-          filter: [
-            "all",
-            ["==", "mode", "static"],
-            ["==", "$type", "LineString"],
-          ],
-          layout: {
-            "line-cap": "round",
-            "line-join": "round",
-          },
-          paint: {
-            "line-color": "#404040",
-            "line-width": 2,
-          },
-        },
-        {
-          id: "gl-draw-point-static",
-          type: "circle",
-          filter: ["all", ["==", "mode", "static"], ["==", "$type", "Point"]],
-          paint: {
-            "circle-radius": 5,
-            "circle-color": "#404040",
-          },
-        },
-      ],
-    })
-
-    map.current.addControl(draw as unknown as maplibregl.IControl, "top-left")
-    drawControl.current = draw
-
-    if (drawnGeometryRef.current) {
-      draw.add(drawnGeometryRef.current)
-    }
-
-    const handleDrawEvent = () => {
-      checkForFeatures()
-      onDrawingFeatureChangeRef.current?.(null)
-    }
-    drawEventHandlerRef.current = handleDrawEvent
-
-    let lastFeatureUpdate = 0
-    const FEATURE_THROTTLE_MS = 50
-
-    const handleDrawRender = (e: { features: Feature<Polygon>[] }) => {
-      const now = Date.now()
-      if (now - lastFeatureUpdate < FEATURE_THROTTLE_MS) return
-      lastFeatureUpdate = now
-
-      if (e.features && e.features.length > 0) {
-        onDrawingFeatureChangeRef.current?.(e.features[0])
+      const mode = drawControl.current.getMode()
+      if (mode === "draw_polygon" || mode === "draw_line_string") {
+        drawControl.current.changeMode("simple_select")
       }
-    }
+    }, [])
 
-    map.current.on("draw.create", handleDrawEvent)
-    map.current.on("draw.update", handleDrawEvent)
-    map.current.on("draw.delete", handleDrawEvent)
-    map.current.on("draw.render", handleDrawRender as any)
+    useImperativeHandle(ref, () => ({ finalizeDrawing }), [finalizeDrawing])
 
-    const trashButton = document.querySelector(".mapbox-gl-draw_trash")
-    if (trashButton) {
-      trashButton.addEventListener(
-        "click",
-        (e) => {
-          e.preventDefault()
-          e.stopImmediatePropagation()
-          if (drawControl.current) {
-            drawControl.current.deleteAll()
-            checkForFeatures()
-          }
-        },
-        true
+    const checkForFeatures = useCallback(() => {
+      if (!drawControl.current || !onGeometryChange) return
+
+      const data = drawControl.current.getAll()
+      const polygons = data.features.filter(
+        (f: Feature) => f.geometry.type === "Polygon"
       )
-    }
-  }, [checkForFeatures])
 
-  const saveAndRemoveDrawControl = useCallback(() => {
-    if (!map.current || !drawControl.current) return
+      if (polygons.length > 1) {
+        const idsToRemove = polygons.slice(0, -1).map((f) => f.id as string)
+        drawControl.current.delete(idsToRemove)
+      }
 
-    const data = drawControl.current.getAll()
-    const polygons = data.features.filter(
-      (f: Feature) => f.geometry.type === "Polygon"
-    )
+      if (polygons.length > 0) {
+        const lastPolygon = polygons[polygons.length - 1] as Feature<Polygon>
+        drawnGeometryRef.current = lastPolygon
+        onGeometryChange(lastPolygon)
+      } else {
+        drawnGeometryRef.current = null
+        onGeometryChange(null)
+      }
+    }, [onGeometryChange])
 
-    if (polygons.length > 0) {
-      drawnGeometryRef.current = polygons[
-        polygons.length - 1
-      ] as Feature<Polygon>
-    }
+    const addDrawControl = useCallback(() => {
+      if (!map.current || drawControl.current) return
 
-    if (drawEventHandlerRef.current) {
-      map.current.off("draw.create", drawEventHandlerRef.current)
-      map.current.off("draw.update", drawEventHandlerRef.current)
-      map.current.off("draw.delete", drawEventHandlerRef.current)
-    }
+      ;(MapboxDraw.constants.classes as any).CANVAS = "maplibregl-canvas"
+      ;(MapboxDraw.constants.classes as any).CONTROL_BASE = "maplibregl-ctrl"
+      ;(MapboxDraw.constants.classes as any).CONTROL_PREFIX = "maplibregl-ctrl-"
+      ;(MapboxDraw.constants.classes as any).CONTROL_GROUP =
+        "maplibregl-ctrl-group"
+      ;(MapboxDraw.constants.classes as any).ATTRIBUTION =
+        "maplibregl-ctrl-attrib"
 
-    map.current.removeControl(
-      drawControl.current as unknown as maplibregl.IControl
-    )
-    drawControl.current = null
-  }, [])
-
-  const removeDrawControl = useCallback(() => {
-    if (!map.current || !drawControl.current) return
-
-    if (drawEventHandlerRef.current) {
-      map.current.off("draw.create", drawEventHandlerRef.current)
-      map.current.off("draw.update", drawEventHandlerRef.current)
-      map.current.off("draw.delete", drawEventHandlerRef.current)
-    }
-
-    drawControl.current.deleteAll()
-    map.current.removeControl(
-      drawControl.current as unknown as maplibregl.IControl
-    )
-    drawControl.current = null
-  }, [])
-
-  addDrawControlRef.current = addDrawControl
-  saveAndRemoveDrawControlRef.current = saveAndRemoveDrawControl
-
-  useEffect(() => {
-    if (!mapContainer.current || map.current) return
-
-    const mapOptions: maplibregl.MapOptions = {
-      container: mapContainer.current,
-      style:
-        initialLayerRef.current === "aerial"
-          ? getAerialStyle()
-          : getMapStyle(resolvedTheme),
-    }
-
-    if (initialBoundsRef.current) {
-      mapOptions.bounds = initialBoundsRef.current
-      mapOptions.fitBoundsOptions = { padding: 50, duration: 0 }
-    } else {
-      mapOptions.center = initialCenterRef.current
-      mapOptions.zoom = initialZoomRef.current
-    }
-
-    map.current = new maplibregl.Map(mapOptions)
-
-    map.current.addControl(new maplibregl.NavigationControl(), "top-right")
-    map.current.addControl(new maplibregl.FullscreenControl(), "top-right")
-    map.current.addControl(
-      new maplibregl.GeolocateControl({
-        positionOptions: {
-          enableHighAccuracy: true,
+      const draw = new MapboxDraw({
+        displayControlsDefault: false,
+        controls: {
+          polygon: true,
+          line_string: true,
+          trash: true,
         },
-        trackUserLocation: false,
-      }),
-      "top-right"
-    )
+        defaultMode: "draw_line_string",
+        modes: {
+          ...MapboxDraw.modes,
+          draw_polygon: DrawPolygon,
+          draw_line_string: DrawRectangle,
+          direct_select: DirectSelectRectangle,
+        },
+        styles: [
+          {
+            id: "gl-draw-polygon-fill-inactive",
+            type: "fill",
+            filter: [
+              "all",
+              ["==", "active", "false"],
+              ["==", "$type", "Polygon"],
+              ["!=", "mode", "static"],
+            ],
+            paint: {
+              "fill-color": "#3b82f6",
+              "fill-outline-color": "#3b82f6",
+              "fill-opacity": 0.3,
+            },
+          },
+          {
+            id: "gl-draw-polygon-fill-active",
+            type: "fill",
+            filter: [
+              "all",
+              ["==", "active", "true"],
+              ["==", "$type", "Polygon"],
+            ],
+            paint: {
+              "fill-color": "#10b981",
+              "fill-outline-color": "#10b981",
+              "fill-opacity": 0.3,
+            },
+          },
+          {
+            id: "gl-draw-polygon-stroke-inactive",
+            type: "line",
+            filter: [
+              "all",
+              ["==", "active", "false"],
+              ["==", "$type", "Polygon"],
+              ["!=", "mode", "static"],
+            ],
+            layout: {
+              "line-cap": "round",
+              "line-join": "round",
+            },
+            paint: {
+              "line-color": "#3b82f6",
+              "line-width": 3,
+            },
+          },
+          {
+            id: "gl-draw-polygon-stroke-active",
+            type: "line",
+            filter: [
+              "all",
+              ["==", "active", "true"],
+              ["==", "$type", "Polygon"],
+            ],
+            layout: {
+              "line-cap": "round",
+              "line-join": "round",
+            },
+            paint: {
+              "line-color": "#10b981",
+              "line-width": 3,
+            },
+          },
+          {
+            id: "gl-draw-line-inactive",
+            type: "line",
+            filter: [
+              "all",
+              ["==", "active", "false"],
+              ["==", "$type", "LineString"],
+              ["!=", "mode", "static"],
+            ],
+            layout: {
+              "line-cap": "round",
+              "line-join": "round",
+            },
+            paint: {
+              "line-color": "#3b82f6",
+              "line-width": 3,
+            },
+          },
+          {
+            id: "gl-draw-line-active",
+            type: "line",
+            filter: [
+              "all",
+              ["==", "$type", "LineString"],
+              ["==", "active", "true"],
+            ],
+            layout: {
+              "line-cap": "round",
+              "line-join": "round",
+            },
+            paint: {
+              "line-color": "#10b981",
+              "line-width": 3,
+            },
+          },
+          {
+            id: "gl-draw-polygon-and-line-vertex-stroke-inactive",
+            type: "circle",
+            filter: [
+              "all",
+              ["==", "meta", "vertex"],
+              ["==", "$type", "Point"],
+              ["!=", "mode", "static"],
+            ],
+            paint: {
+              "circle-radius": 6,
+              "circle-color": "#fff",
+            },
+          },
+          {
+            id: "gl-draw-polygon-and-line-vertex-inactive",
+            type: "circle",
+            filter: [
+              "all",
+              ["==", "meta", "vertex"],
+              ["==", "$type", "Point"],
+              ["!=", "mode", "static"],
+            ],
+            paint: {
+              "circle-radius": 4,
+              "circle-color": "#3b82f6",
+            },
+          },
+          {
+            id: "gl-draw-point-point-stroke-inactive",
+            type: "circle",
+            filter: [
+              "all",
+              ["==", "active", "false"],
+              ["==", "$type", "Point"],
+              ["==", "meta", "feature"],
+              ["!=", "mode", "static"],
+            ],
+            paint: {
+              "circle-radius": 6,
+              "circle-opacity": 1,
+              "circle-color": "#fff",
+            },
+          },
+          {
+            id: "gl-draw-point-inactive",
+            type: "circle",
+            filter: [
+              "all",
+              ["==", "active", "false"],
+              ["==", "$type", "Point"],
+              ["==", "meta", "feature"],
+              ["!=", "mode", "static"],
+            ],
+            paint: {
+              "circle-radius": 4,
+              "circle-color": "#3b82f6",
+            },
+          },
+          {
+            id: "gl-draw-point-stroke-active",
+            type: "circle",
+            filter: [
+              "all",
+              ["==", "$type", "Point"],
+              ["==", "active", "true"],
+              ["!=", "meta", "midpoint"],
+            ],
+            paint: {
+              "circle-radius": 8,
+              "circle-color": "#fff",
+            },
+          },
+          {
+            id: "gl-draw-point-active",
+            type: "circle",
+            filter: [
+              "all",
+              ["==", "$type", "Point"],
+              ["!=", "meta", "midpoint"],
+              ["!=", "meta", "startPoint"],
+              ["==", "active", "true"],
+            ],
+            paint: {
+              "circle-radius": 6,
+              "circle-color": "#10b981",
+            },
+          },
+          {
+            id: "gl-draw-start-point-outer",
+            type: "circle",
+            filter: [
+              "all",
+              ["==", "$type", "Point"],
+              ["==", "meta", "startPoint"],
+            ],
+            paint: {
+              "circle-radius": 16,
+              "circle-color": "#10b981",
+              "circle-opacity": 0.3,
+            },
+          },
+          {
+            id: "gl-draw-start-point-middle",
+            type: "circle",
+            filter: [
+              "all",
+              ["==", "$type", "Point"],
+              ["==", "meta", "startPoint"],
+            ],
+            paint: {
+              "circle-radius": 10,
+              "circle-color": "#fff",
+            },
+          },
+          {
+            id: "gl-draw-start-point-inner",
+            type: "circle",
+            filter: [
+              "all",
+              ["==", "$type", "Point"],
+              ["==", "meta", "startPoint"],
+            ],
+            paint: {
+              "circle-radius": 6,
+              "circle-color": "#10b981",
+            },
+          },
+          {
+            id: "gl-draw-polygon-fill-static",
+            type: "fill",
+            filter: [
+              "all",
+              ["==", "mode", "static"],
+              ["==", "$type", "Polygon"],
+            ],
+            paint: {
+              "fill-color": "#404040",
+              "fill-outline-color": "#404040",
+              "fill-opacity": 0.1,
+            },
+          },
+          {
+            id: "gl-draw-polygon-stroke-static",
+            type: "line",
+            filter: [
+              "all",
+              ["==", "mode", "static"],
+              ["==", "$type", "Polygon"],
+            ],
+            layout: {
+              "line-cap": "round",
+              "line-join": "round",
+            },
+            paint: {
+              "line-color": "#404040",
+              "line-width": 2,
+            },
+          },
+          {
+            id: "gl-draw-line-static",
+            type: "line",
+            filter: [
+              "all",
+              ["==", "mode", "static"],
+              ["==", "$type", "LineString"],
+            ],
+            layout: {
+              "line-cap": "round",
+              "line-join": "round",
+            },
+            paint: {
+              "line-color": "#404040",
+              "line-width": 2,
+            },
+          },
+          {
+            id: "gl-draw-point-static",
+            type: "circle",
+            filter: ["all", ["==", "mode", "static"], ["==", "$type", "Point"]],
+            paint: {
+              "circle-radius": 5,
+              "circle-color": "#404040",
+            },
+          },
+        ],
+      })
 
-    const styleSwitcher = new StyleSwitcherControl({
-      styles: mapStyles,
-      theme: "auto",
-      showLabels: true,
-      showImages: true,
-      activeStyleId: initialLayerRef.current,
-      onAfterStyleChange: (_from, to) => {
-        if (map.current) {
-          saveAndRemoveDrawControlRef.current?.()
-          const layerId = to.id as "osm" | "aerial"
-          const style =
-            layerId === "aerial" ? getAerialStyle() : getMapStyle(resolvedTheme)
-          map.current.setStyle(style)
+      map.current.addControl(draw as unknown as maplibregl.IControl, "top-left")
+      drawControl.current = draw
 
-          setCurrentLayer(layerId)
+      if (drawnGeometryRef.current) {
+        draw.add(drawnGeometryRef.current)
+      }
 
-          if (onLayerChangeRef.current) {
-            onLayerChangeRef.current(layerId)
+      const handleDrawEvent = () => {
+        checkForFeatures()
+        onDrawingFeatureChangeRef.current?.(null)
+      }
+      drawEventHandlerRef.current = handleDrawEvent
+
+      let lastFeatureUpdate = 0
+      const FEATURE_THROTTLE_MS = 50
+
+      const handleDrawRender = (e: { features: Feature<Polygon>[] }) => {
+        const now = Date.now()
+        if (now - lastFeatureUpdate < FEATURE_THROTTLE_MS) return
+        lastFeatureUpdate = now
+
+        if (e.features && e.features.length > 0) {
+          onDrawingFeatureChangeRef.current?.(e.features[0])
+        }
+      }
+
+      map.current.on("draw.create", handleDrawEvent)
+      map.current.on("draw.update", handleDrawEvent)
+      map.current.on("draw.delete", handleDrawEvent)
+      map.current.on("draw.render", handleDrawRender as any)
+
+      const trashButton = document.querySelector(".mapbox-gl-draw_trash")
+      if (trashButton) {
+        trashButton.addEventListener(
+          "click",
+          (e) => {
+            e.preventDefault()
+            e.stopImmediatePropagation()
+            if (drawControl.current) {
+              drawControl.current.deleteAll()
+              checkForFeatures()
+            }
+          },
+          true
+        )
+      }
+    }, [checkForFeatures])
+
+    const saveAndRemoveDrawControl = useCallback(() => {
+      if (!map.current || !drawControl.current) return
+
+      const data = drawControl.current.getAll()
+      const polygons = data.features.filter(
+        (f: Feature) => f.geometry.type === "Polygon"
+      )
+
+      if (polygons.length > 0) {
+        drawnGeometryRef.current = polygons[
+          polygons.length - 1
+        ] as Feature<Polygon>
+      }
+
+      if (drawEventHandlerRef.current) {
+        map.current.off("draw.create", drawEventHandlerRef.current)
+        map.current.off("draw.update", drawEventHandlerRef.current)
+        map.current.off("draw.delete", drawEventHandlerRef.current)
+      }
+
+      map.current.removeControl(
+        drawControl.current as unknown as maplibregl.IControl
+      )
+      drawControl.current = null
+    }, [])
+
+    const removeDrawControl = useCallback(() => {
+      if (!map.current || !drawControl.current) return
+
+      if (drawEventHandlerRef.current) {
+        map.current.off("draw.create", drawEventHandlerRef.current)
+        map.current.off("draw.update", drawEventHandlerRef.current)
+        map.current.off("draw.delete", drawEventHandlerRef.current)
+      }
+
+      drawControl.current.deleteAll()
+      map.current.removeControl(
+        drawControl.current as unknown as maplibregl.IControl
+      )
+      drawControl.current = null
+    }, [])
+
+    addDrawControlRef.current = addDrawControl
+    saveAndRemoveDrawControlRef.current = saveAndRemoveDrawControl
+
+    useEffect(() => {
+      if (!mapContainer.current || map.current) return
+
+      const mapOptions: maplibregl.MapOptions = {
+        container: mapContainer.current,
+        style:
+          initialLayerRef.current === "aerial"
+            ? getAerialStyle()
+            : getMapStyle(resolvedTheme),
+      }
+
+      if (initialBoundsRef.current) {
+        mapOptions.bounds = initialBoundsRef.current
+        mapOptions.fitBoundsOptions = { padding: 50, duration: 0 }
+      } else {
+        mapOptions.center = initialCenterRef.current
+        mapOptions.zoom = initialZoomRef.current
+      }
+
+      map.current = new maplibregl.Map(mapOptions)
+
+      map.current.addControl(new maplibregl.NavigationControl(), "top-right")
+      map.current.addControl(new maplibregl.FullscreenControl(), "top-right")
+      map.current.addControl(
+        new maplibregl.GeolocateControl({
+          positionOptions: {
+            enableHighAccuracy: true,
+          },
+          trackUserLocation: false,
+        }),
+        "top-right"
+      )
+
+      const styleSwitcher = new StyleSwitcherControl({
+        styles: mapStyles,
+        theme: "auto",
+        showLabels: true,
+        showImages: true,
+        activeStyleId: initialLayerRef.current,
+        onAfterStyleChange: (_from, to) => {
+          if (map.current) {
+            saveAndRemoveDrawControlRef.current?.()
+            const layerId = to.id as "osm" | "aerial"
+            const style =
+              layerId === "aerial"
+                ? getAerialStyle()
+                : getMapStyle(resolvedTheme)
+            map.current.setStyle(style)
+
+            setCurrentLayer(layerId)
+
+            if (onLayerChangeRef.current) {
+              onLayerChangeRef.current(layerId)
+            }
+
+            map.current.once("idle", () => {
+              if (map.current) {
+                updateAOILayer(
+                  map.current,
+                  aoisRef.current,
+                  showAOIsRef.current
+                )
+                updateScenesLayer(
+                  map.current,
+                  showScenesLayerRef.current ? scenesRef.current : [],
+                  showScenesRef.current && showScenesLayerRef.current
+                )
+              }
+              if (drawingEnabledRef.current && !drawControl.current) {
+                addDrawControlRef.current?.()
+              }
+            })
           }
+        },
+      })
+
+      map.current.addControl(styleSwitcher, "top-left")
+
+      map.current.on("load", () => {
+        if (map.current) {
+          if (onMapLoadRef.current) {
+            onMapLoadRef.current(map.current)
+          }
+          setupCombinedClickHandler(map.current, onFeaturesSelectedRef.current)
 
           map.current.once("idle", () => {
             if (map.current) {
@@ -617,22 +691,32 @@ const MapView = ({
                 showScenesRef.current && showScenesLayerRef.current
               )
             }
-            if (drawingEnabledRef.current && !drawControl.current) {
-              addDrawControlRef.current?.()
-            }
           })
         }
-      },
-    })
+      })
 
-    map.current.addControl(styleSwitcher, "top-left")
-
-    map.current.on("load", () => {
-      if (map.current) {
-        if (onMapLoadRef.current) {
-          onMapLoadRef.current(map.current)
+      map.current.on("moveend", () => {
+        if (map.current && onMapMoveRef.current) {
+          const center = map.current.getCenter()
+          const zoom = map.current.getZoom()
+          onMapMoveRef.current([center.lng, center.lat], zoom)
         }
-        setupCombinedClickHandler(map.current, onFeaturesSelectedRef.current)
+      })
+
+      return () => {
+        map.current?.remove()
+        map.current = null
+      }
+    }, [resolvedTheme])
+
+    useEffect(() => {
+      if (map.current && resolvedTheme) {
+        saveAndRemoveDrawControl()
+        const style =
+          currentLayer === "aerial"
+            ? getAerialStyle()
+            : getMapStyle(resolvedTheme)
+        map.current.setStyle(style)
 
         map.current.once("idle", () => {
           if (map.current) {
@@ -643,129 +727,94 @@ const MapView = ({
               showScenesRef.current && showScenesLayerRef.current
             )
           }
+          if (drawingEnabledRef.current && !drawControl.current) {
+            addDrawControl()
+          }
         })
       }
-    })
+    }, [resolvedTheme, currentLayer, addDrawControl, saveAndRemoveDrawControl])
 
-    map.current.on("moveend", () => {
-      if (map.current && onMapMoveRef.current) {
-        const center = map.current.getCenter()
-        const zoom = map.current.getZoom()
-        onMapMoveRef.current([center.lng, center.lat], zoom)
+    useEffect(() => {
+      if (!map.current) return
+
+      const update = () => {
+        updateAOILayer(map.current!, aois, showAOIs)
       }
-    })
 
-    return () => {
-      map.current?.remove()
-      map.current = null
-    }
-  }, [resolvedTheme])
-
-  useEffect(() => {
-    if (map.current && resolvedTheme) {
-      saveAndRemoveDrawControl()
-      const style =
-        currentLayer === "aerial"
-          ? getAerialStyle()
-          : getMapStyle(resolvedTheme)
-      map.current.setStyle(style)
-
-      map.current.once("idle", () => {
-        if (map.current) {
-          updateAOILayer(map.current, aoisRef.current, showAOIsRef.current)
-          updateScenesLayer(
-            map.current,
-            showScenesLayerRef.current ? scenesRef.current : [],
-            showScenesRef.current && showScenesLayerRef.current
-          )
-        }
-        if (drawingEnabledRef.current && !drawControl.current) {
-          addDrawControl()
-        }
-      })
-    }
-  }, [resolvedTheme, currentLayer, addDrawControl, saveAndRemoveDrawControl])
-
-  useEffect(() => {
-    if (!map.current) return
-
-    const update = () => {
-      updateAOILayer(map.current!, aois, showAOIs)
-    }
-
-    if (map.current.isStyleLoaded()) {
-      update()
-    } else {
-      map.current.once("idle", update)
-    }
-  }, [showAOIs, aois])
-
-  useEffect(() => {
-    if (!map.current) return
-
-    const update = () => {
-      updateScenesLayer(
-        map.current!,
-        showScenesLayer ? scenes : [],
-        showScenes && showScenesLayer
-      )
-    }
-
-    if (map.current.isStyleLoaded()) {
-      update()
-    } else {
-      map.current.once("idle", update)
-    }
-  }, [showScenes, scenes, showScenesLayer])
-
-  useEffect(() => {
-    if (!map.current) return
-
-    if (drawingEnabled) {
-      if (!drawControl.current) {
-        if (map.current.isStyleLoaded()) {
-          addDrawControl()
-        } else {
-          map.current.once("idle", () => {
-            if (drawingEnabled && !drawControl.current) {
-              addDrawControl()
-            }
-          })
-        }
+      if (map.current.isStyleLoaded()) {
+        update()
+      } else {
+        map.current.once("idle", update)
       }
-    } else {
-      removeDrawControl()
-    }
-  }, [drawingEnabled, addDrawControl, removeDrawControl])
+    }, [showAOIs, aois])
 
-  useEffect(() => {
-    if (drawnGeometry === null) {
-      drawnGeometryRef.current = null
-    }
-  }, [drawnGeometry])
+    useEffect(() => {
+      if (!map.current) return
 
-  return (
-    <Box position="relative" width="100%" height={height}>
-      <Box
-        ref={mapContainer}
-        className={className}
-        height="100%"
-        width="100%"
-        borderRadius="md"
-        overflow="hidden"
-      />
-      <MapControls
-        showAOIs={showAOIs}
-        showScenes={showScenes}
-        onToggleAOIs={setShowAOIs}
-        onToggleScenes={setShowScenes}
-        hideSceneControls={!showScenesLayer}
-        aois={aois}
-        scenes={scenes}
-      />
-    </Box>
-  )
-}
+      const update = () => {
+        updateScenesLayer(
+          map.current!,
+          showScenesLayer ? scenes : [],
+          showScenes && showScenesLayer
+        )
+      }
+
+      if (map.current.isStyleLoaded()) {
+        update()
+      } else {
+        map.current.once("idle", update)
+      }
+    }, [showScenes, scenes, showScenesLayer])
+
+    useEffect(() => {
+      if (!map.current) return
+
+      if (drawingEnabled) {
+        if (!drawControl.current) {
+          if (map.current.isStyleLoaded()) {
+            addDrawControl()
+          } else {
+            map.current.once("idle", () => {
+              if (drawingEnabled && !drawControl.current) {
+                addDrawControl()
+              }
+            })
+          }
+        }
+      } else {
+        removeDrawControl()
+      }
+    }, [drawingEnabled, addDrawControl, removeDrawControl])
+
+    useEffect(() => {
+      if (drawnGeometry === null) {
+        drawnGeometryRef.current = null
+      }
+    }, [drawnGeometry])
+
+    return (
+      <Box position="relative" width="100%" height={height}>
+        <Box
+          ref={mapContainer}
+          className={className}
+          height="100%"
+          width="100%"
+          borderRadius="md"
+          overflow="hidden"
+        />
+        <MapControls
+          showAOIs={showAOIs}
+          showScenes={showScenes}
+          onToggleAOIs={setShowAOIs}
+          onToggleScenes={setShowScenes}
+          hideSceneControls={!showScenesLayer}
+          aois={aois}
+          scenes={scenes}
+        />
+      </Box>
+    )
+  }
+)
 
 function getMapStyle(theme: string | undefined): maplibregl.StyleSpecification {
   const isDark = theme === "dark"

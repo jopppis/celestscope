@@ -2,7 +2,7 @@ import { Box, Container, Heading, HStack, VStack } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { createLazyFileRoute, useNavigate } from "@tanstack/react-router"
 import type { Feature, Polygon } from "geojson"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   MonitoringsService,
   type ScenePublicWithRelations,
@@ -10,7 +10,7 @@ import {
 } from "@/client"
 import InfoPanel from "@/components/Map/InfoPanel"
 import type { AOI, SelectedFeatures } from "@/components/Map/MapLayers"
-import MapView from "@/components/Map/MapView"
+import MapView, { type MapViewRef } from "@/components/Map/MapView"
 import CreateMonitoringWizard from "@/components/Monitorings/CreateMonitoringWizard"
 import MapFAB from "@/components/Monitorings/MapFAB"
 import { useMap } from "@/hooks/useMap"
@@ -25,6 +25,7 @@ function MapPage() {
   const { createMonitoring, zoom, lat, lng, layer } = Route.useSearch()
   const navigate = useNavigate()
   const { setMapInstance, fitBounds } = useMap()
+  const mapViewRef = useRef<MapViewRef>(null)
   const [wizardOpen, setWizardOpen] = useState(false)
   const [drawingEnabled, setDrawingEnabled] = useState(false)
   const [drawnGeometry, setDrawnGeometry] = useState<Feature<Polygon> | null>(
@@ -204,6 +205,7 @@ function MapPage() {
 
         <Box position="relative">
           <MapView
+            ref={mapViewRef}
             initialCenter={initialCenter}
             initialZoom={initialZoom}
             initialLayer={initialLayer}
@@ -240,6 +242,7 @@ function MapPage() {
         drawingFeature={drawingFeature}
         onDrawingModeChange={handleDrawingModeChange}
         onClose={handleWizardClose}
+        onFinalizeDrawing={() => mapViewRef.current?.finalizeDrawing()}
       />
     </Container>
   )

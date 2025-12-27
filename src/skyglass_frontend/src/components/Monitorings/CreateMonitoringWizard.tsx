@@ -76,6 +76,7 @@ interface CreateMonitoringWizardProps {
   drawingFeature: Feature<Polygon> | null
   onDrawingModeChange: (enabled: boolean) => void
   onClose: () => void
+  onFinalizeDrawing?: () => void
 }
 
 const STEPS = ["Basic Info", "Monitoring Type", "Draw AOI", "Review"]
@@ -99,6 +100,7 @@ const CreateMonitoringWizard = ({
   drawingFeature,
   onDrawingModeChange,
   onClose,
+  onFinalizeDrawing,
 }: CreateMonitoringWizardProps) => {
   const [currentStep, setCurrentStep] = useState(0)
   const [areaError, setAreaError] = useState<string | null>(null)
@@ -242,8 +244,17 @@ const CreateMonitoringWizard = ({
           )
         }
         return true
-      case 2:
-        return drawnGeometry !== null && !areaError && !errors.aoi_name
+      case 2: {
+        const hasValidGeometry = drawnGeometry !== null
+        const hasValidDrawing =
+          drawingFeature !== null &&
+          drawingFeature.geometry.coordinates[0]?.length >= 5
+        return (
+          (hasValidGeometry || hasValidDrawing) &&
+          !areaError &&
+          !errors.aoi_name
+        )
+      }
       case 3:
         return true
       default:
@@ -990,6 +1001,7 @@ const CreateMonitoringWizard = ({
           register={register}
           errors={errors}
           monitoringName={watch("name")}
+          onFinalizeDrawing={onFinalizeDrawing}
         />
       )}
     </>
@@ -1008,6 +1020,7 @@ interface DrawingModeCardProps {
   register: ReturnType<typeof useForm<WizardFormData>>["register"]
   errors: ReturnType<typeof useForm<WizardFormData>>["formState"]["errors"]
   monitoringName: string
+  onFinalizeDrawing?: () => void
 }
 
 const DrawingModeCard = ({
@@ -1022,8 +1035,14 @@ const DrawingModeCard = ({
   register,
   errors,
   monitoringName,
+  onFinalizeDrawing,
 }: DrawingModeCardProps) => {
   const [isExpanded, setIsExpanded] = useState(true)
+
+  const handleNext = () => {
+    onFinalizeDrawing?.()
+    onContinue()
+  }
 
   if (!isExpanded) {
     return (
@@ -1055,7 +1074,7 @@ const DrawingModeCard = ({
           <Button
             size="sm"
             colorPalette="blue"
-            onClick={onContinue}
+            onClick={handleNext}
             disabled={!canContinue}
           >
             Next
@@ -1104,7 +1123,7 @@ const DrawingModeCard = ({
           </HStack>
         </HStack>
 
-        <DrawingInstructions />
+        <DrawingInstructions buttonLabel="Next button" />
 
         <Field
           invalid={!!errors.aoi_name}
@@ -1139,7 +1158,7 @@ const DrawingModeCard = ({
           <Button
             size="sm"
             colorPalette="blue"
-            onClick={onContinue}
+            onClick={handleNext}
             disabled={!canContinue}
           >
             Next
