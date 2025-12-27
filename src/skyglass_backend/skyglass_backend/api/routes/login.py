@@ -123,14 +123,20 @@ def recover_password(email: str, session: SessionDep) -> Message:
 
 
 @router.post("/reset-password/")
-def reset_password(session: SessionDep, body: NewPassword) -> Message:
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def reset_password(
+    request: Request, session: SessionDep, body: NewPassword
+) -> Message:
     """Reset user password using a valid reset token.
 
     Validates the password reset token and updates the user's password. The token
     must be valid and not expired. Returns generic error for invalid token, non-existent
     user, or inactive user to prevent enumeration.
 
+    Rate limited to prevent token brute force.
+
     Args:
+        request: FastAPI request object.
         session: Database session dependency.
         body: NewPassword object containing reset token and new password.
 
@@ -139,6 +145,7 @@ def reset_password(session: SessionDep, body: NewPassword) -> Message:
 
     Raises:
         HTTPException: 400 if token is invalid, user doesn't exist, or user is inactive.
+        HTTPException: 429 if rate limit is exceeded.
     """
     email = utils.token.verify_password_reset_token(token=body.token)
     if not email:
