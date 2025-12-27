@@ -1,6 +1,40 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
+  "extends": ["config:recommended"],
+  "packageRules": [
+    {
+      "description": "Group all patch updates by default",
+      "matchUpdateTypes": ["patch"],
+      "groupName": "other patch updates"
+    },
+    {
+      "description": "Group frontend patch updates",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "frontend patch updates"
+    },
+    {
+      "description": "Group backend patch updates",
+      "matchManagers": ["pep621", "uv"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "backend patch updates"
+    },
+    {
+      "description": "Group all minor updates by default",
+      "matchUpdateTypes": ["minor"],
+      "groupName": "other minor updates"
+    },
+    {
+      "description": "Group frontend minor updates",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor"],
+      "groupName": "frontend minor updates"
+    },
+    {
+      "description": "Group backend minor updates",
+      "matchManagers": ["pep621", "uv"],
+      "matchUpdateTypes": ["minor"],
+      "groupName": "backend minor updates"
+    }
   ]
 }
