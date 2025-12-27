@@ -340,6 +340,23 @@ def test_register_user_already_exists_returns_same_message(client: TestClient) -
     assert r.json()["message"] == "Please check your email to verify your account"
 
 
+def test_signup_rate_limit_exceeded(client: TestClient) -> None:
+    """Test rate limiting on signup endpoint."""
+    for i in range(6):
+        data = {
+            "email": f"test{i}@example.com",
+            "password": "testpassword123",
+            "full_name": "Test User",
+        }
+        r = client.post(f"{settings.API_V1_STR}/users/signup", json=data)
+        if i < 5:
+            assert r.status_code == 200, f"Request {i + 1} failed with {r.status_code}"
+        else:
+            assert r.status_code == 429, (
+                f"Expected 429 on request {i + 1}, got {r.status_code}"
+            )
+
+
 def test_update_user(
     client: TestClient, superuser_token_headers: dict[str, str], db_session: Session
 ) -> None:

@@ -335,14 +335,14 @@ async def register_user(
     existing_user = db.user.get_user_by_email(session=session, email=user_in.email)
     if existing_user:
         if settings.emails_enabled:
-            email_data = utils.email.generate_reset_password_email(
+            token = utils.token.generate_password_reset_token(existing_user.email)
+            email_data = utils.email.generate_account_already_exists_email(
                 email_to=existing_user.email,
-                email=existing_user.email,
-                token=utils.token.generate_password_reset_token(existing_user.email),
+                token=token,
             )
             utils.email.send_email(
                 email_to=existing_user.email,
-                subject=f"{settings.PROJECT_NAME} - Account already exists",
+                subject=email_data.subject,
                 html_content=email_data.html_content,
             )
             logger.info(f"Account exists email sent to {existing_user.email}")

@@ -146,6 +146,22 @@ def generate_email_verification_email(email_to: str, token: str) -> EmailData:
     return EmailData(html_content=html_content, subject=subject)
 
 
+def generate_account_already_exists_email(email_to: str, token: str) -> EmailData:
+    """Generate an email for when signup is attempted with an existing email."""
+    project_name = settings.PROJECT_NAME
+    subject = f"{project_name} - Account already exists"
+    link = f"{settings.FRONTEND_HOST}/reset-password?token={token}"
+    html_content = render_email_template(
+        template_name="account_already_exists.html",
+        context={
+            "project_name": settings.PROJECT_NAME,
+            "valid_hours": settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS,
+            "link": link,
+        },
+    )
+    return EmailData(html_content=html_content, subject=subject)
+
+
 def generate_new_account_email(
     email_to: str, username: str, password: str
 ) -> EmailData:

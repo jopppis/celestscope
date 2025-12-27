@@ -294,3 +294,52 @@ def test_resend_verification_email_user_not_found(client: TestClient) -> None:
     )
     assert r.status_code == 200
     assert "verification email" in r.json()["message"].lower()
+
+
+def test_verify_email_rate_limit_exceeded(client: TestClient) -> None:
+    """Test rate limiting on verify-email endpoint."""
+    for i in range(6):
+        r = client.post(f"{settings.API_V1_STR}/verify-email/invalid-token")
+        if i < 5:
+            assert r.status_code == 400, f"Request {i + 1} failed with {r.status_code}"
+        else:
+            assert r.status_code == 429, (
+                f"Expected 429 on request {i + 1}, got {r.status_code}"
+            )
+
+
+def test_password_recovery_rate_limit_exceeded(client: TestClient) -> None:
+    """Test rate limiting on password-recovery endpoint."""
+    for i in range(6):
+        r = client.post(f"{settings.API_V1_STR}/password-recovery/test@example.com")
+        if i < 5:
+            assert r.status_code == 200, f"Request {i + 1} failed with {r.status_code}"
+        else:
+            assert r.status_code == 429, (
+                f"Expected 429 on request {i + 1}, got {r.status_code}"
+            )
+
+
+def test_reset_password_rate_limit_exceeded(client: TestClient) -> None:
+    """Test rate limiting on reset-password endpoint."""
+    data = {"new_password": "newpassword123", "token": "invalid"}
+    for i in range(6):
+        r = client.post(f"{settings.API_V1_STR}/reset-password/", json=data)
+        if i < 5:
+            assert r.status_code == 400, f"Request {i + 1} failed with {r.status_code}"
+        else:
+            assert r.status_code == 429, (
+                f"Expected 429 on request {i + 1}, got {r.status_code}"
+            )
+
+
+def test_resend_verification_rate_limit_exceeded(client: TestClient) -> None:
+    """Test rate limiting on resend-verification endpoint."""
+    for i in range(6):
+        r = client.post(f"{settings.API_V1_STR}/resend-verification/test@example.com")
+        if i < 5:
+            assert r.status_code == 200, f"Request {i + 1} failed with {r.status_code}"
+        else:
+            assert r.status_code == 429, (
+                f"Expected 429 on request {i + 1}, got {r.status_code}"
+            )
