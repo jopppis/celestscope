@@ -11,6 +11,8 @@
 // Import Routes
 
 import { Route as rootRoute } from './routes/__root'
+import { Route as VerifyEmailSentImport } from './routes/verify-email-sent'
+import { Route as VerifyEmailImport } from './routes/verify-email'
 import { Route as UnsubscribeImport } from './routes/unsubscribe'
 import { Route as SignupImport } from './routes/signup'
 import { Route as ResetPasswordImport } from './routes/reset-password'
@@ -31,6 +33,16 @@ import { Route as DashboardScenesIdImport } from './routes/dashboard/scenes/$id'
 import { Route as DashboardMonitoringsIdImport } from './routes/dashboard/monitorings/$id'
 
 // Create/Update Routes
+
+const VerifyEmailSentRoute = VerifyEmailSentImport.update({
+  path: '/verify-email-sent',
+  getParentRoute: () => rootRoute,
+} as any)
+
+const VerifyEmailRoute = VerifyEmailImport.update({
+  path: '/verify-email',
+  getParentRoute: () => rootRoute,
+} as any)
 
 const UnsubscribeRoute = UnsubscribeImport.update({
   path: '/unsubscribe',
@@ -162,6 +174,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnsubscribeImport
       parentRoute: typeof rootRoute
     }
+    '/verify-email': {
+      preLoaderRoute: typeof VerifyEmailImport
+      parentRoute: typeof rootRoute
+    }
+    '/verify-email-sent': {
+      preLoaderRoute: typeof VerifyEmailSentImport
+      parentRoute: typeof rootRoute
+    }
     '/dashboard/admin': {
       preLoaderRoute: typeof DashboardAdminImport
       parentRoute: typeof DashboardImport
@@ -227,6 +247,8 @@ export const routeTree = rootRoute.addChildren([
   ResetPasswordRoute,
   SignupRoute,
   UnsubscribeRoute,
+  VerifyEmailRoute,
+  VerifyEmailSentRoute,
 ])
 
 /* prettier-ignore-end */

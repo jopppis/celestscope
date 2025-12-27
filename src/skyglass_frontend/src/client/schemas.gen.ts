@@ -1970,6 +1970,11 @@ export const UserCreateSchema = {
             title: 'Is Active',
             default: true
         },
+        is_verified: {
+            type: 'boolean',
+            title: 'Is Verified',
+            default: false
+        },
         role: {
             '$ref': '#/components/schemas/UserRole',
             default: 'FREE'
@@ -2127,6 +2132,11 @@ export const UserPublicSchema = {
             title: 'Is Active',
             default: true
         },
+        is_verified: {
+            type: 'boolean',
+            title: 'Is Verified',
+            default: false
+        },
         role: {
             '$ref': '#/components/schemas/UserRole',
             default: 'FREE'
@@ -2262,6 +2272,11 @@ export const UserUpdateSchema = {
             type: 'boolean',
             title: 'Is Active',
             default: true
+        },
+        is_verified: {
+            type: 'boolean',
+            title: 'Is Verified',
+            default: false
         },
         role: {
             '$ref': '#/components/schemas/UserRole',

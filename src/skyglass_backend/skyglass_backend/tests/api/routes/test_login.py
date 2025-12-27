@@ -11,7 +11,10 @@ from skyglass_backend.db.user import create_user
 from skyglass_backend.models.user import UserCreate, UserRole
 from skyglass_backend.tests.testing_utils.user import user_authentication_headers
 from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
-from skyglass_backend.utils.token import generate_password_reset_token
+from skyglass_backend.utils.token import (
+    generate_email_verification_token,
+    generate_password_reset_token,
+)
 
 
 def test_get_access_token(client: TestClient) -> None:
@@ -48,30 +51,47 @@ def test_use_access_token(
 
 
 def test_recovery_password(
-    client: TestClient, normal_user_token_headers: dict[str, str]
+    client: TestClient, normal_user_token_headers: dict[str, str], db_session: Session
 ) -> None:
+    """Test password recovery sends email for existing user."""
+    email = random_email()
+    password = random_lower_string()
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=True,
+        role=UserRole.FREE,
+    )
+    create_user(session=db_session, user_create=user_create)
+
     with (
         patch("skyglass_backend.core.config.settings.SMTP_HOST", "smtp.example.com"),
         patch("skyglass_backend.core.config.settings.SMTP_USER", "admin@example.com"),
     ):
-        email = "test@example.com"
         r = client.post(
             f"{settings.API_V1_STR}/password-recovery/{email}",
             headers=normal_user_token_headers,
         )
         assert r.status_code == 200
-        assert r.json() == {"message": "Password recovery email sent"}
+        assert r.json() == {
+            "message": "If an account exists, a password recovery email has been sent"
+        }
 
 
-def test_recovery_password_user_not_exits(
+def test_recovery_password_user_not_exists_returns_same_message(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
-    email = "jVgQr@example.com"
+    """Non-existent users get same response to prevent email enumeration."""
+    email = "nonexistent@example.com"
     r = client.post(
         f"{settings.API_V1_STR}/password-recovery/{email}",
         headers=normal_user_token_headers,
     )
-    assert r.status_code == 404
+    assert r.status_code == 200
+    assert r.json() == {
+        "message": "If an account exists, a password recovery email has been sent"
+    }
 
 
 def test_reset_password(client: TestClient, db_session: Session) -> None:
@@ -84,6 +104,7 @@ def test_reset_password(client: TestClient, db_session: Session) -> None:
         full_name="Test User",
         password=password,
         is_active=True,
+        is_verified=True,
         role=UserRole.FREE,
     )
     user = create_user(session=db_session, user_create=user_create)
@@ -117,7 +138,7 @@ def test_reset_password_invalid_token(
 
     assert "detail" in response
     assert r.status_code == 400
-    assert response["detail"] == "Invalid token"
+    assert response["detail"] == "Invalid or expired token"
 
 
 def test_login_with_rate_limiting_enabled(client: TestClient) -> None:
@@ -146,3 +167,179 @@ def test_login_rate_limit_exceeded(client: TestClient) -> None:
             )
             response_data = r.json()
             assert "error" in response_data
+
+
+def test_login_unverified_user(client: TestClient, db_session: Session) -> None:
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=False,
+        role=UserRole.FREE,
+    )
+    create_user(session=db_session, user_create=user_create)
+
+    login_data = {"username": email, "password": password}
+    r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    assert r.status_code == 400
+    assert r.json()["detail"] == "Email not verified"
+
+
+def test_verify_email(client: TestClient, db_session: Session) -> None:
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=False,
+        role=UserRole.FREE,
+    )
+    user = create_user(session=db_session, user_create=user_create)
+    assert user.is_verified is False
+
+    token = generate_email_verification_token(email=email)
+    r = client.post(f"{settings.API_V1_STR}/verify-email/{token}")
+    assert r.status_code == 200
+    assert r.json()["message"] == "Email verified successfully"
+
+    db_session.refresh(user)
+    assert user.is_verified is True
+
+
+def test_verify_email_already_verified(client: TestClient, db_session: Session) -> None:
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=True,
+        role=UserRole.FREE,
+    )
+    create_user(session=db_session, user_create=user_create)
+
+    token = generate_email_verification_token(email=email)
+    r = client.post(f"{settings.API_V1_STR}/verify-email/{token}")
+    assert r.status_code == 200
+    assert r.json()["message"] == "Email already verified"
+
+
+def test_verify_email_invalid_token(client: TestClient) -> None:
+    r = client.post(f"{settings.API_V1_STR}/verify-email/invalid-token")
+    assert r.status_code == 400
+    assert r.json()["detail"] == "Invalid or expired token"
+
+
+def test_verify_email_user_not_found(client: TestClient) -> None:
+    """Non-existent users get same error as invalid token to prevent enumeration."""
+    token = generate_email_verification_token(email="nonexistent@example.com")
+    r = client.post(f"{settings.API_V1_STR}/verify-email/{token}")
+    assert r.status_code == 400
+    assert r.json()["detail"] == "Invalid or expired token"
+
+
+def test_resend_verification_email(client: TestClient, db_session: Session) -> None:
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=False,
+        role=UserRole.FREE,
+    )
+    create_user(session=db_session, user_create=user_create)
+
+    with (
+        patch("skyglass_backend.core.config.settings.SMTP_HOST", "smtp.example.com"),
+        patch("skyglass_backend.core.config.settings.SMTP_USER", "admin@example.com"),
+    ):
+        r = client.post(f"{settings.API_V1_STR}/resend-verification/{email}")
+        assert r.status_code == 200
+        assert "verification email" in r.json()["message"].lower()
+
+
+def test_resend_verification_email_already_verified(
+    client: TestClient, db_session: Session
+) -> None:
+    """Already verified users get same response to prevent enumeration."""
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=True,
+        role=UserRole.FREE,
+    )
+    create_user(session=db_session, user_create=user_create)
+
+    r = client.post(f"{settings.API_V1_STR}/resend-verification/{email}")
+    assert r.status_code == 200
+    assert "verification email" in r.json()["message"].lower()
+
+
+def test_resend_verification_email_user_not_found(client: TestClient) -> None:
+    """Non-existent users get same response to prevent enumeration."""
+    r = client.post(
+        f"{settings.API_V1_STR}/resend-verification/nonexistent@example.com"
+    )
+    assert r.status_code == 200
+    assert "verification email" in r.json()["message"].lower()
+
+
+def test_verify_email_rate_limit_exceeded(client: TestClient) -> None:
+    """Test rate limiting on verify-email endpoint."""
+    for i in range(6):
+        r = client.post(f"{settings.API_V1_STR}/verify-email/invalid-token")
+        if i < 5:
+            assert r.status_code == 400, f"Request {i + 1} failed with {r.status_code}"
+        else:
+            assert r.status_code == 429, (
+                f"Expected 429 on request {i + 1}, got {r.status_code}"
+            )
+
+
+def test_password_recovery_rate_limit_exceeded(client: TestClient) -> None:
+    """Test rate limiting on password-recovery endpoint."""
+    for i in range(6):
+        r = client.post(f"{settings.API_V1_STR}/password-recovery/test@example.com")
+        if i < 5:
+            assert r.status_code == 200, f"Request {i + 1} failed with {r.status_code}"
+        else:
+            assert r.status_code == 429, (
+                f"Expected 429 on request {i + 1}, got {r.status_code}"
+            )
+
+
+def test_reset_password_rate_limit_exceeded(client: TestClient) -> None:
+    """Test rate limiting on reset-password endpoint."""
+    data = {"new_password": "newpassword123", "token": "invalid"}
+    for i in range(6):
+        r = client.post(f"{settings.API_V1_STR}/reset-password/", json=data)
+        if i < 5:
+            assert r.status_code == 400, f"Request {i + 1} failed with {r.status_code}"
+        else:
+            assert r.status_code == 429, (
+                f"Expected 429 on request {i + 1}, got {r.status_code}"
+            )
+
+
+def test_resend_verification_rate_limit_exceeded(client: TestClient) -> None:
+    """Test rate limiting on resend-verification endpoint."""
+    for i in range(6):
+        r = client.post(f"{settings.API_V1_STR}/resend-verification/test@example.com")
+        if i < 5:
+            assert r.status_code == 200, f"Request {i + 1} failed with {r.status_code}"
+        else:
+            assert r.status_code == 429, (
+                f"Expected 429 on request {i + 1}, got {r.status_code}"
+            )
