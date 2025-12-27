@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import col, delete, func, select
 
 from skyglass_backend import db
@@ -16,6 +16,7 @@ from skyglass_backend.api.deps import (
     get_current_active_superuser,
 )
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.limiter import limiter
 from skyglass_backend.core.security import get_password_hash, verify_password
 from skyglass_backend.models import (
     Interpretation,
@@ -97,8 +98,13 @@ def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
 
 
 @router.patch("/me", response_model=UserPublic)
-def update_user_me(
-    *, session: SessionDep, user_in: UserUpdateMe, current_user: CurrentUser
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def update_user_me(
+    request: Request,
+    *,
+    session: SessionDep,
+    user_in: UserUpdateMe,
+    current_user: CurrentUser,
 ) -> Any:
     """Update own user."""
     if user_in.email:
