@@ -200,14 +200,18 @@ def recover_password_html_content(email: str, session: SessionDep) -> HTMLRespon
 
 
 @router.post("/verify-email/{token}")
-def verify_email(token: str, session: SessionDep) -> Message:
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def verify_email(request: Request, token: str, session: SessionDep) -> Message:
     """Verify user email using a verification token.
 
     Validates the email verification token and marks the user's email as verified.
     The token must be valid and not expired. Returns generic error for invalid token
     or non-existent user to prevent enumeration.
 
+    Rate limited to prevent token brute forcing.
+
     Args:
+        request: FastAPI request object.
         token: Email verification token from verification link.
         session: Database session dependency.
 
@@ -216,6 +220,7 @@ def verify_email(token: str, session: SessionDep) -> Message:
 
     Raises:
         HTTPException: 400 if token is invalid or user doesn't exist.
+        HTTPException: 429 if rate limit is exceeded.
     """
     email = utils.token.verify_email_verification_token(token=token)
     if not email:
