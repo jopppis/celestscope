@@ -244,12 +244,13 @@ def test_resend_verification_email(client: TestClient, db_session: Session) -> N
     ):
         r = client.post(f"{settings.API_V1_STR}/resend-verification/{email}")
         assert r.status_code == 200
-        assert r.json()["message"] == "Verification email sent"
+        assert "verification email" in r.json()["message"].lower()
 
 
 def test_resend_verification_email_already_verified(
     client: TestClient, db_session: Session
 ) -> None:
+    """Already verified users get same response to prevent enumeration."""
     email = random_email()
     password = random_lower_string()
 
@@ -263,12 +264,14 @@ def test_resend_verification_email_already_verified(
     create_user(session=db_session, user_create=user_create)
 
     r = client.post(f"{settings.API_V1_STR}/resend-verification/{email}")
-    assert r.status_code == 400
-    assert r.json()["detail"] == "Email is already verified"
+    assert r.status_code == 200
+    assert "verification email" in r.json()["message"].lower()
 
 
 def test_resend_verification_email_user_not_found(client: TestClient) -> None:
+    """Non-existent users get same response to prevent enumeration."""
     r = client.post(
         f"{settings.API_V1_STR}/resend-verification/nonexistent@example.com"
     )
-    assert r.status_code == 404
+    assert r.status_code == 200
+    assert "verification email" in r.json()["message"].lower()

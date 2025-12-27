@@ -255,35 +255,30 @@ async def resend_verification_email(
     Generates a new verification token and sends it to the user's email address.
     Rate limited to prevent abuse.
 
+    Returns same message regardless of whether user exists or is verified to
+    prevent email enumeration.
+
     Args:
         request: FastAPI request object.
         email: Email address to resend verification to.
         session: Database session dependency.
 
     Returns:
-        Message: Confirmation that verification email was sent.
+        Message: Generic confirmation message (same for all cases).
 
     Raises:
-        HTTPException: 404 if user with email does not exist.
-        HTTPException: 400 if user is already verified.
         HTTPException: 429 if rate limit is exceeded.
     """
     user = db.user.get_user_by_email(session=session, email=email)
-    if not user:
-        raise HTTPException(
-            status_code=404,
-            detail="The user with this email does not exist in the system.",
+    if user and not user.is_verified:
+        token = utils.token.generate_email_verification_token(email=email)
+        email_data = utils.email.generate_email_verification_email(
+            email_to=email, token=token
         )
-    if user.is_verified:
-        raise HTTPException(status_code=400, detail="Email is already verified")
-    token = utils.token.generate_email_verification_token(email=email)
-    email_data = utils.email.generate_email_verification_email(
-        email_to=email, token=token
-    )
-    utils.email.send_email(
-        email_to=email,
-        subject=email_data.subject,
-        html_content=email_data.html_content,
-    )
-    logger.info(f"Verification email resent to {email}")
-    return Message(message="Verification email sent")
+        utils.email.send_email(
+            email_to=email,
+            subject=email_data.subject,
+            html_content=email_data.html_content,
+        )
+        logger.info(f"Verification email resent to {email}")
+    return Message(message="If an account exists, a verification email has been sent")
