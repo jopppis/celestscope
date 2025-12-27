@@ -53,7 +53,7 @@ jobs:
           echo >> coverage-badge.svg
         working-directory: src/skyglass_backend
       - name: Upload coverage badge artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: coverage-badge
           path: src/skyglass_backend/coverage-badge.svg
@@ -68,7 +68,7 @@ jobs:
           git diff --staged --quiet || git commit -m "Update coverage badge [skip ci]"
           git push
       - name: Store coverage files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: coverage-html
           path: src/skyglass_backend/htmlcov
