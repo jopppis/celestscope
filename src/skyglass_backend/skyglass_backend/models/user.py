@@ -39,6 +39,7 @@ class UserBase(SQLModel):
 
     email: EmailStr = Field(unique=True, index=True, max_length=255)
     is_active: bool = True
+    is_verified: bool = False
     role: UserRole = Field(default=UserRole.FREE)
     full_name: str | None = Field(default=None, max_length=255)
     email_notifications_enabled: bool = Field(default=True)

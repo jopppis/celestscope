@@ -11,7 +11,10 @@ from skyglass_backend.db.user import create_user
 from skyglass_backend.models.user import UserCreate, UserRole
 from skyglass_backend.tests.testing_utils.user import user_authentication_headers
 from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
-from skyglass_backend.utils.token import generate_password_reset_token
+from skyglass_backend.utils.token import (
+    generate_email_verification_token,
+    generate_password_reset_token,
+)
 
 
 def test_get_access_token(client: TestClient) -> None:
@@ -84,6 +87,7 @@ def test_reset_password(client: TestClient, db_session: Session) -> None:
         full_name="Test User",
         password=password,
         is_active=True,
+        is_verified=True,
         role=UserRole.FREE,
     )
     user = create_user(session=db_session, user_create=user_create)
@@ -146,3 +150,125 @@ def test_login_rate_limit_exceeded(client: TestClient) -> None:
             )
             response_data = r.json()
             assert "error" in response_data
+
+
+def test_login_unverified_user(client: TestClient, db_session: Session) -> None:
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=False,
+        role=UserRole.FREE,
+    )
+    create_user(session=db_session, user_create=user_create)
+
+    login_data = {"username": email, "password": password}
+    r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    assert r.status_code == 400
+    assert r.json()["detail"] == "Email not verified"
+
+
+def test_verify_email(client: TestClient, db_session: Session) -> None:
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=False,
+        role=UserRole.FREE,
+    )
+    user = create_user(session=db_session, user_create=user_create)
+    assert user.is_verified is False
+
+    token = generate_email_verification_token(email=email)
+    r = client.post(f"{settings.API_V1_STR}/verify-email/{token}")
+    assert r.status_code == 200
+    assert r.json()["message"] == "Email verified successfully"
+
+    db_session.refresh(user)
+    assert user.is_verified is True
+
+
+def test_verify_email_already_verified(client: TestClient, db_session: Session) -> None:
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=True,
+        role=UserRole.FREE,
+    )
+    create_user(session=db_session, user_create=user_create)
+
+    token = generate_email_verification_token(email=email)
+    r = client.post(f"{settings.API_V1_STR}/verify-email/{token}")
+    assert r.status_code == 200
+    assert r.json()["message"] == "Email already verified"
+
+
+def test_verify_email_invalid_token(client: TestClient) -> None:
+    r = client.post(f"{settings.API_V1_STR}/verify-email/invalid-token")
+    assert r.status_code == 400
+    assert r.json()["detail"] == "Invalid or expired token"
+
+
+def test_verify_email_user_not_found(client: TestClient) -> None:
+    token = generate_email_verification_token(email="nonexistent@example.com")
+    r = client.post(f"{settings.API_V1_STR}/verify-email/{token}")
+    assert r.status_code == 404
+
+
+def test_resend_verification_email(client: TestClient, db_session: Session) -> None:
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=False,
+        role=UserRole.FREE,
+    )
+    create_user(session=db_session, user_create=user_create)
+
+    with (
+        patch("skyglass_backend.core.config.settings.SMTP_HOST", "smtp.example.com"),
+        patch("skyglass_backend.core.config.settings.SMTP_USER", "admin@example.com"),
+    ):
+        r = client.post(f"{settings.API_V1_STR}/resend-verification/{email}")
+        assert r.status_code == 200
+        assert r.json()["message"] == "Verification email sent"
+
+
+def test_resend_verification_email_already_verified(
+    client: TestClient, db_session: Session
+) -> None:
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=True,
+        role=UserRole.FREE,
+    )
+    create_user(session=db_session, user_create=user_create)
+
+    r = client.post(f"{settings.API_V1_STR}/resend-verification/{email}")
+    assert r.status_code == 400
+    assert r.json()["detail"] == "Email is already verified"
+
+
+def test_resend_verification_email_user_not_found(client: TestClient) -> None:
+    r = client.post(
+        f"{settings.API_V1_STR}/resend-verification/nonexistent@example.com"
+    )
+    assert r.status_code == 404

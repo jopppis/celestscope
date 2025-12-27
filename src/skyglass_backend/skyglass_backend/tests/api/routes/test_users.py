@@ -98,7 +98,7 @@ def test_get_existing_user_current_user(
 ) -> None:
     username = random_email()
     password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
+    user_in = UserCreate(email=username, password=password, is_verified=True)
     user = db.user.create_user(session=db_session, user_create=user_in)
     user_id = user.id
 
@@ -314,12 +314,14 @@ def test_register_user(client: TestClient, db_session: Session) -> None:
     created_user = r.json()
     assert created_user["email"] == username
     assert created_user["full_name"] == full_name
+    assert created_user["is_verified"] == False
 
     user_query = select(User).where(User.email == username)
     user_db = db_session.exec(user_query).first()
     assert user_db
     assert user_db.email == username
     assert user_db.full_name == full_name
+    assert user_db.is_verified is False
     assert verify_password(password, user_db.hashed_password)
 
 
@@ -404,7 +406,7 @@ def test_update_user_email_exists(
 def test_delete_user_me(client: TestClient, db_session: Session) -> None:
     username = random_email()
     password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
+    user_in = UserCreate(email=username, password=password, is_verified=True)
     user = db.user.create_user(session=db_session, user_create=user_in)
     user_id = user.id
 

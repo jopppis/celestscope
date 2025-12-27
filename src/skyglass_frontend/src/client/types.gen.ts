@@ -531,6 +531,7 @@ export type UpdatePassword = {
 export type UserCreate = {
     email: string;
     is_active?: boolean;
+    is_verified?: boolean;
     role?: UserRole;
     full_name?: (string | null);
     email_notifications_enabled?: boolean;
@@ -574,6 +575,7 @@ export type UserPreferencesUpdate = {
 export type UserPublic = {
     email: string;
     is_active?: boolean;
+    is_verified?: boolean;
     role?: UserRole;
     full_name?: (string | null);
     email_notifications_enabled?: boolean;
@@ -622,6 +624,7 @@ export type UserStats = {
 export type UserUpdate = {
     email?: (string | null);
     is_active?: boolean;
+    is_verified?: boolean;
     role?: UserRole;
     full_name?: (string | null);
     email_notifications_enabled?: boolean;
@@ -812,6 +815,18 @@ export type LoginRecoverPasswordHtmlContentData = {
 };
 
 export type LoginRecoverPasswordHtmlContentResponse = (string);
+
+export type LoginVerifyEmailData = {
+    token: string;
+};
+
+export type LoginVerifyEmailResponse = (Message);
+
+export type LoginResendVerificationEmailData = {
+    email: string;
+};
+
+export type LoginResendVerificationEmailResponse = (Message);
 
 export type MonitoringsCreateMonitoringData = {
     requestBody: MonitoringCreate;

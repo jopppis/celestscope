@@ -309,14 +309,15 @@ def register_user(session: SessionDep, user_in: UserRegister) -> Any:
     """Register a new user account (public endpoint, no authentication required).
 
     Creates a new user with the FREE tier by default. Email must be unique and
-    password must meet security requirements.
+    password must meet security requirements. A verification email is sent to
+    the user's email address.
 
     Args:
         session: Database session dependency.
         user_in: User registration data (email, password, full_name).
 
     Returns:
-        UserPublic: Created user profile.
+        UserPublic: Created user profile (is_verified=False until email verified).
 
     Raises:
         HTTPException: 400 if user with this email already exists.
@@ -328,7 +329,19 @@ def register_user(session: SessionDep, user_in: UserRegister) -> Any:
             detail="The user with this email already exists in the system",
         )
     user_create = UserCreate.model_validate(user_in)
-    return db.user.create_user(session=session, user_create=user_create)
+    user = db.user.create_user(session=session, user_create=user_create)
+    if settings.emails_enabled:
+        token = utils.token.generate_email_verification_token(email=user.email)
+        email_data = utils.email.generate_email_verification_email(
+            email_to=user.email, token=token
+        )
+        utils.email.send_email(
+            email_to=user.email,
+            subject=email_data.subject,
+            html_content=email_data.html_content,
+        )
+        logger.info(f"Verification email sent to {user.email}")
+    return user
 
 
 @router.get("/{user_id}", response_model=UserPublic)

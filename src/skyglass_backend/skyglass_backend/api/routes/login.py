@@ -61,6 +61,9 @@ async def login_access_token(
     if not user.is_active:
         logger.warning(f"Login attempt for inactive user: {user.id}")
         raise HTTPException(status_code=400, detail="Inactive user")
+    if not user.is_verified:
+        logger.warning(f"Login attempt for unverified user: {user.id}")
+        raise HTTPException(status_code=400, detail="Email not verified")
     logger.info(f"User logged in successfully (user_id={user.id})")
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     return Token(
@@ -202,3 +205,85 @@ def recover_password_html_content(email: str, session: SessionDep) -> HTMLRespon
     return HTMLResponse(
         content=email_data.html_content, headers={"subject:": email_data.subject}
     )
+
+
+@router.post("/verify-email/{token}")
+def verify_email(token: str, session: SessionDep) -> Message:
+    """Verify user email using a verification token.
+
+    Validates the email verification token and marks the user's email as verified.
+    The token must be valid and not expired.
+
+    Args:
+        token: Email verification token from verification link.
+        session: Database session dependency.
+
+    Returns:
+        Message: Confirmation that email was verified successfully.
+
+    Raises:
+        HTTPException: 400 if token is invalid.
+        HTTPException: 404 if user with email does not exist.
+    """
+    email = utils.token.verify_email_verification_token(token=token)
+    if not email:
+        logger.warning("Email verification attempt with invalid token")
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
+    user = db.user.get_user_by_email(session=session, email=email)
+    if not user:
+        logger.warning(f"Email verification attempt for non-existent email: {email}")
+        raise HTTPException(
+            status_code=404,
+            detail="The user with this email does not exist in the system.",
+        )
+    if user.is_verified:
+        return Message(message="Email already verified")
+    user.is_verified = True
+    session.add(user)
+    session.commit()
+    logger.info(f"Email verified for user {user.id}")
+    return Message(message="Email verified successfully")
+
+
+@router.post("/resend-verification/{email}")
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def resend_verification_email(
+    request: Request, email: str, session: SessionDep
+) -> Message:
+    """Resend verification email to user.
+
+    Generates a new verification token and sends it to the user's email address.
+    Rate limited to prevent abuse.
+
+    Args:
+        request: FastAPI request object.
+        email: Email address to resend verification to.
+        session: Database session dependency.
+
+    Returns:
+        Message: Confirmation that verification email was sent.
+
+    Raises:
+        HTTPException: 404 if user with email does not exist.
+        HTTPException: 400 if user is already verified.
+        HTTPException: 429 if rate limit is exceeded.
+    """
+    user = db.user.get_user_by_email(session=session, email=email)
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail="The user with this email does not exist in the system.",
+        )
+    if user.is_verified:
+        raise HTTPException(status_code=400, detail="Email is already verified")
+    token = utils.token.generate_email_verification_token(email=email)
+    email_data = utils.email.generate_email_verification_email(
+        email_to=email, token=token
+    )
+    utils.email.send_email(
+        email_to=email,
+        subject=email_data.subject,
+        html_content=email_data.html_content,
+    )
+    logger.info(f"Verification email resent to {email}")
+    return Message(message="Verification email sent")
