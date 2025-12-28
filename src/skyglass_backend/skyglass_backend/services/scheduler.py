@@ -400,60 +400,59 @@ class SchedulerService:
 
         return image
 
-def _add_or_get_scene(
-    self, session: Session, image: Image, aoi: MonitoringAOI
-) -> Scene | None:
-    """Add Scene to DB or get existing Scene from the DB.
+    def _add_or_get_scene(
+        self, session: Session, image: Image, aoi: MonitoringAOI
+    ) -> Scene | None:
+        """Add Scene to DB or get existing Scene from the DB.
+        
+        Returns None if a duplicate scene already exists either from same image 
+        or from different utm tile from the same acquisition.
+        """
+        # Check for exact match (same image and AOI)
+        existing_scene = session.exec(
+            select(Scene).where(
+                Scene.image_id == image.id, Scene.monitoring_aoi_id == aoi.id
+            )
+        ).first()
     
-    Returns None if a duplicate scene already exists either from same image 
-    or from different utm tile from the same acquisition.
-    """
-    # Check for exact match (same image and AOI)
-    existing_scene = session.exec(
-        select(Scene).where(
-            Scene.image_id == image.id, Scene.monitoring_aoi_id == aoi.id
+        if existing_scene:
+            logger.info(
+                f"Found existing Scene {existing_scene.id} for image {image.product_id} and AOI {aoi.id}"
+            )
+            return existing_scene
+    
+        # Check for duplicate scene from same acquisition
+        # Sentinel-2 images can be reprojected to multiple UTM zones
+        # or be duplicated due to image overlap, creating different
+        # product IDs for the same underlying acquisition
+        duplicate_scene = session.exec(
+            select(Scene)
+            .join(Image)
+            .where(
+                Scene.monitoring_aoi_id == aoi.id,
+                Image.satellite_platform == image.satellite_platform,
+                Image.relative_orbit_number == image.relative_orbit_number,
+                Image.instrument == image.instrument,
+                Image.acquisition_datetime == image.acquisition_datetime,
+            )
+        ).first()
+    
+        if duplicate_scene:
+            logger.info(
+                f"Found duplicate scene {duplicate_scene.id} for same acquisition "
+                f"for AOI {aoi.id}, skipping image {image.product_id}"
+            )
+            return None
+    
+        scene_create = SceneCreate(
+            image_id=image.id,
+            monitoring_aoi_id=aoi.id,
         )
-    ).first()
-
-    if existing_scene:
-        logger.info(
-            f"Found existing Scene {existing_scene.id} for image {image.product_id} and AOI {aoi.id}"
-        )
-        return existing_scene
-
-    # Check for duplicate scene from same acquisition
-    # Sentinel-2 images can be reprojected to multiple UTM zones
-    # or be duplicated due to image overlap, creating different
-    # product IDs for the same underlying acquisition
-    duplicate_scene = session.exec(
-        select(Scene)
-        .join(Image)
-        .where(
-            Scene.monitoring_aoi_id == aoi.id,
-            Image.satellite_platform == image.satellite_platform,
-            Image.relative_orbit_number == image.relative_orbit_number,
-            Image.instrument == image.instrument,
-            Image.acquisition_datetime == image.acquisition_datetime,
-        )
-    ).first()
-
-    if duplicate_scene:
-        logger.info(
-            f"Found duplicate scene {duplicate_scene.id} for same acquisition "
-            f"for AOI {aoi.id}, skipping image {image.product_id}"
-        )
-        return None
-
-    scene_create = SceneCreate(
-        image_id=image.id,
-        monitoring_aoi_id=aoi.id,
-    )
-    scene = Scene.model_validate(scene_create)
-    session.add(scene)
-    session.flush()
-
-    return scene
-
+        scene = Scene.model_validate(scene_create)
+        session.add(scene)
+        session.flush()
+    
+        return scene
 
     def _process_image_for_aoi(
         self,
