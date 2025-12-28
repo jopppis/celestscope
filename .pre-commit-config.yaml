@@ -48,7 +48,7 @@ repos:
     rev: "v0.6.0"
     hooks:
       - id: biome-check
-        additional_dependencies: ["@biomejs/biome@2.3.8"]
+        additional_dependencies: ["@biomejs/biome@2.3.10"]
         args: ["--config-path=src/skyglass_frontend/biome.json", "--unsafe"]
         files: "^src/skyglass_frontend/.*\\.(jsx?|tsx?|json|css)$"
         exclude: "^src/skyglass_frontend/(src/client/|src/routeTree\\.gen\\.ts)"
