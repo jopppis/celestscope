@@ -9,7 +9,6 @@ from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
-from geoalchemy2.functions import ST_Centroid, ST_DWithin, ST_GeogFromText
 from sqlmodel import Session, col, or_, select
 
 from skyglass_backend.constants import (
@@ -19,7 +18,6 @@ from skyglass_backend.constants import (
     MAX_NOTIFICATIONS_PER_DIGEST,
     PLANETARY_COMPUTER_S2_COLLECTION,
     PLANETARY_COMPUTER_STAC_API_URL,
-    SENTINEL_2_DUPLICATE_DISTANCE_M,
     WEEKLY_DIGEST_HOURS,
 )
 from skyglass_backend.core.config import settings
@@ -404,7 +402,7 @@ class SchedulerService:
         self, session: Session, image: Image, aoi: MonitoringAOI
     ) -> Scene | None:
         """Add Scene to DB or get existing Scene from the DB.
-        
+
         Returns None if a duplicate scene already exists either from same image 
         or from different utm tile from the same acquisition.
         """
@@ -420,7 +418,7 @@ class SchedulerService:
                 f"Found existing Scene {existing_scene.id} for image {image.product_id} and AOI {aoi.id}"
             )
             return existing_scene
-    
+
         # Check for duplicate scene from same acquisition
         # Sentinel-2 images can be reprojected to multiple UTM zones
         # or be duplicated due to image overlap, creating different
@@ -436,14 +434,14 @@ class SchedulerService:
                 Image.acquisition_datetime == image.acquisition_datetime,
             )
         ).first()
-    
+
         if duplicate_scene:
             logger.info(
                 f"Found duplicate scene {duplicate_scene.id} for same acquisition "
                 f"for AOI {aoi.id}, skipping image {image.product_id}"
             )
             return None
-    
+
         scene_create = SceneCreate(
             image_id=image.id,
             monitoring_aoi_id=aoi.id,
@@ -451,7 +449,7 @@ class SchedulerService:
         scene = Scene.model_validate(scene_create)
         session.add(scene)
         session.flush()
-    
+
         return scene
 
     def _process_image_for_aoi(
