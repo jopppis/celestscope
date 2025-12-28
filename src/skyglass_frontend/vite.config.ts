@@ -26,6 +26,14 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(packageJson.version),
     __GIT_HASH__: JSON.stringify(getGitHash()),
   },
+  server: {
+    proxy: {
+      "/api/v1": {
+        target: "http://localhost:8000",
+        changeOrigin: true,
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

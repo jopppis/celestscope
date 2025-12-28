@@ -109,6 +109,7 @@ const SceneMap = ({ scene }: SceneMapProps) => {
               initialBounds={initialBounds || undefined}
               showScenesLayer={true}
               onFeaturesSelected={handleFeaturesSelected}
+              satelliteImagerySceneId={scene.id}
             />
             <InfoPanel
               aois={selectedFeatures.aois}

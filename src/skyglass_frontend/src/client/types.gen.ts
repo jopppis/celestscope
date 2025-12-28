@@ -1027,6 +1027,35 @@ export type ScenesReadScenesForAoiData = {
 
 export type ScenesReadScenesForAoiResponse = ((ScenesPublic | ScenesPublicWithRelations_Output));
 
+export type TilesGetTileTokenData = {
+    sceneId: string;
+};
+
+export type TilesGetTileTokenResponse = ({
+    [key: string]: (string);
+});
+
+export type TilesGetSceneTileData = {
+    sceneId: string;
+    /**
+     * Tile access token
+     */
+    token: string;
+    x: number;
+    y: number;
+    z: number;
+};
+
+export type TilesGetSceneTileResponse = (unknown);
+
+export type TilesGetSceneTilejsonData = {
+    sceneId: string;
+};
+
+export type TilesGetSceneTilejsonResponse = ({
+    [key: string]: unknown;
+});
+
 export type UsersReadUsersData = {
     limit?: number;
     skip?: number;
@@ -1064,7 +1093,7 @@ export type UsersRegisterUserData = {
     requestBody: UserRegister;
 };
 
-export type UsersRegisterUserResponse = (UserPublic);
+export type UsersRegisterUserResponse = (Message);
 
 export type UsersReadUserByIdData = {
     userId: string;

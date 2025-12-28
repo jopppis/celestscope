@@ -313,8 +313,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Add email notification settings for monitorings (edit in monitoring detail view)
 - [x] Add email unsubscribe link in notification email (for instant and digest notifications)
 - [x] Only show one instance per item in map info panel when clicking from feature icon
-- [ ] Show Geotiffs on scene detail view
-- [ ] Add push notifications
+- [x] Show Geotiffs on scene detail view
 - [x] Show real time area calculation in drawing mode card
 - [x] Allow finalizing drawing by clicking save or next
 
@@ -449,6 +448,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Add LLM rate limiting and cost tracking
 - [ ] Use high-quality satellite imagery examples in landing page
 - [ ] Test landing page load performance (target < 3 seconds)
+- [ ] Add push notifications
 
 **GeoTIFF Scene Loading**
     - [ ] Install GeoTIFF libraries: `npm install geotiff plotty`
