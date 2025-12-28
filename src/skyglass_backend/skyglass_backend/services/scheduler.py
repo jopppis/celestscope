@@ -414,7 +414,7 @@ class SchedulerService:
                 Scene.image_id == image.id, Scene.monitoring_aoi_id == aoi.id
             )
         ).first()
-    
+
         if existing_scene:
             logger.info(
                 f"Found existing Scene {existing_scene.id} for image {image.product_id} and AOI {aoi.id}"
