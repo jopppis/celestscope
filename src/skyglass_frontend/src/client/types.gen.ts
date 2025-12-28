@@ -1064,7 +1064,7 @@ export type UsersRegisterUserData = {
     requestBody: UserRegister;
 };
 
-export type UsersRegisterUserResponse = (UserPublic);
+export type UsersRegisterUserResponse = (Message);
 
 export type UsersReadUserByIdData = {
     userId: string;
