@@ -401,11 +401,7 @@ class SchedulerService:
     def _add_or_get_scene(
         self, session: Session, image: Image, aoi: MonitoringAOI
     ) -> Scene | None:
-        """Add Scene to DB or get existing Scene from the DB.
-
-        Returns None if a duplicate scene already exists either from same image 
-        or from different utm tile from the same acquisition.
-        """
+        """Add Scene to DB or get existing Scene from the DB."""
         # Check for exact match (same image and AOI)
         existing_scene = session.exec(
             select(Scene).where(
