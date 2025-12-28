@@ -405,7 +405,8 @@ def _add_or_get_scene(
 ) -> Scene | None:
     """Add Scene to DB or get existing Scene from the DB.
     
-    Returns None if a duplicate scene already exists (same acquisition for different UTM zone).
+    Returns None if a duplicate scene already exists either from same image 
+    or from different utm tile from the same acquisition.
     """
     # Check for exact match (same image and AOI)
     existing_scene = session.exec(
@@ -420,8 +421,9 @@ def _add_or_get_scene(
         )
         return existing_scene
 
-    # Check for duplicate scene from same acquisition but different UTM zone
-    # Sentinel-2 images can be reprojected to multiple UTM zones, creating different
+    # Check for duplicate scene from same acquisition
+    # Sentinel-2 images can be reprojected to multiple UTM zones
+    # or be duplicated due to image overlap, creating different
     # product IDs for the same underlying acquisition
     duplicate_scene = session.exec(
         select(Scene)
@@ -438,7 +440,7 @@ def _add_or_get_scene(
     if duplicate_scene:
         logger.info(
             f"Found duplicate scene {duplicate_scene.id} for same acquisition "
-            f"(different UTM zone) for AOI {aoi.id}, skipping image {image.product_id}"
+            f"for AOI {aoi.id}, skipping image {image.product_id}"
         )
         return None
 
@@ -477,7 +479,9 @@ def _add_or_get_scene(
             return
 
         # get scene
-        scene = self._add_or_get_scene(session, image, aoi)
+        scene = self._add_or_get_scene(session, image,     if scene is None:
+        if scene is None:
+            return
         if scene.processed or scene.skipped:
             logger.debug(
                 f"Processed or skipped scene already exists for image {image.product_id} and AOI {aoi.id}"
