@@ -392,28 +392,6 @@ class SchedulerService:
         if existing_image:
             return existing_image
 
-        # Check for duplicate observation by centroid distance (within 10 meters)
-        duplicate_image = session.exec(
-            select(Image).where(
-                Image.satellite_platform == image_create.satellite_platform,
-                Image.relative_orbit_number == image_create.relative_orbit_number,
-                Image.instrument == image_create.instrument,
-                Image.acquisition_datetime == image_create.acquisition_datetime,
-                ST_DWithin(
-                    ST_Centroid(Image.geometry),
-                    ST_Centroid(ST_GeogFromText(f"SRID=4326;{image_create.geometry}")),
-                    SENTINEL_2_DUPLICATE_DISTANCE_M,
-                ),
-            )
-        ).first()
-
-        if duplicate_image:
-            logger.info(
-                f"Found duplicate observation: {image_create.product_id} "
-                f"within 10m of existing {duplicate_image.product_id}"
-            )
-            return duplicate_image
-
         image = Image.model_validate(image_create)
         session.add(image)
         session.flush()
@@ -422,32 +400,58 @@ class SchedulerService:
 
         return image
 
-    def _add_or_get_scene(
-        self, session: Session, image: Image, aoi: MonitoringAOI
-    ) -> Scene:
-        """Add Scene to DB or get existing Scene from the DB."""
-        existing_scene = session.exec(
-            select(Scene).where(
-                Scene.image_id == image.id, Scene.monitoring_aoi_id == aoi.id
-            )
-        ).first()
-
-        if existing_scene:
-            logger.info(
-                f"Found existing Scene {existing_scene.id} for image {image.product_id} and AOI {aoi.id}"
-            )
-
-            return existing_scene
-
-        scene_create = SceneCreate(
-            image_id=image.id,
-            monitoring_aoi_id=aoi.id,
+def _add_or_get_scene(
+    self, session: Session, image: Image, aoi: MonitoringAOI
+) -> Scene | None:
+    """Add Scene to DB or get existing Scene from the DB.
+    
+    Returns None if a duplicate scene already exists (same acquisition for different UTM zone).
+    """
+    # Check for exact match (same image and AOI)
+    existing_scene = session.exec(
+        select(Scene).where(
+            Scene.image_id == image.id, Scene.monitoring_aoi_id == aoi.id
         )
-        scene = Scene.model_validate(scene_create)
-        session.add(scene)
-        session.flush()
+    ).first()
 
-        return scene
+    if existing_scene:
+        logger.info(
+            f"Found existing Scene {existing_scene.id} for image {image.product_id} and AOI {aoi.id}"
+        )
+        return existing_scene
+
+    # Check for duplicate scene from same acquisition but different UTM zone
+    # Sentinel-2 images can be reprojected to multiple UTM zones, creating different
+    # product IDs for the same underlying acquisition
+    duplicate_scene = session.exec(
+        select(Scene)
+        .join(Image)
+        .where(
+            Scene.monitoring_aoi_id == aoi.id,
+            Image.satellite_platform == image.satellite_platform,
+            Image.relative_orbit_number == image.relative_orbit_number,
+            Image.instrument == image.instrument,
+            Image.acquisition_datetime == image.acquisition_datetime,
+        )
+    ).first()
+
+    if duplicate_scene:
+        logger.info(
+            f"Found duplicate scene {duplicate_scene.id} for same acquisition "
+            f"(different UTM zone) for AOI {aoi.id}, skipping image {image.product_id}"
+        )
+        return None
+
+    scene_create = SceneCreate(
+        image_id=image.id,
+        monitoring_aoi_id=aoi.id,
+    )
+    scene = Scene.model_validate(scene_create)
+    session.add(scene)
+    session.flush()
+
+    return scene
+
 
     def _process_image_for_aoi(
         self,
