@@ -449,6 +449,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Use high-quality satellite imagery examples in landing page
 - [ ] Test landing page load performance (target < 3 seconds)
 - [ ] Add push notifications
+- [ ] Check tests in test_tiles.py
 
 **GeoTIFF Scene Loading**
     - [ ] Install GeoTIFF libraries: `npm install geotiff plotty`

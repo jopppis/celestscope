@@ -7,12 +7,13 @@ from typing import Annotated
 
 import jwt
 import planetary_computer
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from rasterio.crs import CRS
 from rio_tiler.io.rasterio import Reader as COGReader
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.limiter import limiter
 from skyglass_backend.models import Scene
 
 router = APIRouter(tags=["tiles"])
@@ -20,6 +21,8 @@ logger = logging.getLogger(__name__)
 
 TILE_TOKEN_EXPIRE_MINUTES = 60
 WGS84 = CRS.from_epsg(4326)
+MIN_ZOOM = 0
+MAX_ZOOM = 22
 
 
 def create_tile_token(scene_id: uuid.UUID, user_id: uuid.UUID) -> str:
@@ -47,8 +50,41 @@ def verify_tile_token(token: str, scene_id: uuid.UUID) -> uuid.UUID | None:
         return None
 
 
+def validate_tile_coordinates(z: int, x: int, y: int) -> None:
+    """Validate tile coordinates to prevent DoS attacks.
+
+    Args:
+        z: Zoom level
+        x: Tile X coordinate
+        y: Tile Y coordinate
+
+    Raises:
+        HTTPException: If coordinates are invalid
+    """
+    if z < MIN_ZOOM or z > MAX_ZOOM:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid zoom level: {z}. Must be between {MIN_ZOOM} and {MAX_ZOOM}",
+        )
+
+    max_coord = 2**z - 1
+    if x < 0 or x > max_coord:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid x coordinate: {x}. Must be between 0 and {max_coord} for zoom {z}",
+        )
+
+    if y < 0 or y > max_coord:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid y coordinate: {y}. Must be between 0 and {max_coord} for zoom {z}",
+        )
+
+
 @router.get("/scenes/{scene_id}/tiles/token")
+@limiter.limit(settings.TILE_TOKEN_RATE_LIMIT)
 def get_tile_token(
+    request: Request,
     scene_id: uuid.UUID,
     session: SessionDep,
     current_user: CurrentUser,
@@ -56,6 +92,7 @@ def get_tile_token(
     """Get a short-lived token for accessing scene tiles.
 
     This token should be included in tile URLs as a query parameter.
+    Rate limited to prevent abuse.
     """
     scene = session.get(Scene, scene_id)
     if not scene:
@@ -78,7 +115,9 @@ def get_tile_token(
 
 
 @router.get("/scenes/{scene_id}/tiles/{z}/{x}/{y}.png")
+@limiter.limit(settings.TILE_RATE_LIMIT)
 def get_scene_tile(
+    request: Request,
     scene_id: uuid.UUID,
     z: int,
     x: int,
@@ -91,7 +130,10 @@ def get_scene_tile(
     Serves XYZ tiles from the scene's associated satellite image (COG).
     Handles reprojection from the source CRS to Web Mercator (EPSG:3857).
     Requires a valid tile access token obtained from the token endpoint.
+    Rate limited to prevent abuse.
     """
+    validate_tile_coordinates(z, x, y)
+
     user_id = verify_tile_token(token, scene_id)
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid or expired tile token")
@@ -123,7 +165,9 @@ def get_scene_tile(
 
 
 @router.get("/scenes/{scene_id}/tiles/tilejson.json")
+@limiter.limit(settings.TILE_TOKEN_RATE_LIMIT)
 def get_scene_tilejson(
+    request: Request,
     scene_id: uuid.UUID,
     session: SessionDep,
     current_user: CurrentUser,
@@ -132,6 +176,7 @@ def get_scene_tilejson(
 
     Returns TileJSON 2.2.0 compatible metadata including bounds and zoom levels.
     Also includes a tile access token in the tile URLs.
+    Rate limited to prevent abuse.
     """
     scene = session.get(Scene, scene_id)
     if not scene:
