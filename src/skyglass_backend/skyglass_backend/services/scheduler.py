@@ -478,7 +478,7 @@ class SchedulerService:
             return
 
         # get scene
-        scene = self._add_or_get_scene(session, image,     if scene is None:
+        scene = self._add_or_get_scene(session, image, aoi)
         if scene is None:
             return
         if scene.processed or scene.skipped:
