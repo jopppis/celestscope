@@ -21,6 +21,3 @@ jobs:
     - name: Install frontend dependencies
       run: cd src/skyglass_frontend && npm ci
     - uses: pre-commit/action@v3.0.1
-    - uses: stefanzweifel/git-auto-commit-action@v5
-      with:
-        commit_message: "Auto-fix pre-commit issues"
