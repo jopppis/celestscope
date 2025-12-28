@@ -19,6 +19,7 @@ from skyglass_backend.constants import (
     MAX_NOTIFICATIONS_PER_DIGEST,
     PLANETARY_COMPUTER_S2_COLLECTION,
     PLANETARY_COMPUTER_STAC_API_URL,
+    SENTINEL_2_DUPLICATE_DISTANCE_M,
     WEEKLY_DIGEST_HOURS,
 )
 from skyglass_backend.core.config import settings
@@ -401,7 +402,7 @@ class SchedulerService:
                 ST_DWithin(
                     ST_Centroid(Image.geometry),
                     ST_Centroid(ST_GeogFromText(f"SRID=4326;{image_create.geometry}")),
-                    10.0,
+                    SENTINEL_2_DUPLICATE_DISTANCE_M,
                 ),
             )
         ).first()

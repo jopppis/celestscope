@@ -359,6 +359,62 @@ export const updateScenesLayer = (
   }
 }
 
+let currentSatelliteTileUrl: string | null = null
+
+export const updateSatelliteImageryLayer = (
+  map: maplibregl.Map,
+  tileUrl: string | null,
+  show: boolean
+) => {
+  const sourceId = "satellite-imagery"
+  const layerId = "satellite-imagery-layer"
+
+  const targetTileUrl = show ? tileUrl : null
+
+  // Skip if nothing changed
+  if (targetTileUrl === currentSatelliteTileUrl) {
+    return
+  }
+
+  // Remove existing layer and source
+  try {
+    if (map.getLayer(layerId)) {
+      map.removeLayer(layerId)
+    }
+    if (map.getSource(sourceId)) {
+      map.removeSource(sourceId)
+    }
+  } catch {
+    // Ignore errors during cleanup
+  }
+
+  currentSatelliteTileUrl = targetTileUrl
+
+  if (targetTileUrl) {
+    map.addSource(sourceId, {
+      type: "raster",
+      tiles: [targetTileUrl],
+      tileSize: 256,
+    })
+
+    const layerConfig = {
+      id: layerId,
+      type: "raster" as const,
+      source: sourceId,
+      paint: {
+        "raster-opacity": 0.9,
+      },
+    }
+
+    const aoisLayerExists = map.getLayer("aois-layer")
+    if (aoisLayerExists) {
+      map.addLayer(layerConfig, "aois-layer")
+    } else {
+      map.addLayer(layerConfig)
+    }
+  }
+}
+
 export interface SelectedFeatures {
   aois: Array<{
     id: string

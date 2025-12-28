@@ -1,6 +1,7 @@
 import { Box } from "@chakra-ui/react"
 import MapboxDraw from "@mapbox/mapbox-gl-draw"
 import type { ScenePublicWithRelations } from "@/client"
+import { TilesService } from "@/client"
 import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css"
 import "./MapDrawStyles.css"
 import type { Feature, Polygon } from "geojson"
@@ -32,6 +33,7 @@ import {
   type SelectedFeatures,
   setupCombinedClickHandler,
   updateAOILayer,
+  updateSatelliteImageryLayer,
   updateScenesLayer,
 } from "./MapLayers"
 
@@ -74,6 +76,8 @@ interface MapViewProps {
   showScenesLayer?: boolean
   /** Callback when features are selected on map click */
   onFeaturesSelected?: (features: SelectedFeatures) => void
+  /** Scene ID for satellite imagery tiles */
+  satelliteImagerySceneId?: string | null
 }
 
 const mapStyles: StyleItem[] = [
@@ -113,6 +117,7 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       onDrawingFeatureChange,
       showScenesLayer = false,
       onFeaturesSelected,
+      satelliteImagerySceneId,
     },
     ref
   ) => {
@@ -144,6 +149,15 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       initialLayer
     )
     const onDrawingFeatureChangeRef = useRef(onDrawingFeatureChange)
+    const [showSatelliteImagery, setShowSatelliteImagery] = useState(
+      !!satelliteImagerySceneId
+    )
+    const [satelliteTileUrl, setSatelliteTileUrl] = useState<string | null>(
+      null
+    )
+    const showSatelliteImageryRef = useRef(showSatelliteImagery)
+    const satelliteImagerySceneIdRef = useRef(satelliteImagerySceneId)
+    const satelliteTileUrlRef = useRef(satelliteTileUrl)
 
     drawingEnabledRef.current = drawingEnabled
     onMapLoadRef.current = onMapLoad
@@ -156,6 +170,9 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
     showAOIsRef.current = showAOIs
     showScenesRef.current = showScenes
     showScenesLayerRef.current = showScenesLayer
+    showSatelliteImageryRef.current = showSatelliteImagery
+    satelliteImagerySceneIdRef.current = satelliteImagerySceneId
+    satelliteTileUrlRef.current = satelliteTileUrl
 
     const finalizeDrawing = useCallback(() => {
       if (!drawControl.current || !map.current) return
@@ -654,6 +671,11 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
 
             map.current.once("idle", () => {
               if (map.current) {
+                updateSatelliteImageryLayer(
+                  map.current,
+                  satelliteTileUrlRef.current,
+                  showSatelliteImageryRef.current
+                )
                 updateAOILayer(
                   map.current,
                   aoisRef.current,
@@ -684,6 +706,11 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
 
           map.current.once("idle", () => {
             if (map.current) {
+              updateSatelliteImageryLayer(
+                map.current,
+                satelliteTileUrlRef.current,
+                showSatelliteImageryRef.current
+              )
               updateAOILayer(map.current, aoisRef.current, showAOIsRef.current)
               updateScenesLayer(
                 map.current,
@@ -720,6 +747,11 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
 
         map.current.once("idle", () => {
           if (map.current) {
+            updateSatelliteImageryLayer(
+              map.current,
+              satelliteTileUrlRef.current,
+              showSatelliteImageryRef.current
+            )
             updateAOILayer(map.current, aoisRef.current, showAOIsRef.current)
             updateScenesLayer(
               map.current,
@@ -767,6 +799,50 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
     }, [showScenes, scenes, showScenesLayer])
 
     useEffect(() => {
+      if (!satelliteImagerySceneId) {
+        setSatelliteTileUrl(null)
+        return
+      }
+
+      let cancelled = false
+      TilesService.getSceneTilejson({ sceneId: satelliteImagerySceneId })
+        .then((tilejson) => {
+          if (cancelled) return
+          const tiles = tilejson.tiles as string[] | undefined
+          if (tiles && tiles.length > 0) {
+            setSatelliteTileUrl(tiles[0])
+          }
+        })
+        .catch((error) => {
+          if (cancelled) return
+          console.error("Failed to fetch tilejson:", error)
+          setSatelliteTileUrl(null)
+        })
+
+      return () => {
+        cancelled = true
+      }
+    }, [satelliteImagerySceneId])
+
+    useEffect(() => {
+      if (!map.current) return
+
+      const update = () => {
+        updateSatelliteImageryLayer(
+          map.current!,
+          satelliteTileUrl,
+          showSatelliteImagery
+        )
+      }
+
+      if (map.current.isStyleLoaded()) {
+        update()
+      } else {
+        map.current.once("idle", update)
+      }
+    }, [showSatelliteImagery, satelliteTileUrl])
+
+    useEffect(() => {
       if (!map.current) return
 
       if (drawingEnabled) {
@@ -810,6 +886,9 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
           hideSceneControls={!showScenesLayer}
           aois={aois}
           scenes={scenes}
+          showSatelliteImagery={showSatelliteImagery}
+          onToggleSatelliteImagery={setShowSatelliteImagery}
+          satelliteImagerySceneId={satelliteImagerySceneId}
         />
       </Box>
     )

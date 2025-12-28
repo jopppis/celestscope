@@ -1,0 +1,220 @@
+"""Tile serving module for COG imagery."""
+
+import logging
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Annotated
+
+import jwt
+import planetary_computer
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from rasterio.crs import CRS
+from rio_tiler.io.rasterio import Reader as COGReader
+
+from skyglass_backend.api.deps import CurrentUser, SessionDep
+from skyglass_backend.core.config import settings
+from skyglass_backend.core.limiter import limiter
+from skyglass_backend.models import Scene
+
+router = APIRouter(tags=["tiles"])
+logger = logging.getLogger(__name__)
+
+TILE_TOKEN_EXPIRE_MINUTES = 60
+WGS84 = CRS.from_epsg(4326)
+MIN_ZOOM = 0
+MAX_ZOOM = 22
+
+
+def create_tile_token(scene_id: uuid.UUID, user_id: uuid.UUID) -> str:
+    """Create a short-lived token for tile access."""
+    expire = datetime.now(UTC) + timedelta(minutes=TILE_TOKEN_EXPIRE_MINUTES)
+    payload = {
+        "scene_id": str(scene_id),
+        "user_id": str(user_id),
+        "exp": expire,
+        "type": "tile_access",
+    }
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm="HS256")
+
+
+def verify_tile_token(token: str, scene_id: uuid.UUID) -> uuid.UUID | None:
+    """Verify a tile access token. Returns user_id if valid."""
+    try:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        if payload.get("type") != "tile_access":
+            return None
+        if payload.get("scene_id") != str(scene_id):
+            return None
+        return uuid.UUID(payload["user_id"])
+    except jwt.PyJWTError:
+        return None
+
+
+def validate_tile_coordinates(z: int, x: int, y: int) -> None:
+    """Validate tile coordinates to prevent DoS attacks.
+
+    Args:
+        z: Zoom level
+        x: Tile X coordinate
+        y: Tile Y coordinate
+
+    Raises:
+        HTTPException: If coordinates are invalid
+    """
+    if z < MIN_ZOOM or z > MAX_ZOOM:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid zoom level: {z}. Must be between {MIN_ZOOM} and {MAX_ZOOM}",
+        )
+
+    max_coord = 2**z - 1
+    if x < 0 or x > max_coord:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid x coordinate: {x}. Must be between 0 and {max_coord} for zoom {z}",
+        )
+
+    if y < 0 or y > max_coord:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid y coordinate: {y}. Must be between 0 and {max_coord} for zoom {z}",
+        )
+
+
+@router.get("/scenes/{scene_id}/tiles/token")
+@limiter.limit(settings.TILE_TOKEN_RATE_LIMIT)
+def get_tile_token(
+    request: Request,
+    scene_id: uuid.UUID,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> dict[str, str]:
+    """Get a short-lived token for accessing scene tiles.
+
+    This token should be included in tile URLs as a query parameter.
+    Rate limited to prevent abuse.
+    """
+    scene = session.get(Scene, scene_id)
+    if not scene:
+        raise HTTPException(status_code=404, detail="Scene not found")
+
+    if (
+        not current_user.is_admin
+        and scene.monitoring_aoi.monitoring.user_id != current_user.id
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to access this scene",
+        )
+
+    if not scene.image or not scene.image.url:
+        raise HTTPException(status_code=404, detail="Scene has no satellite image")
+
+    token = create_tile_token(scene_id, current_user.id)
+    return {"token": token}
+
+
+@router.get("/scenes/{scene_id}/tiles/{z}/{x}/{y}.png")
+@limiter.limit(settings.TILE_RATE_LIMIT)
+def get_scene_tile(
+    request: Request,
+    scene_id: uuid.UUID,
+    z: int,
+    x: int,
+    y: int,
+    session: SessionDep,
+    token: Annotated[str, Query(description="Tile access token")],
+) -> Response:
+    """Get a tile from the scene's satellite imagery.
+
+    Serves XYZ tiles from the scene's associated satellite image (COG).
+    Handles reprojection from the source CRS to Web Mercator (EPSG:3857).
+    Requires a valid tile access token obtained from the token endpoint.
+    Rate limited to prevent abuse.
+    """
+    validate_tile_coordinates(z, x, y)
+
+    user_id = verify_tile_token(token, scene_id)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Invalid or expired tile token")
+
+    scene = session.get(Scene, scene_id)
+    if not scene:
+        raise HTTPException(status_code=404, detail="Scene not found")
+
+    if not scene.image or not scene.image.url:
+        raise HTTPException(status_code=404, detail="Scene has no satellite image")
+
+    try:
+        signed_url = str(planetary_computer.sign(scene.image.url))
+
+        with COGReader(signed_url) as cog:
+            tile = cog.tile(x, y, z)
+            content = tile.render(img_format="PNG")
+
+        return Response(
+            content=content,
+            media_type="image/png",
+            headers={
+                "Cache-Control": "public, max-age=86400",
+            },
+        )
+    except Exception as e:
+        logger.warning("Failed to get tile z=%d x=%d y=%d: %s", z, x, y, str(e))
+        raise HTTPException(status_code=404, detail="Tile not found") from e
+
+
+@router.get("/scenes/{scene_id}/tiles/tilejson.json")
+@limiter.limit(settings.TILE_TOKEN_RATE_LIMIT)
+def get_scene_tilejson(
+    request: Request,
+    scene_id: uuid.UUID,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> dict[str, object]:
+    """Get TileJSON metadata for a scene's satellite imagery.
+
+    Returns TileJSON 2.2.0 compatible metadata including bounds and zoom levels.
+    Also includes a tile access token in the tile URLs.
+    Rate limited to prevent abuse.
+    """
+    scene = session.get(Scene, scene_id)
+    if not scene:
+        raise HTTPException(status_code=404, detail="Scene not found")
+
+    if (
+        not current_user.is_admin
+        and scene.monitoring_aoi.monitoring.user_id != current_user.id
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to access this scene",
+        )
+
+    if not scene.image or not scene.image.url:
+        raise HTTPException(status_code=404, detail="Scene has no satellite image")
+
+    try:
+        signed_url = str(planetary_computer.sign(scene.image.url))
+        token = create_tile_token(scene_id, current_user.id)
+
+        with COGReader(signed_url) as cog:
+            bounds = cog.get_geographic_bounds(WGS84)
+            minzoom = cog.minzoom
+            maxzoom = cog.maxzoom
+
+        return {
+            "tilejson": "2.2.0",
+            "name": f"Scene {scene_id}",
+            "tiles": [
+                f"/api/v1/scenes/{scene_id}/tiles/{{z}}/{{x}}/{{y}}.png?token={token}"
+            ],
+            "minzoom": minzoom,
+            "maxzoom": maxzoom,
+            "bounds": list(bounds),
+        }
+    except Exception as e:
+        logger.exception("Failed to get TileJSON for scene %s", scene_id)
+        raise HTTPException(
+            status_code=500, detail="Failed to read satellite image metadata"
+        ) from e

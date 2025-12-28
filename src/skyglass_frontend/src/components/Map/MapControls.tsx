@@ -10,6 +10,9 @@ interface MapControlsProps {
   hideSceneControls?: boolean
   aois?: AOI[]
   scenes?: ScenePublicWithRelations[]
+  showSatelliteImagery?: boolean
+  onToggleSatelliteImagery?: (show: boolean) => void
+  satelliteImagerySceneId?: string | null
 }
 
 interface LegendIndicatorProps {
@@ -50,6 +53,9 @@ const MapControls = ({
   hideSceneControls = false,
   aois = [],
   scenes = [],
+  showSatelliteImagery = false,
+  onToggleSatelliteImagery,
+  satelliteImagerySceneId,
 }: MapControlsProps) => {
   const activeAOICount = aois.filter((aoi) => aoi.active).length
   const inactiveAOICount = aois.filter((aoi) => !aoi.active).length
@@ -132,6 +138,38 @@ const MapControls = ({
               {alertSceneCount > 0 && (
                 <LegendIndicator color="#ef4444" dashed />
               )}
+            </Box>
+          </Box>
+        )}
+        {satelliteImagerySceneId && onToggleSatelliteImagery && (
+          <Box
+            as="label"
+            display="flex"
+            alignItems="center"
+            gap="2"
+            minH="44px"
+            px="2"
+            cursor="pointer"
+            _hover={{ bg: "blackAlpha.50", _dark: { bg: "whiteAlpha.50" } }}
+            borderRadius="md"
+          >
+            <input
+              type="checkbox"
+              id="show-satellite-imagery"
+              checked={showSatelliteImagery}
+              onChange={(e) => onToggleSatelliteImagery(e.target.checked)}
+              style={{ cursor: "pointer", width: "18px", height: "18px" }}
+            />
+            <span style={{ fontSize: "14px" }}>Satellite Image</span>
+            <Box display="flex" alignItems="center" gap="1" ml="1">
+              <Box
+                w="16px"
+                h="16px"
+                bg="linear-gradient(135deg, #3b82f6 25%, #10b981 50%, #eab308 75%)"
+                borderRadius="sm"
+                border="1px solid"
+                borderColor="gray.400"
+              />
             </Box>
           </Box>
         )}
