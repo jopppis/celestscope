@@ -56,7 +56,7 @@ export default defineConfig({
                 maxAgeSeconds: 60 * 60,
               },
               cacheableResponse: {
-                statuses: [200],
+                statuses: [0, 200],
               },
             },
           },
@@ -105,16 +105,8 @@ export default defineConfig({
         assetFileNames: "assets/[name]-[hash][extname]",
         chunkFileNames: "assets/[name]-[hash].js",
         entryFileNames: "assets/[name]-[hash].js",
-        format: "es",
-      },
-      onwarn(warning, warn) {
-        if (warning.code === "MODULE_LEVEL_DIRECTIVE") {
-          return
-        }
-        warn(warning)
       },
     },
     sourcemap: false,
-    write: true,
   },
 })
