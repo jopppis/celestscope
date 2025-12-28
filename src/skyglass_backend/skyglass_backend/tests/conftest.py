@@ -153,6 +153,7 @@ def test_user(db_session: Session) -> User:
         email=random_email(),
         hashed_password=random_lower_string(),
         role=UserRole.FREE,
+        is_verified=True,
     )
     db_session.add(user)
     db_session.commit()

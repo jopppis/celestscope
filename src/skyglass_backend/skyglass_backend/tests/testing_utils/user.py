@@ -35,14 +35,15 @@ def authentication_token_from_email(
     """Return a valid token for the user with given email.
 
     If the user doesn't exist it is created first.
+    Users are created with is_verified=True to allow login.
     """
     password = random_lower_string()
     user = db.user.get_user_by_email(session=db_session, email=email)
     if not user:
-        user_in_create = UserCreate(email=email, password=password)
+        user_in_create = UserCreate(email=email, password=password, is_verified=True)
         user = db.user.create_user(session=db_session, user_create=user_in_create)
     else:
-        user_in_update = UserUpdate(password=password)
+        user_in_update = UserUpdate(password=password, is_verified=True)
         if not user.id:
             raise Exception("User id not set")
         user = db.user.update_user(

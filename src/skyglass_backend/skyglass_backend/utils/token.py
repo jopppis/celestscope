@@ -35,6 +35,41 @@ def verify_password_reset_token(token: str) -> str | None:
         return None
 
 
+def generate_email_verification_token(email: str) -> str:
+    """Generate an email verification token."""
+    delta = timedelta(hours=settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS)
+    now = datetime.now(UTC)
+    expires = now + delta
+    exp = expires.timestamp()
+    iat = now.timestamp()
+    jti = str(uuid.uuid4())
+    return jwt.encode(
+        {
+            "exp": exp,
+            "nbf": now,
+            "iat": iat,
+            "jti": jti,
+            "sub": email,
+            "type": "email_verification",
+        },
+        settings.SECRET_KEY,
+        algorithm=security.ALGORITHM,
+    )
+
+
+def verify_email_verification_token(token: str) -> str | None:
+    """Verify an email verification token and return email."""
+    try:
+        decoded_token = jwt.decode(
+            token, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
+        )
+        if decoded_token.get("type") != "email_verification":
+            return None
+        return str(decoded_token["sub"])
+    except InvalidTokenError:
+        return None
+
+
 def generate_unsubscribe_token(user_id: UUID) -> str:
     """Generate an unsubscribe token for disabling all email notifications."""
     delta = timedelta(days=30)

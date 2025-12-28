@@ -30,8 +30,11 @@ const useAuth = () => {
     mutationFn: (data: UserRegister) =>
       UsersService.registerUser({ requestBody: data }),
 
-    onSuccess: () => {
-      navigate({ to: "/login" })
+    onSuccess: (_data, variables) => {
+      navigate({
+        to: "/verify-email-sent",
+        search: { email: variables.email },
+      })
     },
     onError: (err: ApiError) => {
       handleError(err)
@@ -54,8 +57,16 @@ const useAuth = () => {
     onSuccess: () => {
       navigate({ to: "/dashboard" })
     },
-    onError: (err: ApiError) => {
-      handleError(err)
+    onError: (err: ApiError, variables) => {
+      const errorDetail = (err.body as { detail?: string })?.detail
+      if (errorDetail === "Email not verified") {
+        navigate({
+          to: "/verify-email-sent",
+          search: { email: variables.username },
+        })
+      } else {
+        handleError(err)
+      }
     },
   })
 

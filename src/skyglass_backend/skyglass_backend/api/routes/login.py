@@ -61,6 +61,9 @@ async def login_access_token(
     if not user.is_active:
         logger.warning(f"Login attempt for inactive user: {user.id}")
         raise HTTPException(status_code=400, detail="Inactive user")
+    if not user.is_verified:
+        logger.warning(f"Login attempt for unverified user: {user.id}")
+        raise HTTPException(status_code=400, detail="Email not verified")
     logger.info(f"User logged in successfully (user_id={user.id})")
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     return Token(
@@ -88,49 +91,60 @@ def test_token(current_user: CurrentUser) -> CurrentUser:
 
 
 @router.post("/password-recovery/{email}")
-def recover_password(email: str, session: SessionDep) -> Message:
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def recover_password(
+    request: Request, email: str, session: SessionDep
+) -> Message:
     """Initiate password recovery process by sending a reset email.
 
     Generates a password reset token and sends an email with reset instructions
     to the specified email address. The reset token is valid for a limited time.
+    Returns same message regardless of whether user exists to prevent enumeration.
+    Rate limited to prevent abuse.
 
     Args:
+        request: FastAPI request object.
         email: Email address of the user requesting password reset.
         session: Database session dependency.
 
     Returns:
-        Message: Confirmation that recovery email was sent.
+        Message: Generic confirmation message (same for all cases).
 
     Raises:
-        HTTPException: 404 if user with email does not exist.
+        HTTPException: 429 if rate limit is exceeded.
     """
     user = db.user.get_user_by_email(session=session, email=email)
 
-    if not user:
-        raise HTTPException(
-            status_code=404,
-            detail="The user with this email does not exist in the system.",
+    if user:
+        password_reset_token = utils.token.generate_password_reset_token(email=email)
+        email_data = utils.email.generate_reset_password_email(
+            email_to=user.email, email=email, token=password_reset_token
         )
-    password_reset_token = utils.token.generate_password_reset_token(email=email)
-    email_data = utils.email.generate_reset_password_email(
-        email_to=user.email, email=email, token=password_reset_token
+        utils.email.send_email(
+            email_to=user.email,
+            subject=email_data.subject,
+            html_content=email_data.html_content,
+        )
+    return Message(
+        message="If an account exists, a password recovery email has been sent"
     )
-    utils.email.send_email(
-        email_to=user.email,
-        subject=email_data.subject,
-        html_content=email_data.html_content,
-    )
-    return Message(message="Password recovery email sent")
 
 
 @router.post("/reset-password/")
-def reset_password(session: SessionDep, body: NewPassword) -> Message:
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def reset_password(
+    request: Request, session: SessionDep, body: NewPassword
+) -> Message:
     """Reset user password using a valid reset token.
 
     Validates the password reset token and updates the user's password. The token
-    must be valid and not expired. User must be active to reset password.
+    must be valid and not expired. Returns generic error for invalid token, non-existent
+    user, or inactive user to prevent enumeration.
+
+    Rate limited to prevent token brute force.
 
     Args:
+        request: FastAPI request object.
         session: Database session dependency.
         body: NewPassword object containing reset token and new password.
 
@@ -138,24 +152,20 @@ def reset_password(session: SessionDep, body: NewPassword) -> Message:
         Message: Confirmation that password was updated successfully.
 
     Raises:
-        HTTPException: 400 if token is invalid.
-        HTTPException: 404 if user with email does not exist.
-        HTTPException: 400 if user is inactive.
+        HTTPException: 400 if token is invalid, user doesn't exist, or user is inactive.
+        HTTPException: 429 if rate limit is exceeded.
     """
     email = utils.token.verify_password_reset_token(token=body.token)
     if not email:
         logger.warning("Password reset attempt with invalid token")
-        raise HTTPException(status_code=400, detail="Invalid token")
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
     user = db.user.get_user_by_email(session=session, email=email)
     if not user:
         logger.warning(f"Password reset attempt for non-existent email: {email}")
-        raise HTTPException(
-            status_code=404,
-            detail="The user with this email does not exist in the system.",
-        )
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
     if not user.is_active:
         logger.warning(f"Password reset attempt for inactive user: {user.id}")
-        raise HTTPException(status_code=400, detail="Inactive user")
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
     logger.info(f"Password reset successful (user_id={user.id})")
     hashed_password = get_password_hash(password=body.new_password)
     user.hashed_password = hashed_password
@@ -202,3 +212,82 @@ def recover_password_html_content(email: str, session: SessionDep) -> HTMLRespon
     return HTMLResponse(
         content=email_data.html_content, headers={"subject:": email_data.subject}
     )
+
+
+@router.post("/verify-email/{token}")
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def verify_email(request: Request, token: str, session: SessionDep) -> Message:
+    """Verify user email using a verification token.
+
+    Validates the email verification token and marks the user's email as verified.
+    The token must be valid and not expired. Returns generic error for invalid token
+    or non-existent user to prevent enumeration.
+
+    Rate limited to prevent token brute forcing.
+
+    Args:
+        request: FastAPI request object.
+        token: Email verification token from verification link.
+        session: Database session dependency.
+
+    Returns:
+        Message: Confirmation that email was verified successfully.
+
+    Raises:
+        HTTPException: 400 if token is invalid or user doesn't exist.
+        HTTPException: 429 if rate limit is exceeded.
+    """
+    email = utils.token.verify_email_verification_token(token=token)
+    if not email:
+        logger.warning("Email verification attempt with invalid token")
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
+    user = db.user.get_user_by_email(session=session, email=email)
+    if not user:
+        logger.warning(f"Email verification attempt for non-existent email: {email}")
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
+    if user.is_verified:
+        return Message(message="Email already verified")
+    user.is_verified = True
+    session.add(user)
+    session.commit()
+    logger.info(f"Email verified for user {user.id}")
+    return Message(message="Email verified successfully")
+
+
+@router.post("/resend-verification/{email}")
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def resend_verification_email(
+    request: Request, email: str, session: SessionDep
+) -> Message:
+    """Resend verification email to user.
+
+    Generates a new verification token and sends it to the user's email address.
+    Rate limited to prevent abuse.
+
+    Returns same message regardless of whether user exists or is verified to
+    prevent email enumeration.
+
+    Args:
+        request: FastAPI request object.
+        email: Email address to resend verification to.
+        session: Database session dependency.
+
+    Returns:
+        Message: Generic confirmation message (same for all cases).
+
+    Raises:
+        HTTPException: 429 if rate limit is exceeded.
+    """
+    user = db.user.get_user_by_email(session=session, email=email)
+    if user and not user.is_verified:
+        token = utils.token.generate_email_verification_token(email=email)
+        email_data = utils.email.generate_email_verification_email(
+            email_to=email, token=token
+        )
+        utils.email.send_email(
+            email_to=email,
+            subject=email_data.subject,
+            html_content=email_data.html_content,
+        )
+        logger.info(f"Verification email resent to {email}")
+    return Message(message="If an account exists, a verification email has been sent")

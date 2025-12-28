@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import col, delete, func, select
 
 from skyglass_backend import db
@@ -16,6 +16,7 @@ from skyglass_backend.api.deps import (
     get_current_active_superuser,
 )
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.limiter import limiter
 from skyglass_backend.core.security import get_password_hash, verify_password
 from skyglass_backend.models import (
     Interpretation,
@@ -97,8 +98,13 @@ def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
 
 
 @router.patch("/me", response_model=UserPublic)
-def update_user_me(
-    *, session: SessionDep, user_in: UserUpdateMe, current_user: CurrentUser
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def update_user_me(
+    request: Request,
+    *,
+    session: SessionDep,
+    user_in: UserUpdateMe,
+    current_user: CurrentUser,
 ) -> Any:
     """Update own user."""
     if user_in.email:
@@ -304,31 +310,57 @@ def get_user_monitorings_summary(session: SessionDep, current_user: CurrentUser)
     return UserMonitoringsSummary(data=summaries, count=len(summaries))
 
 
-@router.post("/signup", response_model=UserPublic)
-def register_user(session: SessionDep, user_in: UserRegister) -> Any:
+@router.post("/signup", response_model=Message)
+@limiter.limit(settings.LOGIN_RATE_LIMIT)
+async def register_user(
+    request: Request, session: SessionDep, user_in: UserRegister
+) -> Message:
     """Register a new user account (public endpoint, no authentication required).
 
     Creates a new user with the FREE tier by default. Email must be unique and
-    password must meet security requirements.
+    password must meet security requirements. A verification email is sent to
+    the user's email address. Rate limited to prevent registration spam.
+
+    Returns same message regardless of whether email exists to prevent enumeration.
+    If email exists, sends a different email notifying the user.
 
     Args:
+        request: FastAPI request object.
         session: Database session dependency.
         user_in: User registration data (email, password, full_name).
 
     Returns:
-        UserPublic: Created user profile.
-
-    Raises:
-        HTTPException: 400 if user with this email already exists.
+        Message: Generic confirmation to check email (same for all cases).
     """
-    user = db.user.get_user_by_email(session=session, email=user_in.email)
-    if user:
-        raise HTTPException(
-            status_code=400,
-            detail="The user with this email already exists in the system",
-        )
-    user_create = UserCreate.model_validate(user_in)
-    return db.user.create_user(session=session, user_create=user_create)
+    existing_user = db.user.get_user_by_email(session=session, email=user_in.email)
+    if existing_user:
+        if settings.emails_enabled:
+            token = utils.token.generate_password_reset_token(existing_user.email)
+            email_data = utils.email.generate_account_already_exists_email(
+                email_to=existing_user.email,
+                token=token,
+            )
+            utils.email.send_email(
+                email_to=existing_user.email,
+                subject=email_data.subject,
+                html_content=email_data.html_content,
+            )
+            logger.info(f"Account exists email sent to {existing_user.email}")
+    else:
+        user_create = UserCreate.model_validate(user_in)
+        user = db.user.create_user(session=session, user_create=user_create)
+        if settings.emails_enabled:
+            token = utils.token.generate_email_verification_token(email=user.email)
+            email_data = utils.email.generate_email_verification_email(
+                email_to=user.email, token=token
+            )
+            utils.email.send_email(
+                email_to=user.email,
+                subject=email_data.subject,
+                html_content=email_data.html_content,
+            )
+            logger.info(f"Verification email sent to {user.email}")
+    return Message(message="Please check your email to verify your account")
 
 
 @router.get("/{user_id}", response_model=UserPublic)
