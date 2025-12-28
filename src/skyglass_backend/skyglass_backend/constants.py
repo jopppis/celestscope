@@ -24,7 +24,7 @@ MAX_AOI_AREA_M2 = MAX_AOI_LENGTH_M**2
 MAX_AOI_AREA_KM2 = MAX_AOI_AREA_M2 * 1e-6
 
 # Maximum distance between two image centroids for duplicate detection
-SENTINEL_2_DUPLICATE_DISTANCE_M = 5000
+SENTINEL_2_DUPLICATE_DISTANCE_M = 20000
 
 # Number of days to look back when searching for new imagery
 IMAGERY_LOOKBACK_DAYS = 7
