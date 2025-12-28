@@ -719,16 +719,19 @@ export class LoginService {
      *
      * Generates a password reset token and sends an email with reset instructions
      * to the specified email address. The reset token is valid for a limited time.
+     * Returns same message regardless of whether user exists to prevent enumeration.
+     * Rate limited to prevent abuse.
      *
      * Args:
+     * request: FastAPI request object.
      * email: Email address of the user requesting password reset.
      * session: Database session dependency.
      *
      * Returns:
-     * Message: Confirmation that recovery email was sent.
+     * Message: Generic confirmation message (same for all cases).
      *
      * Raises:
-     * HTTPException: 404 if user with email does not exist.
+     * HTTPException: 429 if rate limit is exceeded.
      * @param data The data for the request.
      * @param data.email
      * @returns Message Successful Response
@@ -752,9 +755,13 @@ export class LoginService {
      * Reset user password using a valid reset token.
      *
      * Validates the password reset token and updates the user's password. The token
-     * must be valid and not expired. User must be active to reset password.
+     * must be valid and not expired. Returns generic error for invalid token, non-existent
+     * user, or inactive user to prevent enumeration.
+     *
+     * Rate limited to prevent token brute force.
      *
      * Args:
+     * request: FastAPI request object.
      * session: Database session dependency.
      * body: NewPassword object containing reset token and new password.
      *
@@ -762,9 +769,8 @@ export class LoginService {
      * Message: Confirmation that password was updated successfully.
      *
      * Raises:
-     * HTTPException: 400 if token is invalid.
-     * HTTPException: 404 if user with email does not exist.
-     * HTTPException: 400 if user is inactive.
+     * HTTPException: 400 if token is invalid, user doesn't exist, or user is inactive.
+     * HTTPException: 429 if rate limit is exceeded.
      * @param data The data for the request.
      * @param data.requestBody
      * @returns Message Successful Response
@@ -823,9 +829,13 @@ export class LoginService {
      * Verify user email using a verification token.
      *
      * Validates the email verification token and marks the user's email as verified.
-     * The token must be valid and not expired.
+     * The token must be valid and not expired. Returns generic error for invalid token
+     * or non-existent user to prevent enumeration.
+     *
+     * Rate limited to prevent token brute forcing.
      *
      * Args:
+     * request: FastAPI request object.
      * token: Email verification token from verification link.
      * session: Database session dependency.
      *
@@ -833,8 +843,8 @@ export class LoginService {
      * Message: Confirmation that email was verified successfully.
      *
      * Raises:
-     * HTTPException: 400 if token is invalid.
-     * HTTPException: 404 if user with email does not exist.
+     * HTTPException: 400 if token is invalid or user doesn't exist.
+     * HTTPException: 429 if rate limit is exceeded.
      * @param data The data for the request.
      * @param data.token
      * @returns Message Successful Response
@@ -860,17 +870,18 @@ export class LoginService {
      * Generates a new verification token and sends it to the user's email address.
      * Rate limited to prevent abuse.
      *
+     * Returns same message regardless of whether user exists or is verified to
+     * prevent email enumeration.
+     *
      * Args:
      * request: FastAPI request object.
      * email: Email address to resend verification to.
      * session: Database session dependency.
      *
      * Returns:
-     * Message: Confirmation that verification email was sent.
+     * Message: Generic confirmation message (same for all cases).
      *
      * Raises:
-     * HTTPException: 404 if user with email does not exist.
-     * HTTPException: 400 if user is already verified.
      * HTTPException: 429 if rate limit is exceeded.
      * @param data The data for the request.
      * @param data.email
@@ -1804,20 +1815,21 @@ export class UsersService {
      *
      * Creates a new user with the FREE tier by default. Email must be unique and
      * password must meet security requirements. A verification email is sent to
-     * the user's email address.
+     * the user's email address. Rate limited to prevent registration spam.
+     *
+     * Returns same message regardless of whether email exists to prevent enumeration.
+     * If email exists, sends a different email notifying the user.
      *
      * Args:
+     * request: FastAPI request object.
      * session: Database session dependency.
      * user_in: User registration data (email, password, full_name).
      *
      * Returns:
-     * UserPublic: Created user profile (is_verified=False until email verified).
-     *
-     * Raises:
-     * HTTPException: 400 if user with this email already exists.
+     * Message: Generic confirmation to check email (same for all cases).
      * @param data The data for the request.
      * @param data.requestBody
-     * @returns UserPublic Successful Response
+     * @returns Message Successful Response
      * @throws ApiError
      */
     public static registerUser(data: UsersRegisterUserData): CancelablePromise<UsersRegisterUserResponse> {
