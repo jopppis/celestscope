@@ -316,6 +316,12 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Show Geotiffs on scene detail view
 - [x] Show real time area calculation in drawing mode card
 - [x] Allow finalizing drawing by clicking save or next
+- [ ] Fix scene images visualization on mobile
+
+### Multi-image handling
+- [ ] Support multiple images for each scene
+- [ ] Mosaic images with stackstac
+- [ ] Analyze mosaicked images
 
 
 ### End-to-End Testing
