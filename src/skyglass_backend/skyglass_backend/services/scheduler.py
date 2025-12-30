@@ -9,7 +9,6 @@ from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
-from geoalchemy2.functions import ST_Centroid, ST_DWithin, ST_GeogFromText
 from sqlmodel import Session, col, or_, select
 
 from skyglass_backend.constants import (
@@ -19,7 +18,6 @@ from skyglass_backend.constants import (
     MAX_NOTIFICATIONS_PER_DIGEST,
     PLANETARY_COMPUTER_S2_COLLECTION,
     PLANETARY_COMPUTER_STAC_API_URL,
-    SENTINEL_2_DUPLICATE_DISTANCE_M,
     WEEKLY_DIGEST_HOURS,
 )
 from skyglass_backend.core.config import settings
@@ -392,28 +390,6 @@ class SchedulerService:
         if existing_image:
             return existing_image
 
-        # Check for duplicate observation by centroid distance (within 10 meters)
-        duplicate_image = session.exec(
-            select(Image).where(
-                Image.satellite_platform == image_create.satellite_platform,
-                Image.relative_orbit_number == image_create.relative_orbit_number,
-                Image.instrument == image_create.instrument,
-                Image.acquisition_datetime == image_create.acquisition_datetime,
-                ST_DWithin(
-                    ST_Centroid(Image.geometry),
-                    ST_Centroid(ST_GeogFromText(f"SRID=4326;{image_create.geometry}")),
-                    SENTINEL_2_DUPLICATE_DISTANCE_M,
-                ),
-            )
-        ).first()
-
-        if duplicate_image:
-            logger.info(
-                f"Found duplicate observation: {image_create.product_id} "
-                f"within 10m of existing {duplicate_image.product_id}"
-            )
-            return duplicate_image
-
         image = Image.model_validate(image_create)
         session.add(image)
         session.flush()
@@ -424,8 +400,9 @@ class SchedulerService:
 
     def _add_or_get_scene(
         self, session: Session, image: Image, aoi: MonitoringAOI
-    ) -> Scene:
+    ) -> Scene | None:
         """Add Scene to DB or get existing Scene from the DB."""
+        # Check for exact match (same image and AOI)
         existing_scene = session.exec(
             select(Scene).where(
                 Scene.image_id == image.id, Scene.monitoring_aoi_id == aoi.id
@@ -436,8 +413,30 @@ class SchedulerService:
             logger.info(
                 f"Found existing Scene {existing_scene.id} for image {image.product_id} and AOI {aoi.id}"
             )
-
             return existing_scene
+
+        # Check for duplicate scene from same acquisition
+        # Sentinel-2 images can be reprojected to multiple UTM zones
+        # or be duplicated due to image overlap, creating different
+        # product IDs for the same underlying acquisition
+        duplicate_scene = session.exec(
+            select(Scene)
+            .join(Image)
+            .where(
+                Scene.monitoring_aoi_id == aoi.id,
+                Image.satellite_platform == image.satellite_platform,
+                Image.relative_orbit_number == image.relative_orbit_number,
+                Image.instrument == image.instrument,
+                Image.acquisition_datetime == image.acquisition_datetime,
+            )
+        ).first()
+
+        if duplicate_scene:
+            logger.info(
+                f"Found duplicate scene {duplicate_scene.id} for same acquisition "
+                f"for AOI {aoi.id}, skipping image {image.product_id}"
+            )
+            return None
 
         scene_create = SceneCreate(
             image_id=image.id,
@@ -474,6 +473,8 @@ class SchedulerService:
 
         # get scene
         scene = self._add_or_get_scene(session, image, aoi)
+        if scene is None:
+            return
         if scene.processed or scene.skipped:
             logger.debug(
                 f"Processed or skipped scene already exists for image {image.product_id} and AOI {aoi.id}"
