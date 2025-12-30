@@ -1,11 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "regexManagers": [
+  "extends": [
+    "config:recommended"
+  ],
+  "customManagers": [
     {
+      "customType": "regex",
       "description": "Detect Python version in .python-version file",
-      "fileMatch": ["^\\.python-version$"],
-      "matchStrings": ["^(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)$"],
+      "managerFilePatterns": [
+        "/^\\.python-version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)$"
+      ],
       "datasourceTemplate": "docker",
       "depNameTemplate": "python",
       "versioningTemplate": "semver"
@@ -14,36 +21,60 @@
   "packageRules": [
     {
       "description": "Group Python version updates across all files",
-      "matchManagers": ["dockerfile", "github-actions", "regex"],
-      "matchPackagePatterns": ["^python$", "^python:.*"],
-      "groupName": "Python version updates"
+      "matchManagers": [
+        "dockerfile",
+        "github-actions",
+        "custom.regex"
+      ],
+      "groupName": "Python version updates",
+      "matchPackageNames": [
+        "/^python$/",
+        "/^python:.*/"
+      ]
     },
     {
       "description": "Group Python version in GitHub Actions setup-python",
-      "matchManagers": ["github-actions"],
-      "matchDepNames": ["actions/setup-python"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepNames": [
+        "actions/setup-python"
+      ],
       "groupName": "Python version updates"
     },
     {
       "description": "Group .python-version file updates",
-      "matchFileNames": [".python-version"],
+      "matchFileNames": [
+        ".python-version"
+      ],
       "groupName": "Python version updates"
     },
     {
       "description": "Group all patch updates by default",
-      "matchUpdateTypes": ["patch"],
+      "matchUpdateTypes": [
+        "patch"
+      ],
       "groupName": "other patch updates"
     },
     {
       "description": "Group frontend patch updates",
-      "matchManagers": ["npm"],
-      "matchUpdateTypes": ["patch"],
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "patch"
+      ],
       "groupName": "frontend patch updates"
     },
     {
       "description": "Group backend patch updates",
-      "matchManagers": ["pep621", "uv"],
-      "matchUpdateTypes": ["patch"],
+      "matchManagers": [
+        "pep621",
+        "uv"
+      ],
+      "matchUpdateTypes": [
+        "patch"
+      ],
       "groupName": "backend patch updates"
     }
   ]
