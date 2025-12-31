@@ -317,10 +317,17 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Show real time area calculation in drawing mode card
 - [x] Allow finalizing drawing by clicking save or next
 - [ ] Fix scene images visualization on mobile
+- [ ] Add monitoring information to scene details view
+- [ ] Add scenes list view
+- [ ] Refactor scheduler
+- [ ] Fix private method access
+- [ ] Add push notifications
+- [ ] Improve touch handling in mobile aoi drawing
+- [ ] Check no zoom thing on mobile
 
 ### Multi-image handling
 - [ ] Support multiple images for each scene
-- [ ] Mosaic images with stackstac
+- [ ] Mosaic images with odc-stac
 - [ ] Analyze mosaicked images
 
 
