@@ -5,8 +5,12 @@ import type { ScenePublic, ScenePublicWithRelations } from "@/client"
 import InfoPanel from "@/components/Map/InfoPanel"
 import type { SelectedFeatures } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
+import { useMap } from "@/hooks/useMap"
 import { pushToNavStack } from "@/utils"
-import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
+import {
+  calculateBoundsFromGeometries,
+  calculateBoundsFromWKT,
+} from "@/utils/mapUtils"
 
 interface SceneMapProps {
   scene: ScenePublic | ScenePublicWithRelations
@@ -14,6 +18,7 @@ interface SceneMapProps {
 
 const SceneMap = ({ scene }: SceneMapProps) => {
   const navigate = useNavigate()
+  const { setMapInstance, fitBounds } = useMap()
   const [selectedFeatures, setSelectedFeatures] = useState<SelectedFeatures>({
     aois: [],
     scenes: [],
@@ -90,6 +95,16 @@ const SceneMap = ({ scene }: SceneMapProps) => {
     [navigate]
   )
 
+  const handleZoomToAOI = useCallback(
+    (geometry: string) => {
+      const bounds = calculateBoundsFromWKT(geometry)
+      if (bounds) {
+        fitBounds(bounds, { padding: 100 })
+      }
+    },
+    [fitBounds]
+  )
+
   if (!scene.geometry && !sceneWithRelations?.monitoring_aoi) {
     return null
   }
@@ -108,6 +123,7 @@ const SceneMap = ({ scene }: SceneMapProps) => {
               scenes={scenes}
               initialBounds={initialBounds || undefined}
               showScenesLayer={true}
+              onMapLoad={setMapInstance}
               onFeaturesSelected={handleFeaturesSelected}
               satelliteImagerySceneId={scene.id}
             />
@@ -115,6 +131,7 @@ const SceneMap = ({ scene }: SceneMapProps) => {
               aois={selectedFeatures.aois}
               scenes={selectedFeatures.scenes}
               onAOIClick={handleAOIClick}
+              onZoomToAOI={handleZoomToAOI}
               onClose={handleCloseInfoPanel}
             />
           </Box>
