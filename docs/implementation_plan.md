@@ -316,7 +316,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Show Geotiffs on scene detail view
 - [x] Show real time area calculation in drawing mode card
 - [x] Allow finalizing drawing by clicking save or next
-- [ ] Fix scene images visualization on mobile
+- [x] Fix scene images visualization on mobile
 - [x] Add monitoring information to scene details view
 - [x] Add scenes list view
 - [ ] Refactor scheduler
