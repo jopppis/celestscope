@@ -91,6 +91,12 @@ DrawRectangle.onMouseMove = function (state: any, e: any) {
 }
 
 DrawRectangle.onTouchMove = function (state: any, e: any) {
+  if (!state.startPoint) {
+    return
+  }
+  if (e.originalEvent?.touches?.length > 1) {
+    return
+  }
   handleMove(this, state, e)
 }
 
