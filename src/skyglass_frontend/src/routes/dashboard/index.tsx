@@ -354,14 +354,27 @@ function Dashboard() {
         </Grid>
 
         <Box>
-          <Box mb={4}>
-            <Text textStyle="label.subsection" color="secondary.text">
-              Newest imagery
-            </Text>
-            <Heading as="h2" textStyle="heading.card" mt={1}>
-              Recent Scenes
-            </Heading>
-          </Box>
+          <Flex justify="space-between" align="center" mb={4}>
+            <Box>
+              <Text textStyle="label.subsection" color="secondary.text">
+                Newest imagery
+              </Text>
+              <Heading as="h2" textStyle="heading.card" mt={1}>
+                Recent Scenes
+              </Heading>
+            </Box>
+            <RouterLink to="/dashboard/scenes/" search={{ page: 1 }}>
+              <Button
+                size="sm"
+                variant="ghost"
+                color="secondary.text"
+                fontFamily="heading"
+                aria-label="View all scenes"
+              >
+                View All
+              </Button>
+            </RouterLink>
+          </Flex>
 
           {scenesLoading ? (
             <Grid

@@ -5,6 +5,7 @@ import {
   FiBell,
   FiBriefcase,
   FiHome,
+  FiImage,
   FiMap,
   FiSettings,
   FiUsers,
@@ -24,6 +25,7 @@ const items = [
     title: "Monitorings",
     path: "/dashboard/monitorings/",
   },
+  { icon: FiImage, title: "Scenes", path: "/dashboard/scenes/" },
   { icon: FiBell, title: "Alerts", path: "/dashboard/alerts/" },
   { icon: FiSettings, title: "Settings", path: "/dashboard/settings" },
 ]

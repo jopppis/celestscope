@@ -23,10 +23,12 @@ import { Route as DashboardImport } from './routes/dashboard'
 import { Route as IndexImport } from './routes/index'
 import { Route as DashboardIndexImport } from './routes/dashboard/index'
 import { Route as DashboardSettingsImport } from './routes/dashboard/settings'
+import { Route as DashboardScenesImport } from './routes/dashboard/scenes'
 import { Route as DashboardMonitoringsImport } from './routes/dashboard/monitorings'
 import { Route as DashboardMapImport } from './routes/dashboard/map'
 import { Route as DashboardAlertsImport } from './routes/dashboard/alerts'
 import { Route as DashboardAdminImport } from './routes/dashboard/admin'
+import { Route as DashboardScenesIndexImport } from './routes/dashboard/scenes/index'
 import { Route as DashboardMonitoringsIndexImport } from './routes/dashboard/monitorings/index'
 import { Route as DashboardAlertsIndexImport } from './routes/dashboard/alerts/index'
 import { Route as DashboardScenesIdImport } from './routes/dashboard/scenes/$id'
@@ -94,6 +96,11 @@ const DashboardSettingsRoute = DashboardSettingsImport.update({
   getParentRoute: () => DashboardRoute,
 } as any)
 
+const DashboardScenesRoute = DashboardScenesImport.update({
+  path: '/scenes',
+  getParentRoute: () => DashboardRoute,
+} as any)
+
 const DashboardMonitoringsRoute = DashboardMonitoringsImport.update({
   path: '/monitorings',
   getParentRoute: () => DashboardRoute,
@@ -114,6 +121,11 @@ const DashboardAdminRoute = DashboardAdminImport.update({
   getParentRoute: () => DashboardRoute,
 } as any)
 
+const DashboardScenesIndexRoute = DashboardScenesIndexImport.update({
+  path: '/',
+  getParentRoute: () => DashboardScenesRoute,
+} as any)
+
 const DashboardMonitoringsIndexRoute = DashboardMonitoringsIndexImport.update({
   path: '/',
   getParentRoute: () => DashboardMonitoringsRoute,
@@ -125,8 +137,8 @@ const DashboardAlertsIndexRoute = DashboardAlertsIndexImport.update({
 } as any)
 
 const DashboardScenesIdRoute = DashboardScenesIdImport.update({
-  path: '/scenes/$id',
-  getParentRoute: () => DashboardRoute,
+  path: '/$id',
+  getParentRoute: () => DashboardScenesRoute,
 } as any).lazy(() =>
   import('./routes/dashboard/scenes/$id.lazy').then((d) => d.Route),
 )
@@ -198,6 +210,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardMonitoringsImport
       parentRoute: typeof DashboardImport
     }
+    '/dashboard/scenes': {
+      preLoaderRoute: typeof DashboardScenesImport
+      parentRoute: typeof DashboardImport
+    }
     '/dashboard/settings': {
       preLoaderRoute: typeof DashboardSettingsImport
       parentRoute: typeof DashboardImport
@@ -212,7 +228,7 @@ declare module '@tanstack/react-router' {
     }
     '/dashboard/scenes/$id': {
       preLoaderRoute: typeof DashboardScenesIdImport
-      parentRoute: typeof DashboardImport
+      parentRoute: typeof DashboardScenesImport
     }
     '/dashboard/alerts/': {
       preLoaderRoute: typeof DashboardAlertsIndexImport
@@ -221,6 +237,10 @@ declare module '@tanstack/react-router' {
     '/dashboard/monitorings/': {
       preLoaderRoute: typeof DashboardMonitoringsIndexImport
       parentRoute: typeof DashboardMonitoringsImport
+    }
+    '/dashboard/scenes/': {
+      preLoaderRoute: typeof DashboardScenesIndexImport
+      parentRoute: typeof DashboardScenesImport
     }
   }
 }
@@ -237,9 +257,12 @@ export const routeTree = rootRoute.addChildren([
       DashboardMonitoringsIdRoute,
       DashboardMonitoringsIndexRoute,
     ]),
+    DashboardScenesRoute.addChildren([
+      DashboardScenesIdRoute,
+      DashboardScenesIndexRoute,
+    ]),
     DashboardSettingsRoute,
     DashboardIndexRoute,
-    DashboardScenesIdRoute,
   ]),
   LoginRoute,
   MonitoringUnsubscribeRoute,
