@@ -204,6 +204,8 @@ def get_scene_tilejson(
             maxzoom = cog.maxzoom
 
         base_url = str(request.base_url).rstrip("/")
+        if request.headers.get("x-forwarded-proto") == "https":
+            base_url = base_url.replace("http://", "https://", 1)
         return {
             "tilejson": "2.2.0",
             "name": f"Scene {scene_id}",
