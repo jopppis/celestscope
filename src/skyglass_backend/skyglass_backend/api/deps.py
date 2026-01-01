@@ -15,6 +15,7 @@ from skyglass_backend.core.config import settings
 from skyglass_backend.db import get_engine
 from skyglass_backend.models.token import TokenPayload
 from skyglass_backend.models.user import User
+from skyglass_backend.services.monitoring_job import MonitoringJobService
 from skyglass_backend.services.scheduler import SchedulerService
 
 reusable_oauth2 = OAuth2PasswordBearer(
@@ -38,6 +39,19 @@ def get_scheduler_service(request: Request) -> SchedulerService | None:
 
 
 SchedulerDep = Annotated[SchedulerService | None, Depends(get_scheduler_service)]
+
+
+def get_monitoring_job_service(request: Request) -> MonitoringJobService | None:
+    """Get the monitoring job service from app state."""
+    scheduler: SchedulerService | None = getattr(request.app.state, "scheduler", None)
+    if scheduler is None:
+        return None
+    return scheduler.monitoring_job_service
+
+
+MonitoringJobDep = Annotated[
+    MonitoringJobService | None, Depends(get_monitoring_job_service)
+]
 
 
 def get_current_user(session: SessionDep, token: TokenDep) -> User:

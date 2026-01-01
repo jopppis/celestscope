@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from sqlmodel import Session, col, func, select
 
-from skyglass_backend.api.deps import CurrentUser, SchedulerDep, SessionDep
+from skyglass_backend.api.deps import CurrentUser, MonitoringJobDep, SessionDep
 from skyglass_backend.core.logging import set_user_id
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import Interpretation, Message, MonitoringAOI, Scene
@@ -65,7 +65,7 @@ def create_monitoring(
     session: SessionDep,
     monitoring_in: MonitoringCreate,
     current_user: CurrentUser,
-    scheduler: SchedulerDep,
+    monitoring_job: MonitoringJobDep,
     background_tasks: BackgroundTasks,
 ) -> Monitoring:
     """Create a new monitoring for satellite imagery analysis.
@@ -78,7 +78,7 @@ def create_monitoring(
         session: Database session dependency.
         monitoring_in: Monitoring configuration including name, description, type, and definition.
         current_user: Authenticated user creating the monitoring.
-        scheduler: Scheduler service for triggering immediate processing.
+        monitoring_job: Monitoring job service for triggering immediate processing.
         background_tasks: FastAPI background tasks for async processing.
 
     Returns:
@@ -104,19 +104,19 @@ def create_monitoring(
         f"Created monitoring {monitoring.id} (user_id={current_user.id}, type={monitoring.monitoring_type})"
     )
 
-    if scheduler and monitoring.active:
+    if monitoring_job and monitoring.active:
         background_tasks.add_task(
             _process_monitoring_background,
             monitoring_id=monitoring.id,
             user_id=str(current_user.id),
-            scheduler=scheduler,
+            monitoring_job=monitoring_job,
         )
 
     return monitoring
 
 
 def _process_monitoring_background(
-    monitoring_id: uuid.UUID, user_id: str, scheduler: SchedulerDep
+    monitoring_id: uuid.UUID, user_id: str, monitoring_job: MonitoringJobDep
 ) -> None:
     """Process a monitoring in the background after creation.
 
@@ -126,13 +126,13 @@ def _process_monitoring_background(
     Args:
         monitoring_id: UUID of the monitoring to process.
         user_id: ID of the user who owns the monitoring.
-        scheduler: Scheduler service for processing.
+        monitoring_job: Monitoring job service for processing.
     """
     set_user_id(user_id)
 
-    if not scheduler:
+    if not monitoring_job:
         logger.warning(
-            f"Scheduler not available, skipping background processing of monitoring {monitoring_id} (user_id={user_id})"
+            f"Monitoring job service not available, skipping background processing of monitoring {monitoring_id} (user_id={user_id})"
         )
         return
 
@@ -143,7 +143,7 @@ def _process_monitoring_background(
                 logger.info(
                     f"Background processing monitoring {monitoring_id} after creation (user_id={user_id})"
                 )
-                scheduler.process_monitoring(session, monitoring)
+                monitoring_job.process_monitoring(session, monitoring)
                 session.commit()
                 logger.info(
                     f"Completed background processing of monitoring {monitoring_id} (user_id={user_id})"

@@ -8,7 +8,7 @@ from shapely import wkt
 from shapely.geometry import Polygon
 from sqlmodel import Session, func, select
 
-from skyglass_backend.api.deps import CurrentUser, SchedulerDep, SessionDep
+from skyglass_backend.api.deps import CurrentUser, MonitoringJobDep, SessionDep
 from skyglass_backend.constants import CRS_WGS_84, MAX_AOI_AREA_KM2
 from skyglass_backend.core.logging import set_user_id
 from skyglass_backend.db.engine import get_engine
@@ -79,7 +79,7 @@ def create_aoi(
     monitoring_id: uuid.UUID,
     aoi_in: MonitoringAOICreate,
     current_user: CurrentUser,
-    scheduler: SchedulerDep,
+    monitoring_job: MonitoringJobDep,
     background_tasks: BackgroundTasks,
 ) -> MonitoringAOI:
     """Add an Area of Interest (AOI) to a monitoring.
@@ -92,7 +92,7 @@ def create_aoi(
         monitoring_id: UUID of the monitoring to add the AOI to.
         aoi_in: AOI creation data including geometry.
         current_user: Authenticated user creating the AOI.
-        scheduler: Scheduler service for triggering immediate processing.
+        monitoring_job: Monitoring job service for triggering immediate processing.
         background_tasks: FastAPI background tasks for async processing.
 
     Returns:
@@ -126,12 +126,12 @@ def create_aoi(
     session.commit()
     session.refresh(aoi)
 
-    if scheduler and monitoring.active:
+    if monitoring_job and monitoring.active:
         background_tasks.add_task(
             _process_monitoring_after_aoi_background,
             monitoring_id=monitoring_id,
             user_id=str(current_user.id),
-            scheduler=scheduler,
+            monitoring_job=monitoring_job,
         )
 
     logger.info(
@@ -141,7 +141,7 @@ def create_aoi(
 
 
 def _process_monitoring_after_aoi_background(
-    monitoring_id: uuid.UUID, user_id: str, scheduler: SchedulerDep
+    monitoring_id: uuid.UUID, user_id: str, monitoring_job: MonitoringJobDep
 ) -> None:
     """Process a monitoring in the background after AOI creation.
 
@@ -151,13 +151,13 @@ def _process_monitoring_after_aoi_background(
     Args:
         monitoring_id: UUID of the monitoring to process.
         user_id: ID of the user who owns the monitoring.
-        scheduler: Scheduler service for processing.
+        monitoring_job: Monitoring job service for processing.
     """
     set_user_id(user_id)
     try:
-        if not scheduler:
+        if not monitoring_job:
             logger.warning(
-                f"Scheduler not available, skipping background processing of monitoring {monitoring_id} (user_id={user_id})"
+                f"Monitoring job service not available, skipping background processing of monitoring {monitoring_id} (user_id={user_id})"
             )
             return
 
@@ -167,7 +167,7 @@ def _process_monitoring_after_aoi_background(
                 logger.info(
                     f"Background processing monitoring {monitoring_id} after AOI creation (user_id={user_id})"
                 )
-                scheduler.process_monitoring(session, monitoring)
+                monitoring_job.process_monitoring(session, monitoring)
                 session.commit()
                 logger.info(
                     f"Completed background processing of monitoring {monitoring_id} (user_id={user_id})"
