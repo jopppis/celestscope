@@ -21,7 +21,11 @@ import {
 import { FiArrowLeft } from "react-icons/fi"
 
 import type { ScenePublicWithRelations } from "@/client"
-import { NotificationsService, ScenesService } from "@/client"
+import {
+  MonitoringsService,
+  NotificationsService,
+  ScenesService,
+} from "@/client"
 import DeleteScene from "@/components/Scenes/DeleteScene"
 import SceneMap from "@/components/Scenes/SceneMap"
 import SceneMetadata from "@/components/Scenes/SceneMetadata"
@@ -51,6 +55,16 @@ function SceneDetail() {
 
   const sceneWithRelations = scene as ScenePublicWithRelations | undefined
   const interpretationId = sceneWithRelations?.interpretation?.id
+  const monitoringId = sceneWithRelations?.monitoring_aoi?.monitoring_id
+
+  const { data: monitoring } = useQuery({
+    queryKey: ["monitoring", monitoringId],
+    queryFn: () =>
+      MonitoringsService.readMonitoring({
+        monitoringId: monitoringId!,
+      }),
+    enabled: !!monitoringId,
+  })
 
   const { data: notificationsData } = useQuery({
     queryKey: ["notifications", "all", "with-relations"],
@@ -120,7 +134,9 @@ function SceneDetail() {
   if (isLoading) {
     return (
       <Container maxW="full">
-        <Skeleton height="40px" width="300px" mt={12} mb={4} />
+        <Heading as="h1" size="xl" mt={12} mb={4}>
+          Scene Details
+        </Heading>
         <Skeleton height="200px" />
       </Container>
     )
@@ -129,7 +145,10 @@ function SceneDetail() {
   if (!scene) {
     return (
       <Container maxW="full">
-        <Text mt={12}>Scene not found</Text>
+        <Heading as="h1" size="xl" mt={12} mb={4}>
+          Scene Details
+        </Heading>
+        <Text>Scene not found</Text>
       </Container>
     )
   }
@@ -250,29 +269,72 @@ function SceneDetail() {
                 Mark as unread
               </Button>
             )}
-          {sceneWithRelations?.monitoring_aoi?.monitoring_id && (
-            <Button
-              variant="outline"
-              borderColor="border"
-              color="fg"
-              _hover={{ bg: "bg.subtle", borderColor: "fg.muted" }}
-              size="sm"
-              onClick={() => {
-                navigate({
-                  to: "/dashboard/monitorings/$id",
-                  params: {
-                    id: sceneWithRelations.monitoring_aoi!.monitoring_id,
-                  },
-                  search: { tab: "overview" },
-                })
-              }}
-            >
-              View Monitoring
-            </Button>
-          )}
           <DeleteScene id={id} onDeleted={handleBack} />
         </HStack>
       </Flex>
+
+      {monitoringId && (
+        <Box mb={6}>
+          <Flex
+            direction={{ base: "column", sm: "row" }}
+            align={{ base: "start", sm: "center" }}
+            gap={{ base: 1, sm: 3 }}
+            fontSize="sm"
+            color="gray.600"
+            _dark={{ color: "gray.400" }}
+          >
+            <HStack gap={2}>
+              <Text>Monitoring:</Text>
+              <Text
+                fontWeight="600"
+                color="accent.text"
+                cursor="pointer"
+                _hover={{ textDecoration: "underline" }}
+                onClick={() =>
+                  navigate({
+                    to: "/dashboard/monitorings/$id",
+                    params: { id: monitoringId },
+                    search: { tab: "overview" },
+                  })
+                }
+              >
+                {monitoring?.name || "Loading..."}
+              </Text>
+              {monitoring?.active !== undefined && (
+                <Badge
+                  bg={monitoring.active ? "success.bg" : "status.muted"}
+                  color="white"
+                  fontSize="xs"
+                  px={2}
+                >
+                  {monitoring.active ? "Active" : "Paused"}
+                </Badge>
+              )}
+            </HStack>
+            {sceneWithRelations?.monitoring_aoi?.name && (
+              <>
+                <Text display={{ base: "none", sm: "block" }}>•</Text>
+                <HStack gap={2}>
+                  <Text>AOI:</Text>
+                  <Text fontWeight="600" color="fg">
+                    {sceneWithRelations.monitoring_aoi.name}
+                  </Text>
+                </HStack>
+              </>
+            )}
+          </Flex>
+          {monitoring?.monitoring_definition && (
+            <Text
+              fontSize="sm"
+              color="gray.600"
+              _dark={{ color: "gray.400" }}
+              mt={2}
+            >
+              {monitoring.monitoring_definition}
+            </Text>
+          )}
+        </Box>
+      )}
 
       <Separator mb={6} />
 
