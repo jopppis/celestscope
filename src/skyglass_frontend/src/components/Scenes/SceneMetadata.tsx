@@ -12,9 +12,10 @@ import type { ScenePublic, ScenePublicWithRelations } from "@/client"
 
 interface SceneMetadataProps {
   scene: ScenePublic | ScenePublicWithRelations
+  isRead?: boolean
 }
 
-const SceneMetadata = ({ scene }: SceneMetadataProps) => {
+const SceneMetadata = ({ scene, isRead }: SceneMetadataProps) => {
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString(undefined, {
       month: "short",
@@ -218,6 +219,16 @@ const SceneMetadata = ({ scene }: SceneMetadataProps) => {
                         ? "Alert"
                         : "No Alert"}
                     </Badge>
+                    {sceneWithRelations.interpretation.alert_triggered &&
+                      isRead !== undefined && (
+                        <Badge
+                          bg={isRead ? "success.bg" : "status.muted"}
+                          color="white"
+                          size="sm"
+                        >
+                          {isRead ? "Read" : "Unread"}
+                        </Badge>
+                      )}
                   </HStack>
                 </Box>
                 {sceneWithRelations.interpretation.confidence !== null &&

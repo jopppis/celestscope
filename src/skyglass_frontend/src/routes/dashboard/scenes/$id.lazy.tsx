@@ -181,7 +181,7 @@ function SceneDetail() {
             >
               Scene Details
             </Heading>
-            {scene.skipped ? (
+            {scene.skipped && (
               <Badge
                 bg="status.muted"
                 color="white"
@@ -191,15 +191,16 @@ function SceneDetail() {
               >
                 Skipped
               </Badge>
-            ) : (
+            )}
+            {!scene.skipped && !scene.processed && (
               <Badge
-                bg={scene.processed ? "success.bg" : "status.muted"}
+                bg="status.muted"
                 color="white"
                 fontSize="xs"
                 px={2}
                 fontWeight="600"
               >
-                {scene.processed ? "Processed" : "Not Processed"}
+                Not Processed
               </Badge>
             )}
             {sceneWithRelations?.interpretation?.alert_triggered && (
@@ -207,15 +208,15 @@ function SceneDetail() {
                 <Badge bg="alert" color="gray.950" fontSize="xs" px={2}>
                   Alert
                 </Badge>
-                {notification && (
+                {notification && !isRead && (
                   <Badge
-                    bg={isRead ? "success.bg" : "status.muted"}
+                    bg="status.muted"
                     color="white"
                     fontSize="xs"
                     px={2}
                     fontWeight="600"
                   >
-                    {isRead ? "Read" : "Unread"}
+                    Unread
                   </Badge>
                 )}
               </>
@@ -300,14 +301,9 @@ function SceneDetail() {
               >
                 {monitoring?.name || "Loading..."}
               </Text>
-              {monitoring?.active !== undefined && (
-                <Badge
-                  bg={monitoring.active ? "success.bg" : "status.muted"}
-                  color="white"
-                  fontSize="xs"
-                  px={2}
-                >
-                  {monitoring.active ? "Active" : "Paused"}
+              {monitoring?.active === false && (
+                <Badge bg="status.muted" color="white" fontSize="xs" px={2}>
+                  Inactive
                 </Badge>
               )}
             </HStack>
@@ -375,7 +371,7 @@ function SceneDetail() {
           )}
         </Box>
 
-        <SceneMetadata scene={scene} />
+        <SceneMetadata scene={scene} isRead={isRead} />
 
         <SceneMap scene={scene} />
       </VStack>
