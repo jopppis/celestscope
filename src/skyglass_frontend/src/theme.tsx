@@ -36,9 +36,6 @@ export const system = createSystem(defaultConfig, {
       outlineColor: "ui.accent",
       outlineOffset: "2px",
     },
-    "input, textarea, select": {
-      fontSize: "16px",
-    },
     "input[type='date']::-webkit-calendar-picker-indicator": {
       opacity: 1,
       cursor: "pointer",
