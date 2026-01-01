@@ -1,0 +1,114 @@
+"""Background job for processing uninterpreted scenes."""
+
+import logging
+
+from sqlmodel import Session, col, select
+
+from skyglass_backend.core.logging import set_user_id
+from skyglass_backend.db.engine import get_engine
+from skyglass_backend.models import (
+    Interpretation,
+    Monitoring,
+    MonitoringAOI,
+    Scene,
+)
+from skyglass_backend.models.monitoring_type import AI_MONITORING_TYPES
+from skyglass_backend.services.interpretation_service import InterpretationService
+from skyglass_backend.services.llm.anthropic_provider import AnthropicLLMProvider
+from skyglass_backend.services.notification_service import NotificationService
+
+logger = logging.getLogger(__name__)
+
+
+class InterpretationJobService:
+    """Service for processing uninterpreted scenes.
+
+    This job:
+    1. Queries all processed scenes that haven't been interpreted yet
+    2. Runs the interpretation service for each scene
+    3. Handles failures gracefully (logs but doesn't crash)
+    """
+
+    def __init__(
+        self,
+        interpretation_service: InterpretationService | None = None,
+        notification_service: NotificationService | None = None,
+    ) -> None:
+        """Initialize the interpretation job service.
+
+        Args:
+            interpretation_service: Service for interpreting scenes.
+            notification_service: Service for sending notifications.
+        """
+        self.interpretation_service = interpretation_service or InterpretationService(
+            llm_provider=AnthropicLLMProvider()
+        )
+        self.notification_service = notification_service or NotificationService()
+
+    def run(self, session: Session | None = None) -> None:
+        """Process uninterpreted scenes by running interpretation analysis.
+
+        Args:
+            session: Database session. If None, creates a new session.
+        """
+        if session is None:
+            with Session(get_engine()) as context_session:
+                self._process_uninterpreted_scenes(context_session)
+        else:
+            self._process_uninterpreted_scenes(session)
+
+    def _process_uninterpreted_scenes(self, session: Session) -> None:
+        """Process all uninterpreted scenes.
+
+        A scene is considered uninterpreted if it has been processed but has no
+        associated Interpretation record. This allows retrying failed interpretations.
+        """
+        logger.info("Starting process_uninterpreted_scenes job")
+
+        # Find all processed scenes from AI monitorings that don't have an interpretation
+        uninterpreted_scenes = session.exec(
+            select(Scene)
+            .join(MonitoringAOI)
+            .join(Monitoring)
+            .join(Interpretation, isouter=True)
+            .where(
+                Scene.processed == True,
+                col(Interpretation.id).is_(None),
+                col(Monitoring.monitoring_type).in_(AI_MONITORING_TYPES),
+            )
+        ).all()
+
+        logger.info(f"Found {len(uninterpreted_scenes)} uninterpreted scenes")
+
+        for scene in uninterpreted_scenes:
+            user_id = (
+                scene.monitoring_aoi.monitoring.user_id
+                if scene.monitoring_aoi
+                else None
+            )
+            set_user_id(str(user_id) if user_id else None)
+            try:
+                interpretation = self.interpretation_service.interpret_scene(
+                    session, scene
+                )
+                session.commit()
+                logger.info(f"Interpreted scene {scene.id} (user_id={user_id})")
+
+                if interpretation.alert_triggered:
+                    self.notification_service.send_ai_alert_notification(
+                        session, interpretation
+                    )
+                    session.commit()
+                    logger.info(
+                        f"Sent notification for interpretation {interpretation.id} (user_id={user_id})"
+                    )
+
+            except Exception:
+                logger.exception(
+                    f"Error handling uninterpreted scene {scene.id} (user_id={user_id})"
+                )
+                session.rollback()
+            finally:
+                set_user_id(None)
+
+        logger.info("Completed process_uninterpreted_scenes job")

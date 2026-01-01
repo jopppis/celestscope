@@ -315,7 +315,7 @@ def test_run_scheduler_job_success(
 ) -> None:
     """Test running a scheduler job."""
     with patch(
-        "skyglass_backend.services.scheduler.SchedulerService._process_monitorings"
+        "skyglass_backend.services.monitoring_job.MonitoringJobService._process_monitorings"
     ) as mock_process:
         response = client.post(
             f"{settings.API_V1_STR}/admin/scheduler/jobs/process_active_monitorings/run",

@@ -1,10 +1,13 @@
 """Services module for external integrations."""
 
 from skyglass_backend.services import llm
+from skyglass_backend.services.digest_job import DigestJobService
+from skyglass_backend.services.interpretation_job import InterpretationJobService
 from skyglass_backend.services.interpretation_service import (
     InterpretationError,
     InterpretationService,
 )
+from skyglass_backend.services.monitoring_job import MonitoringJobService
 from skyglass_backend.services.notification_service import (
     NotificationService,
     NotificationServiceError,
@@ -22,9 +25,12 @@ from skyglass_backend.services.stac_client import (
 )
 
 __all__ = [
+    "DigestJobService",
     "InterpretationError",
+    "InterpretationJobService",
     "InterpretationService",
     "MissingAssetError",
+    "MonitoringJobService",
     "NotificationService",
     "NotificationServiceError",
     "S3StorageError",
