@@ -203,11 +203,12 @@ def get_scene_tilejson(
             minzoom = cog.minzoom
             maxzoom = cog.maxzoom
 
+        base_url = str(request.base_url).rstrip("/")
         return {
             "tilejson": "2.2.0",
             "name": f"Scene {scene_id}",
             "tiles": [
-                f"/api/v1/scenes/{scene_id}/tiles/{{z}}/{{x}}/{{y}}.png?token={token}"
+                f"{base_url}/api/v1/scenes/{scene_id}/tiles/{{z}}/{{x}}/{{y}}.png?token={token}"
             ],
             "minzoom": minzoom,
             "maxzoom": maxzoom,
