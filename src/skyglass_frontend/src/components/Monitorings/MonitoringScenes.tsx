@@ -89,6 +89,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
           ...prev,
           scenesStatus: "processed",
         }),
+        replace: true,
       })
     }
   }, [search.scenesStatus, navigate])

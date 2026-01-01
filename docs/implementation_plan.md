@@ -318,7 +318,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Allow finalizing drawing by clicking save or next
 - [ ] Fix scene images visualization on mobile
 - [ ] Add monitoring information to scene details view
-- [ ] Add scenes list view
+- [x] Add scenes list view
 - [ ] Refactor scheduler
 - [ ] Fix private method access
 - [ ] Add push notifications
