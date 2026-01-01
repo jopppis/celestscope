@@ -1661,6 +1661,7 @@ export class TilesService {
      * Get a short-lived token for accessing scene tiles.
      *
      * This token should be included in tile URLs as a query parameter.
+     * Rate limited to prevent abuse.
      * @param data The data for the request.
      * @param data.sceneId
      * @returns string Successful Response
@@ -1686,6 +1687,7 @@ export class TilesService {
      * Serves XYZ tiles from the scene's associated satellite image (COG).
      * Handles reprojection from the source CRS to Web Mercator (EPSG:3857).
      * Requires a valid tile access token obtained from the token endpoint.
+     * Rate limited to prevent abuse.
      * @param data The data for the request.
      * @param data.sceneId
      * @param data.z
@@ -1720,6 +1722,7 @@ export class TilesService {
      *
      * Returns TileJSON 2.2.0 compatible metadata including bounds and zoom levels.
      * Also includes a tile access token in the tile URLs.
+     * Rate limited to prevent abuse.
      * @param data The data for the request.
      * @param data.sceneId
      * @returns unknown Successful Response

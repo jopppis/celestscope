@@ -46,6 +46,7 @@ class UserBase(SQLModel):
     notification_frequency: NotificationFrequency = Field(
         default=NotificationFrequency.IMMEDIATE
     )
+    debug_mode: bool = Field(default=False)
 
 
 class UserCreate(UserBase):
@@ -90,6 +91,7 @@ class UserPreferencesUpdate(SQLModel):
 
     email_notifications_enabled: bool | None = None
     notification_frequency: NotificationFrequency | None = None
+    debug_mode: bool | None = None
 
 
 class User(UserBase, table=True):

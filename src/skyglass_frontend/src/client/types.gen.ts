@@ -536,6 +536,7 @@ export type UserCreate = {
     full_name?: (string | null);
     email_notifications_enabled?: boolean;
     notification_frequency?: NotificationFrequency;
+    debug_mode?: boolean;
     password: string;
 };
 
@@ -567,6 +568,7 @@ export type UserMonitoringsSummary = {
 export type UserPreferencesUpdate = {
     email_notifications_enabled?: (boolean | null);
     notification_frequency?: (NotificationFrequency | null);
+    debug_mode?: (boolean | null);
 };
 
 /**
@@ -580,6 +582,7 @@ export type UserPublic = {
     full_name?: (string | null);
     email_notifications_enabled?: boolean;
     notification_frequency?: NotificationFrequency;
+    debug_mode?: boolean;
     id: string;
     created_at: string;
     updated_at: string;
@@ -629,6 +632,7 @@ export type UserUpdate = {
     full_name?: (string | null);
     email_notifications_enabled?: boolean;
     notification_frequency?: NotificationFrequency;
+    debug_mode?: boolean;
     password?: (string | null);
 };
 

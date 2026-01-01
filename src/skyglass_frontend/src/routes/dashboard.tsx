@@ -1,12 +1,13 @@
 import { Box, Flex } from "@chakra-ui/react"
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 import { useState } from "react"
+import DebugConsole from "@/components/Common/DebugConsole"
 import { MobileNavBar, MobileNavDrawer } from "@/components/Common/MobileNav"
 import { PWAInstallPrompt } from "@/components/Common/PWAInstallPrompt"
 import Sidebar from "@/components/Common/Sidebar"
 import { SkipLink } from "@/components/Common/SkipLink"
 import { ErrorBoundary } from "@/components/ui/error-boundary"
-import { isLoggedIn } from "@/hooks/useAuth"
+import useAuth, { isLoggedIn } from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/dashboard")({
   component: Layout,
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/dashboard")({
 
 function Layout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const { user } = useAuth()
 
   return (
     <Flex h="100vh" bg={{ _light: "bg", _dark: "bg" }}>
@@ -64,6 +66,7 @@ function Layout() {
         </Box>
       </Flex>
       <PWAInstallPrompt />
+      {user?.debug_mode && <DebugConsole />}
     </Flex>
   )
 }

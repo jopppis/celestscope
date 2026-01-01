@@ -8,6 +8,7 @@ import {
   FiInfo,
   FiLock,
   FiSun,
+  FiTerminal,
   FiUser,
 } from "react-icons/fi"
 
@@ -15,6 +16,7 @@ import About from "@/components/UserSettings/About"
 import Appearance from "@/components/UserSettings/Appearance"
 import ChangePassword from "@/components/UserSettings/ChangePassword"
 import DataExport from "@/components/UserSettings/DataExport"
+import Debug from "@/components/UserSettings/Debug"
 import DeleteAccount from "@/components/UserSettings/DeleteAccount"
 import Notifications from "@/components/UserSettings/Notifications"
 import UserInformation from "@/components/UserSettings/UserInformation"
@@ -25,6 +27,7 @@ interface TabConfig {
   title: string
   icon: ElementType
   component: ElementType
+  adminOnly?: boolean
 }
 
 const tabsConfig: TabConfig[] = [
@@ -58,6 +61,13 @@ const tabsConfig: TabConfig[] = [
     icon: FiDownload,
     component: DataExport,
   },
+  {
+    value: "debug",
+    title: "Debug",
+    icon: FiTerminal,
+    component: Debug,
+    adminOnly: true,
+  },
   { value: "about", title: "About", icon: FiInfo, component: About },
   {
     value: "danger-zone",
@@ -73,10 +83,13 @@ export const Route = createFileRoute("/dashboard/settings")({
 
 function UserSettings() {
   const { user: currentUser } = useAuth()
-  const finalTabs =
-    currentUser?.role === "ADMIN"
-      ? tabsConfig.filter((tab) => tab.value !== "danger-zone")
-      : tabsConfig
+  const isAdmin = currentUser?.role === "ADMIN"
+
+  const finalTabs = tabsConfig.filter((tab) => {
+    if (isAdmin && tab.value === "danger-zone") return false
+    if (!isAdmin && tab.adminOnly) return false
+    return true
+  })
 
   if (!currentUser) {
     return null

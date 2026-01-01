@@ -2000,6 +2000,11 @@ export const UserCreateSchema = {
             '$ref': '#/components/schemas/NotificationFrequency',
             default: 'IMMEDIATE'
         },
+        debug_mode: {
+            type: 'boolean',
+            title: 'Debug Mode',
+            default: false
+        },
         password: {
             type: 'string',
             maxLength: 40,
@@ -2112,6 +2117,17 @@ export const UserPreferencesUpdateSchema = {
                     type: 'null'
                 }
             ]
+        },
+        debug_mode: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Debug Mode'
         }
     },
     type: 'object',
@@ -2161,6 +2177,11 @@ export const UserPublicSchema = {
         notification_frequency: {
             '$ref': '#/components/schemas/NotificationFrequency',
             default: 'IMMEDIATE'
+        },
+        debug_mode: {
+            type: 'boolean',
+            title: 'Debug Mode',
+            default: false
         },
         id: {
             type: 'string',
@@ -2302,6 +2323,11 @@ export const UserUpdateSchema = {
         notification_frequency: {
             '$ref': '#/components/schemas/NotificationFrequency',
             default: 'IMMEDIATE'
+        },
+        debug_mode: {
+            type: 'boolean',
+            title: 'Debug Mode',
+            default: false
         },
         password: {
             anyOf: [
