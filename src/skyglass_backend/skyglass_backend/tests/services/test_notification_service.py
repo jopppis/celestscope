@@ -331,7 +331,7 @@ def test_get_last_notification_time_no_notifications(
     test_user: User,
 ) -> None:
     """Test getting last notification time when user has no notifications."""
-    last_time = notification_service._get_last_notification_time(db_session, test_user)
+    last_time = notification_service.get_last_notification_time(db_session, test_user)
     assert last_time is None
 
 
@@ -353,7 +353,7 @@ def test_get_last_notification_time_with_sent_notification(
     db_session.add(notification)
     db_session.commit()
 
-    last_time = notification_service._get_last_notification_time(db_session, test_user)
+    last_time = notification_service.get_last_notification_time(db_session, test_user)
     assert last_time == sent_time
 
 
@@ -387,7 +387,7 @@ def test_get_last_notification_time_ignores_non_sent(
     db_session.add(notification)
     db_session.commit()
 
-    last_time = notification_service._get_last_notification_time(db_session, test_user)
+    last_time = notification_service.get_last_notification_time(db_session, test_user)
     assert last_time is None
 
 
@@ -421,7 +421,7 @@ def test_get_last_notification_time_returns_latest(
     db_session.add(notification2)
     db_session.commit()
 
-    last_time = notification_service._get_last_notification_time(db_session, test_user)
+    last_time = notification_service.get_last_notification_time(db_session, test_user)
     assert last_time == newer_time
 
 
@@ -954,7 +954,7 @@ def test_get_pending_notifications_filters_by_monitoring_settings(
     db_session.add(notification)
     db_session.commit()
 
-    pending = notification_service._get_pending_notifications(db_session, test_user)
+    pending = notification_service.get_pending_notifications(db_session, test_user)
     assert len(pending) == 0
 
 
@@ -980,6 +980,6 @@ def test_get_pending_notifications_includes_enabled_monitorings(
     db_session.add(notification)
     db_session.commit()
 
-    pending = notification_service._get_pending_notifications(db_session, test_user)
+    pending = notification_service.get_pending_notifications(db_session, test_user)
     assert len(pending) == 1
     assert pending[0].id == notification.id

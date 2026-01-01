@@ -83,8 +83,8 @@ def test_create_monitoring_triggers_processing(
     created_monitoring = r.json()
     monitoring_id = uuid.UUID(created_monitoring["id"])
 
-    mock_scheduler.process_monitoring.assert_called_once()
-    call_args = mock_scheduler.process_monitoring.call_args
+    mock_scheduler.monitoring_job_service.process_monitoring.assert_called_once()
+    call_args = mock_scheduler.monitoring_job_service.process_monitoring.call_args
     assert call_args is not None
     _, monitoring_arg = call_args[0]
     assert isinstance(monitoring_arg, Monitoring)
@@ -119,7 +119,7 @@ def test_create_inactive_monitoring_does_not_trigger_processing(
     )
     assert r.status_code == 200
 
-    mock_scheduler.process_monitoring.assert_not_called()
+    mock_scheduler.monitoring_job_service.process_monitoring.assert_not_called()
 
 
 def test_create_monitoring_for_another_user_forbidden(

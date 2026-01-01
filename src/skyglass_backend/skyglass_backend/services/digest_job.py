@@ -122,8 +122,8 @@ class DigestJobService:
                 )
                 return
 
-            pending_notifications = (
-                self.notification_service._get_pending_notifications(session, user)
+            pending_notifications = self.notification_service.get_pending_notifications(
+                session, user
             )
 
             if not pending_notifications:
@@ -137,7 +137,7 @@ class DigestJobService:
                 f"for user {user.id} (frequency: {user.notification_frequency})"
             )
 
-            self.notification_service._send_digest_email(
+            self.notification_service.send_digest_email(
                 session, user, notifications_to_send
             )
         finally:
@@ -163,7 +163,7 @@ class DigestJobService:
             return False
 
         # Check time since last sent notification for consistent intervals
-        last_sent_time = self.notification_service._get_last_notification_time(
+        last_sent_time = self.notification_service.get_last_notification_time(
             session, user
         )
         if last_sent_time is None:

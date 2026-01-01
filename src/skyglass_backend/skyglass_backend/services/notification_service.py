@@ -134,7 +134,7 @@ class NotificationService:
 
         return signed_url
 
-    def _get_last_notification_time(
+    def get_last_notification_time(
         self, session: Session, user: User
     ) -> datetime | None:
         """Get the time of the last sent notification for a user.
@@ -175,7 +175,7 @@ class NotificationService:
         ):
             return False
 
-        last_notification_time = self._get_last_notification_time(
+        last_notification_time = self.get_last_notification_time(
             session, monitoring.user
         )
         if last_notification_time is None:
@@ -184,7 +184,7 @@ class NotificationService:
         time_since_last = datetime.now(UTC) - last_notification_time
         return time_since_last >= timedelta(minutes=settings.EMAIL_RATE_LIMIT_MINUTES)
 
-    def _get_pending_notifications(
+    def get_pending_notifications(
         self, session: Session, user: User, exclude_id: UUID | None = None
     ) -> list[Notification]:
         """Get all pending notifications for a user.
@@ -326,7 +326,7 @@ class NotificationService:
         should_send = self._should_send_immediately(session, monitoring)
 
         if should_send:
-            pending_notifications = self._get_pending_notifications(
+            pending_notifications = self.get_pending_notifications(
                 session, user, exclude_id=notification.id
             )
 
@@ -334,7 +334,7 @@ class NotificationService:
                 logger.info(
                     f"Sending digest email with {len(pending_notifications) + 1} notifications for user {user.id}"
                 )
-                self._send_digest_email(
+                self.send_digest_email(
                     session, user, [*pending_notifications, notification]
                 )
             else:
@@ -440,7 +440,7 @@ class NotificationService:
 
             raise NotificationServiceError(msg) from e
 
-    def _send_digest_email(
+    def send_digest_email(
         self, session: Session, user: User, notifications: list[Notification]
     ) -> None:
         """Send a digest email with multiple notifications.

@@ -46,11 +46,11 @@ def test_send_pending_notification_digests_no_pending(
     mock_get_engine: Session,
 ):
     """Test that job completes successfully when there are no pending notifications."""
-    digest_job_service.notification_service._send_digest_email = Mock()
+    digest_job_service.notification_service.send_digest_email = Mock()
     digest_job_service.notification_service._send_single_notification_email = Mock()
 
     digest_job_service.run(db_session)
-    digest_job_service.notification_service._send_digest_email.assert_not_called()
+    digest_job_service.notification_service.send_digest_email.assert_not_called()
     digest_job_service.notification_service._send_single_notification_email.assert_not_called()
 
 
@@ -83,14 +83,14 @@ def test_send_pending_notification_digests_daily_timing(
     db_session.add(notification)
     db_session.commit()
 
-    digest_job_service.notification_service._send_digest_email = Mock()
+    digest_job_service.notification_service.send_digest_email = Mock()
     digest_job_service.notification_service._send_single_notification_email = Mock()
 
     digest_job_service.run(db_session)
 
     digest_job_service.notification_service._send_single_notification_email.assert_not_called()
-    digest_job_service.notification_service._send_digest_email.assert_called_once()
-    call_args = digest_job_service.notification_service._send_digest_email.call_args
+    digest_job_service.notification_service.send_digest_email.assert_called_once()
+    call_args = digest_job_service.notification_service.send_digest_email.call_args
     assert call_args.args[1] == test_user
     assert len(call_args.args[2]) == 1
 
@@ -124,13 +124,13 @@ def test_send_pending_notification_digests_daily_timing_not_ready(
     db_session.add(notification)
     db_session.commit()
 
-    digest_job_service.notification_service._send_digest_email = Mock()
+    digest_job_service.notification_service.send_digest_email = Mock()
     digest_job_service.notification_service._send_single_notification_email = Mock()
 
     digest_job_service.run(db_session)
 
     digest_job_service.notification_service._send_single_notification_email.assert_not_called()
-    digest_job_service.notification_service._send_digest_email.assert_not_called()
+    digest_job_service.notification_service.send_digest_email.assert_not_called()
 
 
 def test_send_pending_notification_digests_daily_first_time_user(
@@ -153,12 +153,12 @@ def test_send_pending_notification_digests_daily_first_time_user(
     db_session.add(notification)
     db_session.commit()
 
-    digest_job_service.notification_service._send_digest_email = Mock()
+    digest_job_service.notification_service.send_digest_email = Mock()
     digest_job_service.notification_service._send_single_notification_email = Mock()
 
     digest_job_service.run(db_session)
 
-    digest_job_service.notification_service._send_digest_email.assert_called_once()
+    digest_job_service.notification_service.send_digest_email.assert_called_once()
 
 
 def test_send_pending_notification_digests_weekly_timing(
@@ -191,12 +191,12 @@ def test_send_pending_notification_digests_weekly_timing(
     db_session.add(notification)
     db_session.commit()
 
-    digest_job_service.notification_service._send_digest_email = Mock()
+    digest_job_service.notification_service.send_digest_email = Mock()
     digest_job_service.notification_service._send_single_notification_email = Mock()
 
     digest_job_service.run(db_session)
 
-    digest_job_service.notification_service._send_digest_email.assert_called_once()
+    digest_job_service.notification_service.send_digest_email.assert_called_once()
     digest_job_service.notification_service._send_single_notification_email.assert_not_called()
 
 
@@ -230,12 +230,12 @@ def test_send_pending_notification_digests_weekly_timing_not_ready(
     db_session.add(notification)
     db_session.commit()
 
-    digest_job_service.notification_service._send_digest_email = Mock()
+    digest_job_service.notification_service.send_digest_email = Mock()
     digest_job_service.notification_service._send_single_notification_email = Mock()
 
     digest_job_service.run(db_session)
 
-    digest_job_service.notification_service._send_digest_email.assert_not_called()
+    digest_job_service.notification_service.send_digest_email.assert_not_called()
     digest_job_service.notification_service._send_single_notification_email.assert_not_called()
 
 
@@ -260,12 +260,12 @@ def test_send_pending_notification_digests_weekly_first_time_user(
     db_session.add(notification)
     db_session.commit()
 
-    digest_job_service.notification_service._send_digest_email = Mock()
+    digest_job_service.notification_service.send_digest_email = Mock()
     digest_job_service.notification_service._send_single_notification_email = Mock()
 
     digest_job_service.run(db_session)
 
-    digest_job_service.notification_service._send_digest_email.assert_called_once()
+    digest_job_service.notification_service.send_digest_email.assert_called_once()
 
 
 def test_send_pending_notification_digests_immediate_rate_limit_cleared(
@@ -288,12 +288,12 @@ def test_send_pending_notification_digests_immediate_rate_limit_cleared(
     db_session.add(notification)
     db_session.commit()
 
-    digest_job_service.notification_service._send_digest_email = Mock()
+    digest_job_service.notification_service.send_digest_email = Mock()
     digest_job_service.notification_service._send_single_notification_email = Mock()
 
     digest_job_service.run(db_session)
 
-    digest_job_service.notification_service._send_digest_email.assert_called_once()
+    digest_job_service.notification_service.send_digest_email.assert_called_once()
     digest_job_service.notification_service._send_single_notification_email.assert_not_called()
 
 
@@ -326,13 +326,13 @@ def test_send_pending_notification_digests_rate_limit_not_cleared(
     db_session.add(pending_notification)
     db_session.commit()
 
-    digest_job_service.notification_service._send_digest_email = Mock()
+    digest_job_service.notification_service.send_digest_email = Mock()
     digest_job_service.notification_service._send_single_notification_email = Mock()
 
     digest_job_service.run(db_session)
 
     digest_job_service.notification_service._send_single_notification_email.assert_not_called()
-    digest_job_service.notification_service._send_digest_email.assert_not_called()
+    digest_job_service.notification_service.send_digest_email.assert_not_called()
 
 
 def test_send_pending_notification_digests_max_notifications(
@@ -361,14 +361,14 @@ def test_send_pending_notification_digests_max_notifications(
 
     db_session.commit()
 
-    digest_job_service.notification_service._send_digest_email = Mock()
+    digest_job_service.notification_service.send_digest_email = Mock()
     digest_job_service.notification_service._send_single_notification_email = Mock()
 
     digest_job_service.run(db_session)
 
     digest_job_service.notification_service._send_single_notification_email.assert_not_called()
-    digest_job_service.notification_service._send_digest_email.assert_called_once()
-    call_args = digest_job_service.notification_service._send_digest_email.call_args
+    digest_job_service.notification_service.send_digest_email.assert_called_once()
+    call_args = digest_job_service.notification_service.send_digest_email.call_args
     assert len(call_args.args[2]) == 50
 
 
@@ -392,13 +392,13 @@ def test_send_pending_notification_digests_email_disabled(
     db_session.add(notification)
     db_session.commit()
 
-    digest_job_service.notification_service._send_digest_email = Mock()
+    digest_job_service.notification_service.send_digest_email = Mock()
     digest_job_service.notification_service._send_single_notification_email = Mock()
 
     digest_job_service.run(db_session)
 
     digest_job_service.notification_service._send_single_notification_email.assert_not_called()
-    digest_job_service.notification_service._send_digest_email.assert_not_called()
+    digest_job_service.notification_service.send_digest_email.assert_not_called()
 
 
 def test_send_pending_notification_digests_error_handling(
@@ -496,7 +496,7 @@ def test_send_pending_notification_digests_error_handling(
         if user.id == test_user.id:
             raise Exception("Email failed for user 1")
 
-    digest_job_service.notification_service._send_digest_email = mock_send_digest
+    digest_job_service.notification_service.send_digest_email = mock_send_digest
 
     digest_job_service.run(db_session)
 

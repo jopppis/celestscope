@@ -319,8 +319,8 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Fix scene images visualization on mobile
 - [x] Add monitoring information to scene details view
 - [x] Add scenes list view
-- [ ] Refactor scheduler
-- [ ] Fix private method access
+- [x] Refactor scheduler
+- [x] Fix private method access
 - [ ] Add push notifications
 - [ ] Improve touch handling in mobile aoi drawing
 - [x] Check no zoom thing on mobile
