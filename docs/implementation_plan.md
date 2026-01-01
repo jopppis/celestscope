@@ -323,7 +323,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Fix private method access
 - [ ] Add push notifications
 - [ ] Improve touch handling in mobile aoi drawing
-- [ ] Check no zoom thing on mobile
+- [x] Check no zoom thing on mobile
 
 ### Multi-image handling
 - [ ] Support multiple images for each scene
