@@ -402,6 +402,7 @@ function Scenes() {
             size="sm"
           />
           <select
+            aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) =>
               updateFilters({
@@ -423,6 +424,7 @@ function Scenes() {
             <option value="alert">Alert</option>
           </select>
           <select
+            aria-label="Filter by monitoring"
             value={monitoringFilter}
             onChange={(e) =>
               updateFilters({
@@ -446,6 +448,7 @@ function Scenes() {
             ))}
           </select>
           <select
+            aria-label="Filter by satellite"
             value={satelliteFilter}
             onChange={(e) =>
               updateFilters({

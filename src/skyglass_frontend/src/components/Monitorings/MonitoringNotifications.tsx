@@ -213,6 +213,7 @@ const MonitoringNotifications = ({
     <VStack align="stretch" gap={4}>
       <HStack gap={2} flexWrap="wrap">
         <select
+          aria-label="Filter by delivery status"
           value={statusFilter}
           onChange={(e) =>
             updateFilters({
@@ -234,6 +235,7 @@ const MonitoringNotifications = ({
           <option value="failed">Failed</option>
         </select>
         <select
+          aria-label="Filter by read status"
           value={readFilter}
           onChange={(e) =>
             updateFilters({

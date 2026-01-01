@@ -529,6 +529,7 @@ function Alerts() {
             size="sm"
           />
           <select
+            aria-label="Filter by monitoring"
             value={monitoringFilter}
             onChange={(e) =>
               updateFilters({
@@ -552,6 +553,7 @@ function Alerts() {
             ))}
           </select>
           <select
+            aria-label="Filter by satellite"
             value={satelliteFilter}
             onChange={(e) =>
               updateFilters({
@@ -575,6 +577,7 @@ function Alerts() {
             ))}
           </select>
           <select
+            aria-label="Filter by read status"
             value={readStatusFilter}
             onChange={(e) =>
               updateFilters({

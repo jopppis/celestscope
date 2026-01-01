@@ -201,6 +201,7 @@ function MonitoringsTable() {
             size="sm"
           />
           <select
+            aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) =>
               updateFilters({
@@ -220,6 +221,7 @@ function MonitoringsTable() {
             <option value="inactive">Inactive</option>
           </select>
           <select
+            aria-label="Filter by type"
             value={typeFilter}
             onChange={(e) =>
               updateFilters({

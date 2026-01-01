@@ -151,6 +151,7 @@ function UsersTable({ page, setPage }: UsersTableProps) {
             size="sm"
           />
           <select
+            aria-label="Filter by role"
             value={roleFilter}
             onChange={(e) => {
               setRoleFilter(e.target.value)
@@ -169,6 +170,7 @@ function UsersTable({ page, setPage }: UsersTableProps) {
             <option value="FREE">Free</option>
           </select>
           <select
+            aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value)
