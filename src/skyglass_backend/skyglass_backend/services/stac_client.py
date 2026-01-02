@@ -9,6 +9,7 @@ from datetime import datetime
 
 from pystac import Item
 from pystac_client import Client
+from pystac_client.collection_client import CollectionClient
 from shapely.geometry import Polygon, shape
 from tenacity import retry, stop_after_attempt, wait_exponential
 
@@ -48,6 +49,16 @@ class STACClient:
         if self._client is None:
             self._client = Client.open(self.api_url)
         return self._client
+
+    @property
+    def collection(self) -> CollectionClient:
+        """Get the collection."""
+        collection = self.client.get_collection(self.collection_id)
+
+        if not isinstance(collection, CollectionClient):
+            raise STACClientError(f"Collection {self.collection_id} is not supported")
+
+        return collection
 
     def _parse_stac_item(self, stac_item: Item) -> ImageCreate:
         """Parse STAC item to image creation model."""
