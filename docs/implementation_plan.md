@@ -330,6 +330,14 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Mosaic images with odc-stac
 - [ ] Analyze mosaicked images
 
+### Push notifications
+- [ ] Support push notifications in addition to email notifications
+- [ ] Add push notification settings to user settings
+- [ ] Add push notification settings to monitoring model and edit in monitoring detail view
+- [ ] Allow user to configure push notifications independently of email notifications
+- [ ] Allow user to configure push notification frequency independently of email notification frequency
+- [ ] Allow marking notifications as read using push notifications
+
 
 ### End-to-End Testing
 
