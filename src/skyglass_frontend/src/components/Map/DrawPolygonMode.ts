@@ -32,38 +32,6 @@ DrawPolygon.onTap = function (state: any, e: any) {
   setTimeout(() => fireRenderEvent(this, state), 0)
 }
 
-DrawPolygon.onTouchStart = (state: any, e: any) => {
-  if (e.originalEvent?.touches?.length === 1) {
-    state.touchStartTime = Date.now()
-    state.touchStartPos = {
-      x: e.originalEvent.touches[0].clientX,
-      y: e.originalEvent.touches[0].clientY,
-    }
-  }
-}
-
-DrawPolygon.onTouchEnd = function (state: any, e: any) {
-  if (!state.touchStartTime || !state.touchStartPos) return
-
-  const touchDuration = Date.now() - state.touchStartTime
-  const touch = e.originalEvent?.changedTouches?.[0]
-
-  if (touch && touchDuration < 300) {
-    const dx = Math.abs(touch.clientX - state.touchStartPos.x)
-    const dy = Math.abs(touch.clientY - state.touchStartPos.y)
-
-    if (dx < 15 && dy < 15) {
-      if (originalOnTap) {
-        originalOnTap.call(this, state, e)
-      }
-      setTimeout(() => fireRenderEvent(this, state), 0)
-    }
-  }
-
-  state.touchStartTime = null
-  state.touchStartPos = null
-}
-
 const originalOnMouseMove = DrawPolygon.onMouseMove
 
 DrawPolygon.onMouseMove = function (state: any, e: any) {
@@ -76,19 +44,6 @@ DrawPolygon.onMouseMove = function (state: any, e: any) {
 const originalOnTouchMove = DrawPolygon.onTouchMove
 
 DrawPolygon.onTouchMove = function (state: any, e: any) {
-  if (e.originalEvent?.touches?.length > 1) {
-    state.touchStartTime = null
-    state.touchStartPos = null
-  } else if (state.touchStartPos && e.originalEvent?.touches?.[0]) {
-    const touch = e.originalEvent.touches[0]
-    const dx = Math.abs(touch.clientX - state.touchStartPos.x)
-    const dy = Math.abs(touch.clientY - state.touchStartPos.y)
-    if (dx > 15 || dy > 15) {
-      state.touchStartTime = null
-      state.touchStartPos = null
-    }
-  }
-
   if (originalOnTouchMove) {
     originalOnTouchMove.call(this, state, e)
   }
