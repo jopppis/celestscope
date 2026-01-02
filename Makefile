@@ -1,4 +1,4 @@
-.PHONY: help backend-install backend-pre-commit backend-lint backend-typecheck backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-preview email-templates
+.PHONY: help backend-install backend-pre-commit backend-lint backend-type-check backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-type-check frontend-preview email-templates
 
 # Default target
 help:
@@ -6,12 +6,13 @@ help:
 	@echo "  backend-install    Install development dependencies"
 	@echo "  backend-pre-commit Run pre-commit on all files"
 	@echo "  backend-lint       Run linting (ruff check)"
-	@echo "  backend-typecheck  Run type checking (pyright)"
+	@echo "  backend-type-check Run type checking (mypy)"
 	@echo "  backend-test       Run tests"
 	@echo "  backend-test-cov   Run tests with coverage report"
 	@echo "  frontend-dev       Start frontend dev server"
 	@echo "  frontend-build     Build frontend for production"
 	@echo "  frontend-lint      Run frontend linting (biome)"
+	@echo "  frontend-type-check Run frontend type checking (tsc)"
 	@echo "  frontend-preview   Preview production build"
 	@echo "  email-templates 	Build MJML email templates to HTML"
 	@echo "  generate-client    Generate API client for frontend"
@@ -38,7 +39,7 @@ backend-lint:
 	ruff check .
 	@echo "✅ Formatting and linting completed"
 
-backend-typecheck:
+backend-type-check:
 	@echo "🔍 Running type checking..."
 	mypy src/skyglass_backend
 	@echo "✅ Type checking completed"
@@ -92,6 +93,9 @@ frontend-build:
 
 frontend-lint:
 	npm run lint --prefix src/skyglass_frontend
+
+frontend-type-check:
+	npm run type-check: --prefix src/skyglass_frontend
 
 frontend-preview:
 	npm run preview --prefix src/skyglass_frontend
