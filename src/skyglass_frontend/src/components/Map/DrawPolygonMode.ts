@@ -14,22 +14,62 @@ function fireRenderEvent(ctx: any, state: any) {
   }
 }
 
-const originalOnClick = DrawPolygon.onClick
+function isNearFirstVertex(
+  ctx: any,
+  state: any,
+  e: any,
+  thresholdPixels: number
+): boolean {
+  if (!state.polygon || state.currentVertexPosition < 1) return false
 
-DrawPolygon.onClick = function (state: any, e: any) {
-  if (originalOnClick) {
-    originalOnClick.call(this, state, e)
-  }
-  setTimeout(() => fireRenderEvent(this, state), 0)
+  const coords = state.polygon.getCoordinates()[0]
+  if (!coords || coords.length < 1) return false
+
+  const firstVertex = coords[0]
+  const firstVertexPoint = ctx.map.project(firstVertex)
+  const clickPoint = e.point
+
+  const dx = firstVertexPoint.x - clickPoint.x
+  const dy = firstVertexPoint.y - clickPoint.y
+  const distance = Math.sqrt(dx * dx + dy * dy)
+
+  return distance <= thresholdPixels
 }
 
-const originalOnTap = DrawPolygon.onTap
+function handleClick(ctx: any, state: any, e: any, isTouchEvent: boolean) {
+  const closeThreshold = isTouchEvent ? 30 : 20
+  const minVerticesForClose = 3
+
+  if (
+    state.currentVertexPosition >= minVerticesForClose &&
+    isNearFirstVertex(ctx, state, e, closeThreshold)
+  ) {
+    return ctx.changeMode("simple_select", {
+      featureIds: [state.polygon.id],
+    })
+  }
+
+  ctx.updateUIClasses({ mouse: "add" })
+  state.polygon.updateCoordinate(
+    `0.${state.currentVertexPosition}`,
+    e.lngLat.lng,
+    e.lngLat.lat
+  )
+  state.currentVertexPosition++
+  state.polygon.updateCoordinate(
+    `0.${state.currentVertexPosition}`,
+    e.lngLat.lng,
+    e.lngLat.lat
+  )
+  setTimeout(() => fireRenderEvent(ctx, state), 0)
+}
+
+DrawPolygon.onClick = function (state: any, e: any) {
+  handleClick(this, state, e, false)
+}
 
 DrawPolygon.onTap = function (state: any, e: any) {
-  if (originalOnTap) {
-    originalOnTap.call(this, state, e)
-  }
-  setTimeout(() => fireRenderEvent(this, state), 0)
+  handleClick(this, state, e, true)
 }
 
 const originalOnMouseMove = DrawPolygon.onMouseMove
@@ -41,13 +81,18 @@ DrawPolygon.onMouseMove = function (state: any, e: any) {
   fireRenderEvent(this, state)
 }
 
-const originalOnTouchMove = DrawPolygon.onTouchMove
-
 DrawPolygon.onTouchMove = function (state: any, e: any) {
-  if (originalOnTouchMove) {
-    originalOnTouchMove.call(this, state, e)
+  if (e.originalEvent?.touches?.length > 1) {
+    return
   }
-  fireRenderEvent(this, state)
+  if (state.polygon && state.currentVertexPosition > 0) {
+    state.polygon.updateCoordinate(
+      `0.${state.currentVertexPosition}`,
+      e.lngLat.lng,
+      e.lngLat.lat
+    )
+    fireRenderEvent(this, state)
+  }
 }
 
 export default DrawPolygon

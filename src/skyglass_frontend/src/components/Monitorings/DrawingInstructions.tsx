@@ -19,7 +19,7 @@ const DrawingInstructions = ({
             • Click on the map to add points to polygon or to draw a rectangle
           </Text>
           <Text fontSize="sm" color="blue.700" _dark={{ color: "blue.300" }}>
-            • Finish drawing the polygon by click on a vertex, pressing Enter or
+            • Finish drawing the polygon by click on the first vertex, pressing Enter or
             clicking {buttonLabel}
           </Text>
           <Text fontSize="sm" color="blue.700" _dark={{ color: "blue.300" }}>
