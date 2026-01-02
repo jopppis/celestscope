@@ -562,6 +562,7 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
             if (drawControl.current) {
               drawControl.current.deleteAll()
               checkForFeatures()
+              onDrawingFeatureChangeRef.current?.(null)
             }
           },
           true
