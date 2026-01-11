@@ -272,16 +272,16 @@ class MonitoringJobService:
             logger.info(f"Interpreted scene {scene.id} (user_id={monitoring.user_id})")
 
             if interpretation.alert_triggered:
-                self.notification_service.send_ai_alert_notification(
+                self.notification_service.schedule_ai_alert_notification(
                     session, interpretation
                 )
                 logger.info(
-                    f"Sent notification for interpretation {interpretation.id} "
+                    f"Created alert notification for interpretation {interpretation.id} "
                     f"(user_id={monitoring.user_id})"
                 )
         else:
-            # Non-AI monitoring: send image notification directly
-            self.notification_service.send_image_notification(session, scene)
+            # Non-AI monitoring: schedule image notification
+            self.notification_service.schedule_image_notification(session, scene)
             logger.info(
-                f"Sent image notification for scene {scene.id} (user_id={monitoring.user_id})"
+                f"Created image notification for scene {scene.id} (user_id={monitoring.user_id})"
             )

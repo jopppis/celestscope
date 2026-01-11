@@ -82,7 +82,7 @@ def test_process_active_monitorings_with_monitoring(
 
     monitoring_job_service.stac_client.search_images.return_value = [image_create]
 
-    monitoring_job_service.notification_service.send_ai_alert_notification = Mock()
+    monitoring_job_service.notification_service.schedule_ai_alert_notification = Mock()
 
     # Set monitoring created_at to be old enough so that lookback_limit (7 days) is used
     test_monitoring.created_at = datetime.now(UTC) - timedelta(days=10)

@@ -7,7 +7,7 @@ from uuid import UUID
 
 import boto3
 from mypy_boto3_s3 import S3Client
-from sqlmodel import Session, col, select
+from sqlmodel import Session, and_, col, or_, select
 
 from skyglass_backend.core.config import settings
 from skyglass_backend.models import (
@@ -135,9 +135,18 @@ class NotificationService:
         return signed_url
 
     def get_last_notification_time(
-        self, session: Session, user: User
+        self,
+        session: Session,
+        user: User,
+        frequency: NotificationFrequency | None = None,
     ) -> datetime | None:
         """Get the time of the last sent notification for a user.
+
+        Args:
+            session: Database session.
+            user: User to get last notification time for.
+            frequency: If provided, only consider notifications from monitorings
+                with this effective frequency.
 
         Returns:
             Datetime of last sent notification or None if no notifications sent.
@@ -151,55 +160,37 @@ class NotificationService:
             .where(Notification.delivery_status == DeliveryStatus.SENT)
             .order_by(col(Notification.sent_at).desc())
         )
+
+        if frequency is not None:
+            statement = statement.where(
+                or_(
+                    Monitoring.notification_frequency == frequency,
+                    and_(
+                        col(Monitoring.notification_frequency).is_(None),
+                        user.notification_frequency == frequency,
+                    ),
+                )
+            )
+
         last_notification = session.exec(statement).first()
         return last_notification.sent_at if last_notification else None
 
-    def _should_send_immediately(
-        self, session: Session, monitoring: Monitoring
-    ) -> bool:
-        """Check if a notification should be sent immediately based on rate limits.
-
-        Args:
-            session: Database session.
-            monitoring: Monitoring to check settings for.
-
-        Returns:
-            True if notification should be sent, False if rate limited.
-        """
-        if not monitoring.get_effective_email_notifications_enabled():
-            return False
-
-        if (
-            monitoring.get_effective_notification_frequency()
-            != NotificationFrequency.IMMEDIATE
-        ):
-            return False
-
-        last_notification_time = self.get_last_notification_time(
-            session, monitoring.user
-        )
-        if last_notification_time is None:
-            return True
-
-        time_since_last = datetime.now(UTC) - last_notification_time
-        return time_since_last >= timedelta(minutes=settings.EMAIL_RATE_LIMIT_MINUTES)
-
-    def get_pending_notifications(
-        self, session: Session, user: User, exclude_id: UUID | None = None
+    def get_pending_unscheduled_notifications(
+        self, session: Session, user: User
     ) -> list[Notification]:
-        """Get all pending notifications for a user.
+        """Get pending unscheduled notifications for a user.
 
-        Only includes notifications from monitorings where email notifications
-        are enabled.
+        Returns notifications where:
+        - delivery_status is PENDING
+        - scheduled_send_at is None (i.e. notification without immidiate sending)
+        - monitoring has email notifications enabled
 
         Args:
             session: Database session.
-            user: User to get pending notifications for.
-            exclude_id: Optional notification ID to exclude from results.
+            user: User to get pending unscheduled notifications for.
 
         Returns:
-            List of pending notifications from monitorings with email
-            notifications enabled.
+            List of pending unscheduled notifications for a user.
         """
         statement = (
             select(Notification)
@@ -208,27 +199,61 @@ class NotificationService:
             .join(Monitoring)
             .where(Monitoring.user_id == user.id)
             .where(Notification.delivery_status == DeliveryStatus.PENDING)
+            .where(col(Notification.scheduled_send_at).is_(None))
+            .where(
+                or_(
+                    Monitoring.email_notifications_enabled == True,
+                    col(Monitoring.email_notifications_enabled).is_(None),
+                )
+            )
             .order_by(col(Notification.created_at))
         )
-        if exclude_id is not None:
-            statement = statement.where(Notification.id != exclude_id)
-        notifications = list(session.exec(statement).all())
 
-        # Filter to only include notifications from monitorings where emails are enabled
-        filtered_notifications = []
-        for notification in notifications:
-            monitoring = notification.scene.monitoring_aoi.monitoring
-            if monitoring.get_effective_email_notifications_enabled():
-                filtered_notifications.append(notification)
+        return list(session.exec(statement).all())
 
-        return filtered_notifications
+    def get_scheduled_notifications(
+        self, session: Session, user: User
+    ) -> list[Notification]:
+        """Get all notifications ready to be sent for a user.
 
-    def send_ai_alert_notification(
+        Returns notifications where:
+        - delivery_status is PENDING
+        - scheduled_send_at is not None (i.e. notification with immidiate sending)
+        - monitoring has email notifications enabled
+
+        Args:
+            session: Database session.
+            user: User to get scheduled notifications for.
+
+        Returns:
+            List of scheduled notifications ready to be sent.
+        """
+        statement = (
+            select(Notification)
+            .join(Scene)
+            .join(MonitoringAOI)
+            .join(Monitoring)
+            .where(Monitoring.user_id == user.id)
+            .where(Notification.delivery_status == DeliveryStatus.PENDING)
+            .where(
+                or_(
+                    Monitoring.email_notifications_enabled == True,
+                    col(Monitoring.email_notifications_enabled).is_(None),
+                )
+            )
+            .where(col(Notification.scheduled_send_at).isnot(None))
+            .order_by(col(Notification.created_at))
+        )
+        return list(session.exec(statement).all())
+
+    def schedule_ai_alert_notification(
         self,
         session: Session,
         interpretation: Interpretation,
     ) -> Notification:
-        """Send an alert notification for a triggered ai interpretation.
+        """Schedule an alert notification for a triggered AI interpretation.
+
+        Creates a PENDING notification. Actual sending is handled by background jobs.
 
         Args:
             session: Database session.
@@ -238,7 +263,7 @@ class NotificationService:
             Created notification record.
 
         Raises:
-            NotificationServiceError: If notification fails.
+            NotificationServiceError: If interpretation did not trigger an alert.
         """
         if not interpretation.alert_triggered:
             msg = f"Interpretation {interpretation.id} did not trigger an alert"
@@ -248,50 +273,48 @@ class NotificationService:
             session.refresh(interpretation)
 
         scene = interpretation.scene
-        return self._send_notification(
+        return self._schedule_notification(
             session=session,
             scene=scene,
             interpretation_id=interpretation.id,
         )
 
-    def send_image_notification(
+    def schedule_image_notification(
         self,
         session: Session,
         scene: Scene,
     ) -> Notification:
-        """Send an image notification for a non-AI monitoring.
+        """Schedule an image notification for a non-AI monitoring.
 
+        Creates a PENDING notification. Actual sending is handled by background jobs.
+
+        Args:
             session: Database session.
-            scene: Scene to send notification for.
+            scene: Scene to schedule notification for.
 
         Returns:
             Created notification record.
-
-        Raises:
-            NotificationServiceError: If notification fails.
         """
         if not session.is_modified(scene):
             session.refresh(scene)
 
-        return self._send_notification(
+        return self._schedule_notification(
             session=session,
             scene=scene,
             interpretation_id=None,
         )
 
-    def _send_notification(
+    def _schedule_notification(
         self,
         session: Session,
         scene: Scene,
         interpretation_id: UUID | None,
     ) -> Notification:
-        """Common logic for sending notifications.
+        """Create a notification record scheduled for debounced delivery.
 
-        Implements rate limiting and batching:
-        - If user has email_notifications_enabled=False, creates PENDING notification
-        - If IMMEDIATE frequency and rate limit allows, sends immediately
-        - If rate limited, creates PENDING notification and sends digest with all pending
-        - If DAILY/WEEKLY frequency, creates PENDING notification
+        All notifications are created as PENDING. For IMMEDIATE frequency users,
+        scheduled_send_at is set to now + debounce delay. Actual sending is
+        handled by ScheduledNotificationJobService.
 
         Args:
             session: Database session.
@@ -300,12 +323,7 @@ class NotificationService:
 
         Returns:
             Created notification record.
-
-        Raises:
-            NotificationServiceError: If notification fails.
         """
-        is_ai_notification = interpretation_id is not None
-
         monitoring = scene.monitoring_aoi.monitoring
         user = monitoring.user
 
@@ -314,39 +332,24 @@ class NotificationService:
             interpretation_id=interpretation_id,
         )
         notification = Notification.model_validate(notification_create)
+
+        if (
+            monitoring.get_effective_email_notifications_enabled()
+            and monitoring.get_effective_notification_frequency()
+            == NotificationFrequency.IMMEDIATE
+        ):
+            notification.scheduled_send_at = datetime.now(UTC) + timedelta(
+                minutes=settings.NOTIFICATION_DEBOUNCE_MINUTES
+            )
+
         session.add(notification)
         session.flush()
 
-        if not monitoring.get_effective_email_notifications_enabled():
-            logger.info(
-                f"Email notifications disabled for monitoring {monitoring.id} (user {user.id}), notification {notification.id} created as PENDING"
-            )
-            return notification
-
-        should_send = self._should_send_immediately(session, monitoring)
-
-        if should_send:
-            pending_notifications = self.get_pending_notifications(
-                session, user, exclude_id=notification.id
-            )
-
-            if pending_notifications:
-                logger.info(
-                    f"Sending digest email with {len(pending_notifications) + 1} notifications for user {user.id}"
-                )
-                self.send_digest_email(
-                    session, user, [*pending_notifications, notification]
-                )
-            else:
-                notification_type = "alert" if is_ai_notification else "image"
-                logger.info(
-                    f"Sending immediate {notification_type} notification {notification.id} for user {user.id}"
-                )
-                self._send_single_notification_email(session, notification)
-        else:
-            logger.info(
-                f"Rate limit prevents sending, notification {notification.id} created as PENDING for user {user.id}"
-            )
+        notification_type = "alert" if interpretation_id else "image"
+        logger.info(
+            f"Created {notification_type} notification {notification.id} for user {user.id}, "
+            f"scheduled_send_at={notification.scheduled_send_at}"
+        )
 
         return notification
 

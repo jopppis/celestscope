@@ -15,6 +15,9 @@ from skyglass_backend.constants import IMAGERY_FETCHING_INTERVAL_HOURS
 from skyglass_backend.services.digest_job import DigestJobService
 from skyglass_backend.services.interpretation_job import InterpretationJobService
 from skyglass_backend.services.monitoring_job import MonitoringJobService
+from skyglass_backend.services.scheduled_notification_job import (
+    ScheduledNotificationJobService,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +34,8 @@ class SchedulerService:
         monitoring_job_service: MonitoringJobService | None = None,
         interpretation_job_service: InterpretationJobService | None = None,
         digest_job_service: DigestJobService | None = None,
+        scheduled_notification_job_service: ScheduledNotificationJobService
+        | None = None,
     ) -> None:
         """Initialize the scheduler service.
 
@@ -38,6 +43,7 @@ class SchedulerService:
             monitoring_job_service: Service for processing active monitorings.
             interpretation_job_service: Service for interpreting unprocessed scenes.
             digest_job_service: Service for sending notification digests.
+            scheduled_notification_job_service: Service for processing scheduled notifications.
         """
         self.scheduler = BackgroundScheduler()
         self.monitoring_job_service = monitoring_job_service or MonitoringJobService()
@@ -45,6 +51,9 @@ class SchedulerService:
             interpretation_job_service or InterpretationJobService()
         )
         self.digest_job_service = digest_job_service or DigestJobService()
+        self.scheduled_notification_job_service = (
+            scheduled_notification_job_service or ScheduledNotificationJobService()
+        )
 
     def start(self) -> None:
         """Start the scheduler."""
@@ -75,6 +84,15 @@ class SchedulerService:
             ),
             id="send_pending_notification_digests",
         )
+        self.scheduler.add_job(
+            self.scheduled_notification_job_service.run,
+            trigger=IntervalTrigger(
+                seconds=60,
+                start_date=datetime.now(UTC),
+                timezone=UTC,
+            ),
+            id="process_scheduled_notifications",
+        )
         self.scheduler.start()
         logger.info("Scheduler started")
 
@@ -103,3 +121,10 @@ class SchedulerService:
         Delegates to DigestJobService.run().
         """
         self.digest_job_service.run(session)
+
+    def process_scheduled_notifications(self, session: Session | None = None) -> None:
+        """Process scheduled notifications ready for delivery.
+
+        Delegates to ScheduledNotificationJobService.run().
+        """
+        self.scheduled_notification_job_service.run(session)

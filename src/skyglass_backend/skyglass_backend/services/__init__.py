@@ -17,6 +17,9 @@ from skyglass_backend.services.scene_processing import (
     SceneProcessingError,
     SceneProcessingService,
 )
+from skyglass_backend.services.scheduled_notification_job import (
+    ScheduledNotificationJobService,
+)
 from skyglass_backend.services.scheduler import SchedulerService
 from skyglass_backend.services.stac_client import (
     MissingAssetError,
@@ -38,6 +41,7 @@ __all__ = [
     "STACClientError",
     "SceneProcessingError",
     "SceneProcessingService",
+    "ScheduledNotificationJobService",
     "SchedulerService",
     "llm",
 ]

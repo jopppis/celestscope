@@ -56,12 +56,14 @@ def test_process_uninterpreted_scenes_sends_notification_on_alert(
     interpretation_job_service.interpretation_service.interpret_scene = Mock(
         return_value=interpretation
     )
-    interpretation_job_service.notification_service.send_ai_alert_notification = Mock()
+    interpretation_job_service.notification_service.schedule_ai_alert_notification = (
+        Mock()
+    )
 
     interpretation_job_service.run(db_session)
 
     interpretation_job_service.interpretation_service.interpret_scene.assert_called_once()
-    interpretation_job_service.notification_service.send_ai_alert_notification.assert_called_once()
+    interpretation_job_service.notification_service.schedule_ai_alert_notification.assert_called_once()
 
 
 def test_process_uninterpreted_scenes_no_notification_when_no_alert(
@@ -83,12 +85,14 @@ def test_process_uninterpreted_scenes_no_notification_when_no_alert(
     interpretation_job_service.interpretation_service.interpret_scene = Mock(
         return_value=interpretation
     )
-    interpretation_job_service.notification_service.send_ai_alert_notification = Mock()
+    interpretation_job_service.notification_service.schedule_ai_alert_notification = (
+        Mock()
+    )
 
     interpretation_job_service.run(db_session)
 
     interpretation_job_service.interpretation_service.interpret_scene.assert_called_once()
-    interpretation_job_service.notification_service.send_ai_alert_notification.assert_not_called()
+    interpretation_job_service.notification_service.schedule_ai_alert_notification.assert_not_called()
 
 
 def test_notification_failure_does_not_rollback_interpretation(
@@ -119,14 +123,14 @@ def test_notification_failure_does_not_rollback_interpretation(
     interpretation_job_service.interpretation_service.interpret_scene = Mock(
         side_effect=mock_interpret_scene
     )
-    interpretation_job_service.notification_service.send_ai_alert_notification = Mock(
-        side_effect=NotificationServiceError("Email failed")
+    interpretation_job_service.notification_service.schedule_ai_alert_notification = (
+        Mock(side_effect=NotificationServiceError("Email failed"))
     )
 
     interpretation_job_service.run(db_session)
 
     interpretation_job_service.interpretation_service.interpret_scene.assert_called_once()
-    interpretation_job_service.notification_service.send_ai_alert_notification.assert_called_once()
+    interpretation_job_service.notification_service.schedule_ai_alert_notification.assert_called_once()
 
     db_interpretations = db_session.exec(
         select(Interpretation).join(Scene).where(Scene.id == test_scene.id)

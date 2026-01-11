@@ -95,12 +95,12 @@ class InterpretationJobService:
                 logger.info(f"Interpreted scene {scene.id} (user_id={user_id})")
 
                 if interpretation.alert_triggered:
-                    self.notification_service.send_ai_alert_notification(
+                    self.notification_service.schedule_ai_alert_notification(
                         session, interpretation
                     )
                     session.commit()
                     logger.info(
-                        f"Sent notification for interpretation {interpretation.id} (user_id={user_id})"
+                        f"Scheduled notification for interpretation {interpretation.id} (user_id={user_id})"
                     )
 
             except Exception:

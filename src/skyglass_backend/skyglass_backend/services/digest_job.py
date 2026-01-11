@@ -10,7 +10,6 @@ from skyglass_backend.constants import (
     MAX_NOTIFICATIONS_PER_DIGEST,
     WEEKLY_DIGEST_HOURS,
 )
-from skyglass_backend.core.config import settings
 from skyglass_backend.core.logging import set_user_id
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import (
@@ -30,13 +29,15 @@ logger = logging.getLogger(__name__)
 class DigestJobService:
     """Service for processing and sending pending notification digests.
 
+    This job handles DAILY_DIGEST and WEEKLY_DIGEST notifications only.
+    IMMEDIATE notifications are handled by ScheduledNotificationJobService.
+
     This job:
     1. Groups pending notifications by user
     2. For each user with pending notifications:
        - If DAILY_DIGEST and 24+ hours since last digest, send digest
        - If WEEKLY_DIGEST and 7+ days since last digest, send digest
-       - If IMMEDIATE and rate limit cleared (15+ minutes), send digest
-    3. Respects rate limits and user preferences
+    3. Respects rate-limits and user preferences
     4. Limits digest size to MAX_NOTIFICATIONS_PER_DIGEST
     """
 
@@ -83,10 +84,15 @@ class DigestJobService:
         logger.info("Completed send_pending_notification_digests job")
 
     def _get_users_with_pending_notifications(self, session: Session) -> list[User]:
-        """Get all users that have pending notifications and email enabled.
+        """Get users with pending digest notifications.
+
+        Returns users who have pending notifications without scheduled_send_at.
+
+        These are notifications for monitorings with DAILY_DIGEST or WEEKLY_DIGEST
+        effective frequency.
 
         Returns:
-            List of users with pending notifications.
+            List of users with pending digest notifications.
         """
         statement = (
             select(User)
@@ -95,6 +101,7 @@ class DigestJobService:
             .join(Scene)
             .join(Notification)
             .where(Notification.delivery_status == DeliveryStatus.PENDING)
+            .where(col(Notification.scheduled_send_at).is_(None))
             .where(User.email_notifications_enabled == True)
             .where(
                 or_(
@@ -109,32 +116,57 @@ class DigestJobService:
     def _process_user_pending_notifications(self, session: Session, user: User) -> None:
         """Process pending notifications for a single user.
 
+        Groups notifications by their monitoring's effective frequency and checks
+        each group with its own last_sent_time.
+
         Args:
             session: Database session.
             user: User to process notifications for.
         """
         set_user_id(str(user.id))
         try:
-            if not self._should_send_digest(session, user):
-                logger.debug(
-                    f"Not time to send digest for user {user.id} "
-                    f"(frequency: {user.notification_frequency})"
+            pending_notifications = (
+                self.notification_service.get_pending_unscheduled_notifications(
+                    session, user
                 )
-                return
-
-            pending_notifications = self.notification_service.get_pending_notifications(
-                session, user
             )
 
             if not pending_notifications:
                 logger.debug(f"No pending notifications for user {user.id}")
                 return
 
-            notifications_to_send = pending_notifications[:MAX_NOTIFICATIONS_PER_DIGEST]
+            now = datetime.now(UTC)
+            ready_notifications = []
+
+            for frequency in [
+                NotificationFrequency.DAILY_DIGEST,
+                NotificationFrequency.WEEKLY_DIGEST,
+            ]:
+                last_sent_time = self.notification_service.get_last_notification_time(
+                    session,
+                    user,
+                    frequency=frequency,
+                )
+
+                for notification in pending_notifications:
+                    monitoring = notification.scene.monitoring_aoi.monitoring
+                    effective_freq = monitoring.get_effective_notification_frequency()
+
+                    if effective_freq != frequency:
+                        continue
+
+                    if self._is_ready_for_digest(frequency, last_sent_time, now):
+                        ready_notifications.append(notification)
+
+            if not ready_notifications:
+                logger.debug(f"No notifications ready for digest for user {user.id}")
+                return
+
+            notifications_to_send = ready_notifications[:MAX_NOTIFICATIONS_PER_DIGEST]
 
             logger.info(
                 f"Sending digest with {len(notifications_to_send)} notifications "
-                f"for user {user.id} (frequency: {user.notification_frequency})"
+                f"for user {user.id}"
             )
 
             self.notification_service.send_digest_email(
@@ -143,31 +175,31 @@ class DigestJobService:
         finally:
             set_user_id(None)
 
-    def _should_send_digest(self, session: Session, user: User) -> bool:
-        """Determine if a digest should be sent for a user.
+    def _is_ready_for_digest(
+        self,
+        frequency: NotificationFrequency,
+        last_sent_time: datetime | None,
+        now: datetime,
+    ) -> bool:
+        """Check if a notification with given frequency is ready for digest.
 
         Args:
-            session: Database session.
-            user: User to check.
+            frequency: The effective notification frequency.
+            last_sent_time: When the last notification was sent to the user.
+            now: Current time.
 
         Returns:
-            True if digest should be sent, False otherwise.
+            True if ready for digest, False otherwise.
         """
-        if user.notification_frequency == NotificationFrequency.IMMEDIATE:
-            interval_seconds = settings.EMAIL_RATE_LIMIT_MINUTES * 60
-        elif user.notification_frequency == NotificationFrequency.DAILY_DIGEST:
+        if frequency == NotificationFrequency.DAILY_DIGEST:
             interval_seconds = DAILY_DIGEST_HOURS * 3600
-        elif user.notification_frequency == NotificationFrequency.WEEKLY_DIGEST:
+        elif frequency == NotificationFrequency.WEEKLY_DIGEST:
             interval_seconds = WEEKLY_DIGEST_HOURS * 3600
         else:
             return False
 
-        # Check time since last sent notification for consistent intervals
-        last_sent_time = self.notification_service.get_last_notification_time(
-            session, user
-        )
         if last_sent_time is None:
-            return True  # First-time user: send immediately
+            return True
 
-        seconds_since_sent = (datetime.now(UTC) - last_sent_time).total_seconds()
+        seconds_since_sent = (now - last_sent_time).total_seconds()
         return seconds_since_sent >= interval_seconds

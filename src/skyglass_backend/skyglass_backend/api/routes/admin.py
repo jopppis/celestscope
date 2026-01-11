@@ -336,7 +336,7 @@ def reprocess_scene(
 
     if interpretation.alert_triggered:
         notification_svc = NotificationService()
-        notification_svc.send_ai_alert_notification(session, interpretation)
+        notification_svc.schedule_ai_alert_notification(session, interpretation)
 
     session.commit()
 

@@ -46,6 +46,10 @@ class Notification(SQLModel, table=True):
     read_at: datetime | None = Field(
         default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
     )
+    scheduled_send_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True, index=True),
+    )
 
     external_id: str | None = Field(default=None, max_length=255)
 
@@ -98,6 +102,7 @@ class NotificationPublic(NotificationBase):
     failed_at: datetime | None
     failure_reason: str | None
     read_at: datetime | None
+    scheduled_send_at: datetime | None
     created_at: datetime
     updated_at: datetime
 

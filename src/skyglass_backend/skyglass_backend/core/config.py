@@ -106,6 +106,7 @@ class Settings(BaseSettings):
     EMAILS_FROM_NAME: str | None = "Skyglass"
     EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 48
     EMAIL_RATE_LIMIT_MINUTES: int = 15
+    NOTIFICATION_DEBOUNCE_MINUTES: int = 5
 
     @model_validator(mode="after")
     def _set_default_emails_from(self) -> Self:

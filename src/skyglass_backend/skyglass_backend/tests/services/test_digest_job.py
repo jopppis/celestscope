@@ -269,14 +269,14 @@ def test_send_pending_notification_digests_weekly_first_time_user(
     digest_job_service.notification_service.send_digest_email.assert_called_once()
 
 
-def test_send_pending_notification_digests_immediate_rate_limit_cleared(
+def test_send_pending_notification_digests_skips_immediate_users(
     digest_job_service: DigestJobService,
     db_session: Session,
     test_user: User,
     test_interpretation: Interpretation,
     mock_get_engine: Session,
 ):
-    """Test that IMMEDIATE user's pending notifications are sent after rate limit clears."""
+    """Test that IMMEDIATE users are NOT processed by DigestJobService."""
     test_user.notification_frequency = NotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
@@ -294,7 +294,7 @@ def test_send_pending_notification_digests_immediate_rate_limit_cleared(
 
     digest_job_service.run(db_session)
 
-    digest_job_service.notification_service.send_digest_email.assert_called_once()
+    digest_job_service.notification_service.send_digest_email.assert_not_called()
     digest_job_service.notification_service._send_single_notification_email.assert_not_called()
 
 
@@ -505,3 +505,212 @@ def test_send_pending_notification_digests_error_handling(
     digest_job_service.run(db_session)
 
     assert call_count == 2
+
+
+def test_send_pending_notification_digests_mixed_frequencies(
+    digest_job_service: DigestJobService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    test_interpretation_alt: Interpretation,
+    test_monitoring: Monitoring,
+    test_monitoring_alt: Monitoring,
+    mock_get_engine: Session,
+):
+    """Test that daily digests don't block weekly digests from being sent."""
+    test_user.email_notifications_enabled = True
+    test_monitoring.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_monitoring_alt.notification_frequency = NotificationFrequency.WEEKLY_DIGEST
+    db_session.add(test_user)
+    db_session.add(test_monitoring)
+    db_session.add(test_monitoring_alt)
+    db_session.commit()
+
+    # Create sent daily notification 2 days ago
+    daily_sent = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    daily_sent_notification = Notification.model_validate(daily_sent)
+    daily_sent_notification.delivery_status = DeliveryStatus.SENT
+    daily_sent_notification.sent_at = datetime.now(UTC) - timedelta(days=2)
+    db_session.add(daily_sent_notification)
+
+    # Create sent weekly notification 10 days ago
+    weekly_sent = NotificationCreate(
+        scene_id=test_interpretation_alt.scene_id,
+        interpretation_id=test_interpretation_alt.id,
+    )
+    weekly_sent_notification = Notification.model_validate(weekly_sent)
+    weekly_sent_notification.delivery_status = DeliveryStatus.SENT
+    weekly_sent_notification.sent_at = datetime.now(UTC) - timedelta(days=10)
+    db_session.add(weekly_sent_notification)
+
+    # Create pending daily notification
+    daily_pending = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    daily_pending_notification = Notification.model_validate(daily_pending)
+    db_session.add(daily_pending_notification)
+
+    # Create pending weekly notification
+    weekly_pending = NotificationCreate(
+        scene_id=test_interpretation_alt.scene_id,
+        interpretation_id=test_interpretation_alt.id,
+    )
+    weekly_pending_notification = Notification.model_validate(weekly_pending)
+    db_session.add(weekly_pending_notification)
+    db_session.commit()
+
+    digest_job_service.notification_service.send_digest_email = Mock()
+
+    digest_job_service.run(db_session)
+
+    # Both daily and weekly should be ready:
+    # - Daily: 2 days since last daily sent (>= 24 hours)
+    # - Weekly: 10 days since last weekly sent (>= 7 days)
+    digest_job_service.notification_service.send_digest_email.assert_called_once()
+    call_args = digest_job_service.notification_service.send_digest_email.call_args
+    notifications = call_args.args[2]
+    assert len(notifications) == 2
+
+
+def test_send_pending_notification_digests_weekly_blocked_daily_allowed(
+    digest_job_service: DigestJobService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+    test_interpretation_alt: Interpretation,
+    test_monitoring: Monitoring,
+    test_monitoring_alt: Monitoring,
+    mock_get_engine: Session,
+):
+    """Test that weekly digest is not sent if sent recently, but daily is allowed."""
+    test_user.email_notifications_enabled = True
+    test_monitoring.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_monitoring_alt.notification_frequency = NotificationFrequency.WEEKLY_DIGEST
+    db_session.add(test_user)
+    db_session.add(test_monitoring)
+    db_session.add(test_monitoring_alt)
+    db_session.commit()
+
+    # Create sent daily notification 2 days ago (ready for next daily)
+    daily_sent = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    daily_sent_notification = Notification.model_validate(daily_sent)
+    daily_sent_notification.delivery_status = DeliveryStatus.SENT
+    daily_sent_notification.sent_at = datetime.now(UTC) - timedelta(days=2)
+    db_session.add(daily_sent_notification)
+
+    # Create sent weekly notification only 3 days ago (NOT ready yet)
+    weekly_sent = NotificationCreate(
+        scene_id=test_interpretation_alt.scene_id,
+        interpretation_id=test_interpretation_alt.id,
+    )
+    weekly_sent_notification = Notification.model_validate(weekly_sent)
+    weekly_sent_notification.delivery_status = DeliveryStatus.SENT
+    weekly_sent_notification.sent_at = datetime.now(UTC) - timedelta(days=3)
+    db_session.add(weekly_sent_notification)
+
+    # Create pending daily notification
+    daily_pending = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    daily_pending_notification = Notification.model_validate(daily_pending)
+    db_session.add(daily_pending_notification)
+
+    # Create pending weekly notification
+    weekly_pending = NotificationCreate(
+        scene_id=test_interpretation_alt.scene_id,
+        interpretation_id=test_interpretation_alt.id,
+    )
+    weekly_pending_notification = Notification.model_validate(weekly_pending)
+    db_session.add(weekly_pending_notification)
+    db_session.commit()
+
+    digest_job_service.notification_service.send_digest_email = Mock()
+
+    digest_job_service.run(db_session)
+
+    # Only daily should be ready (2 days since last daily)
+    # Weekly should NOT be ready (only 3 days since last weekly)
+    digest_job_service.notification_service.send_digest_email.assert_called_once()
+    call_args = digest_job_service.notification_service.send_digest_email.call_args
+    notifications = call_args.args[2]
+    assert len(notifications) == 1
+    assert notifications[0].id == daily_pending_notification.id
+
+
+def test_send_pending_notification_digests_monitoring_email_disabled(
+    digest_job_service: DigestJobService,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+    test_interpretation: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that notifications from monitorings with disabled email are skipped."""
+    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notifications_enabled = True
+    test_monitoring.email_notifications_enabled = False
+    db_session.add(test_user)
+    db_session.add(test_monitoring)
+    db_session.commit()
+
+    notification_create = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    notification = Notification.model_validate(notification_create)
+    db_session.add(notification)
+    db_session.commit()
+
+    digest_job_service.notification_service.send_digest_email = Mock()
+
+    digest_job_service.run(db_session)
+
+    digest_job_service.notification_service.send_digest_email.assert_not_called()
+
+
+def test_send_pending_notification_digests_mixed_monitoring_settings(
+    digest_job_service: DigestJobService,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+    test_monitoring_alt: Monitoring,
+    test_interpretation: Interpretation,
+    test_interpretation_alt: Interpretation,
+    mock_get_engine: Session,
+):
+    """Test that only notifications from email-enabled monitorings are included."""
+    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notifications_enabled = True
+    test_monitoring.email_notifications_enabled = True
+    test_monitoring_alt.email_notifications_enabled = False
+    db_session.add(test_user)
+    db_session.add(test_monitoring)
+    db_session.add(test_monitoring_alt)
+    db_session.commit()
+
+    enabled_notification = NotificationCreate(
+        scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
+    )
+    enabled_notif = Notification.model_validate(enabled_notification)
+    db_session.add(enabled_notif)
+
+    disabled_notification = NotificationCreate(
+        scene_id=test_interpretation_alt.scene_id,
+        interpretation_id=test_interpretation_alt.id,
+    )
+    disabled_notif = Notification.model_validate(disabled_notification)
+    db_session.add(disabled_notif)
+    db_session.commit()
+
+    digest_job_service.notification_service.send_digest_email = Mock()
+
+    digest_job_service.run(db_session)
+
+    digest_job_service.notification_service.send_digest_email.assert_called_once()
+    call_args = digest_job_service.notification_service.send_digest_email.call_args
+    notifications = call_args.args[2]
+    assert len(notifications) == 1
+    assert notifications[0].id == enabled_notif.id
