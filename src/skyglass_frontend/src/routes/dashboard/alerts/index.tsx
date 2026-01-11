@@ -20,7 +20,10 @@ import { useEffect, useMemo, useState } from "react"
 import { FiChevronDown, FiChevronUp, FiImage, FiSearch } from "react-icons/fi"
 import { z } from "zod"
 
-import type { ScenePublicWithRelations_Output } from "@/client"
+import type {
+  NotificationPublicWithRelations,
+  ScenePublicWithRelations_Output,
+} from "@/client"
 import {
   MonitoringsService,
   NotificationsService,
@@ -156,13 +159,15 @@ function Alerts() {
     return map
   }, [monitorings])
 
-  // Create a map of interpretation_id -> notification read status
+  // Create a map of (interpretation_id or scene_id) -> notification read status
   const notificationReadMap = useMemo(() => {
     const map = new Map<string, boolean>()
     notifications.forEach((notification) => {
+      const isRead = notification.read_at !== null
       if (notification.interpretation_id) {
-        const isRead = notification.read_at !== null
-        map.set(notification.interpretation_id, isRead)
+        map.set(`interp:${notification.interpretation_id}`, isRead)
+      } else if (notification.scene_id) {
+        map.set(`scene:${notification.scene_id}`, isRead)
       }
     })
     return map
@@ -179,12 +184,29 @@ function Alerts() {
     return map
   }, [notifications])
 
-  // Filter for scenes with alert-triggered interpretations
+  // Create a map of scene_id -> notification for image-only notifications
+  const imageNotificationBySceneMap = useMemo(() => {
+    const map = new Map<string, NotificationPublicWithRelations>()
+    notifications.forEach((notification) => {
+      if (!notification.interpretation_id && notification.scene_id) {
+        map.set(notification.scene_id, notification)
+      }
+    })
+    return map
+  }, [notifications])
+
+  // Filter for scenes with alert-triggered interpretations OR image-only notifications
   const alertScenes = useMemo(() => {
-    return allScenes.filter(
+    const aiAlerts = allScenes.filter(
       (scene) => scene.interpretation?.alert_triggered === true
     )
-  }, [allScenes])
+    const imageAlerts = allScenes.filter(
+      (scene) =>
+        imageNotificationBySceneMap.has(scene.id) &&
+        scene.interpretation?.alert_triggered !== true
+    )
+    return [...aiAlerts, ...imageAlerts]
+  }, [allScenes, imageNotificationBySceneMap])
 
   // Get unique satellites for filter dropdown
   const uniqueSatellites = useMemo(() => {
@@ -246,12 +268,13 @@ function Alerts() {
     if (readStatusFilter !== "all") {
       filtered = filtered.filter((scene) => {
         const interpretationId = scene.interpretation?.id
-        if (!interpretationId) {
-          // If no interpretation, exclude from read/unread filters
-          return false
+        let isRead: boolean
+        if (interpretationId) {
+          isRead =
+            notificationReadMap.get(`interp:${interpretationId}`) ?? false
+        } else {
+          isRead = notificationReadMap.get(`scene:${scene.id}`) ?? false
         }
-        // If no notification exists, treat as unread
-        const isRead = notificationReadMap.get(interpretationId) ?? false
         return readStatusFilter === "read" ? isRead : !isRead
       })
     }
@@ -434,28 +457,14 @@ function Alerts() {
     },
   })
 
-  const handleMarkAsRead = (
-    e: React.MouseEvent,
-    interpretationId: string | undefined
-  ) => {
+  const handleMarkAsRead = (e: React.MouseEvent, notificationId: string) => {
     e.stopPropagation()
-    if (!interpretationId) return
-    const notificationId = interpretationToNotificationMap.get(interpretationId)
-    if (notificationId) {
-      markAsReadMutation.mutate(notificationId)
-    }
+    markAsReadMutation.mutate(notificationId)
   }
 
-  const handleMarkAsUnread = (
-    e: React.MouseEvent,
-    interpretationId: string | undefined
-  ) => {
+  const handleMarkAsUnread = (e: React.MouseEvent, notificationId: string) => {
     e.stopPropagation()
-    if (!interpretationId) return
-    const notificationId = interpretationToNotificationMap.get(interpretationId)
-    if (notificationId) {
-      markAsUnreadMutation.mutate(notificationId)
-    }
+    markAsUnreadMutation.mutate(notificationId)
   }
 
   const handleMarkAllAsRead = () => {
@@ -466,8 +475,12 @@ function Alerts() {
   const unreadCount = useMemo(() => {
     return alertScenes.filter((scene) => {
       const interpretationId = scene.interpretation?.id
-      if (!interpretationId) return false
-      const isRead = notificationReadMap.get(interpretationId) ?? false
+      let isRead: boolean
+      if (interpretationId) {
+        isRead = notificationReadMap.get(`interp:${interpretationId}`) ?? false
+      } else {
+        isRead = notificationReadMap.get(`scene:${scene.id}`) ?? false
+      }
       return !isRead
     }).length
   }, [alertScenes, notificationReadMap])
@@ -693,12 +706,27 @@ function Alerts() {
               <Table.Body>
                 {scenes.map((scene) => {
                   const interpretationId = scene.interpretation?.id
+                  const isAiAlert =
+                    scene.interpretation?.alert_triggered === true
+                  const imageNotification = imageNotificationBySceneMap.get(
+                    scene.id
+                  )
+
+                  // Get notification ID from either interpretation or image notification
                   const notificationId = interpretationId
                     ? interpretationToNotificationMap.get(interpretationId)
-                    : undefined
+                    : imageNotification?.id
+
+                  // Get read status using prefixed keys
                   const isRead = interpretationId
-                    ? (notificationReadMap.get(interpretationId) ?? false)
-                    : false
+                    ? (notificationReadMap.get(`interp:${interpretationId}`) ??
+                      false)
+                    : (notificationReadMap.get(`scene:${scene.id}`) ?? false)
+
+                  // Get notification time (interpretation created_at for AI alerts, notification created_at for image alerts)
+                  const notificationTime = isAiAlert
+                    ? scene.interpretation?.created_at
+                    : imageNotification?.created_at
 
                   return (
                     <Table.Row
@@ -807,20 +835,20 @@ function Alerts() {
                       </Table.Cell>
                       <Table.Cell>
                         <Text fontSize="sm">
-                          {scene.interpretation?.created_at
-                            ? formatDate(scene.interpretation.created_at)
+                          {notificationTime
+                            ? formatDate(notificationTime)
                             : "N/A"}
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
                         <HStack gap={1}>
                           <Badge
-                            bg="alert"
-                            color="gray.950"
+                            bg={isAiAlert ? "alert" : "success.bg"}
+                            color={isAiAlert ? "gray.950" : "white"}
                             fontSize="xs"
                             px={2}
                           >
-                            Alert
+                            {isAiAlert ? "Alert" : "New Image"}
                           </Badge>
                           {notificationId && (
                             <Badge
@@ -840,9 +868,7 @@ function Alerts() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={(e) =>
-                              handleMarkAsRead(e, interpretationId)
-                            }
+                            onClick={(e) => handleMarkAsRead(e, notificationId)}
                             disabled={markAsReadMutation.isPending}
                           >
                             Mark as read
@@ -853,7 +879,7 @@ function Alerts() {
                             size="sm"
                             variant="ghost"
                             onClick={(e) =>
-                              handleMarkAsUnread(e, interpretationId)
+                              handleMarkAsUnread(e, notificationId)
                             }
                             disabled={markAsUnreadMutation.isPending}
                           >
