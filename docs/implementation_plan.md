@@ -472,20 +472,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Test landing page load performance (target < 3 seconds)
 - [ ] Check tests in test_tiles.py
 
-**GeoTIFF Scene Loading**
-    - [ ] Install GeoTIFF libraries: `npm install geotiff plotty`
-    - [ ] Create SceneViewer component
-    - [ ] Fetch scene signed URL: `GET /scenes/{id}`
-    - [ ] Load Cloud Optimized GeoTIFF (COG) using geotiff.js
-    - [ ] Render raster to canvas using plotty
-    - [ ] Add as overlay on map
-    - [ ] Implement opacity slider
-    - [ ] Add band selector (for multi-band imagery)
-    - [ ] Add color scale/legend
-    - [ ] Implement remove overlay button
-    - [ ] Handle loading errors and show fallback
-    - [ ] Test with real Sentinel-2 scenes
-
 ## Development Guidelines
 
 ### Workflow
