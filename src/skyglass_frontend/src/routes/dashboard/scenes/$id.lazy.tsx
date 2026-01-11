@@ -20,7 +20,7 @@ import {
 } from "@tanstack/react-router"
 import { FiArrowLeft } from "react-icons/fi"
 
-import type { ScenePublicWithRelations } from "@/client"
+import type { ScenePublicWithRelations_Output } from "@/client"
 import {
   MonitoringsService,
   NotificationsService,
@@ -53,7 +53,9 @@ function SceneDetail() {
       }),
   })
 
-  const sceneWithRelations = scene as ScenePublicWithRelations | undefined
+  const sceneWithRelations = scene as
+    | ScenePublicWithRelations_Output
+    | undefined
   const interpretationId = sceneWithRelations?.interpretation?.id
   const monitoringId = sceneWithRelations?.monitoring_aoi?.monitoring_id
 
@@ -342,8 +344,8 @@ function SceneDetail() {
           {scene.signed_url ? (
             <Image
               src={scene.signed_url}
-              alt={`Satellite scene ${scene.image_id} captured on ${new Date(
-                ("image" in scene && scene.image?.acquisition_datetime) ||
+              alt={`Satellite scene ${scene.id} captured on ${new Date(
+                ("images" in scene && scene.acquisition_datetime) ||
                   scene.created_at
               ).toLocaleDateString()}`}
               width="100%"

@@ -39,7 +39,6 @@ def test_interpretation_workflow(
     # Create InterpretationService
     interpretation_service = InterpretationService(
         llm_provider=mock_llm_provider,
-        storage_bucket="test-bucket",
     )
 
     # Mock S3 download
@@ -73,7 +72,10 @@ def test_interpretation_workflow(
         )
 
         # Verify relationships work
-        assert db_interpretation.scene.image.product_id == test_scene.image.product_id
+        assert (
+            db_interpretation.scene.images[0].product_id
+            == test_scene.images[0].product_id
+        )
         assert (
             db_interpretation.scene.monitoring_aoi.monitoring.name
             == test_monitoring.name

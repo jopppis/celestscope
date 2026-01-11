@@ -152,18 +152,6 @@ export const ImagePublicSchema = {
             maxLength: 1000,
             title: 'Url'
         },
-        scl_url: {
-            anyOf: [
-                {
-                    type: 'string',
-                    maxLength: 1000
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Scl Url'
-        },
         stored: {
             type: 'boolean',
             title: 'Stored',
@@ -232,6 +220,18 @@ export const ImagePublicSchema = {
                 }
             ],
             title: 'Tile Id'
+        },
+        datatake_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 255
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Datatake Id'
         },
         data_coverage: {
             anyOf: [
@@ -1507,10 +1507,9 @@ export const ScenePublicSchema = {
             format: 'uuid',
             title: 'Id'
         },
-        image_id: {
+        datatake_id: {
             type: 'string',
-            format: 'uuid',
-            title: 'Image Id'
+            title: 'Datatake Id'
         },
         monitoring_aoi_id: {
             type: 'string',
@@ -1551,12 +1550,12 @@ export const ScenePublicSchema = {
         }
     },
     type: 'object',
-    required: ['id', 'image_id', 'monitoring_aoi_id', 'geometry', 'created_at', 'updated_at'],
+    required: ['id', 'datatake_id', 'monitoring_aoi_id', 'geometry', 'created_at', 'updated_at'],
     title: 'ScenePublic',
     description: 'Scene public API response model.'
 } as const;
 
-export const ScenePublicWithRelationsSchema = {
+export const ScenePublicWithRelations_InputSchema = {
     properties: {
         url: {
             anyOf: [
@@ -1611,10 +1610,9 @@ export const ScenePublicWithRelationsSchema = {
             format: 'uuid',
             title: 'Id'
         },
-        image_id: {
+        datatake_id: {
             type: 'string',
-            format: 'uuid',
-            title: 'Image Id'
+            title: 'Datatake Id'
         },
         monitoring_aoi_id: {
             type: 'string',
@@ -1663,15 +1661,13 @@ export const ScenePublicWithRelationsSchema = {
                 }
             ]
         },
-        image: {
-            anyOf: [
-                {
-                    '$ref': '#/components/schemas/ImagePublic'
-                },
-                {
-                    type: 'null'
-                }
-            ]
+        images: {
+            items: {
+                '$ref': '#/components/schemas/ImagePublic'
+            },
+            type: 'array',
+            title: 'Images',
+            default: []
         },
         monitoring_aoi: {
             anyOf: [
@@ -1685,7 +1681,165 @@ export const ScenePublicWithRelationsSchema = {
         }
     },
     type: 'object',
-    required: ['id', 'image_id', 'monitoring_aoi_id', 'geometry', 'created_at', 'updated_at'],
+    required: ['id', 'datatake_id', 'monitoring_aoi_id', 'geometry', 'created_at', 'updated_at'],
+    title: 'ScenePublicWithRelations',
+    description: 'Scene public API response model with related data.'
+} as const;
+
+export const ScenePublicWithRelations_OutputSchema = {
+    properties: {
+        url: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 1000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Url'
+        },
+        cloud_cover: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Cloud Cover'
+        },
+        data_coverage: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Data Coverage'
+        },
+        skipped: {
+            type: 'boolean',
+            title: 'Skipped',
+            default: false
+        },
+        processed: {
+            type: 'boolean',
+            title: 'Processed',
+            default: false
+        },
+        id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Id'
+        },
+        datatake_id: {
+            type: 'string',
+            title: 'Datatake Id'
+        },
+        monitoring_aoi_id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Monitoring Aoi Id'
+        },
+        geometry: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Geometry'
+        },
+        signed_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Signed Url'
+        },
+        created_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Created At'
+        },
+        updated_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updated At'
+        },
+        interpretation: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/InterpretationPublic'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        images: {
+            items: {
+                '$ref': '#/components/schemas/ImagePublic'
+            },
+            type: 'array',
+            title: 'Images',
+            default: []
+        },
+        monitoring_aoi: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/MonitoringAOIPublic'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        acquisition_datetime: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Acquisition Datetime',
+            description: 'Get acquisition datetime from the first image.',
+            readOnly: true
+        },
+        satellite_platform: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Satellite Platform',
+            description: 'Get satellite platform from the first image.',
+            readOnly: true
+        }
+    },
+    type: 'object',
+    required: ['id', 'datatake_id', 'monitoring_aoi_id', 'geometry', 'created_at', 'updated_at', 'acquisition_datetime', 'satellite_platform'],
     title: 'ScenePublicWithRelations',
     description: 'Scene public API response model with related data.'
 } as const;
@@ -1714,7 +1868,7 @@ export const ScenesPublicWithRelations_InputSchema = {
     properties: {
         data: {
             items: {
-                '$ref': '#/components/schemas/ScenePublicWithRelations'
+                '$ref': '#/components/schemas/ScenePublicWithRelations-Input'
             },
             type: 'array',
             title: 'Data'
@@ -1734,7 +1888,7 @@ export const ScenesPublicWithRelations_OutputSchema = {
     properties: {
         data: {
             items: {
-                '$ref': '#/components/schemas/ScenePublicWithRelations'
+                '$ref': '#/components/schemas/ScenePublicWithRelations-Output'
             },
             type: 'array',
             title: 'Data'

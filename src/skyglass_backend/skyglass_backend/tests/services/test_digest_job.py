@@ -17,6 +17,7 @@ from skyglass_backend.models import (
     User,
 )
 from skyglass_backend.models.notification import NotificationCreate
+from skyglass_backend.models.scene_image import SceneImage
 from skyglass_backend.models.user import NotificationFrequency
 from skyglass_backend.services import DigestJobService, NotificationService
 from skyglass_backend.tests.testing_utils.constants import TEST_GEOMETRY
@@ -452,11 +453,14 @@ def test_send_pending_notification_digests_error_handling(
     db_session.commit()
 
     scene2 = Scene(
-        image_id=image2.id,
+        datatake_id="test-datatake-digest-2",
         monitoring_aoi_id=aoi2.id,
         processed=True,
     )
     db_session.add(scene2)
+    db_session.flush()
+    scene_image2 = SceneImage(scene_id=scene2.id, image_id=image2.id)
+    db_session.add(scene_image2)
     db_session.commit()
 
     interp2 = Interpretation(

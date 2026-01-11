@@ -15,6 +15,7 @@ from skyglass_backend.models import (
     MonitoringAOI,
     Notification,
     Scene,
+    SceneImage,
     User,
 )
 from skyglass_backend.models.monitoring import MonitoringType
@@ -48,7 +49,7 @@ def test_generate_signed_scene_url(
     """Test generating a signed URL for a scene."""
     scene = Scene(
         id=uuid.uuid4(),
-        image_id=uuid.uuid4(),
+        datatake_id="test_datatake_signed_url",
         monitoring_aoi_id=uuid.uuid4(),
         url="s3://test-bucket/scenes/test-scene.jpg",
     )
@@ -70,7 +71,7 @@ def test_generate_signed_scene_url_no_url(
     """Test generating a signed URL for a scene without URL."""
     scene = Scene(
         id=uuid.uuid4(),
-        image_id=uuid.uuid4(),
+        datatake_id="test_datatake_no_url",
         monitoring_aoi_id=uuid.uuid4(),
     )
 
@@ -85,7 +86,7 @@ def test_generate_signed_scene_url_invalid_url(
     """Test generating a signed URL with invalid URL format."""
     scene = Scene(
         id=uuid.uuid4(),
-        image_id=uuid.uuid4(),
+        datatake_id="test_datatake_invalid_url",
         monitoring_aoi_id=uuid.uuid4(),
         url="https://example.com/scene.jpg",
     )
@@ -100,7 +101,7 @@ def test_generate_signed_scene_url_s3_error(
     """Test generating a signed URL when S3 client raises an error."""
     scene = Scene(
         id=uuid.uuid4(),
-        image_id=uuid.uuid4(),
+        datatake_id="test_datatake_s3_error",
         monitoring_aoi_id=uuid.uuid4(),
         url="s3://test-bucket/scenes/test-scene.jpg",
     )
@@ -173,11 +174,14 @@ def test_send_ai_alert_notification_no_alert(
 
     scene = Scene(
         id=uuid.uuid4(),
-        image_id=image.id,
+        datatake_id="test_datatake_no_alert",
         monitoring_aoi_id=monitoring_aoi.id,
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=image.id)
+    db_session.add(scene_image)
 
     interpretation = Interpretation(
         id=uuid.uuid4(),
@@ -227,11 +231,14 @@ def test_send_ai_alert_notification_email_fails(
 
     scene = Scene(
         id=uuid.uuid4(),
-        image_id=image.id,
+        datatake_id="test_datatake_email_fails",
         monitoring_aoi_id=monitoring_aoi.id,
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=image.id)
+    db_session.add(scene_image)
 
     interpretation = Interpretation(
         id=uuid.uuid4(),
@@ -576,12 +583,15 @@ def test_send_image_notification_creates_notification(
 
     scene = Scene(
         id=uuid.uuid4(),
-        image_id=image.id,
+        datatake_id="test_datatake_image_notif",
         monitoring_aoi_id=monitoring_aoi.id,
         url="s3://test-bucket/scenes/test-scene.jpg",
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(scene)
 
@@ -634,11 +644,14 @@ def test_send_image_notification_respects_disabled_emails(
 
     scene = Scene(
         id=uuid.uuid4(),
-        image_id=image.id,
+        datatake_id="test_datatake_disabled_email",
         monitoring_aoi_id=monitoring_aoi.id,
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(scene)
 
@@ -687,12 +700,15 @@ def test_send_image_notification_email_fails(
 
     scene = Scene(
         id=uuid.uuid4(),
-        image_id=image.id,
+        datatake_id="test-datatake-error-logging",
         monitoring_aoi_id=monitoring_aoi.id,
         url="s3://test-bucket/scenes/test-scene.jpg",
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(scene)
 
@@ -746,12 +762,15 @@ def test_notification_has_scene_id_and_interpretation_id_for_ai(
 
     scene = Scene(
         id=uuid.uuid4(),
-        image_id=image.id,
+        datatake_id="test-datatake-ai-notification",
         monitoring_aoi_id=monitoring_aoi.id,
         url="s3://test-bucket/scenes/test-scene.jpg",
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=image.id)
+    db_session.add(scene_image)
 
     interpretation = Interpretation(
         id=uuid.uuid4(),
@@ -810,12 +829,15 @@ def test_notification_has_only_scene_id_for_image_only(
 
     scene = Scene(
         id=uuid.uuid4(),
-        image_id=image.id,
+        datatake_id="test-datatake-image-only",
         monitoring_aoi_id=monitoring_aoi.id,
         url="s3://test-bucket/scenes/test-scene.jpg",
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(scene)
 

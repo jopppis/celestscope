@@ -138,8 +138,10 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
                 scene_public.interpretation = InterpretationPublic.model_validate(
                     scene.interpretation
                 )
-            if scene.image:
-                scene_public.image = ImagePublic.model_validate(scene.image)
+            if scene.images:
+                scene_public.images = [
+                    ImagePublic.model_validate(img) for img in scene.images
+                ]
             if scene.monitoring_aoi:
                 scene_public.monitoring_aoi = MonitoringAOIPublic.model_validate(
                     scene.monitoring_aoi
@@ -224,8 +226,10 @@ def read_all_scenes_for_user(  # noqa: PLR0912
                 scene_public.interpretation = InterpretationPublic.model_validate(
                     scene.interpretation
                 )
-            if scene.image:
-                scene_public.image = ImagePublic.model_validate(scene.image)
+            if scene.images:
+                scene_public.images = [
+                    ImagePublic.model_validate(img) for img in scene.images
+                ]
             if scene.monitoring_aoi:
                 scene_public.monitoring_aoi = MonitoringAOIPublic.model_validate(
                     scene.monitoring_aoi
@@ -297,8 +301,10 @@ def read_scene(
             scene_public.interpretation = InterpretationPublic.model_validate(
                 scene.interpretation
             )
-        if scene.image:
-            scene_public.image = ImagePublic.model_validate(scene.image)
+        if scene.images:
+            scene_public.images = [
+                ImagePublic.model_validate(img) for img in scene.images
+            ]
         if scene.monitoring_aoi:
             scene_public.monitoring_aoi = MonitoringAOIPublic.model_validate(
                 scene.monitoring_aoi
@@ -415,8 +421,10 @@ def read_scenes_for_aoi(  # noqa: PLR0912
                 scene_public.interpretation = InterpretationPublic.model_validate(
                     scene.interpretation
                 )
-            if scene.image:
-                scene_public.image = ImagePublic.model_validate(scene.image)
+            if scene.images:
+                scene_public.images = [
+                    ImagePublic.model_validate(img) for img in scene.images
+                ]
             if scene.monitoring_aoi:
                 scene_public.monitoring_aoi = MonitoringAOIPublic.model_validate(
                     scene.monitoring_aoi

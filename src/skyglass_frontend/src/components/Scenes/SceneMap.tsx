@@ -1,7 +1,7 @@
 import { Box, Card, Heading } from "@chakra-ui/react"
 import { useNavigate } from "@tanstack/react-router"
 import { useCallback, useMemo, useState } from "react"
-import type { ScenePublic, ScenePublicWithRelations } from "@/client"
+import type { ScenePublic, ScenePublicWithRelations_Output } from "@/client"
 import InfoPanel from "@/components/Map/InfoPanel"
 import type { SelectedFeatures } from "@/components/Map/MapLayers"
 import MapView from "@/components/Map/MapView"
@@ -13,7 +13,7 @@ import {
 } from "@/utils/mapUtils"
 
 interface SceneMapProps {
-  scene: ScenePublic | ScenePublicWithRelations
+  scene: ScenePublic | ScenePublicWithRelations_Output
 }
 
 const SceneMap = ({ scene }: SceneMapProps) => {
@@ -25,8 +25,8 @@ const SceneMap = ({ scene }: SceneMapProps) => {
   })
 
   const isSceneWithRelations = (
-    s: ScenePublic | ScenePublicWithRelations
-  ): s is ScenePublicWithRelations => {
+    s: ScenePublic | ScenePublicWithRelations_Output
+  ): s is ScenePublicWithRelations_Output => {
     return "monitoring_aoi" in s
   }
 
@@ -56,9 +56,9 @@ const SceneMap = ({ scene }: SceneMapProps) => {
       {
         ...scene,
         interpretation: sceneWithRelations?.interpretation || null,
-        image: sceneWithRelations?.image || null,
+        images: sceneWithRelations?.images || [],
         monitoring_aoi: sceneWithRelations?.monitoring_aoi || null,
-      } as ScenePublicWithRelations,
+      } as ScenePublicWithRelations_Output,
     ]
   }, [scene, sceneWithRelations])
 

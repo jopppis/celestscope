@@ -8,10 +8,10 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import type { ScenePublic, ScenePublicWithRelations } from "@/client"
+import type { ScenePublic, ScenePublicWithRelations_Output } from "@/client"
 
 interface SceneMetadataProps {
-  scene: ScenePublic | ScenePublicWithRelations
+  scene: ScenePublic | ScenePublicWithRelations_Output
   isRead?: boolean
 }
 
@@ -27,9 +27,9 @@ const SceneMetadata = ({ scene, isRead }: SceneMetadataProps) => {
   }
 
   const isSceneWithRelations = (
-    s: ScenePublic | ScenePublicWithRelations
-  ): s is ScenePublicWithRelations => {
-    return "image" in s || "interpretation" in s || "monitoring_aoi" in s
+    s: ScenePublic | ScenePublicWithRelations_Output
+  ): s is ScenePublicWithRelations_Output => {
+    return "images" in s || "interpretation" in s || "monitoring_aoi" in s
   }
 
   const sceneWithRelations = isSceneWithRelations(scene) ? scene : null
@@ -60,6 +60,46 @@ const SceneMetadata = ({ scene, isRead }: SceneMetadataProps) => {
                   {scene.id}
                 </Text>
               </Box>
+              <Box>
+                <Text
+                  fontSize="sm"
+                  color="gray.600"
+                  _dark={{ color: "gray.400" }}
+                >
+                  Datatake ID
+                </Text>
+                <Text fontSize="sm" fontFamily="mono">
+                  {scene.datatake_id}
+                </Text>
+              </Box>
+              {sceneWithRelations?.satellite_platform && (
+                <Box>
+                  <Text
+                    fontSize="sm"
+                    color="gray.600"
+                    _dark={{ color: "gray.400" }}
+                  >
+                    Satellite Platform
+                  </Text>
+                  <Text fontSize="sm">
+                    {sceneWithRelations.satellite_platform}
+                  </Text>
+                </Box>
+              )}
+              {sceneWithRelations?.acquisition_datetime && (
+                <Box>
+                  <Text
+                    fontSize="sm"
+                    color="gray.600"
+                    _dark={{ color: "gray.400" }}
+                  >
+                    Acquisition Start Time
+                  </Text>
+                  <Text fontSize="sm">
+                    {formatDate(sceneWithRelations.acquisition_datetime)}
+                  </Text>
+                </Box>
+              )}
               {sceneWithRelations?.monitoring_aoi && (
                 <Box>
                   <Text
@@ -130,59 +170,61 @@ const SceneMetadata = ({ scene, isRead }: SceneMetadataProps) => {
           </Card.Body>
         </Card.Root>
 
-        {sceneWithRelations?.image && (
-          <Card.Root>
-            <Card.Header>
-              <Heading as="h3" size="sm" color="fg">
-                Satellite Image Information
-              </Heading>
-            </Card.Header>
-            <Card.Body>
-              <VStack align="stretch" gap={3}>
-                <Box>
-                  <Text
-                    fontSize="sm"
-                    color="gray.600"
-                    _dark={{ color: "gray.400" }}
-                  >
-                    Acquisition Time
-                  </Text>
-                  <Text fontSize="sm">
-                    {sceneWithRelations.image.acquisition_datetime
-                      ? formatDate(
-                          sceneWithRelations.image.acquisition_datetime
-                        )
-                      : "N/A"}
-                  </Text>
-                </Box>
-                <Box>
-                  <Text
-                    fontSize="sm"
-                    color="gray.600"
-                    _dark={{ color: "gray.400" }}
-                  >
-                    Satellite Platform
-                  </Text>
-                  <Text fontSize="sm">
-                    {sceneWithRelations.image.satellite_platform || "N/A"}
-                  </Text>
-                </Box>
-                <Box>
-                  <Text
-                    fontSize="sm"
-                    color="gray.600"
-                    _dark={{ color: "gray.400" }}
-                  >
-                    Image ID
-                  </Text>
-                  <Text fontSize="sm" fontFamily="mono">
-                    {sceneWithRelations.image.id}
-                  </Text>
-                </Box>
-              </VStack>
-            </Card.Body>
-          </Card.Root>
-        )}
+        {(() => {
+          const images = sceneWithRelations?.images
+          if (!images || images.length === 0) return null
+          return (
+            <Card.Root>
+              <Card.Header>
+                <Heading as="h3" size="sm" color="fg">
+                  Satellite Images ({images.length})
+                </Heading>
+              </Card.Header>
+              <Card.Body>
+                <VStack align="stretch" gap={4}>
+                  {images.map((image, index) => (
+                    <VStack
+                      key={image.id}
+                      align="stretch"
+                      gap={2}
+                      pb={index < images.length - 1 ? 3 : 0}
+                      borderBottomWidth={index < images.length - 1 ? 1 : 0}
+                      borderColor="gray.200"
+                      _dark={{ borderColor: "gray.700" }}
+                    >
+                      <Box>
+                        <Text
+                          fontSize="sm"
+                          color="gray.600"
+                          _dark={{ color: "gray.400" }}
+                        >
+                          Acquisition Time
+                        </Text>
+                        <Text fontSize="sm">
+                          {image.acquisition_datetime
+                            ? formatDate(image.acquisition_datetime)
+                            : "N/A"}
+                        </Text>
+                      </Box>
+                      <Box>
+                        <Text
+                          fontSize="sm"
+                          color="gray.600"
+                          _dark={{ color: "gray.400" }}
+                        >
+                          Product ID
+                        </Text>
+                        <Text fontSize="sm" fontFamily="mono">
+                          {image.product_id}
+                        </Text>
+                      </Box>
+                    </VStack>
+                  ))}
+                </VStack>
+              </Card.Body>
+            </Card.Root>
+          )
+        })()}
 
         {sceneWithRelations?.interpretation && (
           <Card.Root>

@@ -36,20 +36,15 @@ class InterpretationService:
         self,
         llm_provider: LLMProvider,
         s3_client: S3Client | None = None,
-        storage_bucket: str | None = None,
     ) -> None:
         """Initialize the interpretation service.
 
         Args:
             llm_provider: LLM provider for analyzing images.
             s3_client: S3 client for downloading scene images.
-            storage_bucket: S3 bucket name for scene storage.
         """
         self.llm_provider = llm_provider
         self._s3_client = s3_client
-        self.storage_bucket = (
-            storage_bucket if storage_bucket is not None else settings.STORAGE_S3_BUCKET
-        )
 
     @property
     def s3_client(self) -> S3Client:
@@ -99,8 +94,8 @@ class InterpretationService:
             # Download image from S3
             image_data, media_type = self._download_scene_image(scene)
 
-            # Prepare image metadata
-            image_metadata = {"Date": scene.image.acquisition_datetime.isoformat()}
+            # Prepare image metadata (use first image's acquisition time)
+            image_metadata = {"Date": scene.images[0].acquisition_datetime.isoformat()}
             if scene.cloud_cover is not None:
                 image_metadata["Cloud cover percentage"] = f"{scene.cloud_cover:.0f}%"
 

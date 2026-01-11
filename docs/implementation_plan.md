@@ -326,9 +326,12 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Check no zoom thing on mobile
 
 ### Multi-image handling
-- [ ] Support multiple images for each scene
-- [ ] Mosaic images with odc-stac
-- [ ] Analyze mosaicked images
+- [x] Support multiple images for each scene
+- [x] Mosaic images with odc-stac
+- [x] Analyze mosaicked images
+- [x] Remove deprecated query calls from tests
+- [x] Define nodata at odc-stac load
+- [x] Improve colors with https://custom-scripts.sentinel-hub.com/sentinel-2/l2a_optimized/
 
 ### Push notifications
 - [ ] Support push notifications in addition to email notifications

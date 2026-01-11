@@ -22,6 +22,7 @@ from skyglass_backend.models import (
     MonitoringType,
     Notification,
     Scene,
+    SceneImage,
     User,
     UserRole,
 )
@@ -42,8 +43,8 @@ from skyglass_backend.utils.email import DeliveryStatus
 
 
 @pytest.fixture(scope="session", autouse=True)
-def _configure() -> Generator[None]:
-    # Set dummy API key for LLM provider initialization
+def _set_anthropic_api_key() -> Generator[None]:
+    """Set dummy API key for LLM provider initialization."""
     settings.ANTHROPIC_API_KEY = "test-anthropic-api-key"
 
 
@@ -170,7 +171,7 @@ def test_monitoring(db_session: Session, test_user: User) -> Monitoring:
         name="Test Monitoring",
         active=True,
         monitoring_definition="Check if anybody seems to be cutting the trees in the forest in large volumes",
-        max_cloud_cover=0,
+        max_cloud_cover=20,
     )
     db_session.add(monitoring)
     db_session.commit()
@@ -276,7 +277,7 @@ def test_scene(
 ) -> Scene:
     """Create a test scene."""
     scene = Scene(
-        image_id=test_image.id,
+        datatake_id="test_datatake_123",
         monitoring_aoi_id=test_monitoring_aoi.id,
         url="s3://bucket/scenes/scene_123.tif",
         geometry=TEST_GEOMETRY,
@@ -285,6 +286,10 @@ def test_scene(
         processed=False,
     )
     db_session.add(scene)
+    db_session.flush()
+    # Link image to scene via association table
+    scene_image = SceneImage(scene_id=scene.id, image_id=test_image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(scene)
     return scene
@@ -296,13 +301,17 @@ def test_scene_alt(
 ) -> Scene:
     """Create a test scene."""
     scene = Scene(
-        image_id=test_image_alt.id,
+        datatake_id="test_datatake_alt_456",
         monitoring_aoi_id=test_monitoring_aoi_alt.id,
         url="s3://bucket/scenes/scene_123.tif",
         geometry=TEST_GEOMETRY_ALT,
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    # Link image to scene via association table
+    scene_image = SceneImage(scene_id=scene.id, image_id=test_image_alt.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(scene)
     return scene
@@ -314,13 +323,17 @@ def test_scene_no_alert_interpretation(
 ) -> Scene:
     """Create a test scene."""
     scene = Scene(
-        image_id=test_image_alt.id,
+        datatake_id="test_datatake_no_alert_789",
         monitoring_aoi_id=test_monitoring_aoi_alt.id,
         url="s3://bucket/scenes/scene_123.tif",
         geometry=TEST_GEOMETRY_ALT,
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    # Link image to scene via association table
+    scene_image = SceneImage(scene_id=scene.id, image_id=test_image_alt.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(scene)
     return scene

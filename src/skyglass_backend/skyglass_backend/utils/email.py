@@ -200,7 +200,9 @@ def generate_monitoring_alert_email(
         "project_name": project_name,
         "monitoring_name": interpretation.scene.monitoring_aoi.monitoring.name,
         "interpretation_text": interpretation.interpretation_text,
-        "acquisition_date": interpretation.scene.image.acquisition_datetime.date().isoformat(),
+        "acquisition_date": interpretation.scene.images[0]
+        .acquisition_datetime.date()
+        .isoformat(),
     }
 
     if interpretation.confidence is not None:
@@ -249,7 +251,7 @@ def generate_image_only_alert_email(
     context: dict[str, Any] = {
         "project_name": project_name,
         "monitoring_name": monitoring.name,
-        "acquisition_date": scene.image.acquisition_datetime.date().isoformat(),
+        "acquisition_date": scene.images[0].acquisition_datetime.date().isoformat(),
     }
 
     if scene.cloud_cover is not None:
@@ -301,7 +303,7 @@ def generate_notification_digest_email(
             "monitoring_name": scene.monitoring_aoi.monitoring.name,
             "aoi_name": scene.monitoring_aoi.name,
             "scene_link": f"{settings.FRONTEND_HOST}/dashboard/scenes/{scene.id}",
-            "acquisition_date": scene.image.acquisition_datetime.date().isoformat(),
+            "acquisition_date": scene.images[0].acquisition_datetime.date().isoformat(),
         }
 
         scene_url = signed_scene_urls.get(scene.id)

@@ -17,6 +17,7 @@ from skyglass_backend.models.token import TokenPayload
 from skyglass_backend.models.user import User
 from skyglass_backend.services.monitoring_job import MonitoringJobService
 from skyglass_backend.services.scheduler import SchedulerService
+from skyglass_backend.services.stac_client import STACClient
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token"
@@ -52,6 +53,14 @@ def get_monitoring_job_service(request: Request) -> MonitoringJobService | None:
 MonitoringJobDep = Annotated[
     MonitoringJobService | None, Depends(get_monitoring_job_service)
 ]
+
+
+def get_stac_client(request: Request) -> STACClient | None:
+    """Get the STAC client from app state."""
+    return getattr(request.app.state, "stac_client", None)
+
+
+STACClientDep = Annotated[STACClient | None, Depends(get_stac_client)]
 
 
 def get_current_user(session: SessionDep, token: TokenDep) -> User:

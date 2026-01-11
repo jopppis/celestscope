@@ -13,6 +13,7 @@ from skyglass_backend.models import (
     Monitoring,
     MonitoringAOI,
     Scene,
+    SceneImage,
     User,
 )
 from skyglass_backend.tests.testing_utils.user import authentication_token_from_email
@@ -120,11 +121,14 @@ def test_read_interpretation_for_scene_forbidden(
     db_session.refresh(other_image)
 
     other_scene = Scene(
-        image_id=other_image.id,
+        datatake_id="test_datatake_other_1",
         monitoring_aoi_id=other_aoi.id,
         url="s3://bucket/scenes/other.tif",
     )
     db_session.add(other_scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=other_scene.id, image_id=other_image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(other_scene)
 
@@ -362,11 +366,14 @@ def test_read_interpretation_forbidden(
     db_session.refresh(other_image)
 
     other_scene = Scene(
-        image_id=other_image.id,
+        datatake_id="test_datatake_other_2",
         monitoring_aoi_id=other_aoi.id,
         url="s3://bucket/scenes/other.tif",
     )
     db_session.add(other_scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=other_scene.id, image_id=other_image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(other_scene)
 

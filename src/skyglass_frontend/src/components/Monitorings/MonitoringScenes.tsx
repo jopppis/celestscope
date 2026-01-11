@@ -15,7 +15,10 @@ import { getRouteApi, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
 import { FiChevronDown, FiChevronUp, FiImage } from "react-icons/fi"
 
-import type { MonitoringPublic, ScenePublicWithRelations } from "@/client"
+import type {
+  MonitoringPublic,
+  ScenePublicWithRelations_Output,
+} from "@/client"
 import { ScenesService } from "@/client"
 import { SceneActionsMenu } from "@/components/Scenes/SceneActionsMenu"
 import {
@@ -117,13 +120,14 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
       }),
   })
 
-  const allScenes = (scenesData?.data ?? []) as ScenePublicWithRelations[]
+  const allScenes = (scenesData?.data ??
+    []) as ScenePublicWithRelations_Output[]
 
   // Get unique satellites for filter dropdown
   const uniqueSatellites = useMemo(() => {
     const satellites = new Set(
       allScenes
-        .map((scene) => scene.image?.satellite_platform)
+        .map((scene) => scene.satellite_platform)
         .filter((platform): platform is string => !!platform)
     )
     return Array.from(satellites).sort()
@@ -165,19 +169,15 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     // Filter by satellite
     if (satelliteFilter !== "all") {
       filtered = filtered.filter(
-        (scene) => scene.image?.satellite_platform === satelliteFilter
+        (scene) => scene.satellite_platform === satelliteFilter
       )
     }
 
     // Sort
     const sorted = [...filtered].sort((a, b) => {
       if (sortBy === "acquisition_time") {
-        const dateA = new Date(
-          a.image?.acquisition_datetime || a.created_at
-        ).getTime()
-        const dateB = new Date(
-          b.image?.acquisition_datetime || b.created_at
-        ).getTime()
+        const dateA = new Date(a.acquisition_datetime || a.created_at).getTime()
+        const dateB = new Date(b.acquisition_datetime || b.created_at).getTime()
         return sortOrder === "asc" ? dateA - dateB : dateB - dateA
       }
       if (sortBy === "cloud_cover") {
@@ -432,10 +432,9 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                         scene.signed_url &&
                           setSelectedImage({
                             url: scene.signed_url,
-                            sceneId: scene.image_id,
+                            sceneId: scene.id,
                             date:
-                              scene.image?.acquisition_datetime ||
-                              scene.created_at,
+                              scene.acquisition_datetime || scene.created_at,
                           })
                       }}
                       _hover={scene.signed_url ? { opacity: 0.8 } : {}}
@@ -444,7 +443,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                       {scene.signed_url ? (
                         <Image
                           src={scene.signed_url}
-                          alt={`Scene ${scene.image?.acquisition_datetime || scene.created_at}`}
+                          alt={`Scene ${scene.acquisition_datetime || scene.created_at}`}
                           width="100%"
                           height="100%"
                           objectFit="cover"
@@ -474,14 +473,14 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
                   </Table.Cell>
                   <Table.Cell>
                     <Text fontSize="sm">
-                      {scene.image?.acquisition_datetime
-                        ? formatDate(scene.image.acquisition_datetime)
+                      {scene.acquisition_datetime
+                        ? formatDate(scene.acquisition_datetime)
                         : "N/A"}
                     </Text>
                   </Table.Cell>
                   <Table.Cell>
                     <Text fontSize="sm">
-                      {scene.image?.satellite_platform || "N/A"}
+                      {scene.satellite_platform || "N/A"}
                     </Text>
                   </Table.Cell>
                   <Table.Cell>

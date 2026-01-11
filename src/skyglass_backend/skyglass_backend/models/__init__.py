@@ -14,6 +14,7 @@ from skyglass_backend.models import (
     monitoring_type,
     notification,
     scene,
+    scene_image,
     token,
     user,
 )
@@ -25,6 +26,7 @@ from skyglass_backend.models.monitoring_aoi import MonitoringAOI
 from skyglass_backend.models.monitoring_type import MonitoringType
 from skyglass_backend.models.notification import Notification
 from skyglass_backend.models.scene import Scene
+from skyglass_backend.models.scene_image import SceneImage
 from skyglass_backend.models.user import NotificationFrequency, User, UserRole
 
 __all__ = [
@@ -38,6 +40,7 @@ __all__ = [
     "NotificationFrequency",
     "SQLModel",
     "Scene",
+    "SceneImage",
     "User",
     "UserRole",
     "admin",
@@ -51,6 +54,7 @@ __all__ = [
     "monitoring_type",
     "notification",
     "scene",
+    "scene_image",
     "token",
     "user",
 ]

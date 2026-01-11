@@ -14,7 +14,14 @@ from skyglass_backend.api.routes.tiles import (
     verify_tile_token,
 )
 from skyglass_backend.core.config import settings
-from skyglass_backend.models import Image, Monitoring, MonitoringAOI, Scene, User
+from skyglass_backend.models import (
+    Image,
+    Monitoring,
+    MonitoringAOI,
+    Scene,
+    SceneImage,
+    User,
+)
 from skyglass_backend.tests.testing_utils.user import authentication_token_from_email
 
 
@@ -197,11 +204,14 @@ def test_get_tile_token_forbidden(
     db_session.refresh(other_image)
 
     other_scene = Scene(
-        image_id=other_image.id,
+        datatake_id="test_datatake_tiles_1",
         monitoring_aoi_id=other_aoi.id,
         url="s3://bucket/scenes/other_tile.tif",
     )
     db_session.add(other_scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=other_scene.id, image_id=other_image.id)
+    db_session.add(scene_image)
     db_session.commit()
 
     r = client.get(
@@ -211,11 +221,11 @@ def test_get_tile_token_forbidden(
     assert r.status_code == 403
 
 
-@patch("skyglass_backend.api.routes.tiles.COGReader")
+@patch("skyglass_backend.api.routes.tiles.mosaic_reader")
 @patch("skyglass_backend.api.routes.tiles.planetary_computer")
 def test_get_scene_tile(
     mock_pc: Mock,
-    mock_cog_reader: Mock,
+    mock_mosaic_reader: Mock,
     client: TestClient,
     db_session: Session,
     test_scene: Scene,
@@ -236,9 +246,7 @@ def test_get_scene_tile(
 
     mock_tile = MagicMock()
     mock_tile.render.return_value = b"fake-png-data"
-    mock_cog_instance = MagicMock()
-    mock_cog_instance.tile.return_value = mock_tile
-    mock_cog_reader.return_value.__enter__.return_value = mock_cog_instance
+    mock_mosaic_reader.return_value = (mock_tile, None)
 
     r = client.get(
         f"{settings.API_V1_STR}/scenes/{test_scene.id}/tiles/10/500/500.png?token={token}",
@@ -248,7 +256,12 @@ def test_get_scene_tile(
     assert r.headers["content-type"] == "image/png"
     assert r.content == b"fake-png-data"
     assert "Cache-Control" in r.headers
-    mock_cog_instance.tile.assert_called_once_with(500, 500, 10)
+
+    mock_mosaic_reader.assert_called_once()
+    call_args = mock_mosaic_reader.call_args
+    assert call_args[0][2] == 500  # x
+    assert call_args[0][3] == 500  # y
+    assert call_args[0][4] == 10  # z
 
 
 def test_get_scene_tile_unauthorized(
@@ -299,11 +312,11 @@ def test_get_scene_tile_scene_not_found(
     assert r.json()["detail"] == "Scene not found"
 
 
-@patch("skyglass_backend.api.routes.tiles.COGReader")
+@patch("skyglass_backend.api.routes.tiles.mosaic_reader")
 @patch("skyglass_backend.api.routes.tiles.planetary_computer")
 def test_get_scene_tile_read_failure(
     mock_pc: Mock,
-    mock_cog_reader: Mock,
+    mock_mosaic_reader: Mock,
     client: TestClient,
     db_session: Session,
     test_scene: Scene,
@@ -312,7 +325,7 @@ def test_get_scene_tile_read_failure(
     """Test getting a tile when COG reading fails."""
     token = create_tile_token(test_scene.id, test_user.id)
     mock_pc.sign.return_value = "https://signed-url.example.com"
-    mock_cog_reader.side_effect = Exception("Failed to read COG")
+    mock_mosaic_reader.side_effect = Exception("Failed to read COG")
 
     r = client.get(
         f"{settings.API_V1_STR}/scenes/{test_scene.id}/tiles/10/500/500.png?token={token}",
@@ -321,32 +334,18 @@ def test_get_scene_tile_read_failure(
     assert r.json()["detail"] == "Tile not found"
 
 
-@patch("skyglass_backend.api.routes.tiles.COGReader")
-@patch("skyglass_backend.api.routes.tiles.planetary_computer")
 def test_get_scene_tilejson(
-    mock_pc: Mock,
-    mock_cog_reader: Mock,
     client: TestClient,
     db_session: Session,
     test_scene: Scene,
     test_user: User,
 ) -> None:
     """Test getting TileJSON metadata for a scene."""
+    from skyglass_backend.api.routes.tiles import MAX_ZOOM, MIN_ZOOM
+
     headers = authentication_token_from_email(
         client=client, email=test_user.email, db_session=db_session
     )
-    mock_pc.sign.return_value = "https://signed-url.example.com"
-
-    mock_cog_instance = MagicMock()
-    mock_cog_instance.get_geographic_bounds.return_value = [
-        -180.0,
-        -90.0,
-        180.0,
-        90.0,
-    ]
-    mock_cog_instance.minzoom = 0
-    mock_cog_instance.maxzoom = 18
-    mock_cog_reader.return_value.__enter__.return_value = mock_cog_instance
 
     r = client.get(
         f"{settings.API_V1_STR}/scenes/{test_scene.id}/tiles/tilejson.json",
@@ -361,9 +360,10 @@ def test_get_scene_tilejson(
     assert len(data["tiles"]) == 1
     assert f"/scenes/{test_scene.id}/tiles/" in data["tiles"][0]
     assert "token=" in data["tiles"][0]
-    assert data["minzoom"] == 0
-    assert data["maxzoom"] == 18
-    assert data["bounds"] == [-180.0, -90.0, 180.0, 90.0]
+    assert data["minzoom"] == MIN_ZOOM
+    assert data["maxzoom"] == MAX_ZOOM
+    assert "bounds" in data
+    assert len(data["bounds"]) == 4
 
 
 def test_get_scene_tilejson_scene_not_found(
@@ -427,11 +427,14 @@ def test_get_scene_tilejson_forbidden(
     db_session.refresh(other_image)
 
     other_scene = Scene(
-        image_id=other_image.id,
+        datatake_id="test_datatake_tiles_2",
         monitoring_aoi_id=other_aoi.id,
         url="s3://bucket/scenes/other_tilejson.tif",
     )
     db_session.add(other_scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=other_scene.id, image_id=other_image.id)
+    db_session.add(scene_image)
     db_session.commit()
 
     r = client.get(
@@ -441,22 +444,19 @@ def test_get_scene_tilejson_forbidden(
     assert r.status_code == 403
 
 
-@patch("skyglass_backend.api.routes.tiles.COGReader")
-@patch("skyglass_backend.api.routes.tiles.planetary_computer")
+@patch("skyglass_backend.api.routes.tiles.unary_union")
 def test_get_scene_tilejson_read_failure(
-    mock_pc: Mock,
-    mock_cog_reader: Mock,
+    mock_unary_union: Mock,
     client: TestClient,
     db_session: Session,
     test_scene: Scene,
     test_user: User,
 ) -> None:
-    """Test getting TileJSON when COG reading fails."""
+    """Test getting TileJSON when geometry processing fails."""
     headers = authentication_token_from_email(
         client=client, email=test_user.email, db_session=db_session
     )
-    mock_pc.sign.return_value = "https://signed-url.example.com"
-    mock_cog_reader.side_effect = Exception("Failed to read COG metadata")
+    mock_unary_union.side_effect = Exception("Failed to compute geometry union")
 
     r = client.get(
         f"{settings.API_V1_STR}/scenes/{test_scene.id}/tiles/tilejson.json",
@@ -514,11 +514,14 @@ def test_admin_can_get_tile_token_for_any_scene(
     db_session.refresh(other_image)
 
     other_scene = Scene(
-        image_id=other_image.id,
+        datatake_id="test_datatake_tiles_3",
         monitoring_aoi_id=other_aoi.id,
         url="s3://bucket/scenes/admin_test.tif",
     )
     db_session.add(other_scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=other_scene.id, image_id=other_image.id)
+    db_session.add(scene_image)
     db_session.commit()
 
     r = client.get(
@@ -620,51 +623,51 @@ def test_validate_tile_coordinates_invalid_y_too_large(
     assert "Invalid y coordinate" in r.json()["detail"]
 
 
-@patch("skyglass_backend.api.routes.tiles.COGReader")
+@patch("skyglass_backend.api.routes.tiles.mosaic_reader")
 @patch("skyglass_backend.api.routes.tiles.planetary_computer")
 def test_validate_tile_coordinates_valid_min_zoom(
     mock_pc: Mock,
-    mock_cog_reader: Mock,
+    mock_mosaic_reader: Mock,
     client: TestClient,
     test_scene: Scene,
     test_user: User,
 ) -> None:
-    """Test that minimum zoom level (0) with valid coordinates works."""
+    """Test that minimum zoom level with valid coordinates works."""
+    from skyglass_backend.api.routes.tiles import MIN_ZOOM
+
     token = create_tile_token(test_scene.id, test_user.id)
     mock_pc.sign.return_value = "https://signed-url.example.com"
 
     mock_tile = MagicMock()
     mock_tile.render.return_value = b"fake-png-data"
-    mock_cog_instance = MagicMock()
-    mock_cog_instance.tile.return_value = mock_tile
-    mock_cog_reader.return_value.__enter__.return_value = mock_cog_instance
+    mock_mosaic_reader.return_value = (mock_tile, None)
 
     r = client.get(
-        f"{settings.API_V1_STR}/scenes/{test_scene.id}/tiles/0/0/0.png?token={token}",
+        f"{settings.API_V1_STR}/scenes/{test_scene.id}/tiles/{MIN_ZOOM}/0/0.png?token={token}",
     )
     assert r.status_code == 200
 
 
-@patch("skyglass_backend.api.routes.tiles.COGReader")
+@patch("skyglass_backend.api.routes.tiles.mosaic_reader")
 @patch("skyglass_backend.api.routes.tiles.planetary_computer")
 def test_validate_tile_coordinates_valid_max_zoom(
     mock_pc: Mock,
-    mock_cog_reader: Mock,
+    mock_mosaic_reader: Mock,
     client: TestClient,
     test_scene: Scene,
     test_user: User,
 ) -> None:
-    """Test that maximum zoom level (22) with valid coordinates works."""
+    """Test that maximum zoom level with valid coordinates works."""
+    from skyglass_backend.api.routes.tiles import MAX_ZOOM
+
     token = create_tile_token(test_scene.id, test_user.id)
     mock_pc.sign.return_value = "https://signed-url.example.com"
 
     mock_tile = MagicMock()
     mock_tile.render.return_value = b"fake-png-data"
-    mock_cog_instance = MagicMock()
-    mock_cog_instance.tile.return_value = mock_tile
-    mock_cog_reader.return_value.__enter__.return_value = mock_cog_instance
+    mock_mosaic_reader.return_value = (mock_tile, None)
 
     r = client.get(
-        f"{settings.API_V1_STR}/scenes/{test_scene.id}/tiles/22/0/0.png?token={token}",
+        f"{settings.API_V1_STR}/scenes/{test_scene.id}/tiles/{MAX_ZOOM}/0/0.png?token={token}",
     )
     assert r.status_code == 200

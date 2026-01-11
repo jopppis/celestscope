@@ -1,6 +1,6 @@
 import { Box } from "@chakra-ui/react"
 import MapboxDraw from "@mapbox/mapbox-gl-draw"
-import type { ScenePublicWithRelations } from "@/client"
+import type { ScenePublicWithRelations_Output } from "@/client"
 import { TilesService } from "@/client"
 import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css"
 import "./MapDrawStyles.css"
@@ -63,7 +63,7 @@ interface MapViewProps {
   /** Areas of Interest to display */
   aois?: AOI[]
   /** Satellite scenes to display */
-  scenes?: ScenePublicWithRelations[]
+  scenes?: ScenePublicWithRelations_Output[]
   /** Whether drawing mode is enabled */
   drawingEnabled?: boolean
   /** Current drawn geometry from parent (used to clear ref when wizard closes) */

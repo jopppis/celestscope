@@ -1,8 +1,7 @@
-"""Integration tests for scene processing service with mocked data."""
+"""Integration tests for scene processing service with mocked external I/O."""
 
 from collections.abc import Generator
 from datetime import UTC, datetime
-from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -13,26 +12,21 @@ from sqlmodel import Session
 from skyglass_backend.models import Scene
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.monitoring import Monitoring, MonitoringAOI
+from skyglass_backend.models.scene_image import SceneImage
 from skyglass_backend.services import SceneProcessingService
-
-
-@pytest.fixture
-def test_raster_path() -> str:
-    """Get path to test raster file."""
-    return str(
-        Path(__file__).parent
-        / "rasters"
-        / "S2A_MSIL2A_20250620T100041_R122_T35VLG_20250620T114316_TCI.tif"
-    )
+from skyglass_backend.tests.fixtures import (
+    MockSTACClient,
+    create_mock_xarray_dataset,
+    load_stac_item,
+)
 
 
 @pytest.fixture
 def s3_client() -> Generator[S3Client]:
-    """Mock S3 client."""
+    """Mock S3 client using moto."""
     import boto3
 
     with mock_aws():
-        # Create mock S3 bucket
         mocked_s3_client = boto3.client(
             "s3",
             region_name="us-east-1",
@@ -53,28 +47,45 @@ def s3_client() -> Generator[S3Client]:
             yield mocked_s3_client
 
 
+@pytest.fixture
+def mock_stac_client():
+    """Create a mock STAC client using fixtures."""
+    return MockSTACClient([load_stac_item()])
+
+
 def test_scene_processing_workflow(
     s3_client: S3Client,
+    mock_stac_client: MockSTACClient,
     db_session: Session,
     test_monitoring: Monitoring,
-    test_raster_path: str,
 ):
-    """Test scene processing with mocked data."""
-    # Create image record with local file path
+    """Test scene processing with real database and mocked external I/O."""
+    # Disable cloud cover threshold for this test
+    test_monitoring.max_cloud_cover = None
+    db_session.add(test_monitoring)
+    db_session.commit()
+
+    stac_item = load_stac_item()
+
+    # Create image matching the STAC item
     stac_image = Image(
-        product_id="S2A_MSIL2A_20250620T100041_R122_T35VLG_20250620T114316",
-        url=test_raster_path,
-        acquisition_datetime=datetime(2025, 6, 20, 10, 0, 41, tzinfo=UTC),
-        relative_orbit_number=122,
-        satellite_platform="sentinel-2a",
-        instrument="msi",
-        tile_id="T35VLG",
-        cloud_cover=5.0,
-        snow_cover=0.0,
-        geometry="POLYGON ((23.77 60.19, 23.81 60.19, 23.81 60.21, 23.77 60.21, 23.77 60.19))",
+        product_id=stac_item.id,
+        datatake_id=stac_item.properties["s2:datatake_id"],
+        url=stac_item.assets["visual"].href,
+        acquisition_datetime=datetime(2026, 1, 3, 14, 7, 11, tzinfo=UTC),
+        relative_orbit_number=stac_item.properties["sat:relative_orbit"],
+        satellite_platform=stac_item.properties["platform"].lower(),
+        instrument=stac_item.properties["instruments"][0],
+        tile_id=stac_item.properties["s2:mgrs_tile"],
+        cloud_cover=stac_item.properties["eo:cloud_cover"],
+        snow_cover=stac_item.properties.get("s2:snow_ice_percentage", 0.0),
+        geometry="POLYGON ((-51.95 18.99, -50.91 18.99, -50.91 18.00, -51.94 18.00, -51.95 18.99))",
     )
 
-    monitoring_geom_wkt = "POLYGON ((23.7821245027098378 60.20943691842237655, 23.80852194672645084 60.20972700022475266, 23.80933417577311673 60.19238010844241415, 23.77400221224318955 60.19046556854669916, 23.7821245027098378 60.20943691842237655))"
+    # AOI within the image bounds
+    monitoring_geom_wkt = (
+        "POLYGON ((-51.5 18.5, -51.4 18.5, -51.4 18.6, -51.5 18.6, -51.5 18.5))"
+    )
 
     aoi = MonitoringAOI(
         monitoring_id=test_monitoring.id,
@@ -90,34 +101,107 @@ def test_scene_processing_workflow(
     db_session.refresh(stac_image)
 
     scene = Scene(
-        image_id=stac_image.id,
+        datatake_id=stac_item.properties["s2:datatake_id"],
         monitoring_aoi_id=aoi.id,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=stac_image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(scene)
 
-    # Mock the sign_planetary_computer_url to return the local path
-    with patch.object(
-        SceneProcessingService,
-        "sign_planetary_computer_url",
-        return_value=test_raster_path,
-    ):
-        processing_service = SceneProcessingService(
-            s3_client, storage_bucket="test-bucket"
-        )
+    processing_service = SceneProcessingService(
+        s3_client, storage_bucket="test-bucket", stac_client=mock_stac_client
+    )
+
+    mock_ds = create_mock_xarray_dataset(bands=["B04", "B03", "B02", "SCL"])
+
+    with patch("skyglass_backend.utils.stac_helpers.odc.stac.load") as mock_load:
+        mock_load.return_value = mock_ds
+
         processing_service.process_scene(
             db_session, monitoring=test_monitoring, scene=scene
         )
 
-        assert scene.processed == True
-        assert scene == scene
+    assert scene.processed == True
+    assert scene.url == f"s3://test-bucket/scenes/{scene.id}.png"
+    assert scene.geometry is not None
+    assert scene.cloud_cover is not None
+    assert scene.data_coverage is not None
 
-        # Verify the scene was uploaded to S3
-        assert scene.url == f"s3://test-bucket/scenes/{scene.id}.png"
-        assert scene.geometry is not None
+    # Verify file was uploaded to S3
+    s3_key = scene.url.replace("s3://test-bucket/", "")
+    response = s3_client.get_object(Bucket="test-bucket", Key=s3_key)
+    assert response["Body"] is not None
 
-        # Verify the file exists in mocked S3
-        s3_key = scene.url.replace("s3://test-bucket/", "")
-        response = s3_client.get_object(Bucket="test-bucket", Key=s3_key)
-        assert response["Body"] is not None
+
+def test_scene_processing_skipped_due_to_cloud_cover(
+    s3_client: S3Client,
+    mock_stac_client: MockSTACClient,
+    db_session: Session,
+    test_monitoring: Monitoring,
+):
+    """Test that scenes with high cloud cover are skipped."""
+    stac_item = load_stac_item()
+
+    # Set strict cloud cover threshold
+    test_monitoring.max_cloud_cover = 5.0
+    db_session.add(test_monitoring)
+    db_session.commit()
+
+    stac_image = Image(
+        product_id=stac_item.id,
+        datatake_id=stac_item.properties["s2:datatake_id"],
+        url=stac_item.assets["visual"].href,
+        acquisition_datetime=datetime(2026, 1, 3, 14, 7, 11, tzinfo=UTC),
+        geometry="POLYGON ((-51.95 18.99, -50.91 18.99, -50.91 18.00, -51.94 18.00, -51.95 18.99))",
+    )
+
+    monitoring_geom_wkt = (
+        "POLYGON ((-51.5 18.5, -51.4 18.5, -51.4 18.6, -51.5 18.6, -51.5 18.5))"
+    )
+
+    aoi = MonitoringAOI(
+        monitoring_id=test_monitoring.id,
+        name="Test AOI Cloud Skip",
+        geometry=monitoring_geom_wkt,
+    )
+    db_session.add(aoi)
+    db_session.commit()
+    db_session.refresh(aoi)
+
+    db_session.add(stac_image)
+    db_session.commit()
+    db_session.refresh(stac_image)
+
+    scene = Scene(
+        datatake_id=stac_item.properties["s2:datatake_id"],
+        monitoring_aoi_id=aoi.id,
+    )
+    db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=stac_image.id)
+    db_session.add(scene_image)
+    db_session.commit()
+    db_session.refresh(scene)
+
+    processing_service = SceneProcessingService(
+        s3_client, storage_bucket="test-bucket", stac_client=mock_stac_client
+    )
+
+    # Create SCL data with high cloud cover
+    mock_ds = create_mock_xarray_dataset(bands=["B04", "B03", "B02", "SCL"])
+    mock_ds["SCL"].values[:] = 9  # All high probability clouds
+
+    with patch("skyglass_backend.utils.stac_helpers.odc.stac.load") as mock_load:
+        mock_load.return_value = mock_ds
+
+        processing_service.process_scene(
+            db_session, monitoring=test_monitoring, scene=scene
+        )
+
+    assert scene.skipped is True
+    assert scene.processed is False
+    assert scene.cloud_cover is not None
+    assert scene.cloud_cover > test_monitoring.max_cloud_cover

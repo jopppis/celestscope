@@ -261,7 +261,7 @@ export class AoisService {
      * monitoring_id: UUID of the monitoring to add the AOI to.
      * aoi_in: AOI creation data including geometry.
      * current_user: Authenticated user creating the AOI.
-     * scheduler: Scheduler service for triggering immediate processing.
+     * monitoring_job: Monitoring job service for triggering immediate processing.
      * background_tasks: FastAPI background tasks for async processing.
      *
      * Returns:
@@ -915,7 +915,7 @@ export class MonitoringsService {
      * session: Database session dependency.
      * monitoring_in: Monitoring configuration including name, description, type, and definition.
      * current_user: Authenticated user creating the monitoring.
-     * scheduler: Scheduler service for triggering immediate processing.
+     * monitoring_job: Monitoring job service for triggering immediate processing.
      * background_tasks: FastAPI background tasks for async processing.
      *
      * Returns:
@@ -1684,7 +1684,7 @@ export class TilesService {
      * Get Scene Tile
      * Get a tile from the scene's satellite imagery.
      *
-     * Serves XYZ tiles from the scene's associated satellite image (COG).
+     * Serves XYZ tiles from the scene's associated satellite images (COGs).
      * Handles reprojection from the source CRS to Web Mercator (EPSG:3857).
      * Requires a valid tile access token obtained from the token endpoint.
      * Rate limited to prevent abuse.

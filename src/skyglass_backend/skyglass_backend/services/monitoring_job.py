@@ -16,16 +16,19 @@ from skyglass_backend.models import (
     Image,
     Monitoring,
     MonitoringAOI,
-    Scene,
 )
 from skyglass_backend.models.image import ImageCreate
 from skyglass_backend.models.monitoring_type import is_ai_monitoring_type
-from skyglass_backend.models.scene import SceneCreate
 from skyglass_backend.services.interpretation_service import InterpretationService
 from skyglass_backend.services.llm.anthropic_provider import AnthropicLLMProvider
 from skyglass_backend.services.notification_service import NotificationService
 from skyglass_backend.services.scene_processing import SceneProcessingService
 from skyglass_backend.services.stac_client import STACClient
+from skyglass_backend.utils.monitoring import (
+    add_or_get_image,
+    add_or_get_scene_for_datatake,
+    group_images_by_datatake,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -188,8 +191,18 @@ class MonitoringJobService:
                 f"Found {len(images)} images for AOI {aoi.id} (user_id={monitoring.user_id})"
             )
 
-            for image in images:
-                self._process_image_for_aoi(session, image, monitoring, aoi)
+            # Group images by datatake to mosaic images from the same satellite pass
+            datatake_groups = group_images_by_datatake(images)
+
+            logger.info(
+                f"Grouped into {len(datatake_groups)} datatakes for AOI {aoi.id} "
+                f"(user_id={monitoring.user_id})"
+            )
+
+            for datatake_id, group_images in datatake_groups.items():
+                self._process_datatake_for_aoi(
+                    session, datatake_id, group_images, monitoring, aoi
+                )
 
         except Exception:
             logger.exception(
@@ -197,107 +210,53 @@ class MonitoringJobService:
             )
             raise
 
-    def _add_or_get_image(self, session: Session, image_create: ImageCreate) -> Image:
-        """Add Image to DB or get existing Image from the DB."""
-        existing_image = session.exec(
-            select(Image).where(Image.product_id == image_create.product_id)
-        ).first()
-
-        if existing_image:
-            return existing_image
-
-        image = Image.model_validate(image_create)
-        session.add(image)
-        session.flush()
-        session.refresh(image)
-        logger.info(f"Created new image {image.product_id}")
-
-        return image
-
-    def _add_or_get_scene(
-        self, session: Session, image: Image, aoi: MonitoringAOI
-    ) -> Scene | None:
-        """Add Scene to DB or get existing Scene from the DB."""
-        # Check for exact match (same image and AOI)
-        existing_scene = session.exec(
-            select(Scene).where(
-                Scene.image_id == image.id, Scene.monitoring_aoi_id == aoi.id
-            )
-        ).first()
-
-        if existing_scene:
-            logger.info(
-                f"Found existing Scene {existing_scene.id} for image {image.product_id} and AOI {aoi.id}"
-            )
-            return existing_scene
-
-        # Check for duplicate scene from same acquisition
-        # Sentinel-2 images can be reprojected to multiple UTM zones
-        # or be duplicated due to image overlap, creating different
-        # product IDs for the same underlying acquisition
-        duplicate_scene = session.exec(
-            select(Scene)
-            .join(Image)
-            .where(
-                Scene.monitoring_aoi_id == aoi.id,
-                Image.satellite_platform == image.satellite_platform,
-                Image.relative_orbit_number == image.relative_orbit_number,
-                Image.instrument == image.instrument,
-                Image.acquisition_datetime == image.acquisition_datetime,
-            )
-        ).first()
-
-        if duplicate_scene:
-            logger.info(
-                f"Found duplicate scene {duplicate_scene.id} for same acquisition "
-                f"for AOI {aoi.id}, skipping image {image.product_id}"
-            )
-            return None
-
-        scene_create = SceneCreate(
-            image_id=image.id,
-            monitoring_aoi_id=aoi.id,
-        )
-        scene = Scene.model_validate(scene_create)
-        session.add(scene)
-        session.flush()
-
-        return scene
-
-    def _process_image_for_aoi(
+    def _process_datatake_for_aoi(
         self,
         session: Session,
-        image_create: ImageCreate,
+        datatake_id: str,
+        images: list[ImageCreate],
         monitoring: Monitoring,
         aoi: MonitoringAOI,
     ) -> None:
-        """Process an image by creating/updating Image and creating Scene for an AOI.
+        """Process a datatake for an AOI.
+
+        A datatake is a group of images from the same satellite pass as grouped
+        by the image provider.
 
         Args:
             session: Database session.
-            image_create: Image creation model from STAC search.
+            datatake_id: Datatake identifier.
+            images: List of images from the same datatake.
             monitoring: Monitoring that owns this AOI.
             aoi: Monitoring AOI to process.
         """
-        # get image
-        image = self._add_or_get_image(session, image_create)
-        if not image.geometry_shape.intersects(aoi.geometry_shape):
+        # Store all images and get DB references
+        db_images: list[Image] = []
+        for image_create in images:
+            db_image = add_or_get_image(session, image_create)
+            if not db_image.geometry_shape.intersects(aoi.geometry_shape):
+                logger.warning(
+                    f"Image {db_image.product_id} does not intersect AOI {aoi.id} despite STAC API returning intersection"
+                )
+                continue
+            db_images.append(db_image)
+
+        if not db_images:
             logger.warning(
-                f"Image {image.product_id} does not intersect AOI {aoi.id} despite stac returning it, skipping"
+                f"No images from datatake {datatake_id} intersect AOI {aoi.id}"
             )
             return
 
-        # get scene
-        scene = self._add_or_get_scene(session, image, aoi)
-        if scene is None:
-            return
+        # Get or create scene for this datatake + AOI combination
+        scene = add_or_get_scene_for_datatake(session, db_images, aoi, datatake_id)
+
         if scene.processed or scene.skipped:
             logger.debug(
-                f"Processed or skipped scene already exists for image {image.product_id} and AOI {aoi.id}"
+                f"Scene {scene.id} already processed/skipped for datatake {datatake_id}"
             )
             return
 
-        # process scene
+        # Process scene with all images
         self.scene_processing_service.process_scene(session, monitoring, scene)
         logger.info(f"Processed scene {scene.id} (user_id={monitoring.user_id})")
 
@@ -317,7 +276,8 @@ class MonitoringJobService:
                     session, interpretation
                 )
                 logger.info(
-                    f"Sent notification for interpretation {interpretation.id} (user_id={monitoring.user_id})"
+                    f"Sent notification for interpretation {interpretation.id} "
+                    f"(user_id={monitoring.user_id})"
                 )
         else:
             # Non-AI monitoring: send image notification directly

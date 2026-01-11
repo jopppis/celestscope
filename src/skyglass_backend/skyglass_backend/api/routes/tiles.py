@@ -9,7 +9,10 @@ import jwt
 import planetary_computer
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from rasterio.crs import CRS
-from rio_tiler.io.rasterio import Reader as COGReader
+from rio_tiler.io import Reader
+from rio_tiler.models import ImageData
+from rio_tiler.mosaic import mosaic_reader
+from shapely import unary_union
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
 from skyglass_backend.core.config import settings
@@ -21,8 +24,8 @@ logger = logging.getLogger(__name__)
 
 TILE_TOKEN_EXPIRE_MINUTES = 60
 WGS84 = CRS.from_epsg(4326)
-MIN_ZOOM = 0
-MAX_ZOOM = 22
+MIN_ZOOM = 6
+MAX_ZOOM = 20
 
 
 def create_tile_token(scene_id: uuid.UUID, user_id: uuid.UUID) -> str:
@@ -107,8 +110,8 @@ def get_tile_token(
             detail="Not allowed to access this scene",
         )
 
-    if not scene.image or not scene.image.url:
-        raise HTTPException(status_code=404, detail="Scene has no satellite image")
+    if not scene.images:
+        raise HTTPException(status_code=404, detail="Scene has no satellite images")
 
     token = create_tile_token(scene_id, current_user.id)
     return {"token": token}
@@ -127,7 +130,7 @@ def get_scene_tile(
 ) -> Response:
     """Get a tile from the scene's satellite imagery.
 
-    Serves XYZ tiles from the scene's associated satellite image (COG).
+    Serves XYZ tiles from the scene's associated satellite images (COGs).
     Handles reprojection from the source CRS to Web Mercator (EPSG:3857).
     Requires a valid tile access token obtained from the token endpoint.
     Rate limited to prevent abuse.
@@ -142,15 +145,18 @@ def get_scene_tile(
     if not scene:
         raise HTTPException(status_code=404, detail="Scene not found")
 
-    if not scene.image or not scene.image.url:
-        raise HTTPException(status_code=404, detail="Scene has no satellite image")
+    if not scene.images:
+        raise HTTPException(status_code=404, detail="Scene has no satellite images")
 
     try:
-        signed_url = str(planetary_computer.sign(scene.image.url))
+        signed_urls = [planetary_computer.sign(image.url) for image in scene.images]
 
-        with COGReader(signed_url) as cog:
-            tile = cog.tile(x, y, z)
-            content = tile.render(img_format="PNG")
+        def tiler(src_path: str, x: int, y: int, z: int) -> ImageData:
+            with Reader(src_path) as src:
+                return src.tile(x, y, z)
+
+        tile, _ = mosaic_reader(signed_urls, tiler, x, y, z)
+        content = tile.render(img_format="PNG")
 
         return Response(
             content=content,
@@ -191,18 +197,14 @@ def get_scene_tilejson(
             detail="Not allowed to access this scene",
         )
 
-    if not scene.image or not scene.image.url:
+    if not scene.images:
         raise HTTPException(status_code=404, detail="Scene has no satellite image")
 
     try:
-        signed_url = str(planetary_computer.sign(scene.image.url))
         token = create_tile_token(scene_id, current_user.id)
 
-        with COGReader(signed_url) as cog:
-            bounds = cog.get_geographic_bounds(WGS84)
-            minzoom = cog.minzoom
-            maxzoom = cog.maxzoom
-
+        geometries = [image.geometry_shape for image in scene.images]
+        union_geom = unary_union(geometries)
         base_url = str(request.base_url).rstrip("/")
         if request.headers.get("x-forwarded-proto") == "https":
             base_url = base_url.replace("http://", "https://", 1)
@@ -212,9 +214,9 @@ def get_scene_tilejson(
             "tiles": [
                 f"{base_url}/api/v1/scenes/{scene_id}/tiles/{{z}}/{{x}}/{{y}}.png?token={token}"
             ],
-            "minzoom": minzoom,
-            "maxzoom": maxzoom,
-            "bounds": list(bounds),
+            "minzoom": MIN_ZOOM,
+            "maxzoom": MAX_ZOOM,
+            "bounds": list(union_geom.bounds),
         }
     except Exception as e:
         logger.exception("Failed to get TileJSON for scene %s", scene_id)

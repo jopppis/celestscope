@@ -640,7 +640,7 @@ function ScenePanel({ scene }: { scene: ScenePublic }) {
       {scene.signed_url ? (
         <Image
           src={scene.signed_url}
-          alt={`Scene ${scene.image_id}`}
+          alt={`Scene ${scene.id}`}
           width="100%"
           height="100%"
           objectFit="cover"

@@ -12,6 +12,7 @@ from skyglass_backend.models import (
     Scene,
     User,
 )
+from skyglass_backend.models.scene_image import SceneImage
 from skyglass_backend.services import InterpretationError, InterpretationService
 from skyglass_backend.services.llm.base import ImageAnalysisResult
 
@@ -80,12 +81,15 @@ def test_interpret_scene_without_url(
 ):
     """Test interpretation fails when scene has no URL."""
     scene = Scene(
-        image_id=test_image.id,
+        datatake_id="test-datatake-no-url",
         monitoring_aoi_id=test_monitoring_aoi.id,
         url=None,  # No URL
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=test_image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(scene)
 
@@ -101,12 +105,15 @@ def test_interpret_scene_invalid_s3_url(
 ):
     """Test interpretation fails with invalid S3 URL."""
     scene = Scene(
-        image_id=test_image.id,
+        datatake_id="test-datatake-invalid-url",
         monitoring_aoi_id=test_monitoring_aoi.id,
         url="invalid-url",  # Invalid S3 URL
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=test_image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(scene)
 

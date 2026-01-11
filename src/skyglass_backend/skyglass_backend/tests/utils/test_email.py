@@ -14,6 +14,7 @@ from skyglass_backend.models import (
     MonitoringType,
     Scene,
 )
+from skyglass_backend.models.scene_image import SceneImage
 from skyglass_backend.tests.testing_utils.constants import (
     TEST_GEOMETRY,
 )
@@ -308,7 +309,7 @@ def test_generate_monitoring_alert_email(
     assert monitoring_name in email_data.html_content
     assert "Significant changes detected." in email_data.html_content
     assert (
-        interpretation.scene.image.acquisition_datetime.date().isoformat()
+        interpretation.scene.images[0].acquisition_datetime.date().isoformat()
         in email_data.html_content
     )
     assert str(round(test_scene.cloud_cover)) in email_data.html_content
@@ -325,12 +326,17 @@ def test_generate_monitoring_alert_email_minimal(
     interpretation_text = "Detected changes in the area"
 
     scene = Scene(
-        image_id=test_image.id,
+        datatake_id="test-datatake-minimal",
         monitoring_aoi_id=test_monitoring_aoi.id,
         url="s3://bucket/scenes/scene_123.tif",
         geometry=TEST_GEOMETRY,
         processed=False,
     )
+    db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=test_image.id)
+    db_session.add(scene_image)
+
     interpretation = Interpretation(
         scene_id=scene.id,
         model_name="gpt-4y",
@@ -338,8 +344,6 @@ def test_generate_monitoring_alert_email_minimal(
         interpretation_text=interpretation_text,
         alert_triggered=True,
     )
-
-    db_session.add(scene)
     db_session.add(interpretation)
     db_session.commit()
     db_session.refresh(interpretation)
@@ -358,7 +362,8 @@ def test_generate_monitoring_alert_email_minimal(
     assert scene.monitoring_aoi.monitoring.name in email_data.html_content
     assert interpretation_text in email_data.html_content
     assert (
-        scene.image.acquisition_datetime.date().isoformat() in email_data.html_content
+        scene.images[0].acquisition_datetime.date().isoformat()
+        in email_data.html_content
     )
 
 

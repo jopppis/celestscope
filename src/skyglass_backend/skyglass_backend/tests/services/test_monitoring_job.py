@@ -16,6 +16,7 @@ from skyglass_backend.models import (
     User,
 )
 from skyglass_backend.models.image import ImageCreate
+from skyglass_backend.models.scene_image import SceneImage
 from skyglass_backend.services import MonitoringJobService, NotificationService
 from skyglass_backend.tests.testing_utils.constants import TEST_GEOMETRY
 
@@ -103,7 +104,9 @@ def test_process_active_monitorings_with_monitoring(
     assert image is not None
     assert image.product_id == "test-image-1"
 
-    scene = db_session.exec(select(Scene).where(Scene.image_id == image.id)).first()
+    scene = db_session.exec(
+        select(Scene).join(SceneImage).where(SceneImage.image_id == image.id)
+    ).first()
     assert scene is not None
     assert scene.monitoring_aoi_id == test_monitoring.aois[0].id
 
@@ -130,28 +133,35 @@ def test_process_active_monitorings_avoids_duplicate_scenes(
     db_session.refresh(image)
 
     existing_scene = Scene(
-        image_id=image.id,
+        datatake_id="test-datatake-existing",
         monitoring_aoi_id=test_monitoring_aoi.id,
         processed=True,
     )
     db_session.add(existing_scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=existing_scene.id, image_id=image.id)
+    db_session.add(scene_image)
     db_session.commit()
 
-    image = ImageCreate(
+    image_create = ImageCreate(
         product_id="test-image-1",
         url="https://example.com/test-image-1.tif",
         acquisition_datetime=datetime.now(UTC),
         geometry=TEST_GEOMETRY,
         cloud_cover=10.0,
         snow_cover=0.0,
+        datatake_id="test-datatake-existing",  # Must match existing scene's datatake_id
     )
 
-    monitoring_job_service.stac_client.search_images.return_value = [image]
+    monitoring_job_service.stac_client.search_images.return_value = [image_create]
 
     monitoring_job_service.run()
 
     scenes = db_session.exec(
-        select(Scene).join(Image).where(Image.product_id == "test-image-1")
+        select(Scene)
+        .join(SceneImage)
+        .join(Image)
+        .where(Image.product_id == "test-image-1")
     ).all()
     assert len(scenes) == 1
 
@@ -221,7 +231,10 @@ def test_process_active_monitorings_handles_scene_processing_error(
     assert image is None
 
     scene = db_session.exec(
-        select(Scene).join(Image).where(Image.product_id == "test-image-error")
+        select(Scene)
+        .join(SceneImage)
+        .join(Image)
+        .where(Image.product_id == "test-image-error")
     ).first()
     assert scene is None
 

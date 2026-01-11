@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Optional, cast
 
 from geoalchemy2 import Geometry, WKBElement
 from geoalchemy2.shape import to_shape
-from pydantic import field_validator
+from pydantic import computed_field, field_validator
 from shapely.geometry import Polygon
 from sqlalchemy import DateTime, Index, UniqueConstraint
 from sqlmodel import Column, Field, Relationship, SQLModel
@@ -14,6 +14,7 @@ from sqlmodel import Column, Field, Relationship, SQLModel
 from skyglass_backend.models.image import ImagePublic
 from skyglass_backend.models.interpretation import InterpretationPublic
 from skyglass_backend.models.monitoring_aoi import MonitoringAOIPublic
+from skyglass_backend.models.scene_image import SceneImage
 
 if TYPE_CHECKING:
     from skyglass_backend.models import Image, Interpretation, MonitoringAOI
@@ -23,21 +24,25 @@ if TYPE_CHECKING:
 class Scene(SQLModel, table=True):
     """Scene database table model.
 
-    A scene represents a processed/clipped satellite image for a specific monitoring AOI.
-    It is created when an Image intersects with a monitoring AOI and has been
-    preprocessed (cloud masking, clipping to AOI bounds).
+    A scene represents processed satellite imagery for a specific monitoring AOI.
+    It can be composed of multiple images from the same satellite pass (datatake),
+    which are mosaicked together to cover the full AOI.
     """
 
     __tablename__ = "scenes"
     __table_args__ = (
-        UniqueConstraint("image_id", "monitoring_aoi_id", name="uq_scene_image_aoi"),
+        UniqueConstraint(
+            "datatake_id", "monitoring_aoi_id", name="uq_scene_datatake_aoi"
+        ),
         Index("ix_scenes_created_at", "created_at"),
     )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
-    # Foreign keys
-    image_id: uuid.UUID = Field(foreign_key="images.id", index=True, ondelete="CASCADE")
+    # Datatake identifier groups images from the same satellite pass
+    datatake_id: str = Field(max_length=255, index=True)
+
+    # Foreign key to monitoring AOI
     monitoring_aoi_id: uuid.UUID = Field(
         foreign_key="monitoring_aois.id", index=True, ondelete="CASCADE"
     )
@@ -71,7 +76,7 @@ class Scene(SQLModel, table=True):
     )
 
     # Relationships
-    image: "Image" = Relationship(back_populates="scenes")
+    images: list["Image"] = Relationship(back_populates="scenes", link_model=SceneImage)
     monitoring_aoi: "MonitoringAOI" = Relationship(back_populates="scenes")
     interpretation: Optional["Interpretation"] = Relationship(
         back_populates="scene",
@@ -104,7 +109,7 @@ class SceneBase(SQLModel):
 class SceneCreate(SceneBase):
     """Scene creation model."""
 
-    image_id: uuid.UUID
+    datatake_id: str
     monitoring_aoi_id: uuid.UUID
 
 
@@ -122,7 +127,7 @@ class ScenePublic(SceneBase):
     """Scene public API response model."""
 
     id: uuid.UUID
-    image_id: uuid.UUID
+    datatake_id: str
     monitoring_aoi_id: uuid.UUID
     geometry: str | None
     signed_url: str | None = Field(default=None)
@@ -146,8 +151,24 @@ class ScenePublicWithRelations(ScenePublic):
     """Scene public API response model with related data."""
 
     interpretation: InterpretationPublic | None = None
-    image: ImagePublic | None = None
+    images: list[ImagePublic] = []
     monitoring_aoi: MonitoringAOIPublic | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def acquisition_datetime(self) -> datetime | None:
+        """Get acquisition datetime from the first image."""
+        if self.images:
+            return self.images[0].acquisition_datetime
+        return None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def satellite_platform(self) -> str | None:
+        """Get satellite platform from the first image."""
+        if self.images:
+            return self.images[0].satellite_platform
+        return None
 
 
 class ScenesPublic(SQLModel):

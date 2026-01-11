@@ -14,6 +14,7 @@ from skyglass_backend.models import (
     Monitoring,
     MonitoringAOI,
     Scene,
+    SceneImage,
     User,
 )
 from skyglass_backend.tests.testing_utils.user import authentication_token_from_email
@@ -55,12 +56,15 @@ def test_read_scenes_for_monitoring_with_filters(
         client=client, email=test_user.email, db_session=db_session
     )
     scene_processed = Scene(
-        image_id=test_image_alt.id,
+        datatake_id="test_datatake_processed",
         monitoring_aoi_id=test_monitoring_aoi.id,
         url="s3://bucket/scenes/scene_processed.tif",
         processed=True,
     )
     db_session.add(scene_processed)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene_processed.id, image_id=test_image_alt.id)
+    db_session.add(scene_image)
     db_session.commit()
 
     r = client.get(
@@ -269,11 +273,14 @@ def test_read_scene_forbidden(
     db_session.refresh(other_image)
 
     other_scene = Scene(
-        image_id=other_image.id,
+        datatake_id="test_datatake_forbidden",
         monitoring_aoi_id=other_aoi.id,
         url="s3://bucket/scenes/other.tif",
     )
     db_session.add(other_scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=other_scene.id, image_id=other_image.id)
+    db_session.add(scene_image)
     db_session.commit()
 
     r = client.get(
@@ -390,8 +397,9 @@ def test_read_scenes_for_monitoring_with_relations(
         scene_data["interpretation"]["interpretation_text"]
         == test_interpretation.interpretation_text
     )
-    assert "image" in scene_data
-    assert scene_data["image"] is not None
+    assert "images" in scene_data
+    assert scene_data["images"] is not None
+    assert len(scene_data["images"]) == 1
     assert "monitoring_aoi" in scene_data
     assert scene_data["monitoring_aoi"] is not None
 
@@ -486,8 +494,9 @@ def test_read_scene_with_relations(
     assert "interpretation" in data
     assert data["interpretation"] is not None
     assert data["interpretation"]["id"] == str(test_interpretation.id)
-    assert "image" in data
-    assert data["image"] is not None
+    assert "images" in data
+    assert data["images"] is not None
+    assert len(data["images"]) == 1
     assert "monitoring_aoi" in data
     assert data["monitoring_aoi"] is not None
 

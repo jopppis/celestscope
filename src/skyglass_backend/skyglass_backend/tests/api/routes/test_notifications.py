@@ -15,6 +15,7 @@ from skyglass_backend.models import (
     MonitoringType,
     Notification,
     Scene,
+    SceneImage,
     User,
 )
 from skyglass_backend.tests.testing_utils.constants import TEST_GEOMETRY
@@ -232,12 +233,15 @@ def test_read_notification_forbidden(
     db_session.refresh(other_image)
 
     other_scene = Scene(
-        image_id=other_image.id,
+        datatake_id="test_datatake_notif_other",
         monitoring_aoi_id=other_aoi.id,
         file_path="/path/to/scene_other.tif",
         processed=True,
     )
     db_session.add(other_scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=other_scene.id, image_id=other_image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(other_scene)
 
@@ -510,12 +514,15 @@ def test_mark_notification_as_unread_forbidden(
     db_session.refresh(other_image)
 
     other_scene = Scene(
-        image_id=other_image.id,
+        datatake_id="test_datatake_notif_unread",
         monitoring_aoi_id=other_aoi.id,
         file_path="/path/to/scene_unread.tif",
         processed=True,
     )
     db_session.add(other_scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=other_scene.id, image_id=other_image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(other_scene)
 
@@ -632,12 +639,15 @@ def test_delete_notification_forbidden(
     db_session.refresh(other_image)
 
     other_scene = Scene(
-        image_id=other_image.id,
+        datatake_id="test_datatake_notif_del",
         monitoring_aoi_id=other_aoi.id,
         file_path="/path/to/scene_del.tif",
         processed=True,
     )
     db_session.add(other_scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=other_scene.id, image_id=other_image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(other_scene)
 

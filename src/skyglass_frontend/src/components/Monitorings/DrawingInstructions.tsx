@@ -19,8 +19,8 @@ const DrawingInstructions = ({
             • Click on the map to add points to polygon or to draw a rectangle
           </Text>
           <Text fontSize="sm" color="blue.700" _dark={{ color: "blue.300" }}>
-            • Finish drawing the polygon by click on the first vertex, pressing Enter or
-            clicking {buttonLabel}
+            • Finish drawing the polygon by click on the first vertex, pressing
+            Enter or clicking {buttonLabel}
           </Text>
           <Text fontSize="sm" color="blue.700" _dark={{ color: "blue.300" }}>
             • Maximum monitored area: {MAX_AOI_AREA_SQ_KM} km²

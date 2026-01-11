@@ -62,14 +62,14 @@ const AdminScenes = () => {
   const filteredAndSortedScenes = useMemo(() => {
     let filtered = scenes?.data ?? []
 
-    // Filter by search query (Scene ID, AOI ID, or Image ID)
+    // Filter by search query (Scene ID, AOI ID, or Datatake ID)
     if (searchQuery) {
       const query = searchQuery.toLowerCase()
       filtered = filtered.filter(
         (scene) =>
           scene.id.toLowerCase().includes(query) ||
           scene.monitoring_aoi_id.toLowerCase().includes(query) ||
-          scene.image_id.toLowerCase().includes(query)
+          scene.datatake_id.toLowerCase().includes(query)
       )
     }
 
@@ -218,7 +218,7 @@ const AdminScenes = () => {
 
       <HStack gap={2} flexWrap="wrap">
         <Input
-          placeholder="Search by Scene, AOI, or Image ID..."
+          placeholder="Search by Scene, AOI, or Datatake ID..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           maxW="300px"
@@ -259,7 +259,7 @@ const AdminScenes = () => {
               <Table.Row>
                 <Table.ColumnHeader>Scene ID</Table.ColumnHeader>
                 <Table.ColumnHeader>AOI ID</Table.ColumnHeader>
-                <Table.ColumnHeader>Image ID</Table.ColumnHeader>
+                <Table.ColumnHeader>Datatake ID</Table.ColumnHeader>
                 <Table.ColumnHeader>Cloud Cover</Table.ColumnHeader>
                 <Table.ColumnHeader>Status</Table.ColumnHeader>
                 <Table.ColumnHeader
@@ -296,7 +296,7 @@ const AdminScenes = () => {
                   </Table.Cell>
                   <Table.Cell>
                     <Text fontSize="xs" fontFamily="mono">
-                      {scene.image_id.slice(0, 8)}...
+                      {scene.datatake_id.slice(0, 8)}...
                     </Text>
                   </Table.Cell>
                   <Table.Cell>

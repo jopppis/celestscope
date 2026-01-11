@@ -11,6 +11,8 @@ from shapely.geometry import Polygon
 from sqlalchemy import DateTime
 from sqlmodel import Column, Field, Relationship, SQLModel
 
+from skyglass_backend.models.scene_image import SceneImage
+
 if TYPE_CHECKING:
     from skyglass_backend.models.scene import Scene
 
@@ -42,8 +44,6 @@ class Image(SQLModel, table=True):
 
     url: str = Field(max_length=1000)
 
-    scl_url: str | None = Field(default=None, max_length=1000)
-
     stored: bool = Field(default=False)
 
     processed: bool = Field(default=False, index=True)
@@ -58,6 +58,10 @@ class Image(SQLModel, table=True):
     instrument: str | None = Field(default=None, max_length=50)
 
     tile_id: str | None = Field(default=None, max_length=10, index=True)
+
+    # ID of the datatake (e.g. Sentinel-2 datatake ID which contains multiple
+    # images that can be mosaicked together)
+    datatake_id: str | None = Field(default=None, max_length=255, index=True)
 
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
 
@@ -76,7 +80,7 @@ class Image(SQLModel, table=True):
     )
 
     # Relationships
-    scenes: list["Scene"] = Relationship(back_populates="image", cascade_delete=True)
+    scenes: list["Scene"] = Relationship(back_populates="images", link_model=SceneImage)
 
     @property
     def geometry_shape(self) -> Polygon:
@@ -94,7 +98,6 @@ class ImageBase(SQLModel):
     acquisition_datetime: datetime
     geometry: str
     url: str = Field(max_length=1000)
-    scl_url: str | None = Field(default=None, max_length=1000)
     stored: bool = False
     processed: bool = False
     processing_version: str | None = Field(default=None, max_length=50)
@@ -102,6 +105,7 @@ class ImageBase(SQLModel):
     satellite_platform: str | None = Field(default=None, max_length=50)
     instrument: str | None = Field(default=None, max_length=50)
     tile_id: str | None = Field(default=None, max_length=10)
+    datatake_id: str | None = Field(default=None, max_length=255)
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
     snow_cover: float | None = Field(default=None, ge=0.0, le=100.0)

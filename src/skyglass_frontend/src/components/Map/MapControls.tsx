@@ -1,5 +1,5 @@
 import { Box } from "@chakra-ui/react"
-import type { ScenePublicWithRelations } from "@/client"
+import type { ScenePublicWithRelations_Output } from "@/client"
 import type { AOI } from "./MapLayers"
 
 interface MapControlsProps {
@@ -9,7 +9,7 @@ interface MapControlsProps {
   onToggleScenes: (show: boolean) => void
   hideSceneControls?: boolean
   aois?: AOI[]
-  scenes?: ScenePublicWithRelations[]
+  scenes?: ScenePublicWithRelations_Output[]
   showSatelliteImagery?: boolean
   onToggleSatelliteImagery?: (show: boolean) => void
   satelliteImagerySceneId?: string | null

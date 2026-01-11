@@ -12,6 +12,7 @@ from skyglass_backend.models import (
     MonitoringType,
     Notification,
     Scene,
+    SceneImage,
     User,
     UserRole,
 )
@@ -83,7 +84,7 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
 
     # Step 5: Scene is created (clipped to AOI)
     scene = Scene(
-        image_id=image.id,
+        datatake_id="test_datatake_workflow_1",
         monitoring_aoi_id=aoi.id,
         url="s3://skyglass/scenes/scene_12345.tif",
         geometry=TEST_GEOMETRY,
@@ -92,6 +93,9 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
         processed=False,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=image.id)
+    db_session.add(scene_image)
     db_session.commit()
     db_session.refresh(scene)
 
@@ -123,7 +127,8 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     assert user.monitorings[0] == monitoring
     assert monitoring.aois[0] == aoi
     assert aoi.scenes[0] == scene
-    assert scene.image == image
+    assert len(scene.images) == 1
+    assert scene.images[0] == image
     assert scene.interpretation == interpretation
     assert interpretation.notification == notification
     assert notification.scene == scene
@@ -193,13 +198,16 @@ def test_full_cascade_delete_chain(db_session: Session) -> None:
     db_session.commit()
 
     scene = Scene(
-        image_id=image.id,
+        datatake_id="test_datatake_cascade_1",
         monitoring_aoi_id=aoi.id,
         url="s3://bucket/scene.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=image.id)
+    db_session.add(scene_image)
     db_session.commit()
 
     interpretation = Interpretation(
@@ -304,16 +312,16 @@ def test_multiple_monitorings_same_area(db_session: Session) -> None:
     db_session.add(image)
     db_session.commit()
 
-    # Each monitoring gets its own scene
+    # Each monitoring gets its own scene (same datatake, different AOIs)
     scene1 = Scene(
-        image_id=image.id,
+        datatake_id="test_datatake_shared",
         monitoring_aoi_id=aoi1.id,
         url="s3://bucket/scene_user1.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
     scene2 = Scene(
-        image_id=image.id,
+        datatake_id="test_datatake_shared",
         monitoring_aoi_id=aoi2.id,
         url="s3://bucket/scene_user2.tif",
         geometry=TEST_GEOMETRY,
@@ -321,12 +329,18 @@ def test_multiple_monitorings_same_area(db_session: Session) -> None:
     )
     db_session.add(scene1)
     db_session.add(scene2)
+    db_session.flush()
+    scene_image1 = SceneImage(scene_id=scene1.id, image_id=image.id)
+    scene_image2 = SceneImage(scene_id=scene2.id, image_id=image.id)
+    db_session.add(scene_image1)
+    db_session.add(scene_image2)
     db_session.commit()
 
     # Verify both scenes exist
     assert scene1.id != scene2.id
     assert scene1.monitoring_aoi_id != scene2.monitoring_aoi_id
-    assert scene1.image_id == scene2.image_id  # Same source image
+    # Both scenes have the same image
+    assert scene1.images[0].id == scene2.images[0].id
 
     # Delete user1 - should only delete their monitoring and scenes
     monitoring1_id = monitoring1.id
@@ -406,14 +420,14 @@ def test_query_user_notifications_across_monitorings(db_session: Session) -> Non
     db_session.commit()
 
     scene1 = Scene(
-        image_id=image1.id,
+        datatake_id="test_datatake_notif_1",
         monitoring_aoi_id=aoi1.id,
         url="s3://bucket/scene1.tif",
         geometry=TEST_GEOMETRY,
         data_coverage=100.0,
     )
     scene2 = Scene(
-        image_id=image2.id,
+        datatake_id="test_datatake_notif_2",
         monitoring_aoi_id=aoi2.id,
         url="s3://bucket/scene2.tif",
         geometry=TEST_GEOMETRY_ALT,
@@ -421,6 +435,11 @@ def test_query_user_notifications_across_monitorings(db_session: Session) -> Non
     )
     db_session.add(scene1)
     db_session.add(scene2)
+    db_session.flush()
+    scene_image1 = SceneImage(scene_id=scene1.id, image_id=image1.id)
+    scene_image2 = SceneImage(scene_id=scene2.id, image_id=image2.id)
+    db_session.add(scene_image1)
+    db_session.add(scene_image2)
     db_session.commit()
 
     interp1 = Interpretation(
@@ -551,7 +570,7 @@ def test_query_unprocessed_scenes_for_active_monitorings(
 
     # Create scenes - both unprocessed
     active_scene = Scene(
-        image_id=image1.id,
+        datatake_id="test_datatake_active",
         monitoring_aoi_id=active_aoi.id,
         url="s3://bucket/active_scene.tif",
         geometry=TEST_GEOMETRY,
@@ -559,7 +578,7 @@ def test_query_unprocessed_scenes_for_active_monitorings(
         processed=False,
     )
     inactive_scene = Scene(
-        image_id=image2.id,
+        datatake_id="test_datatake_inactive",
         monitoring_aoi_id=inactive_aoi.id,
         url="s3://bucket/inactive_scene.tif",
         geometry=TEST_GEOMETRY_ALT,
@@ -568,6 +587,11 @@ def test_query_unprocessed_scenes_for_active_monitorings(
     )
     db_session.add(active_scene)
     db_session.add(inactive_scene)
+    db_session.flush()
+    scene_image1 = SceneImage(scene_id=active_scene.id, image_id=image1.id)
+    scene_image2 = SceneImage(scene_id=inactive_scene.id, image_id=image2.id)
+    db_session.add(scene_image1)
+    db_session.add(scene_image2)
     db_session.commit()
 
     # Query unprocessed scenes for ACTIVE monitorings only
@@ -628,7 +652,7 @@ def test_notification_relationship_chain_queryable(db_session: Session) -> None:
     db_session.commit()
 
     scene = Scene(
-        image_id=image.id,
+        datatake_id="test_datatake_chain",
         monitoring_aoi_id=aoi.id,
         url="s3://bucket/scene.tif",
         geometry=TEST_GEOMETRY,
@@ -636,6 +660,9 @@ def test_notification_relationship_chain_queryable(db_session: Session) -> None:
         processed=True,
     )
     db_session.add(scene)
+    db_session.flush()
+    scene_image = SceneImage(scene_id=scene.id, image_id=image.id)
+    db_session.add(scene_image)
     db_session.commit()
 
     # Create interpretation

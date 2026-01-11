@@ -45,7 +45,6 @@ export type ImagePublic = {
     acquisition_datetime: string;
     geometry: string;
     url: string;
-    scl_url?: (string | null);
     stored?: boolean;
     processed?: boolean;
     processing_version?: (string | null);
@@ -53,6 +52,7 @@ export type ImagePublic = {
     satellite_platform?: (string | null);
     instrument?: (string | null);
     tile_id?: (string | null);
+    datatake_id?: (string | null);
     data_coverage?: (number | null);
     cloud_cover?: (number | null);
     snow_cover?: (number | null);
@@ -394,7 +394,7 @@ export type ScenePublic = {
     skipped?: boolean;
     processed?: boolean;
     id: string;
-    image_id: string;
+    datatake_id: string;
     monitoring_aoi_id: string;
     geometry: (string | null);
     signed_url?: (string | null);
@@ -405,22 +405,51 @@ export type ScenePublic = {
 /**
  * Scene public API response model with related data.
  */
-export type ScenePublicWithRelations = {
+export type ScenePublicWithRelations_Input = {
     url?: (string | null);
     cloud_cover?: (number | null);
     data_coverage?: (number | null);
     skipped?: boolean;
     processed?: boolean;
     id: string;
-    image_id: string;
+    datatake_id: string;
     monitoring_aoi_id: string;
     geometry: (string | null);
     signed_url?: (string | null);
     created_at: string;
     updated_at: string;
     interpretation?: (InterpretationPublic | null);
-    image?: (ImagePublic | null);
+    images?: Array<ImagePublic>;
     monitoring_aoi?: (MonitoringAOIPublic | null);
+};
+
+/**
+ * Scene public API response model with related data.
+ */
+export type ScenePublicWithRelations_Output = {
+    url?: (string | null);
+    cloud_cover?: (number | null);
+    data_coverage?: (number | null);
+    skipped?: boolean;
+    processed?: boolean;
+    id: string;
+    datatake_id: string;
+    monitoring_aoi_id: string;
+    geometry: (string | null);
+    signed_url?: (string | null);
+    created_at: string;
+    updated_at: string;
+    interpretation?: (InterpretationPublic | null);
+    images?: Array<ImagePublic>;
+    monitoring_aoi?: (MonitoringAOIPublic | null);
+    /**
+     * Get acquisition datetime from the first image.
+     */
+    readonly acquisition_datetime: (string | null);
+    /**
+     * Get satellite platform from the first image.
+     */
+    readonly satellite_platform: (string | null);
 };
 
 /**
@@ -435,7 +464,7 @@ export type ScenesPublic = {
  * Paginated scenes list response model with related data.
  */
 export type ScenesPublicWithRelations_Input = {
-    data: Array<ScenePublicWithRelations>;
+    data: Array<ScenePublicWithRelations_Input>;
     count: number;
 };
 
@@ -443,7 +472,7 @@ export type ScenesPublicWithRelations_Input = {
  * Paginated scenes list response model with related data.
  */
 export type ScenesPublicWithRelations_Output = {
-    data: Array<ScenePublicWithRelations>;
+    data: Array<ScenePublicWithRelations_Output>;
     count: number;
 };
 
@@ -1004,7 +1033,7 @@ export type ScenesReadSceneData = {
     sceneId: string;
 };
 
-export type ScenesReadSceneResponse = ((ScenePublic | ScenePublicWithRelations));
+export type ScenesReadSceneResponse = ((ScenePublic | ScenePublicWithRelations_Output));
 
 export type ScenesDeleteSceneData = {
     sceneId: string;

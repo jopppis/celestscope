@@ -5,7 +5,10 @@ import shapely
 from pyproj import CRS
 from shapely.geometry import LineString, Point, Polygon
 
-from skyglass_backend.utils.projections import buffer_geom_in_meters, get_utm_zone_crs
+from skyglass_backend.utils.projections import (
+    buffer_geom_in_meters,
+    get_utm_zone_crs,
+)
 
 
 def test_get_utm_zone_crs_northern_hemisphere_zone_1() -> None:

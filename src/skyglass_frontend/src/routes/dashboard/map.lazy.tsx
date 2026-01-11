@@ -5,7 +5,7 @@ import type { Feature, Polygon } from "geojson"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   MonitoringsService,
-  type ScenePublicWithRelations,
+  type ScenePublicWithRelations_Output,
   ScenesService,
 } from "@/client"
 import InfoPanel from "@/components/Map/InfoPanel"
@@ -113,9 +113,11 @@ function MapPage() {
     return allAOIs
   }, [monitoringsData])
 
-  const scenes: ScenePublicWithRelations[] = useMemo(() => {
+  const scenes: ScenePublicWithRelations_Output[] = useMemo(() => {
     if (!scenesData?.data) return []
-    return scenesData.data.filter((scene) => scene.geometry)
+    return (scenesData.data as ScenePublicWithRelations_Output[]).filter(
+      (scene) => scene.geometry
+    )
   }, [scenesData])
 
   const handleFeaturesSelected = useCallback((features: SelectedFeatures) => {

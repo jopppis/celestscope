@@ -13,7 +13,7 @@ interface AOIFeature {
 
 interface SceneFeature {
   id: string
-  imageId: string
+  datatakeId: string
   processed: boolean
   alertTriggered?: boolean
   cloudCover?: number

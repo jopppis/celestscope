@@ -12,12 +12,17 @@ from slowapi.errors import RateLimitExceeded
 from starlette.middleware.cors import CORSMiddleware
 
 from skyglass_backend.api.main import api_router
+from skyglass_backend.constants import (
+    PLANETARY_COMPUTER_S2_COLLECTION,
+    PLANETARY_COMPUTER_STAC_API_URL,
+)
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.limiter import limiter
 from skyglass_backend.core.logging import configure_logging
 from skyglass_backend.middleware.timing import TimingMiddleware
 from skyglass_backend.middleware.user_context import UserContextMiddleware
 from skyglass_backend.services.scheduler import SchedulerService
+from skyglass_backend.services.stac_client import STACClient
 
 configure_logging()
 logger = logging.getLogger(__name__)
@@ -29,6 +34,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     logger.info("Starting application")
     app.state.scheduler = SchedulerService()
     app.state.scheduler.start()
+    app.state.stac_client = STACClient(
+        api_url=PLANETARY_COMPUTER_STAC_API_URL,
+        collection_id=PLANETARY_COMPUTER_S2_COLLECTION,
+    )
 
     yield
 
@@ -36,6 +45,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     if app.state.scheduler:
         app.state.scheduler.shutdown()
     app.state.scheduler = None
+    app.state.stac_client = None
 
 
 def custom_generate_unique_id(route: APIRoute) -> str:

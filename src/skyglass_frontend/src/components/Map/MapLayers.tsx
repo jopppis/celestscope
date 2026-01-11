@@ -2,7 +2,7 @@ import { centroid } from "@turf/turf"
 import type { Feature, Polygon } from "geojson"
 import type maplibregl from "maplibre-gl"
 import { parse as wktToGeoJSON } from "wellknown"
-import type { ScenePublicWithRelations } from "@/client"
+import type { ScenePublicWithRelations_Output } from "@/client"
 
 export interface AOI {
   id: string
@@ -195,7 +195,7 @@ const sceneHandlers = {
 
 export const updateScenesLayer = (
   map: maplibregl.Map,
-  scenes: ScenePublicWithRelations[],
+  scenes: ScenePublicWithRelations_Output[],
   show: boolean
 ) => {
   const sourceId = "scenes"
@@ -241,7 +241,7 @@ export const updateScenesLayer = (
           }
           const properties: Record<string, string | number | boolean> = {
             id: scene.id,
-            imageId: scene.image_id,
+            datatakeId: scene.datatake_id,
             processed: scene.processed ?? false,
             createdAt: scene.created_at,
             color: getSceneColor(
@@ -427,7 +427,7 @@ export interface SelectedFeatures {
   }>
   scenes: Array<{
     id: string
-    imageId: string
+    datatakeId: string
     processed: boolean
     alertTriggered?: boolean
     cloudCover?: number
@@ -496,7 +496,7 @@ export const setupCombinedClickHandler = (
       string,
       {
         id: string
-        imageId: string
+        datatakeId: string
         processed: boolean
         alertTriggered?: boolean
         cloudCover?: number
@@ -509,7 +509,7 @@ export const setupCombinedClickHandler = (
       if (id && !sceneMap.has(id)) {
         sceneMap.set(id, {
           id,
-          imageId: feature.properties?.imageId || "Unknown",
+          datatakeId: feature.properties?.datatakeId || "Unknown",
           processed: Boolean(feature.properties?.processed),
           alertTriggered: Boolean(feature.properties?.alertTriggered),
           cloudCover:
