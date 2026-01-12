@@ -529,14 +529,14 @@ function AlertPanel({
           <Badge
             bg={isImageNotification ? "success.bg" : "alert"}
             color={isImageNotification ? "white" : "gray.950"}
-            fontSize="xs"
+            fontSize="sm"
             px={2}
           >
             {isImageNotification ? "New Image" : "Alert"}
           </Badge>
           {!isImageNotification && alert.confidence && (
             <Text
-              fontSize="xs"
+              fontSize="sm"
               color={{ _light: "fg.muted", _dark: "fg.subtle" }}
             >
               {Math.round(alert.confidence * 100)}% confidence
@@ -544,7 +544,7 @@ function AlertPanel({
           )}
           {monitoringName && (
             <Text
-              fontSize="xs"
+              fontSize="sm"
               fontWeight="600"
               color={{ _light: "fg.muted", _dark: "fg.subtle" }}
             >
@@ -556,11 +556,10 @@ function AlertPanel({
         <HStack gap={2}>
           {notification && !isRead && (
             <Button
-              size="xs"
+              size="sm"
               variant="ghost"
               onClick={handleMarkAsRead}
               disabled={markAsReadMutation.isPending}
-              fontSize="xs"
               aria-label="Mark this alert as read"
             >
               Mark as read
@@ -568,11 +567,10 @@ function AlertPanel({
           )}
           {notification && isRead && (
             <Button
-              size="xs"
+              size="sm"
               variant="ghost"
               onClick={handleMarkAsUnread}
               disabled={markAsUnreadMutation.isPending}
-              fontSize="xs"
               aria-label="Mark this alert as unread"
             >
               Mark as unread
@@ -580,10 +578,10 @@ function AlertPanel({
           )}
         </HStack>
       </Flex>
-      <Text fontSize="sm" color="fg" mb={2} lineClamp={2}>
+      <Text fontSize="md" color="fg" mb={2} lineClamp={2}>
         {alert.interpretation_text}
       </Text>
-      <Text fontSize="xs" color={{ _light: "fg.muted", _dark: "fg.subtle" }}>
+      <Text fontSize="sm" color={{ _light: "fg.muted", _dark: "fg.subtle" }}>
         {formattedDate}
       </Text>
     </Box>
@@ -605,21 +603,16 @@ function MonitoringPanel({ monitoring }: { monitoring: MonitoringSummary }) {
         role="article"
         aria-label={`Monitoring: ${monitoring.name}, ${monitoring.scene_count} scenes, ${monitoring.alert_count} alerts`}
       >
-        <Flex justify="space-between" align="center" mb={2}>
-          <Text fontWeight="700" fontSize="sm" fontFamily="heading" color="fg">
-            {monitoring.name}
-          </Text>
-          <Badge
-            bg="success.bg"
-            color="white"
-            fontSize="xs"
-            px={2}
-            fontWeight="600"
-          >
-            Active
-          </Badge>
-        </Flex>
-        <HStack fontSize="xs" color="fg.subdued" gap={4}>
+        <Text
+          fontWeight="700"
+          fontSize="md"
+          fontFamily="heading"
+          color="fg"
+          mb={2}
+        >
+          {monitoring.name}
+        </Text>
+        <HStack fontSize="sm" color="fg.subdued" gap={4}>
           <Text>
             {monitoring.scene_count} scene
             {monitoring.scene_count !== 1 ? "s" : ""}
@@ -669,7 +662,7 @@ function ScenePanel({ scene }: { scene: ScenePublic }) {
         boxShadow: "elevation.md",
       }}
       role="article"
-      aria-label={`Scene from ${formattedDate}, ${scene.processed ? "processed" : "pending"}${scene.cloud_cover !== null && scene.cloud_cover !== undefined ? `, ${Math.round(scene.cloud_cover)}% cloud cover` : ""}`}
+      aria-label={`Scene from ${formattedDate}${scene.cloud_cover !== null && scene.cloud_cover !== undefined ? `, ${Math.round(scene.cloud_cover)}% cloud cover` : ""}`}
     >
       {scene.signed_url ? (
         <Image
@@ -681,32 +674,20 @@ function ScenePanel({ scene }: { scene: ScenePublic }) {
           loading="lazy"
         />
       ) : (
-        <Box h="100%" bg={scene.processed ? "secondary.subtle" : "bg.subtle"} />
+        <Box h="100%" bg="bg.subtle" />
       )}
 
       <Box layerStyle="overlay.scene">
         <Flex justify="space-between" align="center">
-          <Text fontSize="xs" color="white" fontWeight="600">
+          <Text fontSize="sm" color="white" fontWeight="600">
             {formattedDate}
           </Text>
           {scene.cloud_cover !== null && scene.cloud_cover !== undefined && (
-            <Text fontSize="xs" color="accent.fg" fontWeight="600">
+            <Text fontSize="sm" color="accent.fg" fontWeight="600">
               {Math.round(scene.cloud_cover)}% clouds
             </Text>
           )}
         </Flex>
-      </Box>
-
-      <Box position="absolute" top={2} right={2}>
-        <Badge
-          bg={scene.processed ? "success.bg" : "status.muted"}
-          color="white"
-          fontSize="xs"
-          px={2}
-          fontWeight="600"
-        >
-          {scene.processed ? "Processed" : "Pending"}
-        </Badge>
       </Box>
     </Box>
   )
@@ -743,7 +724,7 @@ function EmptyPanel({
         aria-hidden="true"
       />
       <Text
-        fontSize="sm"
+        fontSize="md"
         fontWeight="700"
         mb={1}
         fontFamily="heading"
@@ -751,7 +732,7 @@ function EmptyPanel({
       >
         {message}
       </Text>
-      <Text fontSize="xs" color="fg.subdued">
+      <Text fontSize="sm" color="fg.subdued">
         {description}
       </Text>
     </Flex>
