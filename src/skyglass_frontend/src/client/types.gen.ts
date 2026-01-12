@@ -66,9 +66,10 @@ export type ImagePublic = {
  */
 export type InterpretationPublic = {
     interpretation_text: string;
-    model_name: string;
-    prompt_version: string;
+    model_name?: (string | null);
+    prompt_version?: (string | null);
     alert_triggered?: boolean;
+    is_image_notification?: boolean;
     confidence?: (number | null);
     id: string;
     scene_id: string;

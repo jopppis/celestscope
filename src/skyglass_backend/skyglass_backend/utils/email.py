@@ -283,18 +283,13 @@ def generate_image_only_alert_email(
 def generate_notification_digest_email(
     *,
     email_to: str,
-    interpretations: list[Interpretation | None],
+    interpretations: list[Interpretation],
     scenes: list[Scene],
     signed_scene_urls: dict[UUID, str | None],
     dashboard_link: str | None = None,
     unsubscribe_link: str | None = None,
 ) -> EmailData:
-    """Generate a digest email with multiple alerts.
-
-    Handles both AI notifications (with interpretations) and non-AI notifications
-    (with scenes only). The interpretations and scenes lists must be parallel -
-    same length, with None for non-AI items in interpretations.
-    """
+    """Generate a digest email with multiple alerts."""
     project_name = settings.PROJECT_NAME
 
     alerts = []
@@ -303,19 +298,25 @@ def generate_notification_digest_email(
             "monitoring_name": scene.monitoring_aoi.monitoring.name,
             "aoi_name": scene.monitoring_aoi.name,
             "scene_link": f"{settings.FRONTEND_HOST}/dashboard/scenes/{scene.id}",
-            "acquisition_date": scene.images[0].acquisition_datetime.date().isoformat(),
         }
+
+        if scene.acquisition_datetime:
+            alert_data["acquisition_date"] = (
+                scene.acquisition_datetime.date().isoformat()
+            )
 
         scene_url = signed_scene_urls.get(scene.id)
         if scene_url:
             alert_data["scene_image_url"] = scene_url
 
-        # AI notification interpretation
-        if interpretation is not None:
-            alert_data["interpretation_text"] = interpretation.interpretation_text
+        alert_data["interpretation_text"] = interpretation.interpretation_text
 
-            if interpretation.confidence is not None:
-                alert_data["confidence"] = str(round(interpretation.confidence * 100))
+        # Only include confidence for AI notifications (not image-only)
+        if (
+            not interpretation.is_image_notification
+            and interpretation.confidence is not None
+        ):
+            alert_data["confidence"] = str(round(interpretation.confidence * 100))
 
         if scene.cloud_cover is not None:
             alert_data["cloud_cover"] = str(round(scene.cloud_cover))

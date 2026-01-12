@@ -18,6 +18,7 @@ from skyglass_backend.models import (
     Scene,
     User,
 )
+from skyglass_backend.models.interpretation import InterpretationCreate
 from skyglass_backend.models.notification import (
     NotificationCreate,
 )
@@ -43,7 +44,7 @@ class NotificationServiceError(Exception):
 class DigestData:
     """Data prepared for sending a digest email."""
 
-    interpretations: list[Interpretation | None] = field(default_factory=list)
+    interpretations: list[Interpretation] = field(default_factory=list)
     scenes: list[Scene] = field(default_factory=list)
     signed_scene_urls: dict[UUID, str | None] = field(default_factory=dict)
     included_notifications: list[Notification] = field(default_factory=list)
@@ -286,7 +287,8 @@ class NotificationService:
     ) -> Notification:
         """Schedule an image notification for a non-AI monitoring.
 
-        Creates a PENDING notification. Actual sending is handled by background jobs.
+        Creates an Interpretation with is_image_notification=True and a PENDING
+        notification linked to it.
 
         Args:
             session: Database session.
@@ -298,10 +300,29 @@ class NotificationService:
         if not session.is_modified(scene):
             session.refresh(scene)
 
+        acquisition_date = ""
+        if scene.acquisition_datetime:
+            acquisition_date = (
+                f" from {scene.acquisition_datetime.strftime('%b %d, %Y')}"
+            )
+
+        interpretation_create = InterpretationCreate(
+            scene_id=scene.id,
+            interpretation_text=f"New satellite imagery available{acquisition_date}",
+            model_name=None,
+            prompt_version=None,
+            alert_triggered=True,
+            is_image_notification=True,
+            confidence=None,
+        )
+        interpretation = Interpretation.model_validate(interpretation_create)
+        session.add(interpretation)
+        session.flush()
+
         return self._schedule_notification(
             session=session,
             scene=scene,
-            interpretation_id=None,
+            interpretation_id=interpretation.id,
         )
 
     def _schedule_notification(
@@ -345,10 +366,9 @@ class NotificationService:
         session.add(notification)
         session.flush()
 
-        notification_type = "alert" if interpretation_id else "image"
         logger.info(
-            f"Created {notification_type} notification {notification.id} for user {user.id}, "
-            f"scheduled_send_at={notification.scheduled_send_at}"
+            f"Created notification {notification.id} for user {user.id}, "
+            f"interpretation_id={interpretation_id}, scheduled_send_at={notification.scheduled_send_at}"
         )
 
         return notification
@@ -391,21 +411,12 @@ class NotificationService:
         )
         monitoring_unsubscribe_link = f"{settings.FRONTEND_HOST}/monitoring-unsubscribe?token={monitoring_unsubscribe_token}"
 
-        if notification.interpretation_id is not None:
-            interpretation = notification.interpretation
-            if interpretation is None:
-                msg = f"Notification {notification.id} has no interpretation"
-                raise NotificationServiceError(msg)
-            email_data = generate_monitoring_alert_email(
-                email_to=user.email,
-                interpretation=interpretation,
-                signed_scene_image_url=signed_scene_image_url,
-                dashboard_link=dashboard_link,
-                unsubscribe_link=unsubscribe_link,
-                monitoring_unsubscribe_link=monitoring_unsubscribe_link,
-            )
-            error_context = f"interpretation {interpretation.id}"
-        else:
+        interpretation = notification.interpretation
+        if interpretation is None:
+            msg = f"Notification {notification.id} has no interpretation"
+            raise NotificationServiceError(msg)
+
+        if interpretation.is_image_notification:
             email_data = generate_image_only_alert_email(
                 email_to=user.email,
                 scene=scene,
@@ -415,7 +426,17 @@ class NotificationService:
                 unsubscribe_link=unsubscribe_link,
                 monitoring_unsubscribe_link=monitoring_unsubscribe_link,
             )
-            error_context = f"scene {scene.id}"
+            error_context = f"image notification for scene {scene.id}"
+        else:
+            email_data = generate_monitoring_alert_email(
+                email_to=user.email,
+                interpretation=interpretation,
+                signed_scene_image_url=signed_scene_image_url,
+                dashboard_link=dashboard_link,
+                unsubscribe_link=unsubscribe_link,
+                monitoring_unsubscribe_link=monitoring_unsubscribe_link,
+            )
+            error_context = f"AI alert for interpretation {interpretation.id}"
 
         try:
             delivery_status = send_email(
@@ -521,10 +542,17 @@ class NotificationService:
             if not session.is_modified(notification):
                 session.refresh(notification)
 
-            if notification.interpretation_id is not None:
-                self._prepare_ai_notification_for_digest(notification, digest_data)
-            else:
+            interpretation = notification.interpretation
+            if interpretation is None:
+                logger.warning(
+                    f"Notification {notification.id} has no interpretation, skipping"
+                )
+                continue
+
+            if interpretation.is_image_notification:
                 self._prepare_image_notification_for_digest(notification, digest_data)
+            else:
+                self._prepare_ai_notification_for_digest(notification, digest_data)
 
         return digest_data
 
@@ -540,22 +568,23 @@ class NotificationService:
         interpretation = notification.interpretation
         if interpretation is None:
             logger.warning(
-                f"Notification {notification.id} has interpretation_id "
-                "but no interpretation, skipping"
+                f"Notification {notification.id} has no interpretation, skipping"
             )
             return
 
+        scene = interpretation.scene
+
         digest_data.interpretations.append(interpretation)
-        digest_data.scenes.append(interpretation.scene)
+        digest_data.scenes.append(scene)
         digest_data.included_notifications.append(notification)
 
         try:
-            digest_data.signed_scene_urls[interpretation.scene.id] = (
-                self.generate_signed_scene_url(interpretation.scene)
+            digest_data.signed_scene_urls[scene.id] = self.generate_signed_scene_url(
+                scene
             )
         except NotificationServiceError:
             logger.warning(
-                f"Failed to generate signed URL for scene {interpretation.scene.id}, "
+                f"Failed to generate signed URL for scene {scene.id}, "
                 "continuing without image"
             )
 
@@ -565,15 +594,19 @@ class NotificationService:
         """Prepare a non-AI (image-only) notification for inclusion in a digest.
 
         Args:
-            notification: Notification with scene to process.
+            notification: Notification with interpretation to process.
             digest_data: DigestData to append results to.
         """
-        scene = notification.scene
-        if scene is None:
-            logger.warning(f"Notification {notification.id} has no scene, skipping")
+        interpretation = notification.interpretation
+        if interpretation is None:
+            logger.warning(
+                f"Notification {notification.id} has no interpretation, skipping"
+            )
             return
 
-        digest_data.interpretations.append(None)
+        scene = interpretation.scene
+
+        digest_data.interpretations.append(interpretation)
         digest_data.scenes.append(scene)
         digest_data.included_notifications.append(notification)
 

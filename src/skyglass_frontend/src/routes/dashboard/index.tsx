@@ -67,7 +67,7 @@ function Dashboard() {
     queryKey: ["recentAlerts"],
     queryFn: () =>
       InterpretationsService.readAllInterpretationsForUser({
-        limit: 5,
+        limit: 20,
         alertTriggered: true,
       }),
     refetchInterval: 10 * 60 * 1000,
@@ -94,12 +94,6 @@ function Dashboard() {
           includeRelations: true,
         }),
     }
-  )
-
-  // Get image-only notifications (no interpretation_id) that are unread
-  const unreadImageNotifications = (notificationsData?.data ?? []).filter(
-    (n: NotificationPublicWithRelations_Output) =>
-      !n.interpretation_id && n.read_at === null
   )
 
   return (
@@ -201,26 +195,25 @@ function Dashboard() {
                 ) : (
                   <>
                     <Text fontSize="xl" fontWeight="700">
-                      {(() => {
-                        const unreadAiAlerts = (
-                          recentAlerts?.data ?? []
-                        ).filter((alert: InterpretationPublic) => {
-                          const notification = notificationsData?.data?.find(
-                            (n) => n.interpretation_id === alert.id
-                          )
-                          return !notification || notification.read_at === null
-                        }).length
-                        return unreadAiAlerts + unreadImageNotifications.length
-                      })()}
+                      {
+                        (recentAlerts?.data ?? []).filter(
+                          (alert: InterpretationPublic) => {
+                            const notification = notificationsData?.data?.find(
+                              (n) => n.interpretation_id === alert.id
+                            )
+                            return (
+                              !notification || notification.read_at === null
+                            )
+                          }
+                        ).length
+                      }
                       <Text
                         as="span"
                         fontSize="sm"
                         color="fg.subdued"
                         fontWeight="400"
                       >
-                        /
-                        {(stats?.total_alerts ?? 0) +
-                          unreadImageNotifications.length}
+                        /{stats?.total_alerts ?? 0}
                       </Text>
                     </Text>
                     <Text fontSize="sm" color="fg.subtle">
@@ -291,7 +284,7 @@ function Dashboard() {
               {alertsLoading || notificationsLoading
                 ? [1, 2, 3].map((i) => <Skeleton key={i} height="90px" />)
                 : (() => {
-                    const unreadAiAlerts = (recentAlerts?.data ?? []).filter(
+                    const unreadAlerts = (recentAlerts?.data ?? []).filter(
                       (alert: InterpretationPublic) => {
                         const notification = notificationsData?.data?.find(
                           (n) => n.interpretation_id === alert.id
@@ -300,13 +293,10 @@ function Dashboard() {
                       }
                     )
 
-                    const hasUnread =
-                      unreadAiAlerts.length > 0 ||
-                      unreadImageNotifications.length > 0
-
-                    return hasUnread ? (
-                      <>
-                        {unreadAiAlerts.map((alert: InterpretationPublic) => {
+                    return unreadAlerts.length > 0 ? (
+                      unreadAlerts
+                        .slice(0, 5)
+                        .map((alert: InterpretationPublic) => {
                           const notification = notificationsData?.data?.find(
                             (n) => n.interpretation_id === alert.id
                           )
@@ -314,30 +304,14 @@ function Dashboard() {
                             <AlertPanel
                               key={alert.id}
                               alert={alert}
-                              notificationId={notification?.id}
-                              isRead={notification?.read_at !== null}
+                              notification={notification}
+                              monitorings={monitorings?.data}
                               queryClient={queryClient}
                               showSuccessToast={showSuccessToast}
                               showErrorToast={showErrorToast}
                             />
                           )
-                        })}
-                        {unreadImageNotifications
-                          .slice(0, 5)
-                          .map(
-                            (
-                              notification: NotificationPublicWithRelations_Output
-                            ) => (
-                              <ImageNotificationPanel
-                                key={notification.id}
-                                notification={notification}
-                                queryClient={queryClient}
-                                showSuccessToast={showSuccessToast}
-                                showErrorToast={showErrorToast}
-                              />
-                            )
-                          )}
-                      </>
+                        })
                     ) : (
                       <EmptyPanel
                         icon={FiAlertTriangle}
@@ -452,20 +426,31 @@ function Dashboard() {
 
 function AlertPanel({
   alert,
-  notificationId,
-  isRead,
+  notification,
+  monitorings,
   queryClient,
   showSuccessToast,
   showErrorToast,
 }: {
   alert: InterpretationPublic
-  notificationId?: string
-  isRead?: boolean
+  notification?: NotificationPublicWithRelations_Output
+  monitorings?: MonitoringSummary[]
   queryClient: ReturnType<typeof useQueryClient>
   showSuccessToast: (message: string) => void
   showErrorToast: (message: string) => void
 }) {
   const navigate = useNavigate()
+  const isImageNotification = alert.is_image_notification === true
+  const isRead = notification?.read_at !== null
+
+  const monitoringAoi = notification?.scene?.monitoring_aoi
+  const monitoring = monitorings?.find(
+    (m) => m.id === monitoringAoi?.monitoring_id
+  )
+  const monitoringName = monitoring?.name
+  const aoiName = monitoringAoi?.name
+  const showAoiName = aoiName && aoiName !== monitoringName
+
   const markAsReadMutation = useMutation({
     mutationFn: (notificationId: string) =>
       NotificationsService.markNotificationAsRead({ notificationId }),
@@ -505,16 +490,16 @@ function AlertPanel({
   const handleMarkAsRead = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (notificationId) {
-      markAsReadMutation.mutate(notificationId)
+    if (notification?.id) {
+      markAsReadMutation.mutate(notification.id)
     }
   }
 
   const handleMarkAsUnread = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (notificationId) {
-      markAsUnreadMutation.mutate(notificationId)
+    if (notification?.id) {
+      markAsUnreadMutation.mutate(notification.id)
     }
   }
 
@@ -529,18 +514,27 @@ function AlertPanel({
   return (
     <Box
       position="relative"
-      layerStyle="card.alert"
+      layerStyle={isImageNotification ? "card.interactive" : "card.alert"}
       onClick={handleClick}
       role="article"
       aria-label={`Alert: ${alert.interpretation_text}`}
     >
       <Flex justify="space-between" align="flex-start" mb={2}>
-        <HStack gap={2}>
-          <Icon as={FiAlertTriangle} color="alert" aria-hidden="true" />
-          <Badge bg="alert" color="gray.950" fontSize="xs" px={2}>
-            Alert
+        <HStack gap={2} flexWrap="wrap">
+          <Icon
+            as={isImageNotification ? FiLayers : FiAlertTriangle}
+            color={isImageNotification ? "success.fg" : "alert"}
+            aria-hidden="true"
+          />
+          <Badge
+            bg={isImageNotification ? "success.bg" : "alert"}
+            color={isImageNotification ? "white" : "gray.950"}
+            fontSize="xs"
+            px={2}
+          >
+            {isImageNotification ? "New Image" : "Alert"}
           </Badge>
-          {alert.confidence && (
+          {!isImageNotification && alert.confidence && (
             <Text
               fontSize="xs"
               color={{ _light: "fg.muted", _dark: "fg.subtle" }}
@@ -548,9 +542,19 @@ function AlertPanel({
               {Math.round(alert.confidence * 100)}% confidence
             </Text>
           )}
+          {monitoringName && (
+            <Text
+              fontSize="xs"
+              fontWeight="600"
+              color={{ _light: "fg.muted", _dark: "fg.subtle" }}
+            >
+              {monitoringName}
+              {showAoiName && aoiName && ` / ${aoiName}`}
+            </Text>
+          )}
         </HStack>
         <HStack gap={2}>
-          {notificationId && !isRead && (
+          {notification && !isRead && (
             <Button
               size="xs"
               variant="ghost"
@@ -562,7 +566,7 @@ function AlertPanel({
               Mark as read
             </Button>
           )}
-          {notificationId && isRead && (
+          {notification && isRead && (
             <Button
               size="xs"
               variant="ghost"
@@ -578,128 +582,6 @@ function AlertPanel({
       </Flex>
       <Text fontSize="sm" color="fg" mb={2} lineClamp={2}>
         {alert.interpretation_text}
-      </Text>
-      <Text fontSize="xs" color={{ _light: "fg.muted", _dark: "fg.subtle" }}>
-        {formattedDate}
-      </Text>
-    </Box>
-  )
-}
-
-function ImageNotificationPanel({
-  notification,
-  queryClient,
-  showSuccessToast,
-  showErrorToast,
-}: {
-  notification: NotificationPublicWithRelations_Output
-  queryClient: ReturnType<typeof useQueryClient>
-  showSuccessToast: (message: string) => void
-  showErrorToast: (message: string) => void
-}) {
-  const navigate = useNavigate()
-  const markAsReadMutation = useMutation({
-    mutationFn: (notificationId: string) =>
-      NotificationsService.markNotificationAsRead({ notificationId }),
-    onSuccess: () => {
-      showSuccessToast("Notification marked as read")
-      queryClient.invalidateQueries({ queryKey: ["notifications"] })
-    },
-    onError: () => {
-      showErrorToast("Failed to mark notification as read")
-    },
-  })
-
-  const markAsUnreadMutation = useMutation({
-    mutationFn: (notificationId: string) =>
-      NotificationsService.markNotificationAsUnread({ notificationId }),
-    onSuccess: () => {
-      showSuccessToast("Notification marked as unread")
-      queryClient.invalidateQueries({ queryKey: ["notifications"] })
-    },
-    onError: () => {
-      showErrorToast("Failed to mark notification as unread")
-    },
-  })
-
-  const formattedDate = new Date(notification.created_at).toLocaleDateString(
-    undefined,
-    {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }
-  )
-
-  const isRead = notification.read_at !== null
-
-  const handleMarkAsRead = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    markAsReadMutation.mutate(notification.id)
-  }
-
-  const handleMarkAsUnread = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    markAsUnreadMutation.mutate(notification.id)
-  }
-
-  const handleClick = () => {
-    pushToNavStack()
-    navigate({
-      to: "/dashboard/scenes/$id",
-      params: { id: notification.scene_id },
-    })
-  }
-
-  return (
-    <Box
-      position="relative"
-      layerStyle="card.interactive"
-      onClick={handleClick}
-      role="article"
-      aria-label="New image notification"
-    >
-      <Flex justify="space-between" align="flex-start" mb={2}>
-        <HStack gap={2}>
-          <Icon as={FiLayers} color="success.fg" aria-hidden="true" />
-          <Badge bg="success.bg" color="white" fontSize="xs" px={2}>
-            New Image
-          </Badge>
-        </HStack>
-        <HStack gap={2}>
-          {!isRead && (
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={handleMarkAsRead}
-              disabled={markAsReadMutation.isPending}
-              fontSize="xs"
-              aria-label="Mark this notification as read"
-            >
-              Mark as read
-            </Button>
-          )}
-          {isRead && (
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={handleMarkAsUnread}
-              disabled={markAsUnreadMutation.isPending}
-              fontSize="xs"
-              aria-label="Mark this notification as unread"
-            >
-              Mark as unread
-            </Button>
-          )}
-        </HStack>
-      </Flex>
-      <Text fontSize="sm" color="fg" mb={2}>
-        New satellite imagery available
-        {notification.scene?.acquisition_datetime &&
-          ` from ${new Date(notification.scene.acquisition_datetime).toLocaleDateString()}`}
       </Text>
       <Text fontSize="xs" color={{ _light: "fg.muted", _dark: "fg.subtle" }}>
         {formattedDate}

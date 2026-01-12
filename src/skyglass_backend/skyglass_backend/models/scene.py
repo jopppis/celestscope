@@ -95,6 +95,13 @@ class Scene(SQLModel, table=True):
         # WKBElement
         return cast(Polygon, to_shape(cast(WKBElement, self.geometry)))
 
+    @property
+    def acquisition_datetime(self) -> datetime | None:
+        """Get acquisition datetime from the first image."""
+        if self.images:
+            return self.images[0].acquisition_datetime
+        return None
+
 
 class SceneBase(SQLModel):
     """Base scene model with common fields."""

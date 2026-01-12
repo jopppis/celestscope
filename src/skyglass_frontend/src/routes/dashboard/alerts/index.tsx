@@ -20,10 +20,7 @@ import { useEffect, useMemo, useState } from "react"
 import { FiChevronDown, FiChevronUp, FiImage, FiSearch } from "react-icons/fi"
 import { z } from "zod"
 
-import type {
-  NotificationPublicWithRelations_Output,
-  ScenePublicWithRelations_Output,
-} from "@/client"
+import type { ScenePublicWithRelations_Output } from "@/client"
 import {
   MonitoringsService,
   NotificationsService,
@@ -161,15 +158,12 @@ function Alerts() {
     return map
   }, [monitorings])
 
-  // Create a map of (interpretation_id or scene_id) -> notification read status
+  // Create a map of interpretation_id -> notification read status
   const notificationReadMap = useMemo(() => {
     const map = new Map<string, boolean>()
     notifications.forEach((notification) => {
-      const isRead = notification.read_at !== null
       if (notification.interpretation_id) {
-        map.set(`interp:${notification.interpretation_id}`, isRead)
-      } else if (notification.scene_id) {
-        map.set(`scene:${notification.scene_id}`, isRead)
+        map.set(notification.interpretation_id, notification.read_at !== null)
       }
     })
     return map
@@ -186,29 +180,12 @@ function Alerts() {
     return map
   }, [notifications])
 
-  // Create a map of scene_id -> notification for image-only notifications
-  const imageNotificationBySceneMap = useMemo(() => {
-    const map = new Map<string, NotificationPublicWithRelations_Output>()
-    notifications.forEach((notification) => {
-      if (!notification.interpretation_id && notification.scene_id) {
-        map.set(notification.scene_id, notification)
-      }
-    })
-    return map
-  }, [notifications])
-
-  // Filter for scenes with alert-triggered interpretations OR image-only notifications
+  // Filter for scenes with alert-triggered interpretations (includes both AI and image notifications)
   const alertScenes = useMemo(() => {
-    const aiAlerts = allScenes.filter(
+    return allScenes.filter(
       (scene) => scene.interpretation?.alert_triggered === true
     )
-    const imageAlerts = allScenes.filter(
-      (scene) =>
-        imageNotificationBySceneMap.has(scene.id) &&
-        scene.interpretation?.alert_triggered !== true
-    )
-    return [...aiAlerts, ...imageAlerts]
-  }, [allScenes, imageNotificationBySceneMap])
+  }, [allScenes])
 
   // Get unique satellites for filter dropdown
   const uniqueSatellites = useMemo(() => {
@@ -270,22 +247,21 @@ function Alerts() {
     if (readStatusFilter !== "all") {
       filtered = filtered.filter((scene) => {
         const interpretationId = scene.interpretation?.id
-        let isRead: boolean
-        if (interpretationId) {
-          isRead =
-            notificationReadMap.get(`interp:${interpretationId}`) ?? false
-        } else {
-          isRead = notificationReadMap.get(`scene:${scene.id}`) ?? false
-        }
+        const isRead = interpretationId
+          ? (notificationReadMap.get(interpretationId) ?? false)
+          : false
         return readStatusFilter === "read" ? isRead : !isRead
       })
     }
 
-    // Filter by notification type
+    // Filter by notification type (AI alert vs image notification)
     if (notificationTypeFilter !== "all") {
       filtered = filtered.filter((scene) => {
-        const isAiAlert = scene.interpretation?.alert_triggered === true
-        return notificationTypeFilter === "alert" ? isAiAlert : !isAiAlert
+        const isImageNotification =
+          scene.interpretation?.is_image_notification === true
+        return notificationTypeFilter === "alert"
+          ? !isImageNotification
+          : isImageNotification
       })
     }
 
@@ -486,12 +462,9 @@ function Alerts() {
   const unreadCount = useMemo(() => {
     return alertScenes.filter((scene) => {
       const interpretationId = scene.interpretation?.id
-      let isRead: boolean
-      if (interpretationId) {
-        isRead = notificationReadMap.get(`interp:${interpretationId}`) ?? false
-      } else {
-        isRead = notificationReadMap.get(`scene:${scene.id}`) ?? false
-      }
+      const isRead = interpretationId
+        ? (notificationReadMap.get(interpretationId) ?? false)
+        : false
       return !isRead
     }).length
   }, [alertScenes, notificationReadMap])
@@ -740,28 +713,23 @@ function Alerts() {
               </Table.Header>
               <Table.Body>
                 {scenes.map((scene) => {
-                  const interpretationId = scene.interpretation?.id
-                  const isAiAlert =
-                    scene.interpretation?.alert_triggered === true
-                  const imageNotification = imageNotificationBySceneMap.get(
-                    scene.id
-                  )
+                  const interpretation = scene.interpretation
+                  const interpretationId = interpretation?.id
+                  const isImageNotification =
+                    interpretation?.is_image_notification === true
 
-                  // Get notification ID from either interpretation or image notification
+                  // Get notification ID from interpretation
                   const notificationId = interpretationId
                     ? interpretationToNotificationMap.get(interpretationId)
-                    : imageNotification?.id
+                    : undefined
 
-                  // Get read status using prefixed keys
+                  // Get read status
                   const isRead = interpretationId
-                    ? (notificationReadMap.get(`interp:${interpretationId}`) ??
-                      false)
-                    : (notificationReadMap.get(`scene:${scene.id}`) ?? false)
+                    ? (notificationReadMap.get(interpretationId) ?? false)
+                    : false
 
-                  // Get notification time (interpretation created_at for AI alerts, notification created_at for image alerts)
-                  const notificationTime = isAiAlert
-                    ? scene.interpretation?.created_at
-                    : imageNotification?.created_at
+                  // Get notification time from interpretation
+                  const notificationTime = interpretation?.created_at
 
                   return (
                     <Table.Row
@@ -878,12 +846,12 @@ function Alerts() {
                       <Table.Cell>
                         <HStack gap={1}>
                           <Badge
-                            bg={isAiAlert ? "alert" : "success.bg"}
-                            color={isAiAlert ? "gray.950" : "white"}
+                            bg={isImageNotification ? "success.bg" : "alert"}
+                            color={isImageNotification ? "white" : "gray.950"}
                             fontSize="xs"
                             px={2}
                           >
-                            {isAiAlert ? "Alert" : "New Image"}
+                            {isImageNotification ? "New Image" : "Alert"}
                           </Badge>
                           {notificationId && (
                             <Badge

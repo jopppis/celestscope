@@ -534,9 +534,16 @@ def test_schedule_image_notification_creates_notification(
 
     assert notification is not None
     assert notification.scene_id == scene.id
-    assert notification.interpretation_id is None
+    assert notification.interpretation_id is not None
     assert notification.delivery_status == DeliveryStatus.PENDING
     assert notification.scheduled_send_at is not None
+
+    interpretation = db_session.get(Interpretation, notification.interpretation_id)
+    assert interpretation is not None
+    assert interpretation.is_image_notification == True
+    assert interpretation.model_name is None
+    assert interpretation.prompt_version is None
+    assert interpretation.alert_triggered == True
 
 
 def test_schedule_image_notification_respects_disabled_emails(
@@ -590,9 +597,13 @@ def test_schedule_image_notification_respects_disabled_emails(
 
     assert notification is not None
     assert notification.scene_id == scene.id
-    assert notification.interpretation_id is None
+    assert notification.interpretation_id is not None
     assert notification.delivery_status == DeliveryStatus.PENDING
     assert notification.scheduled_send_at is None
+
+    interpretation = db_session.get(Interpretation, notification.interpretation_id)
+    assert interpretation is not None
+    assert interpretation.is_image_notification == True
 
 
 def test_notification_has_scene_id_and_interpretation_id_for_ai(
@@ -658,12 +669,12 @@ def test_notification_has_scene_id_and_interpretation_id_for_ai(
     assert notification.interpretation_id == interpretation.id
 
 
-def test_notification_has_only_scene_id_for_image_only(
+def test_notification_has_scene_id_and_image_interpretation_for_image_only(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
 ) -> None:
-    """Test that IMAGE_ONLY notifications have scene_id but no interpretation_id."""
+    """Test that IMAGE_ONLY notifications have scene_id and interpretation_id with is_image_notification=True."""
     monitoring = Monitoring(
         id=uuid.uuid4(),
         user_id=test_user.id,
@@ -706,7 +717,13 @@ def test_notification_has_only_scene_id_for_image_only(
     notification = notification_service.schedule_image_notification(db_session, scene)
 
     assert notification.scene_id == scene.id
-    assert notification.interpretation_id is None
+    assert notification.interpretation_id is not None
+
+    interpretation = db_session.get(Interpretation, notification.interpretation_id)
+    assert interpretation is not None
+    assert interpretation.is_image_notification == True
+    assert interpretation.model_name is None
+    assert interpretation.prompt_version is None
 
 
 def test_monitoring_email_settings_override_user_settings(

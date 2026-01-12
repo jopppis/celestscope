@@ -302,18 +302,37 @@ export const InterpretationPublicSchema = {
             title: 'Interpretation Text'
         },
         model_name: {
-            type: 'string',
-            maxLength: 100,
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 100
+                },
+                {
+                    type: 'null'
+                }
+            ],
             title: 'Model Name'
         },
         prompt_version: {
-            type: 'string',
-            maxLength: 50,
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 50
+                },
+                {
+                    type: 'null'
+                }
+            ],
             title: 'Prompt Version'
         },
         alert_triggered: {
             type: 'boolean',
             title: 'Alert Triggered',
+            default: false
+        },
+        is_image_notification: {
+            type: 'boolean',
+            title: 'Is Image Notification',
             default: false
         },
         confidence: {
@@ -346,7 +365,7 @@ export const InterpretationPublicSchema = {
         }
     },
     type: 'object',
-    required: ['interpretation_text', 'model_name', 'prompt_version', 'id', 'scene_id', 'created_at'],
+    required: ['interpretation_text', 'id', 'scene_id', 'created_at'],
     title: 'InterpretationPublic',
     description: 'Interpretation public API response model.'
 } as const;

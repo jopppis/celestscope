@@ -29,12 +29,13 @@ class Interpretation(SQLModel, table=True):
         foreign_key="scenes.id", index=True, ondelete="CASCADE", unique=True
     )
 
-    model_name: str = Field(max_length=100, nullable=False)
-    prompt_version: str = Field(max_length=50, nullable=False)
+    model_name: str | None = Field(default=None, max_length=100, nullable=True)
+    prompt_version: str | None = Field(default=None, max_length=50, nullable=True)
 
     interpretation_text: str = Field(max_length=5000)
 
     alert_triggered: bool = Field(default=False, index=True)
+    is_image_notification: bool = Field(default=False, index=True)
 
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
 
@@ -54,9 +55,10 @@ class InterpretationBase(SQLModel):
     """Base interpretation model with common fields."""
 
     interpretation_text: str = Field(max_length=5000)
-    model_name: str = Field(max_length=100)
-    prompt_version: str = Field(max_length=50)
+    model_name: str | None = Field(default=None, max_length=100)
+    prompt_version: str | None = Field(default=None, max_length=50)
     alert_triggered: bool = False
+    is_image_notification: bool = False
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
@@ -73,6 +75,7 @@ class InterpretationUpdate(SQLModel):
     model_name: str | None = Field(default=None, max_length=100)
     prompt_version: str | None = Field(default=None, max_length=50)
     alert_triggered: bool | None = None
+    is_image_notification: bool | None = None
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
