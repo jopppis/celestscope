@@ -48,6 +48,7 @@ export const Route = createFileRoute("/dashboard/")({
 })
 
 function Dashboard() {
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
 
@@ -117,7 +118,19 @@ function Dashboard() {
               Overview
             </Heading>
             <Flex gap={{ base: 4, md: 6 }} flexWrap="wrap" align="center">
-              <Flex align="center" gap={2}>
+              <Flex
+                align="center"
+                gap={2}
+                cursor="pointer"
+                onClick={() => {
+                  navigate({
+                    to: "/dashboard/monitorings",
+                    search: { page: 1, status: "active" },
+                  })
+                }}
+                _hover={{ opacity: 0.8 }}
+                transition="opacity 0.2s"
+              >
                 <Icon
                   as={FiActivity}
                   fontSize="lg"
@@ -155,7 +168,16 @@ function Dashboard() {
                 display={{ base: "none", md: "block" }}
               />
 
-              <Flex align="center" gap={2}>
+              <Flex
+                align="center"
+                gap={2}
+                cursor="pointer"
+                onClick={() => {
+                  navigate({ to: "/dashboard/scenes", search: { page: 1 } })
+                }}
+                _hover={{ opacity: 0.8 }}
+                transition="opacity 0.2s"
+              >
                 <Icon
                   as={FiLayers}
                   fontSize="lg"
@@ -183,7 +205,19 @@ function Dashboard() {
                 display={{ base: "none", md: "block" }}
               />
 
-              <Flex align="center" gap={2}>
+              <Flex
+                align="center"
+                gap={2}
+                cursor="pointer"
+                onClick={() => {
+                  navigate({
+                    to: "/dashboard/alerts",
+                    search: { page: 1, readStatus: "unread" },
+                  })
+                }}
+                _hover={{ opacity: 0.8 }}
+                transition="opacity 0.2s"
+              >
                 <Icon
                   as={FiAlertTriangle}
                   fontSize="lg"
@@ -589,41 +623,47 @@ function AlertPanel({
 }
 
 function MonitoringPanel({ monitoring }: { monitoring: MonitoringSummary }) {
+  const navigate = useNavigate()
+
+  const handleClick = () => {
+    pushToNavStack()
+    navigate({
+      to: "/dashboard/monitorings/$id",
+      params: { id: monitoring.id },
+      search: { tab: "overview" },
+    })
+  }
+
   return (
-    <RouterLink
-      to="/dashboard/monitorings/$id"
-      params={{ id: monitoring.id }}
-      search={{ tab: "overview" }}
-      style={{ textDecoration: "none" }}
+    <Box
+      position="relative"
+      p={3}
+      layerStyle="card.interactive"
+      role="article"
+      aria-label={`Monitoring: ${monitoring.name}, ${monitoring.scene_count} scenes, ${monitoring.alert_count} alerts`}
+      onClick={handleClick}
+      cursor="pointer"
     >
-      <Box
-        position="relative"
-        p={3}
-        layerStyle="card.interactive"
-        role="article"
-        aria-label={`Monitoring: ${monitoring.name}, ${monitoring.scene_count} scenes, ${monitoring.alert_count} alerts`}
+      <Text
+        fontWeight="700"
+        fontSize="md"
+        fontFamily="heading"
+        color="fg"
+        mb={2}
       >
-        <Text
-          fontWeight="700"
-          fontSize="md"
-          fontFamily="heading"
-          color="fg"
-          mb={2}
-        >
-          {monitoring.name}
+        {monitoring.name}
+      </Text>
+      <HStack fontSize="sm" color="fg.subdued" gap={4}>
+        <Text>
+          {monitoring.scene_count} scene
+          {monitoring.scene_count !== 1 ? "s" : ""}
         </Text>
-        <HStack fontSize="sm" color="fg.subdued" gap={4}>
-          <Text>
-            {monitoring.scene_count} scene
-            {monitoring.scene_count !== 1 ? "s" : ""}
-          </Text>
-          <Text>
-            {monitoring.alert_count} alert
-            {monitoring.alert_count !== 1 ? "s" : ""}
-          </Text>
-        </HStack>
-      </Box>
-    </RouterLink>
+        <Text>
+          {monitoring.alert_count} alert
+          {monitoring.alert_count !== 1 ? "s" : ""}
+        </Text>
+      </HStack>
+    </Box>
   )
 }
 
