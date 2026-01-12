@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock, patch
 
+import httpx
 from fastapi.testclient import TestClient
 
 from skyglass_backend.core.config import settings
@@ -278,22 +279,41 @@ def test_list_scheduler_jobs_admin_only(
     )
     assert response.status_code == 403
 
-    response = client.get(
-        f"{settings.API_V1_STR}/admin/scheduler/jobs",
-        headers=superuser_token_headers,
-    )
-    assert response.status_code == 200
-    data = response.json()
-    assert "data" in data
-    assert "count" in data
-    assert isinstance(data["data"], list)
-    assert len(data["data"]) > 0
-    assert data["count"] > 0
-    for job in data["data"]:
-        assert "id" in job
-        assert "name" in job
-        assert "next_run_time" in job
-        assert "trigger" in job
+    with patch("skyglass_backend.api.routes.admin.httpx.AsyncClient") as mock_client:
+        mock_instance = mock_client.return_value.__aenter__.return_value
+        mock_instance.get.return_value = Mock(
+            status_code=200,
+            json=lambda: {
+                "data": [
+                    {
+                        "id": "test_job",
+                        "name": "Test Job",
+                        "next_run_time": "2024-01-01T00:00:00Z",
+                        "trigger": "interval[0:01:00]",
+                    }
+                ],
+                "count": 1,
+            },
+        )
+        mock_instance.get.return_value.raise_for_status = Mock()
+
+        response = client.get(
+            f"{settings.API_V1_STR}/admin/scheduler/jobs",
+            headers=superuser_token_headers,
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert "data" in data
+        assert "count" in data
+        assert isinstance(data["data"], list)
+        assert len(data["data"]) > 0
+        assert data["count"] > 0
+        for job in data["data"]:
+            assert "id" in job
+            assert "name" in job
+            assert "next_run_time" in job
+            assert "trigger" in job
+        mock_instance.get.assert_called_once()
 
 
 def test_run_scheduler_job_admin_only(
@@ -314,9 +334,13 @@ def test_run_scheduler_job_success(
     superuser_token_headers: dict[str, str],
 ) -> None:
     """Test running a scheduler job."""
-    with patch(
-        "skyglass_backend.services.monitoring_job.MonitoringJobService._process_monitorings"
-    ) as mock_process:
+    with patch("skyglass_backend.api.routes.admin.httpx.AsyncClient") as mock_client:
+        mock_instance = mock_client.return_value.__aenter__.return_value
+        mock_instance.post.return_value = Mock(
+            status_code=200, json=lambda: {"message": "Job triggered successfully"}
+        )
+        mock_instance.post.return_value.raise_for_status = Mock()
+
         response = client.post(
             f"{settings.API_V1_STR}/admin/scheduler/jobs/process_active_monitorings/run",
             headers=superuser_token_headers,
@@ -324,8 +348,8 @@ def test_run_scheduler_job_success(
         assert response.status_code == 200
         data = response.json()
         assert "message" in data
-        assert "executed successfully" in data["message"]
-        mock_process.assert_called_once()
+        assert "triggered successfully" in data["message"]
+        mock_instance.post.assert_called_once()
 
 
 def test_run_scheduler_job_not_found(
@@ -333,11 +357,22 @@ def test_run_scheduler_job_not_found(
     superuser_token_headers: dict[str, str],
 ) -> None:
     """Test running a non-existent scheduler job."""
-    response = client.post(
-        f"{settings.API_V1_STR}/admin/scheduler/jobs/non_existent_job/run",
-        headers=superuser_token_headers,
-    )
-    assert response.status_code == 404
+    with patch("skyglass_backend.api.routes.admin.httpx.AsyncClient") as mock_client:
+        mock_instance = mock_client.return_value.__aenter__.return_value
+        mock_instance.post.return_value = Mock(status_code=404)
+        mock_instance.post.return_value.raise_for_status.side_effect = (
+            httpx.HTTPStatusError(
+                "Not Found",
+                request=Mock(),
+                response=mock_instance.post.return_value,
+            )
+        )
+
+        response = client.post(
+            f"{settings.API_V1_STR}/admin/scheduler/jobs/non_existent_job/run",
+            headers=superuser_token_headers,
+        )
+        assert response.status_code == 404
 
 
 def test_pause_scheduler_job_admin_only(
@@ -358,14 +393,22 @@ def test_pause_scheduler_job_success(
     superuser_token_headers: dict[str, str],
 ) -> None:
     """Test pausing a scheduler job."""
-    response = client.patch(
-        f"{settings.API_V1_STR}/admin/scheduler/jobs/process_active_monitorings/pause",
-        headers=superuser_token_headers,
-    )
-    assert response.status_code == 200
-    data = response.json()
-    assert "message" in data
-    assert "paused successfully" in data["message"]
+    with patch("skyglass_backend.api.routes.admin.httpx.AsyncClient") as mock_client:
+        mock_instance = mock_client.return_value.__aenter__.return_value
+        mock_instance.patch.return_value = Mock(
+            status_code=200, json=lambda: {"message": "Job paused successfully"}
+        )
+        mock_instance.patch.return_value.raise_for_status = Mock()
+
+        response = client.patch(
+            f"{settings.API_V1_STR}/admin/scheduler/jobs/process_active_monitorings/pause",
+            headers=superuser_token_headers,
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert "message" in data
+        assert "paused successfully" in data["message"]
+        mock_instance.patch.assert_called_once()
 
 
 def test_resume_scheduler_job_admin_only(
@@ -386,19 +429,22 @@ def test_resume_scheduler_job_success(
     superuser_token_headers: dict[str, str],
 ) -> None:
     """Test resuming a scheduler job."""
-    client.patch(
-        f"{settings.API_V1_STR}/admin/scheduler/jobs/process_active_monitorings/pause",
-        headers=superuser_token_headers,
-    )
+    with patch("skyglass_backend.api.routes.admin.httpx.AsyncClient") as mock_client:
+        mock_instance = mock_client.return_value.__aenter__.return_value
+        mock_instance.patch.return_value = Mock(
+            status_code=200, json=lambda: {"message": "Job resumed successfully"}
+        )
+        mock_instance.patch.return_value.raise_for_status = Mock()
 
-    response = client.patch(
-        f"{settings.API_V1_STR}/admin/scheduler/jobs/process_active_monitorings/resume",
-        headers=superuser_token_headers,
-    )
-    assert response.status_code == 200
-    data = response.json()
-    assert "message" in data
-    assert "resumed successfully" in data["message"]
+        response = client.patch(
+            f"{settings.API_V1_STR}/admin/scheduler/jobs/process_active_monitorings/resume",
+            headers=superuser_token_headers,
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert "message" in data
+        assert "resumed successfully" in data["message"]
+        mock_instance.patch.assert_called_once()
 
 
 def test_reprocess_scene_admin_only(

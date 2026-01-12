@@ -5,12 +5,13 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
+import httpx
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
-from sqlmodel import Session, col, func, select
+from sqlmodel import col, func, select
 
-from skyglass_backend.api.deps import CurrentUser, MonitoringJobDep, SessionDep
+from skyglass_backend.api.deps import CurrentUser, SessionDep
+from skyglass_backend.core.config import settings
 from skyglass_backend.core.logging import set_user_id
-from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import Interpretation, Message, MonitoringAOI, Scene
 from skyglass_backend.models.export_audit import DataExport, ExportType
 from skyglass_backend.models.export_responses import MonitoringExport
@@ -65,7 +66,6 @@ def create_monitoring(
     session: SessionDep,
     monitoring_in: MonitoringCreate,
     current_user: CurrentUser,
-    monitoring_job: MonitoringJobDep,
     background_tasks: BackgroundTasks,
 ) -> Monitoring:
     """Create a new monitoring for satellite imagery analysis.
@@ -78,7 +78,6 @@ def create_monitoring(
         session: Database session dependency.
         monitoring_in: Monitoring configuration including name, description, type, and definition.
         current_user: Authenticated user creating the monitoring.
-        monitoring_job: Monitoring job service for triggering immediate processing.
         background_tasks: FastAPI background tasks for async processing.
 
     Returns:
@@ -104,53 +103,40 @@ def create_monitoring(
         f"Created monitoring {monitoring.id} (user_id={current_user.id}, type={monitoring.monitoring_type})"
     )
 
-    if monitoring_job and monitoring.active:
+    if monitoring.active:
         background_tasks.add_task(
             _process_monitoring_background,
             monitoring_id=monitoring.id,
             user_id=str(current_user.id),
-            monitoring_job=monitoring_job,
         )
 
     return monitoring
 
 
-def _process_monitoring_background(
-    monitoring_id: uuid.UUID, user_id: str, monitoring_job: MonitoringJobDep
-) -> None:
+def _process_monitoring_background(monitoring_id: uuid.UUID, user_id: str) -> None:
     """Process a monitoring in the background after creation.
 
-    This function runs as a FastAPI background task to avoid blocking the
-    HTTP response when creating a monitoring.
+    Triggers processing via the scheduler worker's HTTP API.
 
     Args:
         monitoring_id: UUID of the monitoring to process.
         user_id: ID of the user who owns the monitoring.
-        monitoring_job: Monitoring job service for processing.
     """
     set_user_id(user_id)
 
-    if not monitoring_job:
-        logger.warning(
-            f"Monitoring job service not available, skipping background processing of monitoring {monitoring_id} (user_id={user_id})"
-        )
-        return
-
     try:
-        with Session(get_engine()) as session:
-            monitoring = session.get(Monitoring, monitoring_id)
-            if monitoring:
-                logger.info(
-                    f"Background processing monitoring {monitoring_id} after creation (user_id={user_id})"
-                )
-                monitoring_job.process_monitoring(session, monitoring)
-                session.commit()
-                logger.info(
-                    f"Completed background processing of monitoring {monitoring_id} (user_id={user_id})"
-                )
+        with httpx.Client() as client:
+            response = client.post(
+                f"{settings.SCHEDULER_URL}/trigger/monitoring/{monitoring_id}",
+                timeout=5.0,
+            )
+            response.raise_for_status()
+            logger.info(
+                f"Successfully triggered background processing for monitoring {monitoring_id} via scheduler worker"
+            )
     except Exception:
         logger.exception(
-            f"Error processing monitoring {monitoring_id} in background task (user_id={user_id})"
+            f"Error triggering background processing for monitoring {monitoring_id} via scheduler worker"
         )
     finally:
         set_user_id(None)

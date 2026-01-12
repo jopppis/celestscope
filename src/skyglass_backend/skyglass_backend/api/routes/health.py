@@ -4,12 +4,12 @@ import datetime
 import logging
 
 import boto3
+import httpx
 from botocore.exceptions import ClientError, EndpointConnectionError
 from fastapi import APIRouter, HTTPException, Request
 from sqlmodel import Session, text
 
 from skyglass_backend import __version__
-from skyglass_backend.api.deps import SchedulerDep
 from skyglass_backend.core.config import settings
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models.health import (
@@ -31,7 +31,6 @@ app_start_time = datetime.datetime.now(datetime.UTC)
 @router.get("/")
 async def health_check(
     request: Request,
-    scheduler: SchedulerDep,
 ) -> HealthCheckResponse:
     """Comprehensive health check for all system components.
 
@@ -55,7 +54,7 @@ async def health_check(
         storage_status = "unhealthy"
 
     try:
-        _check_scheduler(scheduler)
+        await _check_scheduler_http()
     except Exception as e:
         logger.warning(f"Scheduler health check failed: {e}")
         scheduler_status = "unhealthy"
@@ -119,11 +118,10 @@ async def health_check_storage() -> StorageHealthResponse:
 
 
 @router.get("/scheduler")
-async def health_check_scheduler(scheduler: SchedulerDep) -> SchedulerHealthResponse:
+async def health_check_scheduler() -> SchedulerHealthResponse:
     """Check background job scheduler status.
 
-    Args:
-        scheduler: Scheduler service dependency.
+    Calls the scheduler worker's health endpoint via HTTP.
 
     Returns:
         Scheduler status and job count.
@@ -132,12 +130,7 @@ async def health_check_scheduler(scheduler: SchedulerDep) -> SchedulerHealthResp
         HTTPException: If scheduler check fails.
     """
     try:
-        running, jobs_count = _check_scheduler(scheduler)
-        return SchedulerHealthResponse(
-            status="healthy" if running else "unhealthy",
-            running=running,
-            jobs_count=jobs_count,
-        )
+        return await _check_scheduler_http()
     except Exception as e:
         logger.exception("Scheduler health check failed")
         raise HTTPException(
@@ -187,25 +180,27 @@ def _check_storage() -> bool:
         return True
 
 
-def _check_scheduler(scheduler: SchedulerDep) -> tuple[bool, int]:
-    """Check scheduler status and get job count.
-
-    Args:
-        scheduler: Scheduler service dependency.
+async def _check_scheduler_http() -> SchedulerHealthResponse:
+    """Check scheduler status via HTTP call to scheduler worker.
 
     Returns:
-        Tuple of (is_running, jobs_count).
+        SchedulerHealthResponse from the scheduler worker.
 
     Raises:
-        Exception: If scheduler is not available.
+        Exception: If scheduler worker is not available.
     """
-    if scheduler is None:
-        raise ValueError("Scheduler service not initialized")
-
-    running = scheduler.scheduler.running
-    jobs_count = len(scheduler.scheduler.get_jobs())
-
-    return running, jobs_count
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{settings.SCHEDULER_URL}/health",
+            timeout=5.0,
+        )
+        response.raise_for_status()
+        data = response.json()
+        return SchedulerHealthResponse(
+            status=data["status"],
+            running=data["running"],
+            jobs_count=data["jobs_count"],
+        )
 
 
 @router.get("/status")

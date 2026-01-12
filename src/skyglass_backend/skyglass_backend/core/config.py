@@ -156,6 +156,9 @@ class Settings(BaseSettings):
 
         return self
 
+    # Scheduler worker
+    SCHEDULER_URL: str = "http://scheduler:8001"
+
     # Testing
     USE_PERSISTENT_TEST_DB_CONTAINER: bool = False
 

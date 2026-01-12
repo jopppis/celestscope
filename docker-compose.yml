@@ -1,5 +1,4 @@
 services:
-
   db:
     image: postgis/postgis:18-3.6@sha256:1f19b12b74426908ff21dc82dbbc6b03af37a71e4f7e3c566ffc76fd143659c4
     restart: always
@@ -19,10 +18,10 @@ services:
       - POSTGRES_DB=${POSTGRES_DB?Variable not set}
 
   prestart:
-    image: 'skyglass_backend:latest'
+    image: "skyglass_backend:latest"
     build:
-        context: .
-        dockerfile: src/skyglass_backend/Dockerfile
+      context: .
+      dockerfile: src/skyglass_backend/Dockerfile
     networks:
       - traefik-public
       - default
@@ -36,7 +35,7 @@ services:
       - .env
 
   skyglass_backend:
-    image: 'skyglass_backend:latest'
+    image: "skyglass_backend:latest"
     restart: always
     networks:
       - traefik-public
@@ -51,14 +50,20 @@ services:
       - .env
 
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/utils/health-check/"]
+      test:
+        [
+          "CMD",
+          "curl",
+          "-f",
+          "http://localhost:8000/api/v1/utils/health-check/",
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
 
     build:
-        context: .
-        dockerfile: src/skyglass_backend/Dockerfile
+      context: .
+      dockerfile: src/skyglass_backend/Dockerfile
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-public
@@ -77,8 +82,22 @@ services:
       # Enable redirection for HTTP and HTTPS
       - traefik.http.routers.skyglass-backend-http.middlewares=https-redirect
 
+  scheduler:
+    image: "skyglass_backend:latest"
+    restart: always
+    networks:
+      - default
+    depends_on:
+      db:
+        condition: service_healthy
+      prestart:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    command: fastapi run --workers 1 --port 8001 /app/src/skyglass_backend/skyglass_backend/scheduler_worker.py
+
   skyglass_frontend:
-    image: 'skyglass_frontend:latest'
+    image: "skyglass_frontend:latest"
     restart: always
     networks:
       - traefik-public

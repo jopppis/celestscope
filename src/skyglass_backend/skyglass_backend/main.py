@@ -21,7 +21,6 @@ from skyglass_backend.core.limiter import limiter
 from skyglass_backend.core.logging import configure_logging
 from skyglass_backend.middleware.timing import TimingMiddleware
 from skyglass_backend.middleware.user_context import UserContextMiddleware
-from skyglass_backend.services.scheduler import SchedulerService
 from skyglass_backend.services.stac_client import STACClient
 
 configure_logging()
@@ -32,8 +31,6 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Manage application lifespan events."""
     logger.info("Starting application")
-    app.state.scheduler = SchedulerService()
-    app.state.scheduler.start()
     app.state.stac_client = STACClient(
         api_url=PLANETARY_COMPUTER_STAC_API_URL,
         collection_id=PLANETARY_COMPUTER_S2_COLLECTION,
@@ -42,9 +39,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     yield
 
     logger.info("Shutting down application")
-    if app.state.scheduler:
-        app.state.scheduler.shutdown()
-    app.state.scheduler = None
     app.state.stac_client = None
 
 
@@ -53,22 +47,22 @@ def custom_generate_unique_id(route: APIRoute) -> str:
     return f"{route.tags[0]}-{route.name}"
 
 
-skyglass_backend = FastAPI(
+app = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     generate_unique_id_function=custom_generate_unique_id,
     lifespan=lifespan,
 )
 
-skyglass_backend.state.limiter = limiter
+app.state.limiter = limiter
 
 
-@skyglass_backend.exception_handler(RateLimitExceeded)
+@app.exception_handler(RateLimitExceeded)
 def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded) -> Response:
     """Add rate limit handler.
 
     Slowapi docs recommend doing this:
-    skyglass_backend.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     but that raises mypy error so use this alternative way to circumvent the
     mypy issue.
     """
@@ -77,7 +71,7 @@ def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded) -> Res
 
 # Set all CORS enabled origins
 if settings.all_cors_origins:
-    skyglass_backend.add_middleware(
+    app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.all_cors_origins,
         allow_credentials=True,
@@ -85,13 +79,13 @@ if settings.all_cors_origins:
         allow_headers=["*"],
     )
 
-skyglass_backend.add_middleware(
+app.add_middleware(
     GZipMiddleware,
     minimum_size=1000,
     compresslevel=6,
 )
 
-skyglass_backend.add_middleware(UserContextMiddleware)
-skyglass_backend.add_middleware(TimingMiddleware)
+app.add_middleware(UserContextMiddleware)
+app.add_middleware(TimingMiddleware)
 
-skyglass_backend.include_router(api_router, prefix=settings.API_V1_STR)
+app.include_router(api_router, prefix=settings.API_V1_STR)

@@ -15,8 +15,6 @@ from skyglass_backend.core.config import settings
 from skyglass_backend.db import get_engine
 from skyglass_backend.models.token import TokenPayload
 from skyglass_backend.models.user import User
-from skyglass_backend.services.monitoring_job import MonitoringJobService
-from skyglass_backend.services.scheduler import SchedulerService
 from skyglass_backend.services.stac_client import STACClient
 
 reusable_oauth2 = OAuth2PasswordBearer(
@@ -32,27 +30,6 @@ def get_db() -> Generator[Session]:
 
 SessionDep = Annotated[Session, Depends(get_db)]
 TokenDep = Annotated[str, Depends(reusable_oauth2)]
-
-
-def get_scheduler_service(request: Request) -> SchedulerService | None:
-    """Get the scheduler service from app state."""
-    return getattr(request.app.state, "scheduler", None)
-
-
-SchedulerDep = Annotated[SchedulerService | None, Depends(get_scheduler_service)]
-
-
-def get_monitoring_job_service(request: Request) -> MonitoringJobService | None:
-    """Get the monitoring job service from app state."""
-    scheduler: SchedulerService | None = getattr(request.app.state, "scheduler", None)
-    if scheduler is None:
-        return None
-    return scheduler.monitoring_job_service
-
-
-MonitoringJobDep = Annotated[
-    MonitoringJobService | None, Depends(get_monitoring_job_service)
-]
 
 
 def get_stac_client(request: Request) -> STACClient | None:

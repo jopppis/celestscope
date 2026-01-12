@@ -13,7 +13,7 @@ from sqlmodel import Session
 
 from skyglass_backend.core.config import settings
 from skyglass_backend.db import get_engine, init
-from skyglass_backend.main import skyglass_backend
+from skyglass_backend.main import app
 from skyglass_backend.models import (
     Image,
     Interpretation,
@@ -120,7 +120,7 @@ def db_session(_database_setup: None) -> Generator[Session]:
 
 @pytest.fixture(scope="module")
 def client(_database_setup: None) -> Generator[TestClient]:
-    with TestClient(skyglass_backend) as c:
+    with TestClient(app) as c:
         yield c
 
 

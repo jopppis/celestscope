@@ -1,0 +1,171 @@
+"""Standalone scheduler worker process.
+
+This module runs the background job scheduler in a dedicated process,
+separate from the web API workers. It exposes an internal HTTP API
+for the main backend to query and control scheduled jobs.
+"""
+
+import logging
+import uuid
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from datetime import datetime
+
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from sqlmodel import Session
+
+from skyglass_backend.core.logging import configure_logging, set_user_id
+from skyglass_backend.db.engine import get_engine
+from skyglass_backend.models import Monitoring
+from skyglass_backend.models.admin import SchedulerJob, SchedulerJobsPublic
+from skyglass_backend.models.base import Message
+from skyglass_backend.models.health import SchedulerHealthResponse
+from skyglass_backend.services.scheduler import SchedulerService
+
+configure_logging()
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    """Manage scheduler worker lifespan."""
+    logger.info("Starting scheduler worker")
+    app.state.scheduler = SchedulerService()
+    app.state.scheduler.start()
+
+    yield
+
+    logger.info("Shutting down scheduler worker")
+    if hasattr(app.state, "scheduler") and app.state.scheduler:
+        app.state.scheduler.shutdown()
+    app.state.scheduler = None
+
+
+app = FastAPI(
+    title="Skyglass Scheduler Worker",
+    lifespan=lifespan,
+)
+
+
+@app.get("/health")
+def health(request: Request) -> SchedulerHealthResponse:
+    """Health check endpoint for the scheduler worker."""
+    scheduler = getattr(request.app.state, "scheduler", None)
+    if scheduler is None:
+        raise HTTPException(status_code=503, detail="Scheduler not initialized")
+
+    running = scheduler.scheduler.running
+    jobs_count = len(scheduler.scheduler.get_jobs())
+
+    return SchedulerHealthResponse(
+        status="healthy" if running else "unhealthy",
+        running=running,
+        jobs_count=jobs_count,
+    )
+
+
+@app.get("/jobs")
+def list_jobs(request: Request) -> SchedulerJobsPublic:
+    """List all scheduled jobs."""
+    scheduler = getattr(request.app.state, "scheduler", None)
+    if scheduler is None:
+        raise HTTPException(status_code=503, detail="Scheduler not initialized")
+
+    jobs = []
+    for job in scheduler.scheduler.get_jobs():
+        next_run_time = job.next_run_time
+        jobs.append(
+            SchedulerJob(
+                id=job.id,
+                name=job.name,
+                next_run_time=next_run_time.isoformat() if next_run_time else None,
+                trigger=str(job.trigger),
+            )
+        )
+    return SchedulerJobsPublic(data=jobs, count=len(jobs))
+
+
+@app.post("/jobs/{job_id}/run")
+def run_job(job_id: str, request: Request) -> Message:
+    """Manually trigger a job to run now."""
+    scheduler = getattr(request.app.state, "scheduler", None)
+    if scheduler is None:
+        raise HTTPException(status_code=503, detail="Scheduler not initialized")
+
+    job = scheduler.scheduler.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+
+    job.modify(next_run_time=datetime.now())
+    return Message(message=f"Job '{job_id}' triggered successfully")
+
+
+@app.patch("/jobs/{job_id}/pause")
+def pause_job(job_id: str, request: Request) -> Message:
+    """Pause a scheduled job."""
+    scheduler = getattr(request.app.state, "scheduler", None)
+    if scheduler is None:
+        raise HTTPException(status_code=503, detail="Scheduler not initialized")
+
+    job = scheduler.scheduler.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+
+    job.pause()
+    return Message(message=f"Job '{job_id}' paused successfully")
+
+
+@app.patch("/jobs/{job_id}/resume")
+def resume_job(job_id: str, request: Request) -> Message:
+    """Resume a paused scheduled job."""
+    scheduler = getattr(request.app.state, "scheduler", None)
+    if scheduler is None:
+        raise HTTPException(status_code=503, detail="Scheduler not initialized")
+
+    job = scheduler.scheduler.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+
+    job.resume()
+    return Message(message=f"Job '{job_id}' resumed successfully")
+
+
+@app.post("/trigger/monitoring/{monitoring_id}")
+def trigger_monitoring(
+    monitoring_id: uuid.UUID, request: Request, background_tasks: BackgroundTasks
+) -> Message:
+    """Trigger processing of a single monitoring."""
+    scheduler = getattr(request.app.state, "scheduler", None)
+    if scheduler is None:
+        raise HTTPException(status_code=503, detail="Scheduler not initialized")
+
+    background_tasks.add_task(
+        _run_single_monitoring,
+        scheduler_service=scheduler,
+        monitoring_id=monitoring_id,
+    )
+
+    return Message(message=f"Processing monitoring '{monitoring_id}' triggered")
+
+
+def _run_single_monitoring(
+    scheduler_service: SchedulerService, monitoring_id: uuid.UUID
+) -> None:
+    """Run a single monitoring in the background."""
+    try:
+        with Session(get_engine()) as session:
+            monitoring = session.get(Monitoring, monitoring_id)
+            if not monitoring:
+                logger.error(f"Monitoring '{monitoring_id}' not found")
+                return
+
+            set_user_id(str(monitoring.user_id))
+            logger.info(f"Triggering immediate process for monitoring {monitoring_id}")
+            scheduler_service.monitoring_job_service.process_monitoring(
+                session, monitoring
+            )
+            session.commit()
+    except Exception:
+        logger.exception(f"Error processing monitoring '{monitoring_id}'")
+    finally:
+        set_user_id(None)

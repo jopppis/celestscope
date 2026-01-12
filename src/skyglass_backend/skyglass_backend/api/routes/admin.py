@@ -3,14 +3,15 @@
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import func, select
 
 from skyglass_backend.api.deps import (
-    SchedulerDep,
     SessionDep,
     get_current_active_superuser,
 )
+from skyglass_backend.core.config import settings
 from skyglass_backend.models import (
     Image,
     Interpretation,
@@ -230,76 +231,87 @@ def get_system_stats(
 
 
 @router.get("/scheduler/jobs")
-def list_scheduler_jobs(scheduler: SchedulerDep) -> SchedulerJobsPublic:
+async def list_scheduler_jobs() -> SchedulerJobsPublic:
     """List all scheduled jobs (admin only)."""
-    if not scheduler:
-        raise HTTPException(status_code=503, detail="Scheduler service not available")
-
-    jobs = []
-    for job in scheduler.scheduler.get_jobs():
-        next_run_time = job.next_run_time
-        jobs.append(
-            SchedulerJob(
-                id=job.id,
-                name=job.name,
-                next_run_time=next_run_time.isoformat() if next_run_time else None,
-                trigger=str(job.trigger),
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{settings.SCHEDULER_URL}/jobs",
+                timeout=5.0,
             )
-        )
-    return SchedulerJobsPublic(data=jobs, count=len(jobs))
+            response.raise_for_status()
+            data = response.json()
+            return SchedulerJobsPublic(
+                data=[SchedulerJob(**job) for job in data["data"]],
+                count=data["count"],
+            )
+    except httpx.RequestError as e:
+        raise HTTPException(
+            status_code=503, detail=f"Scheduler service not available: {e}"
+        ) from e
 
 
 @router.post("/scheduler/jobs/{job_id}/run")
-def run_scheduler_job(
+async def run_scheduler_job(
     job_id: str,
-    session: SessionDep,
-    scheduler: SchedulerDep,
 ) -> Message:
     """Manually run a specific scheduled job (admin only)."""
-    if not scheduler:
-        raise HTTPException(status_code=503, detail="Scheduler service not available")
-
-    job = scheduler.scheduler.get_job(job_id)
-    if not job:
-        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
-
-    job.modify(next_run_time=datetime.now())
-
-    return Message(message=f"Job '{job_id}' executed successfully")
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{settings.SCHEDULER_URL}/jobs/{job_id}/run",
+                timeout=10.0,
+            )
+            if response.status_code == status.HTTP_404_NOT_FOUND:
+                raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+            response.raise_for_status()
+            return Message(**response.json())
+    except httpx.RequestError as e:
+        raise HTTPException(
+            status_code=503, detail=f"Scheduler service not available: {e}"
+        ) from e
 
 
 @router.patch("/scheduler/jobs/{job_id}/pause")
-def pause_scheduler_job(
+async def pause_scheduler_job(
     job_id: str,
-    scheduler: SchedulerDep,
 ) -> Message:
     """Pause a scheduled job (admin only)."""
-    if not scheduler:
-        raise HTTPException(status_code=503, detail="Scheduler service not available")
-
-    job = scheduler.scheduler.get_job(job_id)
-    if not job:
-        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
-
-    job.pause()
-    return Message(message=f"Job '{job_id}' paused successfully")
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.patch(
+                f"{settings.SCHEDULER_URL}/jobs/{job_id}/pause",
+                timeout=5.0,
+            )
+            if response.status_code == status.HTTP_404_NOT_FOUND:
+                raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+            response.raise_for_status()
+            return Message(**response.json())
+    except httpx.RequestError as e:
+        raise HTTPException(
+            status_code=503, detail=f"Scheduler service not available: {e}"
+        ) from e
 
 
 @router.patch("/scheduler/jobs/{job_id}/resume")
-def resume_scheduler_job(
+async def resume_scheduler_job(
     job_id: str,
-    scheduler: SchedulerDep,
 ) -> Message:
     """Resume a paused scheduled job (admin only)."""
-    if not scheduler:
-        raise HTTPException(status_code=503, detail="Scheduler service not available")
-
-    job = scheduler.scheduler.get_job(job_id)
-    if not job:
-        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
-
-    job.resume()
-    return Message(message=f"Job '{job_id}' resumed successfully")
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.patch(
+                f"{settings.SCHEDULER_URL}/jobs/{job_id}/resume",
+                timeout=5.0,
+            )
+            if response.status_code == status.HTTP_404_NOT_FOUND:
+                raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+            response.raise_for_status()
+            return Message(**response.json())
+    except httpx.RequestError as e:
+        raise HTTPException(
+            status_code=503, detail=f"Scheduler service not available: {e}"
+        ) from e
 
 
 @router.post("/scenes/{scene_id}/reprocess")

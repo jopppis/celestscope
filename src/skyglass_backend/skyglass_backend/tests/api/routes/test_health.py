@@ -22,14 +22,24 @@ def test_health_check_all_healthy(client: TestClient) -> None:
         mock_s3.head_bucket.return_value = {}
         mock_boto_client.return_value = mock_s3
 
-        r = client.get(f"{settings.API_V1_STR}/health/")
-        assert r.status_code == 200
+        with patch(
+            "skyglass_backend.api.routes.health.httpx.AsyncClient"
+        ) as mock_client:
+            mock_instance = mock_client.return_value.__aenter__.return_value
+            mock_instance.get.return_value = MagicMock(
+                status_code=200,
+                json=lambda: {"status": "healthy", "running": True, "jobs_count": 4},
+            )
+            mock_instance.get.return_value.raise_for_status = MagicMock()
 
-        data = r.json()
-        assert data["status"] == "healthy"
-        assert data["database"] == "healthy"
-        assert data["storage"] == "healthy"
-        assert data["scheduler"] == "healthy"
+            r = client.get(f"{settings.API_V1_STR}/health/")
+            assert r.status_code == 200
+
+            data = r.json()
+            assert data["status"] == "healthy"
+            assert data["database"] == "healthy"
+            assert data["storage"] == "healthy"
+            assert data["scheduler"] == "healthy"
 
 
 def test_health_check_db_healthy(client: TestClient) -> None:
@@ -102,22 +112,30 @@ def test_health_check_storage_no_credentials(client: TestClient) -> None:
 
 def test_health_check_scheduler_healthy(client: TestClient) -> None:
     """Test scheduler health check when scheduler is running."""
-    r = client.get(f"{settings.API_V1_STR}/health/scheduler")
-    assert r.status_code == 200
+    with patch("skyglass_backend.api.routes.health.httpx.AsyncClient") as mock_client:
+        mock_instance = mock_client.return_value.__aenter__.return_value
+        mock_instance.get.return_value = MagicMock(
+            status_code=200,
+            json=lambda: {"status": "healthy", "running": True, "jobs_count": 4},
+        )
+        mock_instance.get.return_value.raise_for_status = MagicMock()
 
-    data = r.json()
-    assert data["status"] == "healthy"
-    assert data["running"] == True
-    assert isinstance(data["jobs_count"], int)
-    assert data["jobs_count"] >= 0
+        r = client.get(f"{settings.API_V1_STR}/health/scheduler")
+        assert r.status_code == 200
+
+        data = r.json()
+        assert data["status"] == "healthy"
+        assert data["running"] == True
+        assert isinstance(data["jobs_count"], int)
+        assert data["jobs_count"] >= 0
 
 
 def test_health_check_scheduler_unhealthy(client: TestClient) -> None:
     """Test scheduler health check when scheduler is not available."""
-    with patch(
-        "skyglass_backend.api.routes.health._check_scheduler",
-        side_effect=Exception("Scheduler not available"),
-    ):
+    with patch("skyglass_backend.api.routes.health.httpx.AsyncClient") as mock_client:
+        mock_instance = mock_client.return_value.__aenter__.return_value
+        mock_instance.get.side_effect = Exception("Scheduler not available")
+
         r = client.get(f"{settings.API_V1_STR}/health/scheduler")
         assert r.status_code == 503
         assert "Scheduler unhealthy" in r.json()["detail"]
@@ -146,14 +164,14 @@ def test_health_check_degraded_when_scheduler_down(client: TestClient) -> None:
             "skyglass_backend.core.config.settings.STORAGE_S3_SECRET_KEY", "test_secret"
         ),
         patch("skyglass_backend.api.routes.health.boto3.client") as mock_boto_client,
-        patch(
-            "skyglass_backend.api.routes.health._check_scheduler",
-            side_effect=Exception("Scheduler down"),
-        ),
+        patch("skyglass_backend.api.routes.health.httpx.AsyncClient") as mock_client,
     ):
         mock_s3 = MagicMock()
         mock_s3.head_bucket.return_value = {}
         mock_boto_client.return_value = mock_s3
+
+        mock_instance = mock_client.return_value.__aenter__.return_value
+        mock_instance.get.side_effect = Exception("Scheduler down")
 
         r = client.get(f"{settings.API_V1_STR}/health/")
         assert r.status_code == 200

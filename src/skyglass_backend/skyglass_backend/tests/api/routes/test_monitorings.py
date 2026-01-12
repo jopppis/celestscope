@@ -2,10 +2,9 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
-from sqlalchemy import inspect
 from sqlmodel import Session, func, select
 
 from skyglass_backend.core.config import settings
@@ -63,34 +62,32 @@ def test_create_monitoring_triggers_processing(
     user = db_session.exec(user_query).first()
     assert user
 
-    mock_scheduler = MagicMock()
-    client.app.state.scheduler = mock_scheduler
+    with patch("skyglass_backend.api.routes.monitorings.httpx.Client") as mock_client:
+        mock_instance = mock_client.return_value.__enter__.return_value
+        mock_instance.post.return_value = MagicMock(status_code=200)
+        mock_instance.post.return_value.raise_for_status = MagicMock()
 
-    data = {
-        "user_id": str(user.id),
-        "name": "Test Monitoring",
-        "description": "Test description",
-        "monitoring_type": MonitoringType.NATURAL_LANGUAGE.value,
-        "monitoring_definition": "Check if there is snow on the ground, more than a dusting",
-        "active": True,
-    }
-    r = client.post(
-        f"{settings.API_V1_STR}/monitorings/",
-        headers=normal_user_token_headers,
-        json=data,
-    )
-    assert r.status_code == 200
-    created_monitoring = r.json()
-    monitoring_id = uuid.UUID(created_monitoring["id"])
+        data = {
+            "user_id": str(user.id),
+            "name": "Test Triggering Monitoring",
+            "monitoring_type": MonitoringType.NATURAL_LANGUAGE.value,
+            "monitoring_definition": "Check if there is snow on the ground, more than a dusting",
+            "active": True,
+        }
+        r = client.post(
+            f"{settings.API_V1_STR}/monitorings/",
+            headers=normal_user_token_headers,
+            json=data,
+        )
+        assert r.status_code == 200
+        new_mon = r.json()
+        new_id = new_mon["id"]
 
-    mock_scheduler.monitoring_job_service.process_monitoring.assert_called_once()
-    call_args = mock_scheduler.monitoring_job_service.process_monitoring.call_args
-    assert call_args is not None
-    _, monitoring_arg = call_args[0]
-    assert isinstance(monitoring_arg, Monitoring)
-    identity = inspect(monitoring_arg).identity
-    assert identity is not None
-    assert identity[0] == monitoring_id
+        mock_instance.post.assert_called_once()
+        assert (
+            mock_instance.post.call_args[0][0]
+            == f"{settings.SCHEDULER_URL}/trigger/monitoring/{new_id}"
+        )
 
 
 def test_create_inactive_monitoring_does_not_trigger_processing(
@@ -101,25 +98,23 @@ def test_create_inactive_monitoring_does_not_trigger_processing(
     user = db_session.exec(user_query).first()
     assert user
 
-    mock_scheduler = MagicMock()
-    client.app.state.scheduler = mock_scheduler
-
     data = {
         "user_id": str(user.id),
-        "name": "Test Monitoring",
-        "description": "Test description",
+        "name": "Test Inactive Monitoring",
         "monitoring_type": MonitoringType.NATURAL_LANGUAGE.value,
         "monitoring_definition": "Check if there is snow on the ground, more than a dusting",
         "active": False,
     }
-    r = client.post(
-        f"{settings.API_V1_STR}/monitorings/",
-        headers=normal_user_token_headers,
-        json=data,
-    )
-    assert r.status_code == 200
+    with patch("skyglass_backend.api.routes.monitorings.httpx.Client") as mock_client:
+        mock_instance = mock_client.return_value.__enter__.return_value
+        r = client.post(
+            f"{settings.API_V1_STR}/monitorings/",
+            headers=normal_user_token_headers,
+            json=data,
+        )
+        assert r.status_code == 200
 
-    mock_scheduler.monitoring_job_service.process_monitoring.assert_not_called()
+        mock_instance.post.assert_not_called()
 
 
 def test_create_monitoring_for_another_user_forbidden(
