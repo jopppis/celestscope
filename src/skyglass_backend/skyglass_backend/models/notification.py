@@ -8,7 +8,7 @@ from sqlalchemy import Column, DateTime, Index
 from sqlmodel import Field, Relationship, SQLModel
 
 from skyglass_backend.models.interpretation import InterpretationPublic
-from skyglass_backend.models.scene import ScenePublic
+from skyglass_backend.models.scene import ScenePublicWithRelations
 from skyglass_backend.utils.email import DeliveryStatus
 
 if TYPE_CHECKING:
@@ -111,7 +111,7 @@ class NotificationPublicWithRelations(NotificationPublic):
     """Notification public API response model with related data."""
 
     interpretation: InterpretationPublic | None = None
-    scene: ScenePublic | None = None
+    scene: ScenePublicWithRelations | None = None
 
 
 class NotificationsPublic(SQLModel):

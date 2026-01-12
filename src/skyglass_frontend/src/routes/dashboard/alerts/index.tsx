@@ -21,7 +21,7 @@ import { FiChevronDown, FiChevronUp, FiImage, FiSearch } from "react-icons/fi"
 import { z } from "zod"
 
 import type {
-  NotificationPublicWithRelations,
+  NotificationPublicWithRelations_Output,
   ScenePublicWithRelations_Output,
 } from "@/client"
 import {
@@ -54,6 +54,7 @@ const alertsSearchSchema = z.object({
   satellite: z.string().optional(),
   monitoring: z.string().optional(),
   readStatus: z.enum(["all", "unread", "read"]).optional(),
+  notificationType: z.enum(["all", "alert", "image"]).optional(),
   sortBy: z
     .enum([
       "acquisition_time",
@@ -83,6 +84,7 @@ function Alerts() {
   const satelliteFilter = search.satellite ?? "all"
   const monitoringFilter = search.monitoring ?? "all"
   const readStatusFilter = search.readStatus ?? "all"
+  const notificationTypeFilter = search.notificationType ?? "all"
   const sortBy = search.sortBy ?? "created"
   const sortOrder = search.sortOrder ?? "desc"
   const page = search.page
@@ -186,7 +188,7 @@ function Alerts() {
 
   // Create a map of scene_id -> notification for image-only notifications
   const imageNotificationBySceneMap = useMemo(() => {
-    const map = new Map<string, NotificationPublicWithRelations>()
+    const map = new Map<string, NotificationPublicWithRelations_Output>()
     notifications.forEach((notification) => {
       if (!notification.interpretation_id && notification.scene_id) {
         map.set(notification.scene_id, notification)
@@ -279,6 +281,14 @@ function Alerts() {
       })
     }
 
+    // Filter by notification type
+    if (notificationTypeFilter !== "all") {
+      filtered = filtered.filter((scene) => {
+        const isAiAlert = scene.interpretation?.alert_triggered === true
+        return notificationTypeFilter === "alert" ? isAiAlert : !isAiAlert
+      })
+    }
+
     // Sort
     const sorted = [...filtered].sort((a, b) => {
       if (sortBy === "acquisition_time") {
@@ -328,6 +338,7 @@ function Alerts() {
     monitoringFilter,
     satelliteFilter,
     readStatusFilter,
+    notificationTypeFilter,
     sortBy,
     sortOrder,
     monitoringNameMap,
@@ -605,9 +616,32 @@ function Alerts() {
               fontSize: "0.875rem",
             }}
           >
-            <option value="all">All Alerts</option>
+            <option value="all">All Status</option>
             <option value="unread">Unread</option>
             <option value="read">Read</option>
+          </select>
+          <select
+            aria-label="Filter by notification type"
+            value={notificationTypeFilter}
+            onChange={(e) =>
+              updateFilters({
+                notificationType:
+                  e.target.value !== "all"
+                    ? (e.target.value as "alert" | "image")
+                    : undefined,
+              })
+            }
+            style={{
+              maxWidth: "180px",
+              padding: "0.5rem",
+              borderRadius: "0.375rem",
+              borderWidth: "1px",
+              fontSize: "0.875rem",
+            }}
+          >
+            <option value="all">All Types</option>
+            <option value="alert">AI Alerts</option>
+            <option value="image">New Images</option>
           </select>
         </HStack>
 
@@ -618,9 +652,10 @@ function Alerts() {
                 <FiSearch />
               </EmptyState.Indicator>
               <VStack textAlign="center">
-                <EmptyState.Title>No alerts found</EmptyState.Title>
+                <EmptyState.Title>No notifications found</EmptyState.Title>
                 <EmptyState.Description>
-                  You don't have any alerts yet. Alerts are triggered when
+                  You don't have any notifications yet. Notifications are
+                  created when new satellite images arrive or when AI
                   interpretations detect events in your monitoring areas.
                 </EmptyState.Description>
               </VStack>

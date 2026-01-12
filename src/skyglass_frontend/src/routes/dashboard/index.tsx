@@ -30,6 +30,7 @@ import {
 import type {
   InterpretationPublic,
   MonitoringSummary,
+  NotificationPublicWithRelations_Output,
   ScenePublic,
   UserStats,
 } from "@/client"
@@ -83,15 +84,23 @@ function Dashboard() {
     refetchInterval: 10 * 60 * 1000,
   })
 
-  const { data: notificationsData } = useQuery({
-    queryKey: ["notifications", "all", "with-relations"],
-    queryFn: () =>
-      NotificationsService.readAllNotificationsForUser({
-        skip: 0,
-        limit: 10000,
-        includeRelations: true,
-      }),
-  })
+  const { data: notificationsData, isLoading: notificationsLoading } = useQuery(
+    {
+      queryKey: ["notifications", "all", "with-relations"],
+      queryFn: () =>
+        NotificationsService.readAllNotificationsForUser({
+          skip: 0,
+          limit: 10000,
+          includeRelations: true,
+        }),
+    }
+  )
+
+  // Get image-only notifications (no interpretation_id) that are unread
+  const unreadImageNotifications = (notificationsData?.data ?? []).filter(
+    (n: NotificationPublicWithRelations_Output) =>
+      !n.interpretation_id && n.read_at === null
+  )
 
   return (
     <Box minH="100vh" position="relative" pb={8} layerStyle="bg.radial-accent">
@@ -187,23 +196,21 @@ function Dashboard() {
                   color="alert"
                   aria-label="Alerts indicator"
                 />
-                {statsLoading || alertsLoading ? (
+                {statsLoading || alertsLoading || notificationsLoading ? (
                   <Skeleton height="20px" width="40px" />
                 ) : (
                   <>
                     <Text fontSize="xl" fontWeight="700">
                       {(() => {
-                        const unreadCount = (recentAlerts?.data ?? []).filter(
-                          (alert: InterpretationPublic) => {
-                            const notification = notificationsData?.data?.find(
-                              (n) => n.interpretation_id === alert.id
-                            )
-                            return (
-                              !notification || notification.read_at === null
-                            )
-                          }
-                        ).length
-                        return unreadCount
+                        const unreadAiAlerts = (
+                          recentAlerts?.data ?? []
+                        ).filter((alert: InterpretationPublic) => {
+                          const notification = notificationsData?.data?.find(
+                            (n) => n.interpretation_id === alert.id
+                          )
+                          return !notification || notification.read_at === null
+                        }).length
+                        return unreadAiAlerts + unreadImageNotifications.length
                       })()}
                       <Text
                         as="span"
@@ -211,11 +218,13 @@ function Dashboard() {
                         color="fg.subdued"
                         fontWeight="400"
                       >
-                        /{stats?.total_alerts ?? 0}
+                        /
+                        {(stats?.total_alerts ?? 0) +
+                          unreadImageNotifications.length}
                       </Text>
                     </Text>
                     <Text fontSize="sm" color="fg.subtle">
-                      Unread Alerts
+                      Unread Notifications
                     </Text>
                   </>
                 )}
@@ -279,10 +288,10 @@ function Dashboard() {
             </Flex>
 
             <VStack gap={3} align="stretch">
-              {alertsLoading
+              {alertsLoading || notificationsLoading
                 ? [1, 2, 3].map((i) => <Skeleton key={i} height="90px" />)
                 : (() => {
-                    const unreadAlerts = (recentAlerts?.data ?? []).filter(
+                    const unreadAiAlerts = (recentAlerts?.data ?? []).filter(
                       (alert: InterpretationPublic) => {
                         const notification = notificationsData?.data?.find(
                           (n) => n.interpretation_id === alert.id
@@ -291,27 +300,48 @@ function Dashboard() {
                       }
                     )
 
-                    return unreadAlerts.length > 0 ? (
-                      unreadAlerts.map((alert: InterpretationPublic) => {
-                        const notification = notificationsData?.data?.find(
-                          (n) => n.interpretation_id === alert.id
-                        )
-                        return (
-                          <AlertPanel
-                            key={alert.id}
-                            alert={alert}
-                            notificationId={notification?.id}
-                            isRead={notification?.read_at !== null}
-                            queryClient={queryClient}
-                            showSuccessToast={showSuccessToast}
-                            showErrorToast={showErrorToast}
-                          />
-                        )
-                      })
+                    const hasUnread =
+                      unreadAiAlerts.length > 0 ||
+                      unreadImageNotifications.length > 0
+
+                    return hasUnread ? (
+                      <>
+                        {unreadAiAlerts.map((alert: InterpretationPublic) => {
+                          const notification = notificationsData?.data?.find(
+                            (n) => n.interpretation_id === alert.id
+                          )
+                          return (
+                            <AlertPanel
+                              key={alert.id}
+                              alert={alert}
+                              notificationId={notification?.id}
+                              isRead={notification?.read_at !== null}
+                              queryClient={queryClient}
+                              showSuccessToast={showSuccessToast}
+                              showErrorToast={showErrorToast}
+                            />
+                          )
+                        })}
+                        {unreadImageNotifications
+                          .slice(0, 5)
+                          .map(
+                            (
+                              notification: NotificationPublicWithRelations_Output
+                            ) => (
+                              <ImageNotificationPanel
+                                key={notification.id}
+                                notification={notification}
+                                queryClient={queryClient}
+                                showSuccessToast={showSuccessToast}
+                                showErrorToast={showErrorToast}
+                              />
+                            )
+                          )}
+                      </>
                     ) : (
                       <EmptyPanel
                         icon={FiAlertTriangle}
-                        message="No unread alerts"
+                        message="No unread notifications"
                         description="All clear in monitored areas"
                       />
                     )
@@ -548,6 +578,128 @@ function AlertPanel({
       </Flex>
       <Text fontSize="sm" color="fg" mb={2} lineClamp={2}>
         {alert.interpretation_text}
+      </Text>
+      <Text fontSize="xs" color={{ _light: "fg.muted", _dark: "fg.subtle" }}>
+        {formattedDate}
+      </Text>
+    </Box>
+  )
+}
+
+function ImageNotificationPanel({
+  notification,
+  queryClient,
+  showSuccessToast,
+  showErrorToast,
+}: {
+  notification: NotificationPublicWithRelations_Output
+  queryClient: ReturnType<typeof useQueryClient>
+  showSuccessToast: (message: string) => void
+  showErrorToast: (message: string) => void
+}) {
+  const navigate = useNavigate()
+  const markAsReadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsRead({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Notification marked as read")
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark notification as read")
+    },
+  })
+
+  const markAsUnreadMutation = useMutation({
+    mutationFn: (notificationId: string) =>
+      NotificationsService.markNotificationAsUnread({ notificationId }),
+    onSuccess: () => {
+      showSuccessToast("Notification marked as unread")
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark notification as unread")
+    },
+  })
+
+  const formattedDate = new Date(notification.created_at).toLocaleDateString(
+    undefined,
+    {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }
+  )
+
+  const isRead = notification.read_at !== null
+
+  const handleMarkAsRead = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    markAsReadMutation.mutate(notification.id)
+  }
+
+  const handleMarkAsUnread = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    markAsUnreadMutation.mutate(notification.id)
+  }
+
+  const handleClick = () => {
+    pushToNavStack()
+    navigate({
+      to: "/dashboard/scenes/$id",
+      params: { id: notification.scene_id },
+    })
+  }
+
+  return (
+    <Box
+      position="relative"
+      layerStyle="card.interactive"
+      onClick={handleClick}
+      role="article"
+      aria-label="New image notification"
+    >
+      <Flex justify="space-between" align="flex-start" mb={2}>
+        <HStack gap={2}>
+          <Icon as={FiLayers} color="success.fg" aria-hidden="true" />
+          <Badge bg="success.bg" color="white" fontSize="xs" px={2}>
+            New Image
+          </Badge>
+        </HStack>
+        <HStack gap={2}>
+          {!isRead && (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={handleMarkAsRead}
+              disabled={markAsReadMutation.isPending}
+              fontSize="xs"
+              aria-label="Mark this notification as read"
+            >
+              Mark as read
+            </Button>
+          )}
+          {isRead && (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={handleMarkAsUnread}
+              disabled={markAsUnreadMutation.isPending}
+              fontSize="xs"
+              aria-label="Mark this notification as unread"
+            >
+              Mark as unread
+            </Button>
+          )}
+        </HStack>
+      </Flex>
+      <Text fontSize="sm" color="fg" mb={2}>
+        New satellite imagery available
+        {notification.scene?.acquisition_datetime &&
+          ` from ${new Date(notification.scene.acquisition_datetime).toLocaleDateString()}`}
       </Text>
       <Text fontSize="xs" color={{ _light: "fg.muted", _dark: "fg.subtle" }}>
         {formattedDate}

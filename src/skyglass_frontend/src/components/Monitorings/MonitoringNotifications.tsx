@@ -17,7 +17,7 @@ import { FiChevronDown, FiChevronUp, FiMail } from "react-icons/fi"
 import type {
   DeliveryStatus,
   MonitoringPublic,
-  NotificationPublicWithRelations,
+  NotificationPublicWithRelations_Output,
 } from "@/client"
 import { NotificationsService } from "@/client"
 import { TableContainer } from "@/components/ui/table-container"
@@ -88,7 +88,7 @@ const MonitoringNotifications = ({
   })
 
   const allNotifications = (notificationsData?.data ??
-    []) as NotificationPublicWithRelations[]
+    []) as NotificationPublicWithRelations_Output[]
 
   const filteredAndSortedNotifications = useMemo(() => {
     let filtered = allNotifications

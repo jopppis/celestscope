@@ -328,6 +328,7 @@ export type NotificationPublic = {
     failed_at: (string | null);
     failure_reason: (string | null);
     read_at: (string | null);
+    scheduled_send_at: (string | null);
     created_at: string;
     updated_at: string;
 };
@@ -335,7 +336,7 @@ export type NotificationPublic = {
 /**
  * Notification public API response model with related data.
  */
-export type NotificationPublicWithRelations = {
+export type NotificationPublicWithRelations_Input = {
     delivery_status?: DeliveryStatus;
     id: string;
     scene_id: string;
@@ -344,10 +345,30 @@ export type NotificationPublicWithRelations = {
     failed_at: (string | null);
     failure_reason: (string | null);
     read_at: (string | null);
+    scheduled_send_at: (string | null);
     created_at: string;
     updated_at: string;
     interpretation?: (InterpretationPublic | null);
-    scene?: (ScenePublic | null);
+    scene?: (ScenePublicWithRelations_Input | null);
+};
+
+/**
+ * Notification public API response model with related data.
+ */
+export type NotificationPublicWithRelations_Output = {
+    delivery_status?: DeliveryStatus;
+    id: string;
+    scene_id: string;
+    interpretation_id: (string | null);
+    sent_at: (string | null);
+    failed_at: (string | null);
+    failure_reason: (string | null);
+    read_at: (string | null);
+    scheduled_send_at: (string | null);
+    created_at: string;
+    updated_at: string;
+    interpretation?: (InterpretationPublic | null);
+    scene?: (ScenePublicWithRelations_Output | null);
 };
 
 /**
@@ -362,7 +383,7 @@ export type NotificationsPublic = {
  * Paginated notifications list response model with related data.
  */
 export type NotificationsPublicWithRelations_Input = {
-    data: Array<NotificationPublicWithRelations>;
+    data: Array<NotificationPublicWithRelations_Input>;
     count: number;
 };
 
@@ -370,7 +391,7 @@ export type NotificationsPublicWithRelations_Input = {
  * Paginated notifications list response model with related data.
  */
 export type NotificationsPublicWithRelations_Output = {
-    data: Array<NotificationPublicWithRelations>;
+    data: Array<NotificationPublicWithRelations_Output>;
     count: number;
 };
 
@@ -934,7 +955,7 @@ export type NotificationsReadNotificationData = {
     notificationId: string;
 };
 
-export type NotificationsReadNotificationResponse = ((NotificationPublic | NotificationPublicWithRelations));
+export type NotificationsReadNotificationResponse = ((NotificationPublic | NotificationPublicWithRelations_Output));
 
 export type NotificationsDeleteNotificationData = {
     notificationId: string;

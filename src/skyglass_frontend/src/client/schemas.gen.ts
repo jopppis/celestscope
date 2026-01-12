@@ -1237,6 +1237,18 @@ export const NotificationPublicSchema = {
             ],
             title: 'Read At'
         },
+        scheduled_send_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Scheduled Send At'
+        },
         created_at: {
             type: 'string',
             format: 'date-time',
@@ -1249,12 +1261,12 @@ export const NotificationPublicSchema = {
         }
     },
     type: 'object',
-    required: ['id', 'scene_id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'created_at', 'updated_at'],
+    required: ['id', 'scene_id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'scheduled_send_at', 'created_at', 'updated_at'],
     title: 'NotificationPublic',
     description: 'Notification public API response model.'
 } as const;
 
-export const NotificationPublicWithRelationsSchema = {
+export const NotificationPublicWithRelations_InputSchema = {
     properties: {
         delivery_status: {
             '$ref': '#/components/schemas/DeliveryStatus',
@@ -1329,6 +1341,18 @@ export const NotificationPublicWithRelationsSchema = {
             ],
             title: 'Read At'
         },
+        scheduled_send_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Scheduled Send At'
+        },
         created_at: {
             type: 'string',
             format: 'date-time',
@@ -1352,7 +1376,7 @@ export const NotificationPublicWithRelationsSchema = {
         scene: {
             anyOf: [
                 {
-                    '$ref': '#/components/schemas/ScenePublic'
+                    '$ref': '#/components/schemas/ScenePublicWithRelations-Input'
                 },
                 {
                     type: 'null'
@@ -1361,7 +1385,131 @@ export const NotificationPublicWithRelationsSchema = {
         }
     },
     type: 'object',
-    required: ['id', 'scene_id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'created_at', 'updated_at'],
+    required: ['id', 'scene_id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'scheduled_send_at', 'created_at', 'updated_at'],
+    title: 'NotificationPublicWithRelations',
+    description: 'Notification public API response model with related data.'
+} as const;
+
+export const NotificationPublicWithRelations_OutputSchema = {
+    properties: {
+        delivery_status: {
+            '$ref': '#/components/schemas/DeliveryStatus',
+            default: 'pending'
+        },
+        id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Id'
+        },
+        scene_id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Scene Id'
+        },
+        interpretation_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Interpretation Id'
+        },
+        sent_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Sent At'
+        },
+        failed_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Failed At'
+        },
+        failure_reason: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Failure Reason'
+        },
+        read_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Read At'
+        },
+        scheduled_send_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Scheduled Send At'
+        },
+        created_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Created At'
+        },
+        updated_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updated At'
+        },
+        interpretation: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/InterpretationPublic'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        scene: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/ScenePublicWithRelations-Output'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        }
+    },
+    type: 'object',
+    required: ['id', 'scene_id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'scheduled_send_at', 'created_at', 'updated_at'],
     title: 'NotificationPublicWithRelations',
     description: 'Notification public API response model with related data.'
 } as const;
@@ -1390,7 +1538,7 @@ export const NotificationsPublicWithRelations_InputSchema = {
     properties: {
         data: {
             items: {
-                '$ref': '#/components/schemas/NotificationPublicWithRelations'
+                '$ref': '#/components/schemas/NotificationPublicWithRelations-Input'
             },
             type: 'array',
             title: 'Data'
@@ -1410,7 +1558,7 @@ export const NotificationsPublicWithRelations_OutputSchema = {
     properties: {
         data: {
             items: {
-                '$ref': '#/components/schemas/NotificationPublicWithRelations'
+                '$ref': '#/components/schemas/NotificationPublicWithRelations-Output'
             },
             type: 'array',
             title: 'Data'
