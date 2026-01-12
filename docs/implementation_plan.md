@@ -362,7 +362,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 1. **Authentication Security**
    - [ ] Implement secure password hashing (bcrypt/argon2)
-   - [ ] Add password complexity validation (12+ chars, complexity requirements)
+   - [ ] Add password complexity validation
    - [ ] Implement account lockout after failed attempts
    - [ ] Document authentication flow
    - [ ] Add CAPTCHA for registration/login
