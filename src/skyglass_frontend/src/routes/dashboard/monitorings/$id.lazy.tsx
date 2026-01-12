@@ -6,6 +6,7 @@ import {
   Flex,
   Heading,
   HStack,
+  IconButton,
   Separator,
   Skeleton,
   Tabs,
@@ -18,15 +19,13 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   FiArrowLeft,
-  FiBell,
+  FiChevronLeft,
+  FiChevronRight,
   FiDownload,
-  FiFileText,
-  FiImage,
-  FiInfo,
   FiMap,
-  FiMapPin,
 } from "react-icons/fi"
 
 import {
@@ -86,6 +85,46 @@ function MonitoringDetail() {
         params: { id },
         search: (prev) => ({ ...prev, tab: details.value as typeof tab }),
         replace: true,
+      })
+    }
+  }
+
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+
+  const checkScroll = useCallback(() => {
+    if (scrollRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current
+      setCanScrollLeft(scrollLeft > 0)
+      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1)
+    }
+  }, [])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+
+    checkScroll()
+
+    const handleScroll = () => checkScroll()
+    el.addEventListener("scroll", handleScroll)
+
+    const observer = new ResizeObserver(() => checkScroll())
+    observer.observe(el)
+
+    return () => {
+      el.removeEventListener("scroll", handleScroll)
+      observer.disconnect()
+    }
+  }, [checkScroll])
+
+  const scroll = (direction: "left" | "right") => {
+    if (scrollRef.current) {
+      const scrollAmount = 200
+      scrollRef.current.scrollBy({
+        left: direction === "left" ? -scrollAmount : scrollAmount,
+        behavior: "smooth",
       })
     }
   }
@@ -330,50 +369,66 @@ function MonitoringDetail() {
       <Separator mb={6} />
 
       <Tabs.Root value={tab} onValueChange={handleTabChange} variant="enclosed">
-        <Tabs.List>
-          <Tabs.Trigger value="overview" fontSize={{ base: "xl", lg: "md" }}>
-            <FiInfo />
-            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
-              Overview
-            </Text>
-          </Tabs.Trigger>
-          <Tabs.Trigger value="aois" fontSize={{ base: "xl", lg: "md" }}>
-            <FiMapPin />
-            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
-              AOIs
-            </Text>
-          </Tabs.Trigger>
-          <Tabs.Trigger value="scenes" fontSize={{ base: "xl", lg: "md" }}>
-            <FiImage />
-            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
-              Scenes
-            </Text>
-          </Tabs.Trigger>
-          {monitoring.monitoring_type !== "image_only" && (
-            <Tabs.Trigger
-              value="interpretations"
-              fontSize={{ base: "xl", lg: "md" }}
-            >
-              <FiFileText />
-              <Text
-                display={{ base: "none", lg: "inline" }}
-                ml={1}
-                fontSize="sm"
-              >
-                Interpretations
-              </Text>
-            </Tabs.Trigger>
-          )}
-          <Tabs.Trigger
-            value="notifications"
-            fontSize={{ base: "xl", lg: "md" }}
+        <Flex align="center" position="relative" mb={2}>
+          <IconButton
+            aria-label="Scroll Left"
+            variant="ghost"
+            size="sm"
+            onClick={() => scroll("left")}
+            display={{
+              base: canScrollLeft ? "flex" : "none",
+              md: "none",
+            }}
           >
-            <FiBell />
-            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
-              Notifications
-            </Text>
-          </Tabs.Trigger>
-        </Tabs.List>
+            <FiChevronLeft />
+          </IconButton>
+          <Tabs.List
+            ref={scrollRef}
+            overflowX="auto"
+            whiteSpace="nowrap"
+            scrollbarWidth="none"
+            flex="1"
+            maxW="100%"
+            css={{
+              "&::-webkit-scrollbar": { display: "none" },
+              "-ms-overflow-style": "none",
+            }}
+          >
+            <Tabs.Trigger value="overview" fontSize="sm" flexShrink={0}>
+              <Text>Overview</Text>
+            </Tabs.Trigger>
+            <Tabs.Trigger value="aois" fontSize="sm" flexShrink={0}>
+              <Text>AOIs</Text>
+            </Tabs.Trigger>
+            <Tabs.Trigger value="scenes" fontSize="sm" flexShrink={0}>
+              <Text>Scenes</Text>
+            </Tabs.Trigger>
+            {monitoring.monitoring_type !== "image_only" && (
+              <Tabs.Trigger
+                value="interpretations"
+                fontSize="sm"
+                flexShrink={0}
+              >
+                <Text>Interpretations</Text>
+              </Tabs.Trigger>
+            )}
+            <Tabs.Trigger value="notifications" fontSize="sm" flexShrink={0}>
+              <Text>Notifications</Text>
+            </Tabs.Trigger>
+          </Tabs.List>
+          <IconButton
+            aria-label="Scroll Right"
+            variant="ghost"
+            size="sm"
+            onClick={() => scroll("right")}
+            display={{
+              base: canScrollRight ? "flex" : "none",
+              md: "none",
+            }}
+          >
+            <FiChevronRight />
+          </IconButton>
+        </Flex>
 
         <Tabs.Content value="overview">
           <Box p={4}>

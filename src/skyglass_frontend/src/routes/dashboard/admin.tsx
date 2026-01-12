@@ -1,6 +1,15 @@
-import { Box, Container, Heading, Tabs, Text } from "@chakra-ui/react"
+import {
+  Box,
+  Container,
+  Flex,
+  Heading,
+  IconButton,
+  Tabs,
+  Text,
+} from "@chakra-ui/react"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { FiActivity, FiClock, FiEye, FiImage, FiUsers } from "react-icons/fi"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi"
 import { z } from "zod"
 
 import AdminDashboard from "@/components/Admin/AdminDashboard"
@@ -52,6 +61,46 @@ function Admin() {
     }
   }
 
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+
+  const checkScroll = useCallback(() => {
+    if (scrollRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current
+      setCanScrollLeft(scrollLeft > 0)
+      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1)
+    }
+  }, [])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+
+    checkScroll()
+
+    const handleScroll = () => checkScroll()
+    el.addEventListener("scroll", handleScroll)
+
+    const observer = new ResizeObserver(() => checkScroll())
+    observer.observe(el)
+
+    return () => {
+      el.removeEventListener("scroll", handleScroll)
+      observer.disconnect()
+    }
+  }, [checkScroll])
+
+  const scroll = (direction: "left" | "right") => {
+    if (scrollRef.current) {
+      const scrollAmount = 200
+      scrollRef.current.scrollBy({
+        left: direction === "left" ? -scrollAmount : scrollAmount,
+        behavior: "smooth",
+      })
+    }
+  }
+
   return (
     <Container maxW="full">
       <Heading
@@ -64,38 +113,60 @@ function Admin() {
       </Heading>
 
       <Tabs.Root value={tab} onValueChange={handleTabChange} variant="enclosed">
-        <Tabs.List>
-          <Tabs.Trigger value="dashboard" fontSize={{ base: "xl", lg: "md" }}>
-            <FiActivity />
-            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
-              Dashboard
-            </Text>
-          </Tabs.Trigger>
-          <Tabs.Trigger value="users" fontSize={{ base: "xl", lg: "md" }}>
-            <FiUsers />
-            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
-              Users
-            </Text>
-          </Tabs.Trigger>
-          <Tabs.Trigger value="monitorings" fontSize={{ base: "xl", lg: "md" }}>
-            <FiEye />
-            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
-              Monitorings
-            </Text>
-          </Tabs.Trigger>
-          <Tabs.Trigger value="scenes" fontSize={{ base: "xl", lg: "md" }}>
-            <FiImage />
-            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
-              Scenes
-            </Text>
-          </Tabs.Trigger>
-          <Tabs.Trigger value="scheduler" fontSize={{ base: "xl", lg: "md" }}>
-            <FiClock />
-            <Text display={{ base: "none", lg: "inline" }} ml={1} fontSize="sm">
-              Scheduler
-            </Text>
-          </Tabs.Trigger>
-        </Tabs.List>
+        <Flex align="center" position="relative" mb={2}>
+          <IconButton
+            aria-label="Scroll Left"
+            variant="ghost"
+            size="sm"
+            onClick={() => scroll("left")}
+            display={{
+              base: canScrollLeft ? "flex" : "none",
+              md: "none",
+            }}
+          >
+            <FiChevronLeft />
+          </IconButton>
+          <Tabs.List
+            ref={scrollRef}
+            overflowX="auto"
+            whiteSpace="nowrap"
+            scrollbarWidth="none"
+            flex="1"
+            maxW="100%"
+            css={{
+              "&::-webkit-scrollbar": { display: "none" },
+              "-ms-overflow-style": "none",
+            }}
+          >
+            <Tabs.Trigger value="dashboard" fontSize="sm" flexShrink={0}>
+              <Text>Dashboard</Text>
+            </Tabs.Trigger>
+            <Tabs.Trigger value="users" fontSize="sm" flexShrink={0}>
+              <Text>Users</Text>
+            </Tabs.Trigger>
+            <Tabs.Trigger value="monitorings" fontSize="sm" flexShrink={0}>
+              <Text>Monitorings</Text>
+            </Tabs.Trigger>
+            <Tabs.Trigger value="scenes" fontSize="sm" flexShrink={0}>
+              <Text>Scenes</Text>
+            </Tabs.Trigger>
+            <Tabs.Trigger value="scheduler" fontSize="sm" flexShrink={0}>
+              <Text>Scheduler</Text>
+            </Tabs.Trigger>
+          </Tabs.List>
+          <IconButton
+            aria-label="Scroll Right"
+            variant="ghost"
+            size="sm"
+            onClick={() => scroll("right")}
+            display={{
+              base: canScrollRight ? "flex" : "none",
+              md: "none",
+            }}
+          >
+            <FiChevronRight />
+          </IconButton>
+        </Flex>
 
         <Tabs.Content value="dashboard">
           <Box p={4}>
