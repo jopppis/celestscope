@@ -76,7 +76,11 @@ class Scene(SQLModel, table=True):
     )
 
     # Relationships
-    images: list["Image"] = Relationship(back_populates="scenes", link_model=SceneImage)
+    images: list["Image"] = Relationship(
+        back_populates="scenes",
+        link_model=SceneImage,
+        sa_relationship_kwargs={"passive_deletes": True},
+    )
     monitoring_aoi: "MonitoringAOI" = Relationship(back_populates="scenes")
     interpretation: Optional["Interpretation"] = Relationship(
         back_populates="scene",

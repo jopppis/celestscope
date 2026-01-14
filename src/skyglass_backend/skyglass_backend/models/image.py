@@ -80,7 +80,11 @@ class Image(SQLModel, table=True):
     )
 
     # Relationships
-    scenes: list["Scene"] = Relationship(back_populates="images", link_model=SceneImage)
+    scenes: list["Scene"] = Relationship(
+        back_populates="images",
+        link_model=SceneImage,
+        sa_relationship_kwargs={"passive_deletes": True},
+    )
 
     @property
     def geometry_shape(self) -> Polygon:
