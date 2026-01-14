@@ -164,7 +164,7 @@ function UserSettings() {
             maxW="100%"
             css={{
               "&::-webkit-scrollbar": { display: "none" },
-              "-ms-overflow-style": "none",
+              msOverflowStyle: "none",
             }}
           >
             {finalTabs.map((tab) => (

@@ -391,7 +391,7 @@ function MonitoringDetail() {
             maxW="100%"
             css={{
               "&::-webkit-scrollbar": { display: "none" },
-              "-ms-overflow-style": "none",
+              msOverflowStyle: "none",
             }}
           >
             <Tabs.Trigger value="overview" fontSize="sm" flexShrink={0}>
