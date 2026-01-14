@@ -86,7 +86,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
 
   // Initialize default filter in URL if not present
   useEffect(() => {
-    if (!search.scenesStatus) {
+    if (search.scenesStatus === undefined) {
       navigate({
         search: (prev) => ({
           ...prev,
@@ -308,8 +308,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
           value={statusFilter}
           onChange={(e) =>
             updateFilters({
-              scenesStatus:
-                e.target.value !== "all" ? e.target.value : undefined,
+              scenesStatus: e.target.value,
             })
           }
           style={{
