@@ -437,9 +437,12 @@ export interface SelectedFeatures {
 
 export const setupCombinedClickHandler = (
   map: maplibregl.Map,
-  onFeaturesSelected?: (features: SelectedFeatures) => void
+  onFeaturesSelected?: (features: SelectedFeatures) => void,
+  isDrawing?: () => boolean
 ) => {
   const handleClick = (e: maplibregl.MapMouseEvent) => {
+    if (isDrawing?.()) return
+
     // Check if layers exist before querying
     const aoiLayerExists = map.getLayer("aois-layer")
     const aoiMarkerLayerExists = map.getLayer("aois-markers-layer")

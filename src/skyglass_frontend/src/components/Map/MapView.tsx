@@ -174,6 +174,8 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
     satelliteImagerySceneIdRef.current = satelliteImagerySceneId
     satelliteTileUrlRef.current = satelliteTileUrl
 
+    const lastDrawEventRef = useRef<number>(0)
+
     const finalizeDrawing = useCallback(() => {
       if (!drawControl.current || !map.current) return
 
@@ -703,7 +705,33 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
           if (onMapLoadRef.current) {
             onMapLoadRef.current(map.current)
           }
-          setupCombinedClickHandler(map.current, onFeaturesSelectedRef.current)
+
+          const updateLastDrawEvent = () => {
+            lastDrawEventRef.current = Date.now()
+          }
+
+          map.current.on("draw.create", updateLastDrawEvent)
+          map.current.on("draw.update", updateLastDrawEvent)
+          map.current.on("draw.modechange", updateLastDrawEvent)
+
+          const isDrawing = () => {
+            if (!drawControl.current) return false
+            const mode = drawControl.current.getMode()
+            const timeSinceLastEvent = Date.now() - lastDrawEventRef.current
+            // Add a grace period of 200ms after drawing events/mode changes
+            // because the click handler fires slightly after the mode might have reset
+            return (
+              mode === "draw_polygon" ||
+              mode === "draw_line_string" ||
+              timeSinceLastEvent < 200
+            )
+          }
+
+          setupCombinedClickHandler(
+            map.current,
+            onFeaturesSelectedRef.current,
+            isDrawing
+          )
 
           map.current.once("idle", () => {
             if (map.current) {
