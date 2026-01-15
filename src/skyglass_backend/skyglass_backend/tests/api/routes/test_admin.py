@@ -223,13 +223,13 @@ def test_list_all_notifications_with_filters(
 ) -> None:
     """Test filtering notifications by delivery_status."""
     response = client.get(
-        f"{settings.API_V1_STR}/admin/notifications?delivery_status=pending",
+        f"{settings.API_V1_STR}/admin/notifications?email_delivery_status=pending",
         headers=superuser_token_headers,
     )
     assert response.status_code == 200
     data = response.json()
     for notification in data["data"]:
-        assert notification["delivery_status"] == "pending"
+        assert notification["email_delivery_status"] == "pending"
 
 
 def test_get_system_stats_admin_only(
@@ -528,3 +528,59 @@ def test_monitorings_pagination_works(
     assert response.status_code == 200
     data = response.json()
     assert len(data["data"]) == 1
+
+
+def test_trigger_monitoring_processing_admin_only(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    normal_user_token_headers: dict[str, str],
+    test_monitoring: Monitoring,
+) -> None:
+    """Test that only admins can trigger monitoring processing."""
+    response = client.post(
+        f"{settings.API_V1_STR}/admin/monitorings/{test_monitoring.id}/trigger",
+        headers=normal_user_token_headers,
+    )
+    assert response.status_code == 403
+
+
+def test_trigger_monitoring_processing_success(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    test_monitoring: Monitoring,
+) -> None:
+    """Test triggering monitoring processing."""
+    with patch("skyglass_backend.api.routes.admin.httpx.AsyncClient") as mock_client:
+        mock_instance = mock_client.return_value.__aenter__.return_value
+        mock_instance.post.return_value = Mock(
+            status_code=200,
+            json=lambda: {
+                "message": f"Processing monitoring '{test_monitoring.id}' triggered"
+            },
+        )
+        mock_instance.post.return_value.raise_for_status = Mock()
+
+        response = client.post(
+            f"{settings.API_V1_STR}/admin/monitorings/{test_monitoring.id}/trigger",
+            headers=superuser_token_headers,
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert "message" in data
+        assert "triggered" in data["message"]
+        mock_instance.post.assert_called_once()
+
+
+def test_trigger_monitoring_processing_not_found(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+) -> None:
+    """Test triggering processing for a non-existent monitoring."""
+    import uuid
+
+    fake_id = uuid.uuid4()
+    response = client.post(
+        f"{settings.API_V1_STR}/admin/monitorings/{fake_id}/trigger",
+        headers=superuser_token_headers,
+    )
+    assert response.status_code == 404

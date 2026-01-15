@@ -24,6 +24,11 @@ export type DBHealthResponse = {
 export type DeliveryStatus = 'pending' | 'sent' | 'failed';
 
 /**
+ * Email notification frequency enumeration for user preferences.
+ */
+export type EmailNotificationFrequency = 'IMMEDIATE' | 'DAILY_DIGEST' | 'WEEKLY_DIGEST';
+
+/**
  * Health check response model.
  */
 export type HealthCheckResponse = {
@@ -149,9 +154,13 @@ export type MonitoringCreate = {
      */
     email_notifications_enabled?: (boolean | null);
     /**
-     * Override user's global notification frequency. None means use global setting.
+     * Override user's global email notification frequency. None means use global setting.
      */
-    notification_frequency?: (NotificationFrequency | null);
+    email_notification_frequency?: (EmailNotificationFrequency | null);
+    /**
+     * Override user's global push notification setting. None means use global setting.
+     */
+    push_notifications_enabled?: (boolean | null);
     user_id: string;
 };
 
@@ -187,9 +196,13 @@ export type MonitoringPublic = {
      */
     email_notifications_enabled?: (boolean | null);
     /**
-     * Override user's global notification frequency. None means use global setting.
+     * Override user's global email notification frequency. None means use global setting.
      */
-    notification_frequency?: (NotificationFrequency | null);
+    email_notification_frequency?: (EmailNotificationFrequency | null);
+    /**
+     * Override user's global push notification setting. None means use global setting.
+     */
+    push_notifications_enabled?: (boolean | null);
     id: string;
     user_id: string;
     created_at: string;
@@ -218,9 +231,13 @@ export type MonitoringPublicWithRelations = {
      */
     email_notifications_enabled?: (boolean | null);
     /**
-     * Override user's global notification frequency. None means use global setting.
+     * Override user's global email notification frequency. None means use global setting.
      */
-    notification_frequency?: (NotificationFrequency | null);
+    email_notification_frequency?: (EmailNotificationFrequency | null);
+    /**
+     * Override user's global push notification setting. None means use global setting.
+     */
+    push_notifications_enabled?: (boolean | null);
     id: string;
     user_id: string;
     created_at: string;
@@ -301,7 +318,8 @@ export type MonitoringUpdate = {
     active?: (boolean | null);
     max_cloud_cover?: (number | null);
     email_notifications_enabled?: (boolean | null);
-    notification_frequency?: (NotificationFrequency | null);
+    push_notifications_enabled?: (boolean | null);
+    email_notification_frequency?: (EmailNotificationFrequency | null);
 };
 
 /**
@@ -313,21 +331,20 @@ export type NewPassword = {
 };
 
 /**
- * Notification frequency enumeration for user preferences.
- */
-export type NotificationFrequency = 'IMMEDIATE' | 'DAILY_DIGEST' | 'WEEKLY_DIGEST';
-
-/**
  * Notification public API response model.
  */
 export type NotificationPublic = {
-    delivery_status?: DeliveryStatus;
+    email_delivery_status: (DeliveryStatus | null);
+    push_delivery_status: (DeliveryStatus | null);
     id: string;
     scene_id: string;
     interpretation_id: (string | null);
-    sent_at: (string | null);
-    failed_at: (string | null);
-    failure_reason: (string | null);
+    email_sent_at: (string | null);
+    email_failed_at: (string | null);
+    email_failure_reason: (string | null);
+    push_sent_at: (string | null);
+    push_failed_at: (string | null);
+    push_failure_reason: (string | null);
     read_at: (string | null);
     scheduled_send_at: (string | null);
     created_at: string;
@@ -338,13 +355,17 @@ export type NotificationPublic = {
  * Notification public API response model with related data.
  */
 export type NotificationPublicWithRelations_Input = {
-    delivery_status?: DeliveryStatus;
+    email_delivery_status: (DeliveryStatus | null);
+    push_delivery_status: (DeliveryStatus | null);
     id: string;
     scene_id: string;
     interpretation_id: (string | null);
-    sent_at: (string | null);
-    failed_at: (string | null);
-    failure_reason: (string | null);
+    email_sent_at: (string | null);
+    email_failed_at: (string | null);
+    email_failure_reason: (string | null);
+    push_sent_at: (string | null);
+    push_failed_at: (string | null);
+    push_failure_reason: (string | null);
     read_at: (string | null);
     scheduled_send_at: (string | null);
     created_at: string;
@@ -357,13 +378,17 @@ export type NotificationPublicWithRelations_Input = {
  * Notification public API response model with related data.
  */
 export type NotificationPublicWithRelations_Output = {
-    delivery_status?: DeliveryStatus;
+    email_delivery_status: (DeliveryStatus | null);
+    push_delivery_status: (DeliveryStatus | null);
     id: string;
     scene_id: string;
     interpretation_id: (string | null);
-    sent_at: (string | null);
-    failed_at: (string | null);
-    failure_reason: (string | null);
+    email_sent_at: (string | null);
+    email_failed_at: (string | null);
+    email_failure_reason: (string | null);
+    push_sent_at: (string | null);
+    push_failed_at: (string | null);
+    push_failure_reason: (string | null);
     read_at: (string | null);
     scheduled_send_at: (string | null);
     created_at: string;
@@ -404,6 +429,23 @@ export type PrivateUserCreate = {
     password: string;
     full_name: string;
     is_verified?: boolean;
+};
+
+/**
+ * Configuration for push notifications.
+ */
+export type PushConfig = {
+    publicKey?: (string | null);
+};
+
+/**
+ * Push Subscription creation model.
+ */
+export type PushSubscriptionCreate = {
+    endpoint: string;
+    p256dh: string;
+    auth: string;
+    user_agent?: (string | null);
 };
 
 /**
@@ -586,7 +628,8 @@ export type UserCreate = {
     role?: UserRole;
     full_name?: (string | null);
     email_notifications_enabled?: boolean;
-    notification_frequency?: NotificationFrequency;
+    email_notification_frequency?: EmailNotificationFrequency;
+    push_notifications_enabled?: boolean;
     debug_mode?: boolean;
     password: string;
 };
@@ -618,7 +661,8 @@ export type UserMonitoringsSummary = {
  */
 export type UserPreferencesUpdate = {
     email_notifications_enabled?: (boolean | null);
-    notification_frequency?: (NotificationFrequency | null);
+    push_notifications_enabled?: (boolean | null);
+    email_notification_frequency?: (EmailNotificationFrequency | null);
     debug_mode?: (boolean | null);
 };
 
@@ -632,7 +676,8 @@ export type UserPublic = {
     role?: UserRole;
     full_name?: (string | null);
     email_notifications_enabled?: boolean;
-    notification_frequency?: NotificationFrequency;
+    email_notification_frequency?: EmailNotificationFrequency;
+    push_notifications_enabled?: boolean;
     debug_mode?: boolean;
     id: string;
     created_at: string;
@@ -682,7 +727,8 @@ export type UserUpdate = {
     role?: UserRole;
     full_name?: (string | null);
     email_notifications_enabled?: boolean;
-    notification_frequency?: NotificationFrequency;
+    email_notification_frequency?: EmailNotificationFrequency;
+    push_notifications_enabled?: boolean;
     debug_mode?: boolean;
     password?: (string | null);
 };
@@ -767,6 +813,12 @@ export type AdminReprocessSceneData = {
 };
 
 export type AdminReprocessSceneResponse = (Message);
+
+export type AdminTriggerMonitoringProcessingData = {
+    monitoringId: string;
+};
+
+export type AdminTriggerMonitoringProcessingResponse = (Message);
 
 export type AoisCreateAoiData = {
     monitoringId: string;
@@ -933,6 +985,20 @@ export type MonitoringTypesGetMonitoringTypeData = {
 };
 
 export type MonitoringTypesGetMonitoringTypeResponse = (MonitoringTypePublic);
+
+export type NotificationsGetPushConfigResponse = (PushConfig);
+
+export type NotificationsSubscribePushData = {
+    requestBody: PushSubscriptionCreate;
+};
+
+export type NotificationsSubscribePushResponse = (Message);
+
+export type NotificationsUnsubscribePushData = {
+    endpoint: string;
+};
+
+export type NotificationsUnsubscribePushResponse = (Message);
 
 export type NotificationsReadAllNotificationsForUserData = {
     endDate?: (string | null);

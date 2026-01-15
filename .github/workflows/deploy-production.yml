@@ -31,12 +31,15 @@ jobs:
           POSTGRES_USER=${{ vars.POSTGRES_USER }}
           SMTP_HOST=${{ vars.SMTP_HOST }}
           STORAGE_S3_ENDPOINT=${{ vars.STORAGE_S3_ENDPOINT }}
+          VAPID_CLAIM_EMAIL=${{ vars.VAPID_CLAIM_EMAIL }}
           FIRST_SUPERUSER=${{ secrets.FIRST_SUPERUSER }}
           FIRST_SUPERUSER_PASSWORD=${{ secrets.FIRST_SUPERUSER_PASSWORD }}
           POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
           SECRET_KEY=${{ secrets.SECRET_KEY }}
           SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
           SMTP_USER=${{ secrets.SMTP_USER }}
+          VAPID_PRIVATE_KEY=${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_PUBLIC_KEY=${{ secrets.VAPID_PUBLIC_KEY }}
           STORAGE_S3_SECRET_KEY=${{ secrets.STORAGE_S3_SECRET_KEY }}
           ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }}
           GIT_HASH=${GITHUB_SHA:0:7}

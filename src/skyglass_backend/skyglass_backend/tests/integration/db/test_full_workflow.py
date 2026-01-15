@@ -117,7 +117,7 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     notification = Notification(
         scene_id=scene.id,
         interpretation_id=interpretation.id,
-        delivery_status=DeliveryStatus.PENDING,
+        email_delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notification)
     db_session.commit()
@@ -138,18 +138,18 @@ def test_complete_monitoring_workflow(db_session: Session) -> None:
     assert monitoring.active
     assert not scene.processed
     assert interpretation.alert_triggered
-    assert notification.delivery_status == DeliveryStatus.PENDING
+    assert notification.email_delivery_status == DeliveryStatus.PENDING
 
     # Simulate notification sent
-    notification.delivery_status = DeliveryStatus.SENT
-    notification.sent_at = datetime.now(UTC)
+    notification.email_delivery_status = DeliveryStatus.SENT
+    notification.email_sent_at = datetime.now(UTC)
     notification.external_id = "resend_abc123"
     db_session.add(notification)
     db_session.commit()
     db_session.refresh(notification)
 
-    assert notification.delivery_status == DeliveryStatus.SENT
-    assert notification.sent_at is not None
+    assert notification.email_delivery_status == DeliveryStatus.SENT
+    assert notification.email_sent_at is not None
     assert notification.external_id == "resend_abc123"
 
 
@@ -463,12 +463,12 @@ def test_query_user_notifications_across_monitorings(db_session: Session) -> Non
     notif1 = Notification(
         scene_id=scene1.id,
         interpretation_id=interp1.id,
-        delivery_status=DeliveryStatus.SENT,
+        email_delivery_status=DeliveryStatus.SENT,
     )
     notif2 = Notification(
         scene_id=scene2.id,
         interpretation_id=interp2.id,
-        delivery_status=DeliveryStatus.PENDING,
+        email_delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notif1)
     db_session.add(notif2)
@@ -496,7 +496,7 @@ def test_query_user_notifications_across_monitorings(db_session: Session) -> Non
         .join(MonitoringAOI)
         .join(Monitoring)
         .where(Monitoring.user_id == user.id)
-        .where(Notification.delivery_status == DeliveryStatus.SENT)
+        .where(Notification.email_delivery_status == DeliveryStatus.SENT)
     )
     sent_notifications = db_session.exec(statement_sent).all()
 
@@ -681,8 +681,8 @@ def test_notification_relationship_chain_queryable(db_session: Session) -> None:
     notification = Notification(
         scene_id=scene.id,
         interpretation_id=interpretation.id,
-        delivery_status=DeliveryStatus.SENT,
-        sent_at=datetime.now(UTC),
+        email_delivery_status=DeliveryStatus.SENT,
+        email_sent_at=datetime.now(UTC),
     )
     db_session.add(notification)
     db_session.commit()

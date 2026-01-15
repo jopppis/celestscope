@@ -92,6 +92,13 @@ export const DeliveryStatusSchema = {
     description: 'Notification delivery status.'
 } as const;
 
+export const EmailNotificationFrequencySchema = {
+    type: 'string',
+    enum: ['IMMEDIATE', 'DAILY_DIGEST', 'WEEKLY_DIGEST'],
+    title: 'EmailNotificationFrequency',
+    description: 'Email notification frequency enumeration for user preferences.'
+} as const;
+
 export const HTTPValidationErrorSchema = {
     properties: {
         detail: {
@@ -585,16 +592,28 @@ export const MonitoringCreateSchema = {
             title: 'Email Notifications Enabled',
             description: "Override user's global email notification setting. None means use global setting."
         },
-        notification_frequency: {
+        email_notification_frequency: {
             anyOf: [
                 {
-                    '$ref': '#/components/schemas/NotificationFrequency'
+                    '$ref': '#/components/schemas/EmailNotificationFrequency'
                 },
                 {
                     type: 'null'
                 }
             ],
-            description: "Override user's global notification frequency. None means use global setting."
+            description: "Override user's global email notification frequency. None means use global setting."
+        },
+        push_notifications_enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Notifications Enabled',
+            description: "Override user's global push notification setting. None means use global setting."
         },
         user_id: {
             type: 'string',
@@ -719,16 +738,28 @@ export const MonitoringPublicSchema = {
             title: 'Email Notifications Enabled',
             description: "Override user's global email notification setting. None means use global setting."
         },
-        notification_frequency: {
+        email_notification_frequency: {
             anyOf: [
                 {
-                    '$ref': '#/components/schemas/NotificationFrequency'
+                    '$ref': '#/components/schemas/EmailNotificationFrequency'
                 },
                 {
                     type: 'null'
                 }
             ],
-            description: "Override user's global notification frequency. None means use global setting."
+            description: "Override user's global email notification frequency. None means use global setting."
+        },
+        push_notifications_enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Notifications Enabled',
+            description: "Override user's global push notification setting. None means use global setting."
         },
         id: {
             type: 'string',
@@ -835,16 +866,28 @@ export const MonitoringPublicWithRelationsSchema = {
             title: 'Email Notifications Enabled',
             description: "Override user's global email notification setting. None means use global setting."
         },
-        notification_frequency: {
+        email_notification_frequency: {
             anyOf: [
                 {
-                    '$ref': '#/components/schemas/NotificationFrequency'
+                    '$ref': '#/components/schemas/EmailNotificationFrequency'
                 },
                 {
                     type: 'null'
                 }
             ],
-            description: "Override user's global notification frequency. None means use global setting."
+            description: "Override user's global email notification frequency. None means use global setting."
+        },
+        push_notifications_enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Notifications Enabled',
+            description: "Override user's global push notification setting. None means use global setting."
         },
         id: {
             type: 'string',
@@ -1079,10 +1122,21 @@ export const MonitoringUpdateSchema = {
             ],
             title: 'Email Notifications Enabled'
         },
-        notification_frequency: {
+        push_notifications_enabled: {
             anyOf: [
                 {
-                    '$ref': '#/components/schemas/NotificationFrequency'
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Notifications Enabled'
+        },
+        email_notification_frequency: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/EmailNotificationFrequency'
                 },
                 {
                     type: 'null'
@@ -1174,18 +1228,27 @@ export const NewPasswordSchema = {
     description: 'Password reset model with token validation.'
 } as const;
 
-export const NotificationFrequencySchema = {
-    type: 'string',
-    enum: ['IMMEDIATE', 'DAILY_DIGEST', 'WEEKLY_DIGEST'],
-    title: 'NotificationFrequency',
-    description: 'Notification frequency enumeration for user preferences.'
-} as const;
-
 export const NotificationPublicSchema = {
     properties: {
-        delivery_status: {
-            '$ref': '#/components/schemas/DeliveryStatus',
-            default: 'pending'
+        email_delivery_status: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/DeliveryStatus'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        push_delivery_status: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/DeliveryStatus'
+                },
+                {
+                    type: 'null'
+                }
+            ]
         },
         id: {
             type: 'string',
@@ -1209,7 +1272,7 @@ export const NotificationPublicSchema = {
             ],
             title: 'Interpretation Id'
         },
-        sent_at: {
+        email_sent_at: {
             anyOf: [
                 {
                     type: 'string',
@@ -1219,9 +1282,9 @@ export const NotificationPublicSchema = {
                     type: 'null'
                 }
             ],
-            title: 'Sent At'
+            title: 'Email Sent At'
         },
-        failed_at: {
+        email_failed_at: {
             anyOf: [
                 {
                     type: 'string',
@@ -1231,9 +1294,9 @@ export const NotificationPublicSchema = {
                     type: 'null'
                 }
             ],
-            title: 'Failed At'
+            title: 'Email Failed At'
         },
-        failure_reason: {
+        email_failure_reason: {
             anyOf: [
                 {
                     type: 'string'
@@ -1242,7 +1305,42 @@ export const NotificationPublicSchema = {
                     type: 'null'
                 }
             ],
-            title: 'Failure Reason'
+            title: 'Email Failure Reason'
+        },
+        push_sent_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Sent At'
+        },
+        push_failed_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Failed At'
+        },
+        push_failure_reason: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Failure Reason'
         },
         read_at: {
             anyOf: [
@@ -1280,16 +1378,32 @@ export const NotificationPublicSchema = {
         }
     },
     type: 'object',
-    required: ['id', 'scene_id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'scheduled_send_at', 'created_at', 'updated_at'],
+    required: ['email_delivery_status', 'push_delivery_status', 'id', 'scene_id', 'interpretation_id', 'email_sent_at', 'email_failed_at', 'email_failure_reason', 'push_sent_at', 'push_failed_at', 'push_failure_reason', 'read_at', 'scheduled_send_at', 'created_at', 'updated_at'],
     title: 'NotificationPublic',
     description: 'Notification public API response model.'
 } as const;
 
 export const NotificationPublicWithRelations_InputSchema = {
     properties: {
-        delivery_status: {
-            '$ref': '#/components/schemas/DeliveryStatus',
-            default: 'pending'
+        email_delivery_status: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/DeliveryStatus'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        push_delivery_status: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/DeliveryStatus'
+                },
+                {
+                    type: 'null'
+                }
+            ]
         },
         id: {
             type: 'string',
@@ -1313,7 +1427,7 @@ export const NotificationPublicWithRelations_InputSchema = {
             ],
             title: 'Interpretation Id'
         },
-        sent_at: {
+        email_sent_at: {
             anyOf: [
                 {
                     type: 'string',
@@ -1323,9 +1437,9 @@ export const NotificationPublicWithRelations_InputSchema = {
                     type: 'null'
                 }
             ],
-            title: 'Sent At'
+            title: 'Email Sent At'
         },
-        failed_at: {
+        email_failed_at: {
             anyOf: [
                 {
                     type: 'string',
@@ -1335,9 +1449,9 @@ export const NotificationPublicWithRelations_InputSchema = {
                     type: 'null'
                 }
             ],
-            title: 'Failed At'
+            title: 'Email Failed At'
         },
-        failure_reason: {
+        email_failure_reason: {
             anyOf: [
                 {
                     type: 'string'
@@ -1346,7 +1460,42 @@ export const NotificationPublicWithRelations_InputSchema = {
                     type: 'null'
                 }
             ],
-            title: 'Failure Reason'
+            title: 'Email Failure Reason'
+        },
+        push_sent_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Sent At'
+        },
+        push_failed_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Failed At'
+        },
+        push_failure_reason: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Failure Reason'
         },
         read_at: {
             anyOf: [
@@ -1404,16 +1553,32 @@ export const NotificationPublicWithRelations_InputSchema = {
         }
     },
     type: 'object',
-    required: ['id', 'scene_id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'scheduled_send_at', 'created_at', 'updated_at'],
+    required: ['email_delivery_status', 'push_delivery_status', 'id', 'scene_id', 'interpretation_id', 'email_sent_at', 'email_failed_at', 'email_failure_reason', 'push_sent_at', 'push_failed_at', 'push_failure_reason', 'read_at', 'scheduled_send_at', 'created_at', 'updated_at'],
     title: 'NotificationPublicWithRelations',
     description: 'Notification public API response model with related data.'
 } as const;
 
 export const NotificationPublicWithRelations_OutputSchema = {
     properties: {
-        delivery_status: {
-            '$ref': '#/components/schemas/DeliveryStatus',
-            default: 'pending'
+        email_delivery_status: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/DeliveryStatus'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        push_delivery_status: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/DeliveryStatus'
+                },
+                {
+                    type: 'null'
+                }
+            ]
         },
         id: {
             type: 'string',
@@ -1437,7 +1602,7 @@ export const NotificationPublicWithRelations_OutputSchema = {
             ],
             title: 'Interpretation Id'
         },
-        sent_at: {
+        email_sent_at: {
             anyOf: [
                 {
                     type: 'string',
@@ -1447,9 +1612,9 @@ export const NotificationPublicWithRelations_OutputSchema = {
                     type: 'null'
                 }
             ],
-            title: 'Sent At'
+            title: 'Email Sent At'
         },
-        failed_at: {
+        email_failed_at: {
             anyOf: [
                 {
                     type: 'string',
@@ -1459,9 +1624,9 @@ export const NotificationPublicWithRelations_OutputSchema = {
                     type: 'null'
                 }
             ],
-            title: 'Failed At'
+            title: 'Email Failed At'
         },
-        failure_reason: {
+        email_failure_reason: {
             anyOf: [
                 {
                     type: 'string'
@@ -1470,7 +1635,42 @@ export const NotificationPublicWithRelations_OutputSchema = {
                     type: 'null'
                 }
             ],
-            title: 'Failure Reason'
+            title: 'Email Failure Reason'
+        },
+        push_sent_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Sent At'
+        },
+        push_failed_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Failed At'
+        },
+        push_failure_reason: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Failure Reason'
         },
         read_at: {
             anyOf: [
@@ -1528,7 +1728,7 @@ export const NotificationPublicWithRelations_OutputSchema = {
         }
     },
     type: 'object',
-    required: ['id', 'scene_id', 'interpretation_id', 'sent_at', 'failed_at', 'failure_reason', 'read_at', 'scheduled_send_at', 'created_at', 'updated_at'],
+    required: ['email_delivery_status', 'push_delivery_status', 'id', 'scene_id', 'interpretation_id', 'email_sent_at', 'email_failed_at', 'email_failure_reason', 'push_sent_at', 'push_failed_at', 'push_failure_reason', 'read_at', 'scheduled_send_at', 'created_at', 'updated_at'],
     title: 'NotificationPublicWithRelations',
     description: 'Notification public API response model with related data.'
 } as const;
@@ -1617,6 +1817,61 @@ export const PrivateUserCreateSchema = {
     required: ['email', 'password', 'full_name'],
     title: 'PrivateUserCreate',
     description: 'New user to be added.'
+} as const;
+
+export const PushConfigSchema = {
+    properties: {
+        publicKey: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Publickey'
+        }
+    },
+    type: 'object',
+    title: 'PushConfig',
+    description: 'Configuration for push notifications.'
+} as const;
+
+export const PushSubscriptionCreateSchema = {
+    properties: {
+        endpoint: {
+            type: 'string',
+            maxLength: 1000,
+            title: 'Endpoint'
+        },
+        p256dh: {
+            type: 'string',
+            maxLength: 255,
+            title: 'P256Dh'
+        },
+        auth: {
+            type: 'string',
+            maxLength: 255,
+            title: 'Auth'
+        },
+        user_agent: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 500
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'User Agent'
+        }
+    },
+    type: 'object',
+    required: ['endpoint', 'p256dh', 'auth'],
+    title: 'PushSubscriptionCreate',
+    description: 'Push Subscription creation model.'
 } as const;
 
 export const ScenePublicSchema = {
@@ -2317,9 +2572,14 @@ export const UserCreateSchema = {
             title: 'Email Notifications Enabled',
             default: true
         },
-        notification_frequency: {
-            '$ref': '#/components/schemas/NotificationFrequency',
+        email_notification_frequency: {
+            '$ref': '#/components/schemas/EmailNotificationFrequency',
             default: 'IMMEDIATE'
+        },
+        push_notifications_enabled: {
+            type: 'boolean',
+            title: 'Push Notifications Enabled',
+            default: true
         },
         debug_mode: {
             type: 'boolean',
@@ -2429,10 +2689,21 @@ export const UserPreferencesUpdateSchema = {
             ],
             title: 'Email Notifications Enabled'
         },
-        notification_frequency: {
+        push_notifications_enabled: {
             anyOf: [
                 {
-                    '$ref': '#/components/schemas/NotificationFrequency'
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Push Notifications Enabled'
+        },
+        email_notification_frequency: {
+            anyOf: [
+                {
+                    '$ref': '#/components/schemas/EmailNotificationFrequency'
                 },
                 {
                     type: 'null'
@@ -2495,9 +2766,14 @@ export const UserPublicSchema = {
             title: 'Email Notifications Enabled',
             default: true
         },
-        notification_frequency: {
-            '$ref': '#/components/schemas/NotificationFrequency',
+        email_notification_frequency: {
+            '$ref': '#/components/schemas/EmailNotificationFrequency',
             default: 'IMMEDIATE'
+        },
+        push_notifications_enabled: {
+            type: 'boolean',
+            title: 'Push Notifications Enabled',
+            default: true
         },
         debug_mode: {
             type: 'boolean',
@@ -2641,9 +2917,14 @@ export const UserUpdateSchema = {
             title: 'Email Notifications Enabled',
             default: true
         },
-        notification_frequency: {
-            '$ref': '#/components/schemas/NotificationFrequency',
+        email_notification_frequency: {
+            '$ref': '#/components/schemas/EmailNotificationFrequency',
             default: 'IMMEDIATE'
+        },
+        push_notifications_enabled: {
+            type: 'boolean',
+            title: 'Push Notifications Enabled',
+            default: true
         },
         debug_mode: {
             type: 'boolean',

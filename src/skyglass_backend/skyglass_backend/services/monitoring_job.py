@@ -261,9 +261,7 @@ class MonitoringJobService:
         logger.info(f"Processed scene {scene.id} (user_id={monitoring.user_id})")
 
         if scene.skipped:
-            logger.info(
-                f"Scene {scene.id} skipped, skipping notification (user_id={monitoring.user_id})"
-            )
+            logger.info(f"Scene {scene.id} skipped (user_id={monitoring.user_id})")
             return
 
         if is_ai_monitoring_type(monitoring.monitoring_type):

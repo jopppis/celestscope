@@ -14,6 +14,7 @@ from skyglass_backend.constants import MIN_PASSWORD_LENGTH
 if TYPE_CHECKING:
     from skyglass_backend.models.export_audit import DataExport
     from skyglass_backend.models.monitoring import Monitoring
+    from skyglass_backend.models.push_subscription import PushSubscription
 
 
 class UserRole(str, enum.Enum):
@@ -25,8 +26,8 @@ class UserRole(str, enum.Enum):
     ADMIN = "ADMIN"
 
 
-class NotificationFrequency(str, enum.Enum):
-    """Notification frequency enumeration for user preferences."""
+class EmailNotificationFrequency(str, enum.Enum):
+    """Email notification frequency enumeration for user preferences."""
 
     IMMEDIATE = "IMMEDIATE"
     DAILY_DIGEST = "DAILY_DIGEST"
@@ -43,9 +44,10 @@ class UserBase(SQLModel):
     role: UserRole = Field(default=UserRole.FREE)
     full_name: str | None = Field(default=None, max_length=255)
     email_notifications_enabled: bool = Field(default=True)
-    notification_frequency: NotificationFrequency = Field(
-        default=NotificationFrequency.IMMEDIATE
+    email_notification_frequency: EmailNotificationFrequency = Field(
+        default=EmailNotificationFrequency.IMMEDIATE
     )
+    push_notifications_enabled: bool = Field(default=True)
     debug_mode: bool = Field(default=False)
 
 
@@ -90,7 +92,8 @@ class UserPreferencesUpdate(SQLModel):
     """User notification preferences update model."""
 
     email_notifications_enabled: bool | None = None
-    notification_frequency: NotificationFrequency | None = None
+    push_notifications_enabled: bool | None = None
+    email_notification_frequency: EmailNotificationFrequency | None = None
     debug_mode: bool | None = None
 
 
@@ -113,6 +116,9 @@ class User(UserBase, table=True):
         back_populates="user", cascade_delete=True
     )
     data_exports: list["DataExport"] = Relationship(
+        back_populates="user", cascade_delete=True
+    )
+    push_subscriptions: list["PushSubscription"] = Relationship(
         back_populates="user", cascade_delete=True
     )
 

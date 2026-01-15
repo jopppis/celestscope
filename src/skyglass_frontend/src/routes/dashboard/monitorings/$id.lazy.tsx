@@ -13,7 +13,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import {
   createLazyFileRoute,
   useNavigate,
@@ -26,9 +26,11 @@ import {
   FiChevronRight,
   FiDownload,
   FiMap,
+  FiRefreshCw,
 } from "react-icons/fi"
 
 import {
+  AdminService,
   AoisService,
   InterpretationsService,
   MonitoringsService,
@@ -42,6 +44,8 @@ import MonitoringInterpretations from "@/components/Monitorings/MonitoringInterp
 import MonitoringNotifications from "@/components/Monitorings/MonitoringNotifications"
 import MonitoringOverview from "@/components/Monitorings/MonitoringOverview"
 import MonitoringScenes from "@/components/Monitorings/MonitoringScenes"
+import { toaster } from "@/components/ui/toaster"
+import useAuth from "@/hooks/useAuth"
 import { popFromNavStack, pushToNavStack } from "@/utils"
 import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
 import { getMonitoringTypeName } from "@/utils/monitoring"
@@ -50,11 +54,46 @@ export const Route = createLazyFileRoute("/dashboard/monitorings/$id")({
   component: MonitoringDetail,
 })
 
+function TriggerProcessingButton({ monitoringId }: { monitoringId: string }) {
+  const triggerMutation = useMutation({
+    mutationFn: () =>
+      AdminService.triggerMonitoringProcessing({ monitoringId }),
+    onSuccess: () => {
+      toaster.success({
+        title: "Processing triggered",
+        description: "The monitoring will be processed shortly.",
+      })
+    },
+    onError: () => {
+      toaster.error({
+        title: "Failed to trigger processing",
+        description: "Please try again later.",
+      })
+    },
+  })
+
+  return (
+    <Button
+      bg="purple.600"
+      color="white"
+      _hover={{ bg: "purple.700" }}
+      onClick={() => triggerMutation.mutate()}
+      size="sm"
+      loading={triggerMutation.isPending}
+    >
+      <FiRefreshCw />
+      Process
+    </Button>
+  )
+}
+
 function MonitoringDetail() {
   const { id } = Route.useParams()
   const { tab } = Route.useSearch()
   const navigate = useNavigate()
   const router = useRouter()
+  const { user } = useAuth()
+  const isAdmin = user?.role === "ADMIN"
 
   const { data: monitoring, isLoading } = useQuery({
     queryKey: ["monitoring", id],
@@ -303,38 +342,6 @@ function MonitoringDetail() {
               </Text>
             </Box>
           )}
-          <Flex
-            direction={{ base: "column", sm: "row" }}
-            gap={{ base: 1, sm: 4 }}
-            fontSize="sm"
-            color="gray.600"
-            _dark={{ color: "gray.400" }}
-          >
-            <Text>
-              Created: {new Date(monitoring.created_at).toLocaleDateString()}
-            </Text>
-            <Text display={{ base: "none", sm: "block" }}>•</Text>
-            <Text>
-              Updated: {new Date(monitoring.updated_at).toLocaleDateString()}
-            </Text>
-            <Text display={{ base: "none", sm: "block" }}>•</Text>
-            <Text>
-              Max Allowed Cloud Cover:{" "}
-              {monitoring.max_cloud_cover !== null &&
-              monitoring.max_cloud_cover !== undefined
-                ? `${Math.round(monitoring.max_cloud_cover)}%`
-                : "100%"}
-            </Text>
-            {monitoring.monitoring_start_time && (
-              <>
-                <Text display={{ base: "none", sm: "block" }}>•</Text>
-                <Text>
-                  Monitoring Start Time:{" "}
-                  {new Date(monitoring.monitoring_start_time).toLocaleString()}
-                </Text>
-              </>
-            )}
-          </Flex>
         </VStack>
 
         <HStack gap={2} flexWrap="wrap">
@@ -363,6 +370,7 @@ function MonitoringDetail() {
           </Button>
           <EditMonitoring monitoring={monitoring} />
           <DeleteMonitoring id={monitoring.id} />
+          {isAdmin && <TriggerProcessingButton monitoringId={monitoring.id} />}
         </HStack>
       </Flex>
 

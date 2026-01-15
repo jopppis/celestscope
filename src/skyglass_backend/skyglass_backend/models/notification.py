@@ -4,6 +4,8 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Optional
 
+from pydantic import BaseModel
+from pydantic import Field as PydanticField
 from sqlalchemy import Column, DateTime, Index
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -35,14 +37,28 @@ class Notification(SQLModel, table=True):
         default=None, foreign_key="interpretations.id", index=True, ondelete="CASCADE"
     )
 
-    delivery_status: DeliveryStatus = Field(default=DeliveryStatus.PENDING, index=True)
-    sent_at: datetime | None = Field(
+    email_delivery_status: DeliveryStatus | None = Field(
+        default=DeliveryStatus.PENDING, index=True, nullable=True
+    )
+    email_sent_at: datetime | None = Field(
         default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
     )
-    failed_at: datetime | None = Field(
+    email_failed_at: datetime | None = Field(
         default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
     )
-    failure_reason: str | None = Field(default=None, max_length=1000)
+    email_failure_reason: str | None = Field(default=None, max_length=1000)
+
+    # Push Notification Status
+    push_delivery_status: DeliveryStatus | None = Field(
+        default=DeliveryStatus.PENDING, index=True, nullable=True
+    )
+    push_sent_at: datetime | None = Field(
+        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+    )
+    push_failed_at: datetime | None = Field(
+        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+    )
+    push_failure_reason: str | None = Field(default=None, max_length=1000)
     read_at: datetime | None = Field(
         default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
     )
@@ -72,7 +88,8 @@ class Notification(SQLModel, table=True):
 class NotificationBase(SQLModel):
     """Base notification model with common fields."""
 
-    delivery_status: DeliveryStatus = DeliveryStatus.PENDING
+    email_delivery_status: DeliveryStatus | None = None
+    push_delivery_status: DeliveryStatus | None = None
 
 
 class NotificationCreate(NotificationBase):
@@ -85,10 +102,14 @@ class NotificationCreate(NotificationBase):
 class NotificationUpdate(SQLModel):
     """Notification update model with optional fields."""
 
-    delivery_status: DeliveryStatus | None = None
-    sent_at: datetime | None = None
-    failed_at: datetime | None = None
-    failure_reason: str | None = Field(default=None, max_length=1000)
+    email_delivery_status: DeliveryStatus | None = None
+    email_sent_at: datetime | None = None
+    email_failed_at: datetime | None = None
+    email_failure_reason: str | None = Field(default=None, max_length=1000)
+    push_delivery_status: DeliveryStatus | None = None
+    push_sent_at: datetime | None = None
+    push_failed_at: datetime | None = None
+    push_failure_reason: str | None = Field(default=None, max_length=1000)
     external_id: str | None = Field(default=None, max_length=255)
 
 
@@ -98,9 +119,14 @@ class NotificationPublic(NotificationBase):
     id: uuid.UUID
     scene_id: uuid.UUID
     interpretation_id: uuid.UUID | None
-    sent_at: datetime | None
-    failed_at: datetime | None
-    failure_reason: str | None
+    email_delivery_status: DeliveryStatus | None
+    email_sent_at: datetime | None
+    email_failed_at: datetime | None
+    email_failure_reason: str | None
+    push_delivery_status: DeliveryStatus | None
+    push_sent_at: datetime | None
+    push_failed_at: datetime | None
+    push_failure_reason: str | None
     read_at: datetime | None
     scheduled_send_at: datetime | None
     created_at: datetime
@@ -126,3 +152,9 @@ class NotificationsPublicWithRelations(SQLModel):
 
     data: list[NotificationPublicWithRelations]
     count: int
+
+
+class PushConfig(BaseModel):
+    """Configuration for push notifications."""
+
+    public_key: str | None = PydanticField(None, serialization_alias="publicKey")

@@ -1,6 +1,7 @@
 """Tests for AOI API routes."""
 
 import uuid
+from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
@@ -42,6 +43,78 @@ def test_create_aoi(
     assert created_aoi["geometry"].startswith("POLYGON")
     assert "id" in created_aoi
     assert "created_at" in created_aoi
+
+
+def test_create_aoi_triggers_current_processing(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+) -> None:
+    """Test that creating an AOI for an active monitoring triggers processing."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    data = {
+        "monitoring_id": str(test_monitoring.id),
+        "name": "Test AOI Trigger",
+        "geometry": TEST_GEOMETRY,
+    }
+
+    with patch("skyglass_backend.api.routes.aois.httpx.Client") as mock_client:
+        mock_instance = mock_client.return_value.__enter__.return_value
+        mock_instance.post.return_value = MagicMock(status_code=200)
+        mock_instance.post.return_value.raise_for_status = MagicMock()
+
+        r = client.post(
+            f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/aois",
+            headers=headers,
+            json=data,
+        )
+        assert r.status_code == 200
+
+        mock_instance.post.assert_called_once()
+        assert (
+            f"{settings.SCHEDULER_URL}/trigger/monitoring/{test_monitoring.id}"
+            in mock_instance.post.call_args[0][0]
+        )
+
+
+def test_create_aoi_does_not_trigger_for_inactive_monitoring(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_monitoring: Monitoring,
+) -> None:
+    """Test that creating an AOI for an inactive monitoring does not trigger processing."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    # Ensure monitoring is inactive
+    test_monitoring.active = False
+    db_session.add(test_monitoring)
+    db_session.commit()
+    db_session.refresh(test_monitoring)
+
+    data = {
+        "monitoring_id": str(test_monitoring.id),
+        "name": "Test AOI No Trigger",
+        "geometry": TEST_GEOMETRY,
+    }
+
+    with patch("skyglass_backend.api.routes.aois.httpx.Client") as mock_client:
+        mock_instance = mock_client.return_value.__enter__.return_value
+
+        r = client.post(
+            f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/aois",
+            headers=headers,
+            json=data,
+        )
+        assert r.status_code == 200
+
+        mock_instance.post.assert_not_called()
 
 
 def test_create_aoi_mismatched_monitoring_id(

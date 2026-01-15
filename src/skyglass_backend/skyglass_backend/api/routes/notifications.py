@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
+from skyglass_backend.core.config import settings
 from skyglass_backend.models import (
     Message,
     MonitoringAOI,
@@ -21,6 +22,11 @@ from skyglass_backend.models.notification import (
     NotificationPublicWithRelations,
     NotificationsPublic,
     NotificationsPublicWithRelations,
+    PushConfig,
+)
+from skyglass_backend.models.push_subscription import (
+    PushSubscription,
+    PushSubscriptionCreate,
 )
 
 router = APIRouter(tags=["notifications"])
@@ -36,6 +42,64 @@ def _get_notification_owner_user_id(notification: Notification) -> uuid.UUID | N
     if notification.scene:
         return notification.scene.monitoring_aoi.monitoring.user_id
     return None
+
+
+@router.get("/notifications/push/config")
+def get_push_config() -> PushConfig:
+    """Get VAPID public key."""
+    return PushConfig(public_key=settings.VAPID_PUBLIC_KEY)
+
+
+@router.post("/notifications/push/subscribe")
+def subscribe_push(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    subscription_in: PushSubscriptionCreate,
+) -> Message:
+    """Subscribe to push notifications."""
+    # Check if subscription already exists (deduplicate by endpoint)
+    statement = select(PushSubscription).where(
+        PushSubscription.user_id == current_user.id,
+        col(PushSubscription.endpoint) == subscription_in.endpoint,
+    )
+    existing = session.exec(statement).first()
+
+    if existing:
+        # Update keys if changed
+        existing.p256dh = subscription_in.p256dh
+        existing.auth = subscription_in.auth
+        existing.user_agent = subscription_in.user_agent
+        session.add(existing)
+    else:
+        # Create new
+        sub = PushSubscription.model_validate(
+            subscription_in, update={"user_id": current_user.id}
+        )
+        session.add(sub)
+
+    session.commit()
+    return Message(message="Subscribed successfully")
+
+
+@router.delete("/notifications/push/subscribe")
+def unsubscribe_push(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    endpoint: str,
+) -> Message:
+    """Unsubscribe from push notifications."""
+    statement = select(PushSubscription).where(
+        PushSubscription.user_id == current_user.id,
+        col(PushSubscription.endpoint) == endpoint,
+    )
+    existing = session.exec(statement).first()
+    if existing:
+        session.delete(existing)
+        session.commit()
+
+    return Message(message="Unsubscribed successfully")
 
 
 @router.get("/notifications")

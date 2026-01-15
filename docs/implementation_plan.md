@@ -321,7 +321,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Add scenes list view
 - [x] Refactor scheduler
 - [x] Fix private method access
-- [ ] Add push notifications
+- [x] Add push notifications
 - [x] Improve touch handling in mobile aoi drawing
 - [x] Check no zoom thing on mobile
 
@@ -334,12 +334,11 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Improve colors with https://custom-scripts.sentinel-hub.com/sentinel-2/l2a_optimized/
 
 ### Push notifications
-- [ ] Support push notifications in addition to email notifications
-- [ ] Add push notification settings to user settings
-- [ ] Add push notification settings to monitoring model and edit in monitoring detail view
-- [ ] Allow user to configure push notifications independently of email notifications
-- [ ] Allow user to configure push notification frequency independently of email notification frequency
-- [ ] Allow marking notifications as read using push notifications
+- [x] Support push notifications in addition to email notifications
+- [x] Add push notification settings to user settings
+- [x] Add push notification settings to monitoring model and edit in monitoring detail view
+- [x] Allow user to configure push notifications independently of email notifications
+
 
 
 ### End-to-End Testing
@@ -467,6 +466,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ## Afterwards
 
+- [ ] Allow marking notifications as read using push notifications
 - [ ] Add LLM rate limiting and cost tracking
 - [ ] Use high-quality satellite imagery examples in landing page
 - [ ] Test landing page load performance (target < 3 seconds)

@@ -42,6 +42,7 @@ dependencies = [
     "rio-tiler[xarray]>=8.0.4",
     "odc-stac>=0.5.0",
     "rioxarray>=0.20.0",
+    "pywebpush>=2.2.0",
 ]
 
 [build-system]

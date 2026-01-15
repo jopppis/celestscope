@@ -5,17 +5,42 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug FastAPI Project backend: Python Debugger",
+            "name": "Debug Backend",
             "type": "debugpy",
             "request": "launch",
             "module": "uvicorn",
             "args": [
-                "app.main:app",
+                "skyglass_backend.main:app",
                 "--reload"
             ],
             "cwd": "${workspaceFolder}/src/skyglass_backend",
             "jinja": true,
             "envFile": "${workspaceFolder}/.env",
+            "env": {
+                "POSTGRES_SERVER": "localhost"
+            },
+        },
+        {
+            // Using this requires also adding scheduler url to .env file
+            // SCHEDULER_URL=http://localhost:8001 or SCHEDULER_URL=http://host.docker.internal:8001
+            "name": "Debug Scheduler",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "uvicorn",
+            "args": [
+                "skyglass_backend.scheduler_worker:app",
+                "--reload",
+                "--host",
+                "0.0.0.0",
+                "--port",
+                "8001"
+            ],
+            "cwd": "${workspaceFolder}/src/skyglass_backend",
+            "jinja": true,
+            "envFile": "${workspaceFolder}/.env",
+            "env": {
+                "POSTGRES_SERVER": "localhost"
+            },
         },
         {
             "type": "chrome",

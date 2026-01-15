@@ -108,6 +108,11 @@ class Settings(BaseSettings):
     EMAIL_RATE_LIMIT_MINUTES: int = 15
     NOTIFICATION_DEBOUNCE_MINUTES: int = 5
 
+    # Push Notifications
+    VAPID_PRIVATE_KEY: str | None = None
+    VAPID_PUBLIC_KEY: str | None = None
+    VAPID_CLAIM_EMAIL: EmailStr | None = None
+
     @model_validator(mode="after")
     def _set_default_emails_from(self) -> Self:
         if not self.EMAILS_FROM_NAME:

@@ -3,7 +3,7 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { AdminListAllMonitoringsData, AdminListAllMonitoringsResponse, AdminListAllScenesData, AdminListAllScenesResponse, AdminListAllInterpretationsData, AdminListAllInterpretationsResponse, AdminListAllNotificationsData, AdminListAllNotificationsResponse, AdminGetSystemStatsResponse, AdminListSchedulerJobsResponse, AdminRunSchedulerJobData, AdminRunSchedulerJobResponse, AdminPauseSchedulerJobData, AdminPauseSchedulerJobResponse, AdminResumeSchedulerJobData, AdminResumeSchedulerJobResponse, AdminReprocessSceneData, AdminReprocessSceneResponse, AoisCreateAoiData, AoisCreateAoiResponse, AoisReadAoisForMonitoringData, AoisReadAoisForMonitoringResponse, AoisReadAoiData, AoisReadAoiResponse, AoisUpdateAoiData, AoisUpdateAoiResponse, AoisDeleteAoiData, AoisDeleteAoiResponse, HealthHealthCheckResponse, HealthHealthCheckDbResponse, HealthHealthCheckStorageResponse, HealthHealthCheckSchedulerResponse, HealthSystemStatusResponse, InterpretationsReadInterpretationForSceneData, InterpretationsReadInterpretationForSceneResponse, InterpretationsReadInterpretationsForMonitoringData, InterpretationsReadInterpretationsForMonitoringResponse, InterpretationsReadAllInterpretationsForUserData, InterpretationsReadAllInterpretationsForUserResponse, InterpretationsReadInterpretationData, InterpretationsReadInterpretationResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, LoginVerifyEmailData, LoginVerifyEmailResponse, LoginResendVerificationEmailData, LoginResendVerificationEmailResponse, MonitoringsCreateMonitoringData, MonitoringsCreateMonitoringResponse, MonitoringsReadMonitoringsData, MonitoringsReadMonitoringsResponse, MonitoringsReadMonitoringData, MonitoringsReadMonitoringResponse, MonitoringsUpdateMonitoringData, MonitoringsUpdateMonitoringResponse, MonitoringsDeleteMonitoringData, MonitoringsDeleteMonitoringResponse, MonitoringsExportMonitoringDataData, MonitoringsExportMonitoringDataResponse, MonitoringTypesListMonitoringTypesResponse, MonitoringTypesGetMonitoringTypeData, MonitoringTypesGetMonitoringTypeResponse, NotificationsReadAllNotificationsForUserData, NotificationsReadAllNotificationsForUserResponse, NotificationsReadNotificationData, NotificationsReadNotificationResponse, NotificationsDeleteNotificationData, NotificationsDeleteNotificationResponse, NotificationsReadNotificationsForMonitoringData, NotificationsReadNotificationsForMonitoringResponse, NotificationsMarkNotificationAsReadData, NotificationsMarkNotificationAsReadResponse, NotificationsMarkNotificationAsUnreadData, NotificationsMarkNotificationAsUnreadResponse, NotificationsMarkAllNotificationsAsReadResponse, NotificationsBulkDeleteNotificationsData, NotificationsBulkDeleteNotificationsResponse, PrivateCreateUserData, PrivateCreateUserResponse, ScenesReadScenesForMonitoringData, ScenesReadScenesForMonitoringResponse, ScenesReadAllScenesForUserData, ScenesReadAllScenesForUserResponse, ScenesReadSceneData, ScenesReadSceneResponse, ScenesDeleteSceneData, ScenesDeleteSceneResponse, ScenesReadScenesForAoiData, ScenesReadScenesForAoiResponse, TilesGetTileTokenData, TilesGetTileTokenResponse, TilesGetSceneTileData, TilesGetSceneTileResponse, TilesGetSceneTilejsonData, TilesGetSceneTilejsonResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersGetUserStatsResponse, UsersGetUserMonitoringsSummaryResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UsersUpdateUserPreferencesData, UsersUpdateUserPreferencesResponse, UsersUnsubscribeUserData, UsersUnsubscribeUserResponse, UsersUnsubscribeMonitoringData, UsersUnsubscribeMonitoringResponse, UsersExportUserDataResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+import type { AdminListAllMonitoringsData, AdminListAllMonitoringsResponse, AdminListAllScenesData, AdminListAllScenesResponse, AdminListAllInterpretationsData, AdminListAllInterpretationsResponse, AdminListAllNotificationsData, AdminListAllNotificationsResponse, AdminGetSystemStatsResponse, AdminListSchedulerJobsResponse, AdminRunSchedulerJobData, AdminRunSchedulerJobResponse, AdminPauseSchedulerJobData, AdminPauseSchedulerJobResponse, AdminResumeSchedulerJobData, AdminResumeSchedulerJobResponse, AdminReprocessSceneData, AdminReprocessSceneResponse, AdminTriggerMonitoringProcessingData, AdminTriggerMonitoringProcessingResponse, AoisCreateAoiData, AoisCreateAoiResponse, AoisReadAoisForMonitoringData, AoisReadAoisForMonitoringResponse, AoisReadAoiData, AoisReadAoiResponse, AoisUpdateAoiData, AoisUpdateAoiResponse, AoisDeleteAoiData, AoisDeleteAoiResponse, HealthHealthCheckResponse, HealthHealthCheckDbResponse, HealthHealthCheckStorageResponse, HealthHealthCheckSchedulerResponse, HealthSystemStatusResponse, InterpretationsReadInterpretationForSceneData, InterpretationsReadInterpretationForSceneResponse, InterpretationsReadInterpretationsForMonitoringData, InterpretationsReadInterpretationsForMonitoringResponse, InterpretationsReadAllInterpretationsForUserData, InterpretationsReadAllInterpretationsForUserResponse, InterpretationsReadInterpretationData, InterpretationsReadInterpretationResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, LoginVerifyEmailData, LoginVerifyEmailResponse, LoginResendVerificationEmailData, LoginResendVerificationEmailResponse, MonitoringsCreateMonitoringData, MonitoringsCreateMonitoringResponse, MonitoringsReadMonitoringsData, MonitoringsReadMonitoringsResponse, MonitoringsReadMonitoringData, MonitoringsReadMonitoringResponse, MonitoringsUpdateMonitoringData, MonitoringsUpdateMonitoringResponse, MonitoringsDeleteMonitoringData, MonitoringsDeleteMonitoringResponse, MonitoringsExportMonitoringDataData, MonitoringsExportMonitoringDataResponse, MonitoringTypesListMonitoringTypesResponse, MonitoringTypesGetMonitoringTypeData, MonitoringTypesGetMonitoringTypeResponse, NotificationsGetPushConfigResponse, NotificationsSubscribePushData, NotificationsSubscribePushResponse, NotificationsUnsubscribePushData, NotificationsUnsubscribePushResponse, NotificationsReadAllNotificationsForUserData, NotificationsReadAllNotificationsForUserResponse, NotificationsReadNotificationData, NotificationsReadNotificationResponse, NotificationsDeleteNotificationData, NotificationsDeleteNotificationResponse, NotificationsReadNotificationsForMonitoringData, NotificationsReadNotificationsForMonitoringResponse, NotificationsMarkNotificationAsReadData, NotificationsMarkNotificationAsReadResponse, NotificationsMarkNotificationAsUnreadData, NotificationsMarkNotificationAsUnreadResponse, NotificationsMarkAllNotificationsAsReadResponse, NotificationsBulkDeleteNotificationsData, NotificationsBulkDeleteNotificationsResponse, PrivateCreateUserData, PrivateCreateUserResponse, ScenesReadScenesForMonitoringData, ScenesReadScenesForMonitoringResponse, ScenesReadAllScenesForUserData, ScenesReadAllScenesForUserResponse, ScenesReadSceneData, ScenesReadSceneResponse, ScenesDeleteSceneData, ScenesDeleteSceneResponse, ScenesReadScenesForAoiData, ScenesReadScenesForAoiResponse, TilesGetTileTokenData, TilesGetTileTokenResponse, TilesGetSceneTileData, TilesGetSceneTileResponse, TilesGetSceneTilejsonData, TilesGetSceneTilejsonResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersGetUserStatsResponse, UsersGetUserMonitoringsSummaryResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UsersUpdateUserPreferencesData, UsersUpdateUserPreferencesResponse, UsersUnsubscribeUserData, UsersUnsubscribeUserResponse, UsersUnsubscribeMonitoringData, UsersUnsubscribeMonitoringResponse, UsersExportUserDataResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
 
 export class AdminService {
     /**
@@ -246,6 +246,38 @@ export class AdminService {
             }
         });
     }
+    
+    /**
+     * Trigger Monitoring Processing
+     * Manually trigger processing of a monitoring (admin only).
+     *
+     * Triggers the scheduler worker to fetch new satellite imagery and process
+     * scenes for the specified monitoring. Useful for testing or manually
+     * refreshing data.
+     *
+     * Returns:
+     * Message: Confirmation that processing was triggered.
+     *
+     * Raises:
+     * HTTPException: 404 if monitoring not found.
+     * HTTPException: 503 if scheduler service is unavailable.
+     * @param data The data for the request.
+     * @param data.monitoringId
+     * @returns Message Successful Response
+     * @throws ApiError
+     */
+    public static triggerMonitoringProcessing(data: AdminTriggerMonitoringProcessingData): CancelablePromise<AdminTriggerMonitoringProcessingResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/admin/monitorings/{monitoring_id}/trigger',
+            path: {
+                monitoring_id: data.monitoringId
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
 }
 
 export class AoisService {
@@ -261,7 +293,6 @@ export class AoisService {
      * monitoring_id: UUID of the monitoring to add the AOI to.
      * aoi_in: AOI creation data including geometry.
      * current_user: Authenticated user creating the AOI.
-     * monitoring_job: Monitoring job service for triggering immediate processing.
      * background_tasks: FastAPI background tasks for async processing.
      *
      * Returns:
@@ -503,8 +534,7 @@ export class HealthService {
      * Health Check Scheduler
      * Check background job scheduler status.
      *
-     * Args:
-     * scheduler: Scheduler service dependency.
+     * Calls the scheduler worker's health endpoint via HTTP.
      *
      * Returns:
      * Scheduler status and job count.
@@ -915,7 +945,6 @@ export class MonitoringsService {
      * session: Database session dependency.
      * monitoring_in: Monitoring configuration including name, description, type, and definition.
      * current_user: Authenticated user creating the monitoring.
-     * monitoring_job: Monitoring job service for triggering immediate processing.
      * background_tasks: FastAPI background tasks for async processing.
      *
      * Returns:
@@ -1191,6 +1220,60 @@ export class MonitoringTypesService {
 }
 
 export class NotificationsService {
+    /**
+     * Get Push Config
+     * Get VAPID public key.
+     * @returns PushConfig Successful Response
+     * @throws ApiError
+     */
+    public static getPushConfig(): CancelablePromise<NotificationsGetPushConfigResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/notifications/push/config'
+        });
+    }
+    
+    /**
+     * Subscribe Push
+     * Subscribe to push notifications.
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns Message Successful Response
+     * @throws ApiError
+     */
+    public static subscribePush(data: NotificationsSubscribePushData): CancelablePromise<NotificationsSubscribePushResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/notifications/push/subscribe',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Unsubscribe Push
+     * Unsubscribe from push notifications.
+     * @param data The data for the request.
+     * @param data.endpoint
+     * @returns Message Successful Response
+     * @throws ApiError
+     */
+    public static unsubscribePush(data: NotificationsUnsubscribePushData): CancelablePromise<NotificationsUnsubscribePushResponse> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/api/v1/notifications/push/subscribe',
+            query: {
+                endpoint: data.endpoint
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
     /**
      * Read All Notifications For User
      * List all notifications for the authenticated user with filtering and pagination.

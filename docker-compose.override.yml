@@ -1,5 +1,4 @@
 services:
-
   proxy:
     image: traefik:v3.6.5
     volumes:
@@ -74,6 +73,11 @@ services:
       EMAILS_FROM_EMAIL: "noreply@example.com"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  scheduler:
+    restart: "no"
+    ports:
+      - "8001:8001"
 
   mailcatcher:
     image: schickling/mailcatcher

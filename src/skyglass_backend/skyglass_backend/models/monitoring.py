@@ -13,7 +13,7 @@ from skyglass_backend.models.monitoring_type import (
     MonitoringType,
     validate_monitoring_definition,
 )
-from skyglass_backend.models.user import NotificationFrequency
+from skyglass_backend.models.user import EmailNotificationFrequency
 
 if TYPE_CHECKING:
     from skyglass_backend.models.user import User
@@ -42,9 +42,13 @@ class MonitoringBase(SQLModel):
         default=None,
         description="Override user's global email notification setting. None means use global setting.",
     )
-    notification_frequency: NotificationFrequency | None = Field(
+    email_notification_frequency: EmailNotificationFrequency | None = Field(
         default=None,
-        description="Override user's global notification frequency. None means use global setting.",
+        description="Override user's global email notification frequency. None means use global setting.",
+    )
+    push_notifications_enabled: bool | None = Field(
+        default=None,
+        description="Override user's global push notification setting. None means use global setting.",
     )
 
 
@@ -70,7 +74,8 @@ class MonitoringUpdate(SQLModel):
     active: bool | None = None
     max_cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
     email_notifications_enabled: bool | None = None
-    notification_frequency: NotificationFrequency | None = None
+    push_notifications_enabled: bool | None = None
+    email_notification_frequency: EmailNotificationFrequency | None = None
 
     @model_validator(mode="after")
     def validate_definition(self) -> "MonitoringUpdate":
@@ -138,17 +143,32 @@ class Monitoring(MonitoringBase, table=True):
             return self.email_notifications_enabled
         return self.user.email_notifications_enabled
 
-    def get_effective_notification_frequency(self) -> NotificationFrequency:
-        """Get effective notification frequency setting.
+    def get_effective_push_notifications_enabled(self) -> bool:
+        """Get effective push notifications enabled setting.
+
+        Returns monitoring-specific setting if set, otherwise falls back to user's global setting.
+        If user's global setting is disabled, returns False regardless of monitoring setting.
+
+        Returns:
+            True if push notifications should be enabled, False otherwise.
+        """
+        if not self.user.push_notifications_enabled:
+            return False
+        if self.push_notifications_enabled is not None:
+            return self.push_notifications_enabled
+        return self.user.push_notifications_enabled
+
+    def get_effective_email_notification_frequency(self) -> EmailNotificationFrequency:
+        """Get effective email notification frequency setting.
 
         Returns monitoring-specific setting if set, otherwise falls back to user's global setting.
 
         Returns:
-            NotificationFrequency to use for this monitoring.
+            EmailNotificationFrequency to use for this monitoring.
         """
-        if self.notification_frequency is not None:
-            return self.notification_frequency
-        return self.user.notification_frequency
+        if self.email_notification_frequency is not None:
+            return self.email_notification_frequency
+        return self.user.email_notification_frequency
 
 
 class MonitoringPublic(MonitoringBase):

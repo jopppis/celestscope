@@ -96,7 +96,7 @@ const MonitoringNotifications = ({
     // Filter by delivery status
     if (statusFilter !== "all") {
       filtered = filtered.filter(
-        (notification) => notification.delivery_status === statusFilter
+        (notification) => notification.email_delivery_status === statusFilter
       )
     }
 
@@ -119,8 +119,8 @@ const MonitoringNotifications = ({
         return sortOrder === "asc" ? dateA - dateB : dateB - dateA
       }
       if (sortBy === "sent") {
-        const dateA = a.sent_at ? new Date(a.sent_at).getTime() : 0
-        const dateB = b.sent_at ? new Date(b.sent_at).getTime() : 0
+        const dateA = a.email_sent_at ? new Date(a.email_sent_at).getTime() : 0
+        const dateB = b.email_sent_at ? new Date(b.email_sent_at).getTime() : 0
         return sortOrder === "asc" ? dateA - dateB : dateB - dateA
       }
       return 0
@@ -170,7 +170,14 @@ const MonitoringNotifications = ({
     })
   }
 
-  const getDeliveryStatusBadge = (status?: DeliveryStatus) => {
+  const getDeliveryStatusBadge = (status?: DeliveryStatus | null) => {
+    if (status === null) {
+      return (
+        <Badge bg="gray.500" color="white" variant="solid" size="sm">
+          Off
+        </Badge>
+      )
+    }
     switch (status) {
       case "sent":
         return (
@@ -342,7 +349,9 @@ const MonitoringNotifications = ({
                   >
                     <Table.Cell>
                       <HStack gap={1}>
-                        {getDeliveryStatusBadge(notification.delivery_status)}
+                        {getDeliveryStatusBadge(
+                          notification.email_delivery_status
+                        )}
                         <Badge
                           bg={isRead ? "success.bg" : "status.muted"}
                           color="white"
@@ -360,7 +369,7 @@ const MonitoringNotifications = ({
                     </Table.Cell>
                     <Table.Cell>
                       <Text fontSize="sm">
-                        {formatDate(notification.sent_at)}
+                        {formatDate(notification.email_sent_at)}
                       </Text>
                     </Table.Cell>
                     <Table.Cell>
@@ -416,7 +425,7 @@ const MonitoringNotifications = ({
       )}
 
       {notifications.length > 0 &&
-        notifications.some((n) => n.delivery_status === "failed") && (
+        notifications.some((n) => n.email_delivery_status === "failed") && (
           <Box p={4} bg="red.50" _dark={{ bg: "red.900/20" }} borderRadius="md">
             <Text fontSize="sm" color="red.700" _dark={{ color: "red.300" }}>
               Some notifications failed to deliver. Check the failed

@@ -171,7 +171,8 @@ The following environment variables are required:
 * `STORAGE_S3_ENDPOINT` (e.g. `https://hel1.your-objectstorage.com`)
 * `POSTGRES_DB` (e.g. `skyglass`)
 * `POSTGRES_USER` (e.g. `postgres`)
-
+* `VAPID_CLAIM_EMAIL` (e.g. `staging@skyspyglass.com`)
+* `VAPID_PUBLIC_KEY`
 
 And the following secrets are needed:
 
@@ -181,6 +182,7 @@ And the following secrets are needed:
 * `SECRET_KEY` (`openssl rand -hex 64`)
 * `SMTP_USER`
 * `SMTP_PASSWORD`
+* `VAPID_PRIVATE_KEY`
 * `STORAGE_S3_SECRET_KEY`
 * `ANTHROPIC_API_KEY`
 

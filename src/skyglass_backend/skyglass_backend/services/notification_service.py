@@ -1,12 +1,16 @@
 """Service for managing notifications and sending email alerts."""
 
+import json
 import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 import boto3
+from fastapi import status
 from mypy_boto3_s3 import S3Client
+from pywebpush import WebPushException, webpush
 from sqlmodel import Session, and_, col, or_, select
 
 from skyglass_backend.core.config import settings
@@ -22,7 +26,7 @@ from skyglass_backend.models.interpretation import InterpretationCreate
 from skyglass_backend.models.notification import (
     NotificationCreate,
 )
-from skyglass_backend.models.user import NotificationFrequency
+from skyglass_backend.models.user import EmailNotificationFrequency
 from skyglass_backend.utils import token as token_utils
 from skyglass_backend.utils.email import (
     DeliveryStatus,
@@ -135,11 +139,11 @@ class NotificationService:
 
         return signed_url
 
-    def get_last_notification_time(
+    def get_last_email_notification_time(
         self,
         session: Session,
         user: User,
-        frequency: NotificationFrequency | None = None,
+        frequency: EmailNotificationFrequency | None = None,
     ) -> datetime | None:
         """Get the time of the last sent notification for a user.
 
@@ -158,25 +162,25 @@ class NotificationService:
             .join(MonitoringAOI)
             .join(Monitoring)
             .where(Monitoring.user_id == user.id)
-            .where(Notification.delivery_status == DeliveryStatus.SENT)
-            .order_by(col(Notification.sent_at).desc())
+            .where(Notification.email_delivery_status == DeliveryStatus.SENT)
+            .order_by(col(Notification.email_sent_at).desc())
         )
 
         if frequency is not None:
             statement = statement.where(
                 or_(
-                    Monitoring.notification_frequency == frequency,
+                    Monitoring.email_notification_frequency == frequency,
                     and_(
-                        col(Monitoring.notification_frequency).is_(None),
-                        user.notification_frequency == frequency,
+                        col(Monitoring.email_notification_frequency).is_(None),
+                        user.email_notification_frequency == frequency,
                     ),
                 )
             )
 
         last_notification = session.exec(statement).first()
-        return last_notification.sent_at if last_notification else None
+        return last_notification.email_sent_at if last_notification else None
 
-    def get_pending_unscheduled_notifications(
+    def get_pending_unscheduled_email_notifications(
         self, session: Session, user: User
     ) -> list[Notification]:
         """Get pending unscheduled notifications for a user.
@@ -199,7 +203,7 @@ class NotificationService:
             .join(MonitoringAOI)
             .join(Monitoring)
             .where(Monitoring.user_id == user.id)
-            .where(Notification.delivery_status == DeliveryStatus.PENDING)
+            .where(Notification.email_delivery_status == DeliveryStatus.PENDING)
             .where(col(Notification.scheduled_send_at).is_(None))
             .where(
                 or_(
@@ -212,7 +216,7 @@ class NotificationService:
 
         return list(session.exec(statement).all())
 
-    def get_scheduled_notifications(
+    def get_scheduled_email_notifications(
         self, session: Session, user: User
     ) -> list[Notification]:
         """Get all notifications ready to be sent for a user.
@@ -235,7 +239,7 @@ class NotificationService:
             .join(MonitoringAOI)
             .join(Monitoring)
             .where(Monitoring.user_id == user.id)
-            .where(Notification.delivery_status == DeliveryStatus.PENDING)
+            .where(Notification.email_delivery_status == DeliveryStatus.PENDING)
             .where(
                 or_(
                     Monitoring.email_notifications_enabled == True,
@@ -356,24 +360,164 @@ class NotificationService:
 
         if (
             monitoring.get_effective_email_notifications_enabled()
-            and monitoring.get_effective_notification_frequency()
-            == NotificationFrequency.IMMEDIATE
+            and monitoring.get_effective_email_notification_frequency()
+            == EmailNotificationFrequency.IMMEDIATE
         ):
             notification.scheduled_send_at = datetime.now(UTC) + timedelta(
                 minutes=settings.NOTIFICATION_DEBOUNCE_MINUTES
             )
 
+        if not monitoring.get_effective_email_notifications_enabled():
+            notification.email_delivery_status = None
+        else:
+            notification.email_delivery_status = DeliveryStatus.PENDING
+
         session.add(notification)
         session.flush()
+
+        if monitoring.get_effective_push_notifications_enabled():
+            notification.push_delivery_status = DeliveryStatus.PENDING
+            self._send_push_notification(session, notification)
+        else:
+            notification.push_delivery_status = None
 
         logger.info(
             f"Created notification {notification.id} for user {user.id}, "
             f"interpretation_id={interpretation_id}, scheduled_send_at={notification.scheduled_send_at}"
         )
-
         return notification
 
-    def _send_single_notification_email(
+    def _send_push_notification(
+        self, session: Session, notification: Notification
+    ) -> None:
+        """Send a push notification to all user devices.
+
+        Args:
+            session: Database session.
+            notification: Notification to send.
+        """
+        logger.info(f"Sending push notification for notification {notification.id}")
+        scene = notification.scene
+        if not session.is_modified(notification):
+            session.refresh(notification)
+
+        monitoring = scene.monitoring_aoi.monitoring
+        user = monitoring.user
+
+        if not settings.VAPID_PRIVATE_KEY or not settings.VAPID_CLAIM_EMAIL:
+            logger.error("VAPID keys not configured, skipping push notification")
+            notification.push_delivery_status = DeliveryStatus.FAILED
+            notification.push_failure_reason = "VAPID keys not configured"
+            notification.push_failed_at = datetime.now(UTC)
+            session.flush()
+            return
+
+        payload = self._construct_push_payload(notification, monitoring, scene)
+
+        subscriptions = user.push_subscriptions
+        if not subscriptions:
+            notification.push_delivery_status = DeliveryStatus.FAILED
+            notification.push_failure_reason = "No push subscriptions found"
+            notification.push_failed_at = datetime.now(UTC)
+            session.flush()
+            return
+
+        sent_count = self._send_push_to_subscriptions(
+            session, user, subscriptions, payload
+        )
+
+        if sent_count > 0:
+            notification.push_delivery_status = DeliveryStatus.SENT
+            notification.push_sent_at = datetime.now(UTC)
+        else:
+            notification.push_delivery_status = DeliveryStatus.FAILED
+            notification.push_failure_reason = "Failed to send to any subscription"
+            notification.push_failed_at = datetime.now(UTC)
+
+        session.flush()
+
+    def _construct_push_payload(
+        self, notification: Notification, monitoring: Monitoring, scene: Scene
+    ) -> dict[str, Any]:
+        """Construct the push notification payload."""
+        if (
+            notification.interpretation is None
+            or notification.interpretation.is_image_notification
+        ):
+            title = "New Satellite Image Available"
+            body = f"New scene available for {monitoring.name}"
+        else:
+            title = "New Alert"
+            body = f"New satellite image AI alert available for {monitoring.name}"
+
+        if (
+            notification.interpretation
+            and notification.interpretation.interpretation_text
+        ):
+            body = f"{body}\n\n{notification.interpretation.interpretation_text[:100]}"
+
+        try:
+            signed_scene_image_url = self.generate_signed_scene_url(scene)
+        except NotificationServiceError:
+            logger.warning(
+                f"Failed to generate signed URL for scene {scene.id}, continuing without image"
+            )
+            signed_scene_image_url = None
+
+        return {
+            "title": title,
+            "body": body,
+            "icon": "/pwa-192x192.png",
+            "image": signed_scene_image_url,
+            "data": {"url": f"/dashboard/scenes/{scene.id}"},
+        }
+
+    def _send_push_to_subscriptions(
+        self,
+        session: Session,
+        user: User,
+        subscriptions: list[Any],
+        payload: dict[str, Any],
+    ) -> int:
+        """Send push notification to a list of subscriptions."""
+        sent_count = 0
+        json_payload = json.dumps(payload)
+
+        for sub in subscriptions:
+            try:
+                logger.info(f"Sending push notification to subscription {sub.id}")
+                webpush(
+                    subscription_info={
+                        "endpoint": sub.endpoint,
+                        "keys": {"p256dh": sub.p256dh, "auth": sub.auth},
+                    },
+                    data=json_payload,
+                    vapid_private_key=settings.VAPID_PRIVATE_KEY,
+                    vapid_claims={"sub": f"mailto:{settings.VAPID_CLAIM_EMAIL}"},
+                )
+                sent_count += 1
+            except WebPushException as e:
+                # Check for 410 Gone (expired subscription)
+                if (
+                    (
+                        e.response is not None
+                        and e.response.status_code == status.HTTP_410_GONE
+                    )
+                    or "410" in str(e)
+                    or "Gone" in str(e)
+                ):
+                    logger.warning(
+                        f"Push subscription {sub.id} for user {user.id} is expired/gone. Removing."
+                    )
+                    session.delete(sub)
+                else:
+                    logger.exception(f"WebPush failed for subscription {sub.id}")
+            except Exception:
+                logger.exception(f"WebPush failed for subscription {sub.id}")
+
+        return sent_count
+
+    def send_email_notification(
         self, session: Session, notification: Notification
     ) -> None:
         """Send a single notification email.
@@ -445,26 +589,26 @@ class NotificationService:
                 html_content=email_data.html_content,
             )
 
-            notification.delivery_status = delivery_status
+            notification.email_delivery_status = delivery_status
 
             if delivery_status == DeliveryStatus.SENT:
-                notification.sent_at = datetime.now(UTC)
+                notification.email_sent_at = datetime.now(UTC)
             else:
-                notification.failed_at = datetime.now(UTC)
+                notification.email_failed_at = datetime.now(UTC)
             session.flush()
 
         except Exception as e:
             msg = f"Failed to send notification email for {error_context} (user_id={user.id}, notification_id={notification.id}): {e!s}"
             logger.exception(msg)
 
-            notification.delivery_status = DeliveryStatus.FAILED
-            notification.failed_at = datetime.now(UTC)
-            notification.failure_reason = str(e)[:1000]
+            notification.email_delivery_status = DeliveryStatus.FAILED
+            notification.email_failed_at = datetime.now(UTC)
+            notification.email_failure_reason = str(e)[:1000]
             session.flush()
 
             raise NotificationServiceError(msg) from e
 
-    def send_digest_email(
+    def send_email_digest(
         self, session: Session, user: User, notifications: list[Notification]
     ) -> None:
         """Send a digest email with multiple notifications.
@@ -638,17 +782,19 @@ class NotificationService:
         timestamp = datetime.now(UTC)
 
         for notification in included_notifications:
-            notification.delivery_status = delivery_status
+            notification.email_delivery_status = delivery_status
             if delivery_status == DeliveryStatus.SENT:
-                notification.sent_at = timestamp
+                notification.email_sent_at = timestamp
             else:
-                notification.failed_at = timestamp
+                notification.email_failed_at = timestamp
 
         for notification in all_notifications:
             if notification not in included_notifications:
-                notification.delivery_status = DeliveryStatus.FAILED
-                notification.failed_at = timestamp
-                notification.failure_reason = "Missing scene or interpretation data"
+                notification.email_delivery_status = DeliveryStatus.FAILED
+                notification.email_failed_at = timestamp
+                notification.email_failure_reason = (
+                    "Missing scene or interpretation data"
+                )
 
         session.flush()
 
@@ -675,9 +821,9 @@ class NotificationService:
 
         failed_at = datetime.now(UTC)
         for notification in included_notifications:
-            notification.delivery_status = DeliveryStatus.FAILED
-            notification.failed_at = failed_at
-            notification.failure_reason = str(error)[:1000]
+            notification.email_delivery_status = DeliveryStatus.FAILED
+            notification.email_failed_at = failed_at
+            notification.email_failure_reason = str(error)[:1000]
 
         session.flush()
 

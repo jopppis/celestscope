@@ -2,7 +2,6 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, func, select
@@ -54,67 +53,27 @@ def test_create_monitoring(
     assert created_monitoring["active"] == True
 
 
-def test_create_monitoring_triggers_processing(
+def test_create_monitoring_does_not_trigger_processing(
     client: TestClient, normal_user_token_headers: dict[str, str], db_session: Session
 ) -> None:
-    """Test that creating an active monitoring triggers processing."""
-    user_query = select(User).where(User.email == EMAIL_TEST_USER)
-    user = db_session.exec(user_query).first()
-    assert user
-
-    with patch("skyglass_backend.api.routes.monitorings.httpx.Client") as mock_client:
-        mock_instance = mock_client.return_value.__enter__.return_value
-        mock_instance.post.return_value = MagicMock(status_code=200)
-        mock_instance.post.return_value.raise_for_status = MagicMock()
-
-        data = {
-            "user_id": str(user.id),
-            "name": "Test Triggering Monitoring",
-            "monitoring_type": MonitoringType.NATURAL_LANGUAGE.value,
-            "monitoring_definition": "Check if there is snow on the ground, more than a dusting",
-            "active": True,
-        }
-        r = client.post(
-            f"{settings.API_V1_STR}/monitorings/",
-            headers=normal_user_token_headers,
-            json=data,
-        )
-        assert r.status_code == 200
-        new_mon = r.json()
-        new_id = new_mon["id"]
-
-        mock_instance.post.assert_called_once()
-        assert (
-            mock_instance.post.call_args[0][0]
-            == f"{settings.SCHEDULER_URL}/trigger/monitoring/{new_id}"
-        )
-
-
-def test_create_inactive_monitoring_does_not_trigger_processing(
-    client: TestClient, normal_user_token_headers: dict[str, str], db_session: Session
-) -> None:
-    """Test that creating an inactive monitoring does not trigger processing."""
+    """Test that creating a monitoring does not trigger processing immediately."""
     user_query = select(User).where(User.email == EMAIL_TEST_USER)
     user = db_session.exec(user_query).first()
     assert user
 
     data = {
         "user_id": str(user.id),
-        "name": "Test Inactive Monitoring",
+        "name": "Test Triggering Monitoring",
         "monitoring_type": MonitoringType.NATURAL_LANGUAGE.value,
         "monitoring_definition": "Check if there is snow on the ground, more than a dusting",
-        "active": False,
+        "active": True,
     }
-    with patch("skyglass_backend.api.routes.monitorings.httpx.Client") as mock_client:
-        mock_instance = mock_client.return_value.__enter__.return_value
-        r = client.post(
-            f"{settings.API_V1_STR}/monitorings/",
-            headers=normal_user_token_headers,
-            json=data,
-        )
-        assert r.status_code == 200
-
-        mock_instance.post.assert_not_called()
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=normal_user_token_headers,
+        json=data,
+    )
+    assert r.status_code == 200
 
 
 def test_create_monitoring_for_another_user_forbidden(

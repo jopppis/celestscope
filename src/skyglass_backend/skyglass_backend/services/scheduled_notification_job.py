@@ -51,20 +51,23 @@ class ScheduledNotificationJobService:
         """
         if session is None:
             with Session(get_engine()) as context_session:
-                self._process_scheduled_notifications(context_session)
+                self._process_scheduled_email_notifications(context_session)
         else:
-            self._process_scheduled_notifications(session)
+            self._process_scheduled_email_notifications(session)
 
-    def _process_scheduled_notifications(self, session: Session) -> None:
+    def _process_scheduled_email_notifications(self, session: Session) -> None:
         """Process all scheduled notifications."""
-        logger.info("Starting scheduled notification processing job")
+        users = self._get_users_with_ready_email_notifications(session)
+        if not users:
+            return
 
-        users = self._get_users_with_ready_notifications(session)
-        logger.info(f"Found {len(users)} users with ready notifications")
+        logger.info(
+            f"Scheduled notification processing job found {len(users)} users with ready notifications"
+        )
 
         for user in users:
             try:
-                self._process_user_notifications(session, user)
+                self._process_user_email_notifications(session, user)
                 session.commit()
             except Exception:
                 logger.exception(
@@ -74,7 +77,7 @@ class ScheduledNotificationJobService:
 
         logger.info("Completed scheduled notification processing job")
 
-    def _get_users_with_ready_notifications(self, session: Session) -> list[User]:
+    def _get_users_with_ready_email_notifications(self, session: Session) -> list[User]:
         """Get users with notifications ready to be sent.
 
         Returns:
@@ -87,7 +90,7 @@ class ScheduledNotificationJobService:
             .join(MonitoringAOI)
             .join(Scene)
             .join(Notification)
-            .where(Notification.delivery_status == DeliveryStatus.PENDING)
+            .where(Notification.email_delivery_status == DeliveryStatus.PENDING)
             .where(col(Notification.scheduled_send_at).isnot(None))
             .where(col(Notification.scheduled_send_at) <= now)
             .where(User.email_notifications_enabled == True)
@@ -101,7 +104,7 @@ class ScheduledNotificationJobService:
         )
         return list(session.exec(statement).all())
 
-    def _process_user_notifications(self, session: Session, user: User) -> None:
+    def _process_user_email_notifications(self, session: Session, user: User) -> None:
         """Process ready notifications for a single user.
 
         Args:
@@ -114,7 +117,7 @@ class ScheduledNotificationJobService:
                 logger.debug(f"Rate limit prevents sending to user {user.id}")
                 return
 
-            notifications = self.notification_service.get_scheduled_notifications(
+            notifications = self.notification_service.get_scheduled_email_notifications(
                 session, user
             )
 
@@ -129,11 +132,11 @@ class ScheduledNotificationJobService:
             )
 
             if len(notifications_to_send) == 1:
-                self.notification_service._send_single_notification_email(
+                self.notification_service.send_email_notification(
                     session, notifications_to_send[0]
                 )
             else:
-                self.notification_service.send_digest_email(
+                self.notification_service.send_email_digest(
                     session, user, notifications_to_send
                 )
         finally:
@@ -149,7 +152,9 @@ class ScheduledNotificationJobService:
         Returns:
             True if sending is allowed, False if rate limited.
         """
-        last_sent = self.notification_service.get_last_notification_time(session, user)
+        last_sent = self.notification_service.get_last_email_notification_time(
+            session, user
+        )
         if last_sent is None:
             return True
 

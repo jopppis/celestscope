@@ -55,7 +55,7 @@ backend-test-cov:
 	@echo "✅ Tests with coverage completed"
 
 generate-client:
-	uv run python -c "import skyglass_backend.main; import json; print(json.dumps(skyglass_backend.main.skyglass_backend.openapi()))" \
+	uv run python -c "import skyglass_backend.main; import json; print(json.dumps(skyglass_backend.main.app.openapi()))" \
 	> src/skyglass_frontend/openapi.json
 	cd src/skyglass_frontend && npm run generate-client
 

@@ -544,11 +544,11 @@ def test_user_timestamps_in_api_response(
         (
             {
                 "email_notifications_enabled": False,
-                "notification_frequency": "DAILY_DIGEST",
+                "email_notification_frequency": "DAILY_DIGEST",
             },
             {
                 "email_notifications_enabled": False,
-                "notification_frequency": "DAILY_DIGEST",
+                "email_notification_frequency": "DAILY_DIGEST",
             },
         ),
         (
@@ -556,8 +556,8 @@ def test_user_timestamps_in_api_response(
             {"email_notifications_enabled": True},
         ),
         (
-            {"notification_frequency": "WEEKLY_DIGEST"},
-            {"notification_frequency": "WEEKLY_DIGEST"},
+            {"email_notification_frequency": "WEEKLY_DIGEST"},
+            {"email_notification_frequency": "WEEKLY_DIGEST"},
         ),
     ],
 )
@@ -569,7 +569,7 @@ def test_update_user_preferences(
     expected_values: dict,
 ) -> None:
     """Test updating user notification preferences."""
-    from skyglass_backend.models.user import NotificationFrequency
+    from skyglass_backend.models.user import EmailNotificationFrequency
 
     r = client.patch(
         f"{settings.API_V1_STR}/users/me/preferences",
@@ -588,9 +588,10 @@ def test_update_user_preferences(
     assert user_db
 
     for key, expected_value in expected_values.items():
-        if key == "notification_frequency":
+        if key == "email_notification_frequency":
             assert (
-                user_db.notification_frequency == NotificationFrequency[expected_value]
+                user_db.email_notification_frequency
+                == EmailNotificationFrequency[expected_value]
             )
         else:
             assert getattr(user_db, key) == expected_value

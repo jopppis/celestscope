@@ -12,11 +12,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { FiSave } from "react-icons/fi"
 
-import type { NotificationFrequency, UserPreferencesUpdate } from "@/client"
+import type {
+  EmailNotificationFrequency,
+  UserPreferencesUpdate,
+} from "@/client"
 import { UsersService } from "@/client"
 import { Radio, RadioGroup } from "@/components/ui/radio"
 import { toaster } from "@/components/ui/toaster"
 import useAuth from "@/hooks/useAuth"
+import { usePushNotifications } from "@/hooks/usePushNotifications"
 
 const Notifications = () => {
   const { user: currentUser } = useAuth()
@@ -25,10 +29,22 @@ const Notifications = () => {
   const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(
     currentUser?.email_notifications_enabled ?? true
   )
-  const [notificationFrequency, setNotificationFrequency] =
-    useState<NotificationFrequency>(
-      currentUser?.notification_frequency ?? "IMMEDIATE"
+  const [emailNotificationFrequency, setEmailNotificationFrequency] =
+    useState<EmailNotificationFrequency>(
+      currentUser?.email_notification_frequency ?? "IMMEDIATE"
     )
+  const [pushNotificationsEnabled, setPushNotificationsEnabled] = useState(
+    currentUser?.push_notifications_enabled ?? true
+  )
+
+  const {
+    isSupported,
+    isSubscribed,
+    subscribe,
+    unsubscribe,
+    loading: pushLoading,
+    error: pushError,
+  } = usePushNotifications()
 
   const mutation = useMutation({
     mutationFn: (data: UserPreferencesUpdate) =>
@@ -53,13 +69,15 @@ const Notifications = () => {
   const handleSave = () => {
     mutation.mutate({
       email_notifications_enabled: emailNotificationsEnabled,
-      notification_frequency: notificationFrequency,
+      email_notification_frequency: emailNotificationFrequency,
+      push_notifications_enabled: pushNotificationsEnabled,
     })
   }
 
   const hasChanges =
     emailNotificationsEnabled !== currentUser?.email_notifications_enabled ||
-    notificationFrequency !== currentUser?.notification_frequency
+    emailNotificationFrequency !== currentUser?.email_notification_frequency ||
+    pushNotificationsEnabled !== currentUser?.push_notifications_enabled
 
   return (
     <Container maxW="full">
@@ -98,7 +116,73 @@ const Notifications = () => {
 
         <Box>
           <Heading as="h3" size="xs" mb={2}>
-            Notification Frequency
+            Push Notifications
+          </Heading>
+          <Text
+            fontSize="sm"
+            color="gray.600"
+            _dark={{ color: "gray.400" }}
+            mb={3}
+          >
+            Receive instant push notifications on your devices
+          </Text>
+          <Switch.Root
+            checked={pushNotificationsEnabled}
+            onCheckedChange={(details) =>
+              setPushNotificationsEnabled(details.checked)
+            }
+            colorPalette="teal"
+            mb={4}
+          >
+            <Switch.HiddenInput />
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <Switch.Label>Enable push notifications (Global)</Switch.Label>
+          </Switch.Root>
+
+          {isSupported ? (
+            <Box
+              pl={6}
+              borderLeftWidth={2}
+              borderColor="gray.100"
+              _dark={{ borderColor: "gray.700" }}
+            >
+              <Text fontSize="sm" fontWeight="medium" mb={2}>
+                This Browser/Device
+              </Text>
+              <VStack align="start" gap={2}>
+                <Text fontSize="xs" color="gray.500">
+                  Status: {isSubscribed ? "Subscribed ✅" : "Not Subscribed ❌"}
+                </Text>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={isSubscribed ? unsubscribe : subscribe}
+                  loading={pushLoading}
+                >
+                  {isSubscribed
+                    ? "Unsubscribe this device"
+                    : "Subscribe this device"}
+                </Button>
+                {pushError && (
+                  <Text fontSize="xs" color="red.500">
+                    {pushError}
+                  </Text>
+                )}
+              </VStack>
+            </Box>
+          ) : (
+            <Text fontSize="sm" color="orange.500">
+              Push notifications are not supported directly in this browser
+              context (or Service Worker missing).
+            </Text>
+          )}
+        </Box>
+
+        <Box>
+          <Heading as="h3" size="xs" mb={2}>
+            Email Notification Frequency
           </Heading>
           <Text
             fontSize="sm"
@@ -109,10 +193,12 @@ const Notifications = () => {
             Choose how often you want to receive email notifications
           </Text>
           <RadioGroup
-            value={notificationFrequency}
+            value={emailNotificationFrequency}
             onValueChange={(e) =>
               e.value &&
-              setNotificationFrequency(e.value as NotificationFrequency)
+              setEmailNotificationFrequency(
+                e.value as EmailNotificationFrequency
+              )
             }
             colorPalette="teal"
             disabled={!emailNotificationsEnabled}

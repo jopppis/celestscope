@@ -19,7 +19,7 @@ from skyglass_backend.models import (
     Scene,
     User,
 )
-from skyglass_backend.models.user import NotificationFrequency
+from skyglass_backend.models.user import EmailNotificationFrequency
 from skyglass_backend.services.notification_service import NotificationService
 from skyglass_backend.utils.email import DeliveryStatus
 
@@ -60,20 +60,20 @@ class DigestJobService:
         """
         if session is None:
             with Session(get_engine()) as context_session:
-                self._send_pending_notification_digests(context_session)
+                self._send_pending_email_notification_digests(context_session)
         else:
-            self._send_pending_notification_digests(session)
+            self._send_pending_email_notification_digests(session)
 
-    def _send_pending_notification_digests(self, session: Session) -> None:
+    def _send_pending_email_notification_digests(self, session: Session) -> None:
         """Send pending notification digests for all eligible users."""
-        logger.info("Starting send_pending_notification_digests job")
+        logger.info("Starting send_pending_email_notification_digests job")
 
-        users_with_pending = self._get_users_with_pending_notifications(session)
+        users_with_pending = self._get_users_with_pending_email_notifications(session)
         logger.info(f"Found {len(users_with_pending)} users with pending notifications")
 
         for user in users_with_pending:
             try:
-                self._process_user_pending_notifications(session, user)
+                self._process_user_pending_email_notifications(session, user)
                 session.commit()
             except Exception:
                 logger.exception(
@@ -81,9 +81,11 @@ class DigestJobService:
                 )
                 session.rollback()
 
-        logger.info("Completed send_pending_notification_digests job")
+        logger.info("Completed send_pending_email_notification_digests job")
 
-    def _get_users_with_pending_notifications(self, session: Session) -> list[User]:
+    def _get_users_with_pending_email_notifications(
+        self, session: Session
+    ) -> list[User]:
         """Get users with pending digest notifications.
 
         Returns users who have pending notifications without scheduled_send_at.
@@ -100,7 +102,7 @@ class DigestJobService:
             .join(MonitoringAOI)
             .join(Scene)
             .join(Notification)
-            .where(Notification.delivery_status == DeliveryStatus.PENDING)
+            .where(Notification.email_delivery_status == DeliveryStatus.PENDING)
             .where(col(Notification.scheduled_send_at).is_(None))
             .where(User.email_notifications_enabled == True)
             .where(
@@ -113,7 +115,9 @@ class DigestJobService:
         )
         return list(session.exec(statement).all())
 
-    def _process_user_pending_notifications(self, session: Session, user: User) -> None:
+    def _process_user_pending_email_notifications(
+        self, session: Session, user: User
+    ) -> None:
         """Process pending notifications for a single user.
 
         Groups notifications by their monitoring's effective frequency and checks
@@ -126,7 +130,7 @@ class DigestJobService:
         set_user_id(str(user.id))
         try:
             pending_notifications = (
-                self.notification_service.get_pending_unscheduled_notifications(
+                self.notification_service.get_pending_unscheduled_email_notifications(
                     session, user
                 )
             )
@@ -139,18 +143,22 @@ class DigestJobService:
             ready_notifications = []
 
             for frequency in [
-                NotificationFrequency.DAILY_DIGEST,
-                NotificationFrequency.WEEKLY_DIGEST,
+                EmailNotificationFrequency.DAILY_DIGEST,
+                EmailNotificationFrequency.WEEKLY_DIGEST,
             ]:
-                last_sent_time = self.notification_service.get_last_notification_time(
-                    session,
-                    user,
-                    frequency=frequency,
+                last_sent_time = (
+                    self.notification_service.get_last_email_notification_time(
+                        session,
+                        user,
+                        frequency=frequency,
+                    )
                 )
 
                 for notification in pending_notifications:
                     monitoring = notification.scene.monitoring_aoi.monitoring
-                    effective_freq = monitoring.get_effective_notification_frequency()
+                    effective_freq = (
+                        monitoring.get_effective_email_notification_frequency()
+                    )
 
                     if effective_freq != frequency:
                         continue
@@ -169,7 +177,7 @@ class DigestJobService:
                 f"for user {user.id}"
             )
 
-            self.notification_service.send_digest_email(
+            self.notification_service.send_email_digest(
                 session, user, notifications_to_send
             )
         finally:
@@ -177,7 +185,7 @@ class DigestJobService:
 
     def _is_ready_for_digest(
         self,
-        frequency: NotificationFrequency,
+        frequency: EmailNotificationFrequency,
         last_sent_time: datetime | None,
         now: datetime,
     ) -> bool:
@@ -191,9 +199,9 @@ class DigestJobService:
         Returns:
             True if ready for digest, False otherwise.
         """
-        if frequency == NotificationFrequency.DAILY_DIGEST:
+        if frequency == EmailNotificationFrequency.DAILY_DIGEST:
             interval_seconds = DAILY_DIGEST_HOURS * 3600
-        elif frequency == NotificationFrequency.WEEKLY_DIGEST:
+        elif frequency == EmailNotificationFrequency.WEEKLY_DIGEST:
             interval_seconds = WEEKLY_DIGEST_HOURS * 3600
         else:
             return False

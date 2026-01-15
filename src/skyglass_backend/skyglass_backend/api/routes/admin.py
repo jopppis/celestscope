@@ -160,9 +160,11 @@ def list_all_notifications(
 
     if delivery_status is not None:
         count_statement = count_statement.where(
-            Notification.delivery_status == delivery_status
+            Notification.email_delivery_status == delivery_status
         )
-        statement = statement.where(Notification.delivery_status == delivery_status)
+        statement = statement.where(
+            Notification.email_delivery_status == delivery_status
+        )
 
     if start_date is not None:
         count_statement = count_statement.where(Notification.created_at >= start_date)
@@ -353,3 +355,39 @@ def reprocess_scene(
     session.commit()
 
     return Message(message=f"Scene '{scene_id}' reprocessed successfully")
+
+
+@router.post("/monitorings/{monitoring_id}/trigger")
+async def trigger_monitoring_processing(
+    monitoring_id: uuid.UUID,
+    session: SessionDep,
+) -> Message:
+    """Manually trigger processing of a monitoring (admin only).
+
+    Triggers the scheduler worker to fetch new satellite imagery and process
+    scenes for the specified monitoring. Useful for testing or manually
+    refreshing data.
+
+    Returns:
+        Message: Confirmation that processing was triggered.
+
+    Raises:
+        HTTPException: 404 if monitoring not found.
+        HTTPException: 503 if scheduler service is unavailable.
+    """
+    monitoring = session.get(Monitoring, monitoring_id)
+    if not monitoring:
+        raise HTTPException(status_code=404, detail="Monitoring not found")
+
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{settings.SCHEDULER_URL}/trigger/monitoring/{monitoring_id}",
+                timeout=10.0,
+            )
+            response.raise_for_status()
+            return Message(**response.json())
+    except httpx.RequestError as e:
+        raise HTTPException(
+            status_code=503, detail=f"Scheduler service not available: {e}"
+        ) from e

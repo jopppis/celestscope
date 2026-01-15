@@ -19,7 +19,8 @@ from skyglass_backend.models import (
     User,
 )
 from skyglass_backend.models.monitoring import MonitoringType
-from skyglass_backend.models.user import NotificationFrequency
+from skyglass_backend.models.push_subscription import PushSubscription
+from skyglass_backend.models.user import EmailNotificationFrequency
 from skyglass_backend.services.notification_service import (
     NotificationService,
     NotificationServiceError,
@@ -128,9 +129,9 @@ def test_schedule_ai_alert_notification(
     assert notification is not None
     assert notification.interpretation_id == test_interpretation.id
     assert notification.scene_id == test_interpretation.scene_id
-    assert notification.delivery_status == DeliveryStatus.PENDING
+    assert notification.email_delivery_status == DeliveryStatus.PENDING
     assert notification.scheduled_send_at is not None
-    assert notification.sent_at is None
+    assert notification.email_sent_at is None
 
 
 def test_schedule_ai_alert_notification_no_alert(
@@ -196,7 +197,7 @@ def test_schedule_ai_alert_notification_sets_scheduled_send_at(
     test_user: User,
 ) -> None:
     """Test that notification gets scheduled_send_at for IMMEDIATE frequency users."""
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
 
@@ -253,11 +254,11 @@ def test_schedule_ai_alert_notification_sets_scheduled_send_at(
     )
 
     assert notification is not None
-    assert notification.delivery_status == DeliveryStatus.PENDING
+    assert notification.email_delivery_status == DeliveryStatus.PENDING
     assert notification.scheduled_send_at is not None
     assert notification.scheduled_send_at > datetime.now(UTC)
     assert notification.scheduled_send_at < datetime.now(UTC) + timedelta(minutes=10)
-    assert notification.sent_at is None
+    assert notification.email_sent_at is None
 
 
 def test_send_monitoring_confirmation(
@@ -318,17 +319,19 @@ def test_send_monitoring_confirmation_email_fails(
             notification_service.send_monitoring_confirmation(monitoring, test_user)
 
 
-def test_get_last_notification_time_no_notifications(
+def test_get_last_email_notification_time_no_notifications(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
 ) -> None:
     """Test getting last notification time when user has no notifications."""
-    last_time = notification_service.get_last_notification_time(db_session, test_user)
+    last_time = notification_service.get_last_email_notification_time(
+        db_session, test_user
+    )
     assert last_time is None
 
 
-def test_get_last_notification_time_with_sent_notification(
+def test_get_last_email_notification_time_with_sent_notification(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
@@ -340,51 +343,55 @@ def test_get_last_notification_time_with_sent_notification(
         id=uuid.uuid4(),
         scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        delivery_status=DeliveryStatus.SENT,
-        sent_at=sent_time,
+        email_delivery_status=DeliveryStatus.SENT,
+        email_sent_at=sent_time,
     )
     db_session.add(notification)
     db_session.commit()
 
-    last_time = notification_service.get_last_notification_time(db_session, test_user)
+    last_time = notification_service.get_last_email_notification_time(
+        db_session, test_user
+    )
     assert last_time == sent_time
 
 
 @pytest.mark.parametrize(
-    "delivery_status",
+    "email_delivery_status",
     [
         DeliveryStatus.PENDING,
         DeliveryStatus.FAILED,
     ],
 )
-def test_get_last_notification_time_ignores_non_sent(
+def test_get_last_email_notification_time_ignores_non_sent(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
     test_interpretation: Interpretation,
-    delivery_status: DeliveryStatus,
+    email_delivery_status: DeliveryStatus,
 ) -> None:
     """Test that non-sent notifications (pending/failed) are ignored."""
     notification_kwargs = {
         "id": uuid.uuid4(),
         "scene_id": test_interpretation.scene_id,
         "interpretation_id": test_interpretation.id,
-        "delivery_status": delivery_status,
+        "email_delivery_status": email_delivery_status,
     }
 
-    if delivery_status == DeliveryStatus.FAILED:
-        notification_kwargs["failed_at"] = datetime.now(UTC)
-        notification_kwargs["failure_reason"] = "SMTP error"
+    if email_delivery_status == DeliveryStatus.FAILED:
+        notification_kwargs["email_failed_at"] = datetime.now(UTC)
+        notification_kwargs["email_failure_reason"] = "SMTP error"
 
     notification = Notification(**notification_kwargs)
     db_session.add(notification)
     db_session.commit()
 
-    last_time = notification_service.get_last_notification_time(db_session, test_user)
+    last_time = notification_service.get_last_email_notification_time(
+        db_session, test_user
+    )
     assert last_time is None
 
 
-def test_get_last_notification_time_returns_latest(
+def test_get_last_email_notification_time_returns_latest(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
@@ -399,8 +406,8 @@ def test_get_last_notification_time_returns_latest(
         id=uuid.uuid4(),
         scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        delivery_status=DeliveryStatus.SENT,
-        sent_at=older_time,
+        email_delivery_status=DeliveryStatus.SENT,
+        email_sent_at=older_time,
     )
     db_session.add(notification1)
 
@@ -408,13 +415,15 @@ def test_get_last_notification_time_returns_latest(
         id=uuid.uuid4(),
         scene_id=test_interpretation_alt.scene_id,
         interpretation_id=test_interpretation_alt.id,
-        delivery_status=DeliveryStatus.SENT,
-        sent_at=newer_time,
+        email_delivery_status=DeliveryStatus.SENT,
+        email_sent_at=newer_time,
     )
     db_session.add(notification2)
     db_session.commit()
 
-    last_time = notification_service.get_last_notification_time(db_session, test_user)
+    last_time = notification_service.get_last_email_notification_time(
+        db_session, test_user
+    )
     assert last_time == newer_time
 
 
@@ -424,7 +433,7 @@ def test_send_notification_no_scheduled_send_at_for_daily_digest(
     test_user: User,
 ) -> None:
     """Test that notification has no scheduled_send_at for DAILY_DIGEST users."""
-    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notification_frequency = EmailNotificationFrequency.DAILY_DIGEST
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
 
@@ -481,7 +490,7 @@ def test_send_notification_no_scheduled_send_at_for_daily_digest(
     )
 
     assert notification is not None
-    assert notification.delivery_status == DeliveryStatus.PENDING
+    assert notification.email_delivery_status == DeliveryStatus.PENDING
     assert notification.scheduled_send_at is None
 
 
@@ -535,7 +544,7 @@ def test_schedule_image_notification_creates_notification(
     assert notification is not None
     assert notification.scene_id == scene.id
     assert notification.interpretation_id is not None
-    assert notification.delivery_status == DeliveryStatus.PENDING
+    assert notification.email_delivery_status == DeliveryStatus.PENDING
     assert notification.scheduled_send_at is not None
 
     interpretation = db_session.get(Interpretation, notification.interpretation_id)
@@ -598,7 +607,7 @@ def test_schedule_image_notification_respects_disabled_emails(
     assert notification is not None
     assert notification.scene_id == scene.id
     assert notification.interpretation_id is not None
-    assert notification.delivery_status == DeliveryStatus.PENDING
+    assert notification.email_delivery_status == DeliveryStatus.PENDING
     assert notification.scheduled_send_at is None
 
     interpretation = db_session.get(Interpretation, notification.interpretation_id)
@@ -734,7 +743,7 @@ def test_monitoring_email_settings_override_user_settings(
 ) -> None:
     """Test that monitoring-specific email settings override user settings."""
     test_user.email_notifications_enabled = True
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_monitoring.email_notifications_enabled = False
     db_session.add(test_user)
     db_session.add(test_monitoring)
@@ -752,9 +761,9 @@ def test_monitoring_email_settings_fallback_to_user_settings(
 ) -> None:
     """Test that monitoring falls back to user settings when monitoring settings are None."""
     test_user.email_notifications_enabled = True
-    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notification_frequency = EmailNotificationFrequency.DAILY_DIGEST
     test_monitoring.email_notifications_enabled = None
-    test_monitoring.notification_frequency = None
+    test_monitoring.email_notification_frequency = None
     db_session.add(test_user)
     db_session.add(test_monitoring)
     db_session.commit()
@@ -762,8 +771,8 @@ def test_monitoring_email_settings_fallback_to_user_settings(
 
     assert test_monitoring.get_effective_email_notifications_enabled() == True
     assert (
-        test_monitoring.get_effective_notification_frequency()
-        == NotificationFrequency.DAILY_DIGEST
+        test_monitoring.get_effective_email_notification_frequency()
+        == EmailNotificationFrequency.DAILY_DIGEST
     )
 
 
@@ -784,7 +793,7 @@ def test_monitoring_email_disabled_when_user_disabled(
     assert test_monitoring.get_effective_email_notifications_enabled() is False
 
 
-def test_monitoring_notification_frequency_override(
+def test_monitoring_email_notification_frequency_override(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
@@ -792,17 +801,19 @@ def test_monitoring_notification_frequency_override(
 ) -> None:
     """Test that monitoring-specific notification frequency overrides user setting."""
     test_user.email_notifications_enabled = True
-    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notification_frequency = EmailNotificationFrequency.DAILY_DIGEST
     test_monitoring.email_notifications_enabled = True
-    test_monitoring.notification_frequency = NotificationFrequency.WEEKLY_DIGEST
+    test_monitoring.email_notification_frequency = (
+        EmailNotificationFrequency.WEEKLY_DIGEST
+    )
     db_session.add(test_user)
     db_session.add(test_monitoring)
     db_session.commit()
     db_session.refresh(test_monitoring)
 
     assert (
-        test_monitoring.get_effective_notification_frequency()
-        == NotificationFrequency.WEEKLY_DIGEST
+        test_monitoring.get_effective_email_notification_frequency()
+        == EmailNotificationFrequency.WEEKLY_DIGEST
     )
 
 
@@ -825,18 +836,18 @@ def test_send_notification_with_monitoring_email_disabled(
         db_session, test_interpretation
     )
 
-    assert notification.delivery_status == DeliveryStatus.PENDING
-    assert notification.sent_at is None
+    assert notification.email_delivery_status == DeliveryStatus.PENDING
+    assert notification.email_sent_at is None
 
 
-def test_get_pending_unscheduled_notifications_filters_by_monitoring_settings(
+def test_get_pending_unscheduled_email_notifications_filters_by_monitoring_settings(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
     test_monitoring: Monitoring,
     test_interpretation: Interpretation,
 ) -> None:
-    """Test that _get_pending_unscheduled_notifications filters out notifications from monitorings with disabled emails."""
+    """Test that _get_pending_unscheduled_email_notifications filters out notifications from monitorings with disabled emails."""
     test_user.email_notifications_enabled = True
     test_monitoring.email_notifications_enabled = False
     db_session.add(test_user)
@@ -846,25 +857,25 @@ def test_get_pending_unscheduled_notifications_filters_by_monitoring_settings(
         id=uuid.uuid4(),
         scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        delivery_status=DeliveryStatus.PENDING,
+        email_delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notification)
     db_session.commit()
 
-    pending = notification_service.get_pending_unscheduled_notifications(
+    pending = notification_service.get_pending_unscheduled_email_notifications(
         db_session, test_user
     )
     assert len(pending) == 0
 
 
-def test_get_pending_unscheduled_notifications_includes_enabled_monitorings(
+def test_get_pending_unscheduled_email_notifications_includes_enabled_monitorings(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
     test_monitoring: Monitoring,
     test_interpretation: Interpretation,
 ) -> None:
-    """Test that _get_pending_unscheduled_notifications includes notifications from monitorings with enabled emails."""
+    """Test that _get_pending_unscheduled_email_notifications includes notifications from monitorings with enabled emails."""
     test_user.email_notifications_enabled = True
     test_monitoring.email_notifications_enabled = True
     db_session.add(test_user)
@@ -874,19 +885,19 @@ def test_get_pending_unscheduled_notifications_includes_enabled_monitorings(
         id=uuid.uuid4(),
         scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        delivery_status=DeliveryStatus.PENDING,
+        email_delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notification)
     db_session.commit()
 
-    pending = notification_service.get_pending_unscheduled_notifications(
+    pending = notification_service.get_pending_unscheduled_email_notifications(
         db_session, test_user
     )
     assert len(pending) == 1
     assert pending[0].id == notification.id
 
 
-def test_get_last_notification_time_filters_by_frequency(
+def test_get_last_email_notification_time_filters_by_frequency(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
@@ -895,12 +906,16 @@ def test_get_last_notification_time_filters_by_frequency(
     test_interpretation: Interpretation,
     test_interpretation_alt: Interpretation,
 ) -> None:
-    """Test that get_last_notification_time filters by frequency when specified."""
+    """Test that get_last_email_notification_time filters by frequency when specified."""
     daily_sent_time = datetime(2024, 1, 15, 12, 0, tzinfo=UTC)
     weekly_sent_time = datetime(2024, 1, 10, 12, 0, tzinfo=UTC)
 
-    test_monitoring.notification_frequency = NotificationFrequency.DAILY_DIGEST
-    test_monitoring_alt.notification_frequency = NotificationFrequency.WEEKLY_DIGEST
+    test_monitoring.email_notification_frequency = (
+        EmailNotificationFrequency.DAILY_DIGEST
+    )
+    test_monitoring_alt.email_notification_frequency = (
+        EmailNotificationFrequency.WEEKLY_DIGEST
+    )
     db_session.add(test_monitoring)
     db_session.add(test_monitoring_alt)
 
@@ -908,8 +923,8 @@ def test_get_last_notification_time_filters_by_frequency(
         id=uuid.uuid4(),
         scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        delivery_status=DeliveryStatus.SENT,
-        sent_at=daily_sent_time,
+        email_delivery_status=DeliveryStatus.SENT,
+        email_sent_at=daily_sent_time,
     )
     db_session.add(daily_notification)
 
@@ -917,27 +932,29 @@ def test_get_last_notification_time_filters_by_frequency(
         id=uuid.uuid4(),
         scene_id=test_interpretation_alt.scene_id,
         interpretation_id=test_interpretation_alt.id,
-        delivery_status=DeliveryStatus.SENT,
-        sent_at=weekly_sent_time,
+        email_delivery_status=DeliveryStatus.SENT,
+        email_sent_at=weekly_sent_time,
     )
     db_session.add(weekly_notification)
     db_session.commit()
 
-    last_daily = notification_service.get_last_notification_time(
-        db_session, test_user, frequency=NotificationFrequency.DAILY_DIGEST
+    last_daily = notification_service.get_last_email_notification_time(
+        db_session, test_user, frequency=EmailNotificationFrequency.DAILY_DIGEST
     )
     assert last_daily == daily_sent_time
 
-    last_weekly = notification_service.get_last_notification_time(
-        db_session, test_user, frequency=NotificationFrequency.WEEKLY_DIGEST
+    last_weekly = notification_service.get_last_email_notification_time(
+        db_session, test_user, frequency=EmailNotificationFrequency.WEEKLY_DIGEST
     )
     assert last_weekly == weekly_sent_time
 
-    last_any = notification_service.get_last_notification_time(db_session, test_user)
+    last_any = notification_service.get_last_email_notification_time(
+        db_session, test_user
+    )
     assert last_any == daily_sent_time
 
 
-def test_get_last_notification_time_uses_user_frequency_when_monitoring_is_none(
+def test_get_last_email_notification_time_uses_user_frequency_when_monitoring_is_none(
     notification_service: NotificationService,
     db_session: Session,
     test_user: User,
@@ -947,8 +964,8 @@ def test_get_last_notification_time_uses_user_frequency_when_monitoring_is_none(
     """Test frequency filter works when monitoring has None frequency (falls back to user)."""
     sent_time = datetime(2024, 1, 15, 12, 0, tzinfo=UTC)
 
-    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
-    test_monitoring.notification_frequency = None
+    test_user.email_notification_frequency = EmailNotificationFrequency.DAILY_DIGEST
+    test_monitoring.email_notification_frequency = None
     db_session.add(test_user)
     db_session.add(test_monitoring)
 
@@ -956,18 +973,142 @@ def test_get_last_notification_time_uses_user_frequency_when_monitoring_is_none(
         id=uuid.uuid4(),
         scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        delivery_status=DeliveryStatus.SENT,
-        sent_at=sent_time,
+        email_delivery_status=DeliveryStatus.SENT,
+        email_sent_at=sent_time,
     )
     db_session.add(notification)
     db_session.commit()
 
-    last_daily = notification_service.get_last_notification_time(
-        db_session, test_user, frequency=NotificationFrequency.DAILY_DIGEST
+    last_daily = notification_service.get_last_email_notification_time(
+        db_session, test_user, frequency=EmailNotificationFrequency.DAILY_DIGEST
     )
     assert last_daily == sent_time
 
-    last_weekly = notification_service.get_last_notification_time(
-        db_session, test_user, frequency=NotificationFrequency.WEEKLY_DIGEST
+    last_weekly = notification_service.get_last_email_notification_time(
+        db_session, test_user, frequency=EmailNotificationFrequency.WEEKLY_DIGEST
     )
     assert last_weekly is None
+
+
+def test_send_push_notification_success(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+) -> None:
+    """Test sending a push notification successfully."""
+    # Setup subscription
+    subscription = PushSubscription(
+        user_id=test_user.id,
+        endpoint="https://fcm.googleapis.com/fcm/send/test-endpoint",
+        p256dh="test-key",
+        auth="test-auth",
+    )
+    db_session.add(subscription)
+    db_session.commit()
+
+    notification = Notification(
+        id=uuid.uuid4(),
+        scene_id=test_interpretation.scene_id,
+        interpretation_id=test_interpretation.id,
+    )
+    db_session.add(notification)
+    db_session.commit()
+
+    with (
+        patch("skyglass_backend.services.notification_service.webpush") as mock_webpush,
+        patch(
+            "skyglass_backend.services.notification_service.settings"
+        ) as mock_settings,
+    ):
+        mock_settings.VAPID_PRIVATE_KEY = "test-private-key"
+        mock_settings.VAPID_CLAIM_EMAIL = "test@example.com"
+
+        notification_service._send_push_notification(db_session, notification)
+
+        mock_webpush.assert_called_once()
+        call_kwargs = mock_webpush.call_args.kwargs
+        assert call_kwargs["subscription_info"]["endpoint"] == subscription.endpoint
+        assert call_kwargs["vapid_private_key"] == "test-private-key"
+
+        db_session.refresh(notification)
+        assert notification.push_delivery_status == DeliveryStatus.SENT
+        assert notification.push_sent_at is not None
+
+
+def test_send_push_notification_no_subscriptions(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+) -> None:
+    """Test sending push notification when user has no subscriptions."""
+    notification = Notification(
+        id=uuid.uuid4(),
+        scene_id=test_interpretation.scene_id,
+        interpretation_id=test_interpretation.id,
+    )
+    db_session.add(notification)
+    db_session.commit()
+
+    with (
+        patch("skyglass_backend.services.notification_service.webpush") as mock_webpush,
+        patch(
+            "skyglass_backend.services.notification_service.settings"
+        ) as mock_settings,
+    ):
+        mock_settings.VAPID_PRIVATE_KEY = "test-private-key"
+        mock_settings.VAPID_CLAIM_EMAIL = "test@example.com"
+
+        notification_service._send_push_notification(db_session, notification)
+
+        mock_webpush.assert_not_called()
+
+        db_session.refresh(notification)
+        assert notification.push_delivery_status == DeliveryStatus.FAILED
+        assert "No push subscriptions found" in notification.push_failure_reason
+
+
+def test_send_push_notification_failure(
+    notification_service: NotificationService,
+    db_session: Session,
+    test_user: User,
+    test_interpretation: Interpretation,
+) -> None:
+    """Test sending push notification when webpush fails."""
+    subscription = PushSubscription(
+        user_id=test_user.id,
+        endpoint="https://fcm.googleapis.com/fcm/send/test-endpoint-fail",
+        p256dh="test-key",
+        auth="test-auth",
+    )
+    db_session.add(subscription)
+    db_session.commit()
+
+    notification = Notification(
+        id=uuid.uuid4(),
+        scene_id=test_interpretation.scene_id,
+        interpretation_id=test_interpretation.id,
+    )
+    db_session.add(notification)
+    db_session.commit()
+
+    with patch(
+        "skyglass_backend.services.notification_service.webpush"
+    ) as mock_webpush:
+        mock_webpush.side_effect = Exception("Push failed")
+        with patch(
+            "skyglass_backend.services.notification_service.settings"
+        ) as mock_settings:
+            mock_settings.VAPID_PRIVATE_KEY = "test-private-key"
+            mock_settings.VAPID_CLAIM_EMAIL = "test@example.com"
+
+            notification_service._send_push_notification(db_session, notification)
+
+            mock_webpush.assert_called_once()
+
+            db_session.refresh(notification)
+            assert notification.push_delivery_status == DeliveryStatus.FAILED
+            assert (
+                "Failed to send to any subscription" in notification.push_failure_reason
+            )

@@ -5,13 +5,10 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-import httpx
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
-from skyglass_backend.core.config import settings
-from skyglass_backend.core.logging import set_user_id
 from skyglass_backend.models import Interpretation, Message, MonitoringAOI, Scene
 from skyglass_backend.models.export_audit import DataExport, ExportType
 from skyglass_backend.models.export_responses import MonitoringExport
@@ -66,7 +63,6 @@ def create_monitoring(
     session: SessionDep,
     monitoring_in: MonitoringCreate,
     current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
 ) -> Monitoring:
     """Create a new monitoring for satellite imagery analysis.
 
@@ -103,43 +99,7 @@ def create_monitoring(
         f"Created monitoring {monitoring.id} (user_id={current_user.id}, type={monitoring.monitoring_type})"
     )
 
-    if monitoring.active:
-        background_tasks.add_task(
-            _process_monitoring_background,
-            monitoring_id=monitoring.id,
-            user_id=str(current_user.id),
-        )
-
     return monitoring
-
-
-def _process_monitoring_background(monitoring_id: uuid.UUID, user_id: str) -> None:
-    """Process a monitoring in the background after creation.
-
-    Triggers processing via the scheduler worker's HTTP API.
-
-    Args:
-        monitoring_id: UUID of the monitoring to process.
-        user_id: ID of the user who owns the monitoring.
-    """
-    set_user_id(user_id)
-
-    try:
-        with httpx.Client() as client:
-            response = client.post(
-                f"{settings.SCHEDULER_URL}/trigger/monitoring/{monitoring_id}",
-                timeout=5.0,
-            )
-            response.raise_for_status()
-            logger.info(
-                f"Successfully triggered background processing for monitoring {monitoring_id} via scheduler worker"
-            )
-    except Exception:
-        logger.exception(
-            f"Error triggering background processing for monitoring {monitoring_id} via scheduler worker"
-        )
-    finally:
-        set_user_id(None)
 
 
 @router.get("/")

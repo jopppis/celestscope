@@ -13,6 +13,7 @@ from skyglass_backend.models import (
     monitoring_aoi,
     monitoring_type,
     notification,
+    push_subscription,
     scene,
     scene_image,
     token,
@@ -25,11 +26,13 @@ from skyglass_backend.models.monitoring import Monitoring
 from skyglass_backend.models.monitoring_aoi import MonitoringAOI
 from skyglass_backend.models.monitoring_type import MonitoringType
 from skyglass_backend.models.notification import Notification
+from skyglass_backend.models.push_subscription import PushSubscription
 from skyglass_backend.models.scene import Scene
 from skyglass_backend.models.scene_image import SceneImage
-from skyglass_backend.models.user import NotificationFrequency, User, UserRole
+from skyglass_backend.models.user import EmailNotificationFrequency, User, UserRole
 
 __all__ = [
+    "EmailNotificationFrequency",
     "Image",
     "Interpretation",
     "Message",
@@ -37,7 +40,7 @@ __all__ = [
     "MonitoringAOI",
     "MonitoringType",
     "Notification",
-    "NotificationFrequency",
+    "PushSubscription",
     "SQLModel",
     "Scene",
     "SceneImage",
@@ -53,6 +56,7 @@ __all__ = [
     "monitoring_aoi",
     "monitoring_type",
     "notification",
+    "push_subscription",
     "scene",
     "scene_image",
     "token",

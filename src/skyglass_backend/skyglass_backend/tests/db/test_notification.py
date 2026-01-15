@@ -28,7 +28,7 @@ def test_create_notification(
     notification = Notification(
         scene_id=test_scene.id,
         interpretation_id=test_interpretation.id,
-        delivery_status=DeliveryStatus.PENDING,
+        email_delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notification)
     db_session.commit()
@@ -37,11 +37,11 @@ def test_create_notification(
     assert notification.id is not None
     assert notification.scene_id == test_scene.id
     assert notification.interpretation_id == test_interpretation.id
-    assert notification.delivery_status == DeliveryStatus.PENDING
+    assert notification.email_delivery_status == DeliveryStatus.PENDING
     assert notification.created_at is not None
     assert notification.updated_at is not None
-    assert notification.sent_at is None
-    assert notification.failed_at is None
+    assert notification.email_sent_at is None
+    assert notification.email_failed_at is None
 
     assert notification.scene.id == test_scene.id
     assert notification.interpretation is not None
@@ -65,7 +65,7 @@ def test_notification_minimal_creation(
     db_session.refresh(notification)
 
     assert notification.id is not None
-    assert notification.delivery_status == DeliveryStatus.PENDING  # Default value
+    assert notification.email_delivery_status == DeliveryStatus.PENDING  # Default value
 
 
 def test_notification_delivery_status_enum(
@@ -79,15 +79,15 @@ def test_notification_delivery_status_enum(
     notification_sent = Notification(
         scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        delivery_status=DeliveryStatus.SENT,
-        sent_at=datetime.now(UTC),
+        email_delivery_status=DeliveryStatus.SENT,
+        email_sent_at=datetime.now(UTC),
     )
     db_session.add(notification_sent)
     db_session.commit()
     db_session.refresh(notification_sent)
-    assert notification_sent.delivery_status == DeliveryStatus.SENT
-    assert notification_sent.sent_at is not None
-    assert notification_sent.failed_at is None
+    assert notification_sent.email_delivery_status == DeliveryStatus.SENT
+    assert notification_sent.email_sent_at is not None
+    assert notification_sent.email_failed_at is None
 
 
 def test_notification_user_relationship(
@@ -195,24 +195,24 @@ def test_notification_update_delivery_status(
     notification = Notification(
         scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        delivery_status=DeliveryStatus.PENDING,
+        email_delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notification)
     db_session.commit()
     db_session.refresh(notification)
 
-    assert notification.delivery_status == DeliveryStatus.PENDING
+    assert notification.email_delivery_status == DeliveryStatus.PENDING
 
     # Update status to SENT
-    notification.delivery_status = DeliveryStatus.SENT
-    notification.sent_at = datetime.now(UTC)
+    notification.email_delivery_status = DeliveryStatus.SENT
+    notification.email_sent_at = datetime.now(UTC)
     notification.external_id = "resend_123"
     db_session.add(notification)
     db_session.commit()
     db_session.refresh(notification)
 
-    assert notification.delivery_status == DeliveryStatus.SENT
-    assert notification.sent_at is not None
+    assert notification.email_delivery_status == DeliveryStatus.SENT
+    assert notification.email_sent_at is not None
     assert notification.external_id == "resend_123"
 
 
@@ -229,16 +229,16 @@ def test_notification_update_failed_status(
     db_session.refresh(notification)
 
     # Update status to FAILED
-    notification.delivery_status = DeliveryStatus.FAILED
-    notification.failed_at = datetime.now(UTC)
-    notification.failure_reason = "Invalid email address"
+    notification.email_delivery_status = DeliveryStatus.FAILED
+    notification.email_failed_at = datetime.now(UTC)
+    notification.email_failure_reason = "Invalid email address"
     db_session.add(notification)
     db_session.commit()
     db_session.refresh(notification)
 
-    assert notification.delivery_status == DeliveryStatus.FAILED
-    assert notification.failed_at is not None
-    assert notification.failure_reason == "Invalid email address"
+    assert notification.email_delivery_status == DeliveryStatus.FAILED
+    assert notification.email_failed_at is not None
+    assert notification.email_failure_reason == "Invalid email address"
 
 
 def test_query_notifications_by_delivery_status(
@@ -250,7 +250,7 @@ def test_query_notifications_by_delivery_status(
     notification = Notification(
         scene_id=test_interpretation.scene_id,
         interpretation_id=test_interpretation.id,
-        delivery_status=DeliveryStatus.PENDING,
+        email_delivery_status=DeliveryStatus.PENDING,
     )
     db_session.add(notification)
     db_session.commit()
@@ -258,14 +258,14 @@ def test_query_notifications_by_delivery_status(
     notification_alt = Notification(
         scene_id=test_interpretation_alt.scene_id,
         interpretation_id=test_interpretation_alt.id,
-        delivery_status=DeliveryStatus.SENT,
+        email_delivery_status=DeliveryStatus.SENT,
     )
     db_session.add(notification_alt)
     db_session.commit()
 
     # Query only pending notifications
     statement = select(Notification).where(
-        Notification.delivery_status == DeliveryStatus.PENDING
+        Notification.email_delivery_status == DeliveryStatus.PENDING
     )
     results = db_session.exec(statement).all()
 
@@ -310,7 +310,7 @@ def test_notification_updated_at_changes_on_update(
     time.sleep(0.1)
 
     # Update monitoring
-    test_notification.delivery_status = DeliveryStatus.SENT
+    test_notification.email_delivery_status = DeliveryStatus.SENT
     db_session.add(test_notification)
     db_session.commit()
     db_session.refresh(test_notification)

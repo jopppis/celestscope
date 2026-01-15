@@ -215,6 +215,71 @@ const MonitoringOverview = ({
 
   return (
     <VStack align="stretch" gap={6}>
+      <Card.Root>
+        <Card.Header>
+          <Heading as="h2" size="md">
+            Details
+          </Heading>
+        </Card.Header>
+        <Card.Body>
+          <SimpleGrid columns={{ base: 1, sm: 2, md: 4 }} gap={4}>
+            <Box>
+              <Text
+                fontSize="sm"
+                color="gray.600"
+                _dark={{ color: "gray.400" }}
+              >
+                Created
+              </Text>
+              <Text fontWeight="medium">
+                {new Date(monitoring.created_at).toLocaleDateString()}
+              </Text>
+            </Box>
+            <Box>
+              <Text
+                fontSize="sm"
+                color="gray.600"
+                _dark={{ color: "gray.400" }}
+              >
+                Updated
+              </Text>
+              <Text fontWeight="medium">
+                {new Date(monitoring.updated_at).toLocaleDateString()}
+              </Text>
+            </Box>
+            <Box>
+              <Text
+                fontSize="sm"
+                color="gray.600"
+                _dark={{ color: "gray.400" }}
+              >
+                Max Allowed Cloud Cover
+              </Text>
+              <Text fontWeight="medium">
+                {monitoring.max_cloud_cover !== null &&
+                monitoring.max_cloud_cover !== undefined
+                  ? `${Math.round(monitoring.max_cloud_cover)}%`
+                  : "100%"}
+              </Text>
+            </Box>
+            {monitoring.monitoring_start_time && (
+              <Box>
+                <Text
+                  fontSize="sm"
+                  color="gray.600"
+                  _dark={{ color: "gray.400" }}
+                >
+                  Monitoring Start Time
+                </Text>
+                <Text fontWeight="medium">
+                  {new Date(monitoring.monitoring_start_time).toLocaleString()}
+                </Text>
+              </Box>
+            )}
+          </SimpleGrid>
+        </Card.Body>
+      </Card.Root>
+
       <SimpleGrid columns={{ base: 1, md: 3 }} gap={4}>
         <Card.Root>
           <Card.Body gap={2}>

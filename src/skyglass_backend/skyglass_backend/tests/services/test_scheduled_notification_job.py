@@ -18,7 +18,7 @@ from skyglass_backend.models import (
 )
 from skyglass_backend.models.notification import NotificationCreate
 from skyglass_backend.models.scene_image import SceneImage
-from skyglass_backend.models.user import NotificationFrequency
+from skyglass_backend.models.user import EmailNotificationFrequency
 from skyglass_backend.services import NotificationService
 from skyglass_backend.services.scheduled_notification_job import (
     ScheduledNotificationJobService,
@@ -52,13 +52,13 @@ def test_run_no_ready_notifications(
     mock_get_engine: Session,
 ):
     """Test that job completes successfully when no notifications are ready."""
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service.send_digest_email.assert_not_called()
-    scheduled_job_service.notification_service._send_single_notification_email.assert_not_called()
+    scheduled_job_service.notification_service.send_email_digest.assert_not_called()
+    scheduled_job_service.notification_service.send_email_notification.assert_not_called()
 
 
 def test_run_sends_single_notification(
@@ -69,7 +69,7 @@ def test_run_sends_single_notification(
     mock_get_engine: Session,
 ):
     """Test that a single ready notification is sent as single email."""
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
     db_session.commit()
@@ -82,13 +82,13 @@ def test_run_sends_single_notification(
     db_session.add(notification)
     db_session.commit()
 
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service._send_single_notification_email.assert_called_once()
-    scheduled_job_service.notification_service.send_digest_email.assert_not_called()
+    scheduled_job_service.notification_service.send_email_notification.assert_called_once()
+    scheduled_job_service.notification_service.send_email_digest.assert_not_called()
 
 
 def test_run_sends_digest_for_multiple(
@@ -99,7 +99,7 @@ def test_run_sends_digest_for_multiple(
     mock_get_engine: Session,
 ):
     """Test that multiple ready notifications are sent as digest."""
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
     db_session.commit()
@@ -114,14 +114,14 @@ def test_run_sends_digest_for_multiple(
         db_session.add(notification)
     db_session.commit()
 
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service._send_single_notification_email.assert_not_called()
-    scheduled_job_service.notification_service.send_digest_email.assert_called_once()
-    call_args = scheduled_job_service.notification_service.send_digest_email.call_args
+    scheduled_job_service.notification_service.send_email_notification.assert_not_called()
+    scheduled_job_service.notification_service.send_email_digest.assert_called_once()
+    call_args = scheduled_job_service.notification_service.send_email_digest.call_args
     assert len(call_args.args[2]) == 3
 
 
@@ -133,7 +133,7 @@ def test_run_respects_rate_limit(
     mock_get_engine: Session,
 ):
     """Test that rate-limited users are skipped."""
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
     db_session.commit()
@@ -142,8 +142,8 @@ def test_run_respects_rate_limit(
         scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
     )
     sent_notification = Notification.model_validate(sent_notification_create)
-    sent_notification.delivery_status = DeliveryStatus.SENT
-    sent_notification.sent_at = datetime.now(UTC) - timedelta(minutes=5)
+    sent_notification.email_delivery_status = DeliveryStatus.SENT
+    sent_notification.email_sent_at = datetime.now(UTC) - timedelta(minutes=5)
     db_session.add(sent_notification)
     db_session.commit()
 
@@ -155,13 +155,13 @@ def test_run_respects_rate_limit(
     db_session.add(pending_notification)
     db_session.commit()
 
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service._send_single_notification_email.assert_not_called()
-    scheduled_job_service.notification_service.send_digest_email.assert_not_called()
+    scheduled_job_service.notification_service.send_email_notification.assert_not_called()
+    scheduled_job_service.notification_service.send_email_digest.assert_not_called()
 
 
 def test_run_sends_after_rate_limit_clears(
@@ -172,7 +172,7 @@ def test_run_sends_after_rate_limit_clears(
     mock_get_engine: Session,
 ):
     """Test that notifications are sent after rate limit window passes."""
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
     db_session.commit()
@@ -181,8 +181,8 @@ def test_run_sends_after_rate_limit_clears(
         scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
     )
     old_notification = Notification.model_validate(old_notification_create)
-    old_notification.delivery_status = DeliveryStatus.SENT
-    old_notification.sent_at = datetime.now(UTC) - timedelta(minutes=20)
+    old_notification.email_delivery_status = DeliveryStatus.SENT
+    old_notification.email_sent_at = datetime.now(UTC) - timedelta(minutes=20)
     db_session.add(old_notification)
     db_session.commit()
 
@@ -194,12 +194,12 @@ def test_run_sends_after_rate_limit_clears(
     db_session.add(pending_notification)
     db_session.commit()
 
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service._send_single_notification_email.assert_called_once()
+    scheduled_job_service.notification_service.send_email_notification.assert_called_once()
 
 
 def test_run_ignores_future_scheduled(
@@ -210,7 +210,7 @@ def test_run_ignores_future_scheduled(
     mock_get_engine: Session,
 ):
     """Test that notifications with future scheduled_send_at are not processed."""
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
     db_session.commit()
@@ -223,13 +223,13 @@ def test_run_ignores_future_scheduled(
     db_session.add(notification)
     db_session.commit()
 
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service._send_single_notification_email.assert_not_called()
-    scheduled_job_service.notification_service.send_digest_email.assert_not_called()
+    scheduled_job_service.notification_service.send_email_notification.assert_not_called()
+    scheduled_job_service.notification_service.send_email_digest.assert_not_called()
 
 
 def test_run_filters_disabled_email_users(
@@ -240,7 +240,7 @@ def test_run_filters_disabled_email_users(
     mock_get_engine: Session,
 ):
     """Test that users with email disabled are skipped."""
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = False
     db_session.add(test_user)
     db_session.commit()
@@ -253,13 +253,13 @@ def test_run_filters_disabled_email_users(
     db_session.add(notification)
     db_session.commit()
 
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service._send_single_notification_email.assert_not_called()
-    scheduled_job_service.notification_service.send_digest_email.assert_not_called()
+    scheduled_job_service.notification_service.send_email_notification.assert_not_called()
+    scheduled_job_service.notification_service.send_email_digest.assert_not_called()
 
 
 def test_run_ignores_notifications_without_scheduled_send_at(
@@ -270,7 +270,7 @@ def test_run_ignores_notifications_without_scheduled_send_at(
     mock_get_engine: Session,
 ):
     """Test that notifications without scheduled_send_at are ignored (digest users)."""
-    test_user.notification_frequency = NotificationFrequency.DAILY_DIGEST
+    test_user.email_notification_frequency = EmailNotificationFrequency.DAILY_DIGEST
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
     db_session.commit()
@@ -282,13 +282,13 @@ def test_run_ignores_notifications_without_scheduled_send_at(
     db_session.add(notification)
     db_session.commit()
 
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service._send_single_notification_email.assert_not_called()
-    scheduled_job_service.notification_service.send_digest_email.assert_not_called()
+    scheduled_job_service.notification_service.send_email_notification.assert_not_called()
+    scheduled_job_service.notification_service.send_email_digest.assert_not_called()
 
 
 def test_run_handles_error_per_user(
@@ -299,14 +299,14 @@ def test_run_handles_error_per_user(
     mock_get_engine: Session,
 ):
     """Test that one user's failure doesn't prevent other users from receiving notifications."""
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
 
     user2 = User(
         email="scheduled-job-user2@example.com",
         hashed_password="hashed",
-        notification_frequency=NotificationFrequency.IMMEDIATE,
+        email_notification_frequency=EmailNotificationFrequency.IMMEDIATE,
         email_notifications_enabled=True,
     )
     db_session.add(user2)
@@ -386,7 +386,7 @@ def test_run_handles_error_per_user(
         if notification.scene.monitoring_aoi.monitoring.user_id == test_user.id:
             raise Exception("Email failed for user 1")
 
-    scheduled_job_service.notification_service._send_single_notification_email = (
+    scheduled_job_service.notification_service.send_email_notification = (
         mock_send_single
     )
 
@@ -403,7 +403,7 @@ def test_batches_notifications(
     mock_get_engine: Session,
 ):
     """Test that all pending notifications are sent together."""
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
     db_session.commit()
@@ -419,14 +419,14 @@ def test_batches_notifications(
         db_session.add(notification)
     db_session.commit()
 
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service._send_single_notification_email.assert_not_called()
-    scheduled_job_service.notification_service.send_digest_email.assert_called_once()
-    call_args = scheduled_job_service.notification_service.send_digest_email.call_args
+    scheduled_job_service.notification_service.send_email_notification.assert_not_called()
+    scheduled_job_service.notification_service.send_email_digest.assert_called_once()
+    call_args = scheduled_job_service.notification_service.send_email_digest.call_args
     assert call_args.args[1] == test_user
     assert len(call_args.args[2]) == 10
 
@@ -440,7 +440,7 @@ def test_run_filters_monitoring_disabled_email(
     mock_get_engine: Session,
 ):
     """Test that notifications from monitorings with disabled email are skipped."""
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     test_monitoring.email_notifications_enabled = False
     db_session.add(test_user)
@@ -455,13 +455,13 @@ def test_run_filters_monitoring_disabled_email(
     db_session.add(notification)
     db_session.commit()
 
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service._send_single_notification_email.assert_not_called()
-    scheduled_job_service.notification_service.send_digest_email.assert_not_called()
+    scheduled_job_service.notification_service.send_email_notification.assert_not_called()
+    scheduled_job_service.notification_service.send_email_digest.assert_not_called()
 
 
 def test_run_sends_at_exact_rate_limit_boundary(
@@ -474,7 +474,7 @@ def test_run_sends_at_exact_rate_limit_boundary(
     """Test that notification is sent at exactly the rate limit boundary (15 min)."""
     from skyglass_backend.core.config import settings
 
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     db_session.add(test_user)
     db_session.commit()
@@ -483,8 +483,8 @@ def test_run_sends_at_exact_rate_limit_boundary(
         scene_id=test_interpretation.scene_id, interpretation_id=test_interpretation.id
     )
     old_notification = Notification.model_validate(old_notification_create)
-    old_notification.delivery_status = DeliveryStatus.SENT
-    old_notification.sent_at = datetime.now(UTC) - timedelta(
+    old_notification.email_delivery_status = DeliveryStatus.SENT
+    old_notification.email_sent_at = datetime.now(UTC) - timedelta(
         minutes=settings.EMAIL_RATE_LIMIT_MINUTES
     )
     db_session.add(old_notification)
@@ -498,12 +498,12 @@ def test_run_sends_at_exact_rate_limit_boundary(
     db_session.add(pending_notification)
     db_session.commit()
 
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service._send_single_notification_email.assert_called_once()
+    scheduled_job_service.notification_service.send_email_notification.assert_called_once()
 
 
 def test_run_mixed_monitoring_settings(
@@ -517,7 +517,7 @@ def test_run_mixed_monitoring_settings(
     mock_get_engine: Session,
 ):
     """Test that only notifications from email-enabled monitorings are sent."""
-    test_user.notification_frequency = NotificationFrequency.IMMEDIATE
+    test_user.email_notification_frequency = EmailNotificationFrequency.IMMEDIATE
     test_user.email_notifications_enabled = True
     test_monitoring.email_notifications_enabled = True
     test_monitoring_alt.email_notifications_enabled = False
@@ -542,10 +542,10 @@ def test_run_mixed_monitoring_settings(
     db_session.add(disabled_notif)
     db_session.commit()
 
-    scheduled_job_service.notification_service.send_digest_email = Mock()
-    scheduled_job_service.notification_service._send_single_notification_email = Mock()
+    scheduled_job_service.notification_service.send_email_digest = Mock()
+    scheduled_job_service.notification_service.send_email_notification = Mock()
 
     scheduled_job_service.run(db_session)
 
-    scheduled_job_service.notification_service._send_single_notification_email.assert_called_once()
-    scheduled_job_service.notification_service.send_digest_email.assert_not_called()
+    scheduled_job_service.notification_service.send_email_notification.assert_called_once()
+    scheduled_job_service.notification_service.send_email_digest.assert_not_called()
