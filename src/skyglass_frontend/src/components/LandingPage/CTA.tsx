@@ -41,8 +41,8 @@ export default function CTA() {
             maxW="2xl"
             mx="auto"
           >
-            Join thousands of users monitoring Earth's changes with satellite
-            imagery and AI.
+            Join other users monitoring Earth's changes with satellite imagery
+            and AI.
           </Text>
           <RouterLink to="/signup">
             <Button

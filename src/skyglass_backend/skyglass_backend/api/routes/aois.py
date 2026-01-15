@@ -10,7 +10,14 @@ from shapely.geometry import Polygon
 from sqlmodel import func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
-from skyglass_backend.constants import CRS_WGS_84, MAX_AOI_AREA_KM2
+from skyglass_backend.constants import (
+    CRS_WGS_84,
+    MAX_AI_AOIS_FREE,
+    MAX_AI_AOIS_PRO,
+    MAX_AOI_AREA_KM2,
+    MAX_IMAGE_ONLY_AOIS_FREE,
+    MAX_IMAGE_ONLY_AOIS_PRO,
+)
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.logging import set_user_id
 from skyglass_backend.models import Message
@@ -22,11 +29,66 @@ from skyglass_backend.models.monitoring_aoi import (
     MonitoringAOIsPublic,
     MonitoringAOIUpdate,
 )
+from skyglass_backend.models.monitoring_type import is_ai_monitoring_type
+from skyglass_backend.models.user import User, UserRole
 from skyglass_backend.utils.projections import get_geom_area_sq_meters
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["aois"])
+
+
+def validate_aoi_limit(session: SessionDep, user: User, monitoring: Monitoring) -> None:
+    """Validate that users don't exceed their AOI limit based on tier and monitoring type.
+
+    Args:
+        session: Database session.
+        user: The user creating the AOI.
+        monitoring: The monitoring to add the AOI to.
+
+    Raises:
+        HTTPException: If user has reached their AOI limit.
+    """
+    if user.role in (UserRole.ENTERPRISE, UserRole.ADMIN):
+        return
+
+    is_ai = is_ai_monitoring_type(monitoring.monitoring_type)
+
+    count_statement = (
+        select(func.count())
+        .select_from(MonitoringAOI)
+        .join(Monitoring)
+        .where(
+            Monitoring.user_id == user.id,
+            Monitoring.monitoring_type != "image_only"
+            if is_ai
+            else Monitoring.monitoring_type == "image_only",
+        )
+    )
+    current_aois = session.exec(count_statement).one()
+
+    if is_ai:
+        if user.role == UserRole.FREE and current_aois >= MAX_AI_AOIS_FREE:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Free tier users are limited to {MAX_AI_AOIS_FREE} AI monitoring area. Upgrade to Pro for more.",
+            )
+        if user.role == UserRole.PRO and current_aois >= MAX_AI_AOIS_PRO:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Pro tier users are limited to {MAX_AI_AOIS_PRO} AI monitoring areas. Contact us for Enterprise.",
+            )
+    else:
+        if user.role == UserRole.FREE and current_aois >= MAX_IMAGE_ONLY_AOIS_FREE:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Free tier users are limited to {MAX_IMAGE_ONLY_AOIS_FREE} visual monitoring areas. Upgrade to Pro for more.",
+            )
+        if user.role == UserRole.PRO and current_aois >= MAX_IMAGE_ONLY_AOIS_PRO:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Pro tier users are limited to {MAX_IMAGE_ONLY_AOIS_PRO} visual monitoring areas. Contact us for Enterprise.",
+            )
 
 
 def validate_geometry(geometry_wkt: str) -> None:
@@ -118,6 +180,7 @@ def create_aoi(
             detail="Monitoring ID in path must match monitoring ID in request body",
         )
 
+    validate_aoi_limit(session, current_user, monitoring)
     validate_geometry(aoi_in.geometry)
 
     aoi = MonitoringAOI.model_validate(aoi_in)

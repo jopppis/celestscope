@@ -16,6 +16,525 @@ from skyglass_backend.tests.testing_utils.user import authentication_token_from_
 from skyglass_backend.tests.testing_utils.utils import random_email, random_lower_string
 
 
+def test_create_ai_aoi_free_user_first_aoi_allowed(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Test that a free user can create their first AI AOI."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+        is_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    monitoring = Monitoring(
+        user_id=user.id,
+        name="AI Monitoring",
+        monitoring_type="natural_language",
+        monitoring_definition="Test if there are any changes in the area",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "monitoring_id": str(monitoring.id),
+        "name": "Test AOI",
+        "geometry": TEST_GEOMETRY,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/{monitoring.id}/aois",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_create_ai_aoi_free_user_second_aoi_blocked(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Test that a free user cannot create a second AI AOI."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+        is_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    monitoring = Monitoring(
+        user_id=user.id,
+        name="AI Monitoring",
+        monitoring_type="snow_detection",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    existing_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        name="Existing AOI",
+        geometry=TEST_GEOMETRY,
+    )
+    db_session.add(existing_aoi)
+    db_session.commit()
+
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "monitoring_id": str(monitoring.id),
+        "name": "Second AOI",
+        "geometry": TEST_GEOMETRY,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/{monitoring.id}/aois",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 403
+    assert "Free tier users are limited to 1 AI monitoring area" in r.json()["detail"]
+
+
+def test_create_ai_aoi_pro_user_multiple_allowed(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Test that a PRO user can create multiple AI AOIs."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.PRO,
+        is_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    monitoring = Monitoring(
+        user_id=user.id,
+        name="AI Monitoring",
+        monitoring_type="wildfire_detection",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    existing_aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        name="Existing AOI",
+        geometry=TEST_GEOMETRY,
+    )
+    db_session.add(existing_aoi)
+    db_session.commit()
+
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "monitoring_id": str(monitoring.id),
+        "name": "Second AOI",
+        "geometry": TEST_GEOMETRY,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/{monitoring.id}/aois",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_create_ai_aoi_pro_user_at_limit_blocked(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Test that a PRO user cannot exceed 50 AI AOIs."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.PRO,
+        is_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    monitoring = Monitoring(
+        user_id=user.id,
+        name="AI Monitoring",
+        monitoring_type="wildfire_detection",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    for i in range(50):
+        aoi = MonitoringAOI(
+            monitoring_id=monitoring.id,
+            name=f"AOI {i}",
+            geometry=TEST_GEOMETRY,
+        )
+        db_session.add(aoi)
+    db_session.commit()
+
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "monitoring_id": str(monitoring.id),
+        "name": "AOI 51",
+        "geometry": TEST_GEOMETRY,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/{monitoring.id}/aois",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 403
+    assert "Pro tier users are limited to 50 AI monitoring areas" in r.json()["detail"]
+
+
+def test_create_image_only_aoi_free_user_within_limit(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Test that a free user can create image-only AOIs even with existing AI AOI."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+        is_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    ai_monitoring = Monitoring(
+        user_id=user.id,
+        name="AI Monitoring",
+        monitoring_type="deforestation_detection",
+        active=True,
+    )
+    db_session.add(ai_monitoring)
+    db_session.commit()
+    db_session.refresh(ai_monitoring)
+
+    existing_ai_aoi = MonitoringAOI(
+        monitoring_id=ai_monitoring.id,
+        name="Existing AI AOI",
+        geometry=TEST_GEOMETRY,
+    )
+    db_session.add(existing_ai_aoi)
+    db_session.commit()
+
+    image_only_monitoring = Monitoring(
+        user_id=user.id,
+        name="Image Only Monitoring",
+        monitoring_type="image_only",
+        active=True,
+    )
+    db_session.add(image_only_monitoring)
+    db_session.commit()
+    db_session.refresh(image_only_monitoring)
+
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "monitoring_id": str(image_only_monitoring.id),
+        "name": "Image Only AOI",
+        "geometry": TEST_GEOMETRY,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/{image_only_monitoring.id}/aois",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_create_image_only_aoi_free_user_at_limit_blocked(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Test that a free user cannot exceed 10 visual monitoring areas."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+        is_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    monitoring = Monitoring(
+        user_id=user.id,
+        name="Image Only Monitoring",
+        monitoring_type="image_only",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    for i in range(10):
+        aoi = MonitoringAOI(
+            monitoring_id=monitoring.id,
+            name=f"AOI {i}",
+            geometry=TEST_GEOMETRY,
+        )
+        db_session.add(aoi)
+    db_session.commit()
+
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "monitoring_id": str(monitoring.id),
+        "name": "AOI 11",
+        "geometry": TEST_GEOMETRY,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/{monitoring.id}/aois",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 403
+    assert (
+        "Free tier users are limited to 10 visual monitoring areas"
+        in r.json()["detail"]
+    )
+
+
+def test_create_image_only_aoi_pro_user_within_limit(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Test that a PRO user can create image-only AOIs within their limit."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.PRO,
+        is_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    monitoring = Monitoring(
+        user_id=user.id,
+        name="Image Only Monitoring",
+        monitoring_type="image_only",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    for i in range(50):
+        aoi = MonitoringAOI(
+            monitoring_id=monitoring.id,
+            name=f"AOI {i}",
+            geometry=TEST_GEOMETRY,
+        )
+        db_session.add(aoi)
+    db_session.commit()
+
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "monitoring_id": str(monitoring.id),
+        "name": "AOI 51",
+        "geometry": TEST_GEOMETRY,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/{monitoring.id}/aois",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_create_image_only_aoi_pro_user_at_limit_blocked(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Test that a PRO user cannot exceed 100 visual monitoring areas."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.PRO,
+        is_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    monitoring = Monitoring(
+        user_id=user.id,
+        name="Image Only Monitoring",
+        monitoring_type="image_only",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    for i in range(100):
+        aoi = MonitoringAOI(
+            monitoring_id=monitoring.id,
+            name=f"AOI {i}",
+            geometry=TEST_GEOMETRY,
+        )
+        db_session.add(aoi)
+    db_session.commit()
+
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "monitoring_id": str(monitoring.id),
+        "name": "AOI 101",
+        "geometry": TEST_GEOMETRY,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/{monitoring.id}/aois",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 403
+    assert (
+        "Pro tier users are limited to 100 visual monitoring areas"
+        in r.json()["detail"]
+    )
+
+
+def test_create_ai_aoi_enterprise_user_unlimited(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Test that an ENTERPRISE user has no AI AOI limit."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.ENTERPRISE,
+        is_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    monitoring = Monitoring(
+        user_id=user.id,
+        name="AI Monitoring",
+        monitoring_type="wildfire_detection",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    for i in range(100):
+        aoi = MonitoringAOI(
+            monitoring_id=monitoring.id,
+            name=f"AOI {i}",
+            geometry=TEST_GEOMETRY,
+        )
+        db_session.add(aoi)
+    db_session.commit()
+
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "monitoring_id": str(monitoring.id),
+        "name": "AOI 101",
+        "geometry": TEST_GEOMETRY,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/{monitoring.id}/aois",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
+def test_create_image_only_aoi_enterprise_user_unlimited(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Test that an ENTERPRISE user has no image-only AOI limit."""
+    user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.ENTERPRISE,
+        is_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    monitoring = Monitoring(
+        user_id=user.id,
+        name="Image Only Monitoring",
+        monitoring_type="image_only",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    for i in range(150):
+        aoi = MonitoringAOI(
+            monitoring_id=monitoring.id,
+            name=f"AOI {i}",
+            geometry=TEST_GEOMETRY,
+        )
+        db_session.add(aoi)
+    db_session.commit()
+
+    headers = authentication_token_from_email(
+        client=client, email=user.email, db_session=db_session
+    )
+
+    data = {
+        "monitoring_id": str(monitoring.id),
+        "name": "AOI 151",
+        "geometry": TEST_GEOMETRY,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/{monitoring.id}/aois",
+        headers=headers,
+        json=data,
+    )
+    assert r.status_code == 200
+
+
 def test_create_aoi(
     client: TestClient,
     db_session: Session,

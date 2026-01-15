@@ -34,7 +34,7 @@ export interface PricingPlan {
 }
 
 export const stats: Stat[] = [
-  { label: "AverageSatellite Revisit", value: "3.9 days" },
+  { label: "Average Satellite Revisit", value: "3.9 days" },
   { label: "Coverage Area", value: "Global" },
   { label: "Image Resolution", value: "10m" },
   { label: "Things to Monitor", value: "Unlimited" },
@@ -63,7 +63,7 @@ export const features: Feature[] = [
     icon: FiZap,
     title: "Instant Alerts",
     description:
-      "Get notified immediately when significant changes are detected in your monitored areas.",
+      "Get notified immediately when monitored phenomena are detected in your monitored areas.",
   },
   {
     icon: FiGlobe,
@@ -75,28 +75,28 @@ export const features: Feature[] = [
 
 export const useCases: UseCase[] = [
   {
-    title: "Construction Monitoring",
+    title: "Watch Your Property",
     description:
-      "Track construction progress, detect unauthorized activities, and ensure compliance with automated site monitoring.",
-    tags: ["Progress Tracking", "Site Security", "Compliance"],
+      "Keep an eye on your vacation home, cabin, or remote land. Get notified when something changes while you're away.",
+    tags: ["Vacation Home", "Remote Property", "Peace of Mind"],
   },
   {
-    title: "Agriculture & Forestry",
+    title: "Track Your Build",
     description:
-      "Monitor crop health, detect deforestation, track land use changes, and optimize agricultural operations.",
-    tags: ["Crop Health", "Deforestation", "Land Use"],
+      "Building a new home? Watch construction progress from space and see updates every few days without visiting the site.",
+    tags: ["New Home", "Construction", "Progress Updates"],
   },
   {
-    title: "Environmental Monitoring",
+    title: "Monitor Your Land",
     description:
-      "Track glaciers, monitor water bodies, detect illegal mining, and observe ecosystem changes over time.",
-    tags: ["Climate", "Water Resources", "Conservation"],
+      "Own forest, farmland, or undeveloped property? Spot unauthorized activity, track seasonal changes, or just enjoy the view.",
+    tags: ["Forest", "Farmland", "Land Ownership"],
   },
   {
-    title: "Disaster Response",
+    title: "Follow Places You Love",
     description:
-      "Rapidly assess damage from floods, fires, earthquakes, and other natural disasters for emergency response.",
-    tags: ["Floods", "Wildfires", "Damage Assessment"],
+      "Watch your favorite beach, hiking trail, or that glacier you visited. See how places change over time.",
+    tags: ["Travel", "Nature", "Curiosity"],
   },
 ]
 
@@ -133,10 +133,11 @@ export const pricingPlans: PricingPlan[] = [
     price: "$0",
     description: "To get you started",
     features: [
-      "1 active monitoring",
+      "1 AI monitoring area",
+      "10 visual monitoring areas",
       "100 km² coverage area",
-      "Email notifications",
       "7-day scene history",
+      "Email & push notifications",
       "Community support",
     ],
     cta: "Start Free",
@@ -147,9 +148,11 @@ export const pricingPlans: PricingPlan[] = [
     price: "$5",
     description: "For more complex monitoring needs",
     features: [
-      "10 active monitorings",
+      "50 AI monitoring areas",
+      "100 visual monitoring areas",
       "100 km² coverage area per monitoring",
       "90-day scene history",
+      "Email & push notifications",
       "Email & chat support",
     ],
     cta: "Get Started",
@@ -160,9 +163,11 @@ export const pricingPlans: PricingPlan[] = [
     price: "Custom",
     description: "For advanced needs",
     features: [
-      "Unlimited monitorings",
+      "Unlimited AI monitorings",
+      "Unlimited visual monitorings",
       "Unlimited coverage area",
       "Unlimited history",
+      "Email & push notifications",
       "Priority support",
     ],
     cta: "Get in touch",

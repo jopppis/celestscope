@@ -22,7 +22,7 @@ export default function UseCases() {
             fontWeight="800"
             textAlign="center"
           >
-            Trusted By Industries Worldwide
+            Trusted By Users
           </Heading>
         </Flex>
 
