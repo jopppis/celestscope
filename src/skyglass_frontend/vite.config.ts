@@ -47,11 +47,7 @@ export default defineConfig({
       srcDir: "src",
       filename: "sw.ts",
       registerType: "autoUpdate",
-      includeAssets: [
-        "assets/images/favicon.ico",
-        "assets/images/icon-*.png",
-        "offline.html",
-      ],
+      includeAssets: ["assets/images/icon-*.png", "offline.html"],
       manifest: false,
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}"],
