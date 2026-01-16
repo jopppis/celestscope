@@ -23,6 +23,9 @@ from skyglass_backend.models import (
 from skyglass_backend.models.admin import (
     SchedulerJob,
     SchedulerJobsPublic,
+    SystemSettings,
+    SystemSettingsPublic,
+    SystemSettingsUpdate,
     SystemStats,
 )
 from skyglass_backend.models.base import Message
@@ -391,3 +394,27 @@ async def trigger_monitoring_processing(
         raise HTTPException(
             status_code=503, detail=f"Scheduler service not available: {e}"
         ) from e
+
+
+@router.get("/settings", response_model=SystemSettingsPublic)
+def get_system_settings(session: SessionDep) -> SystemSettings:
+    """Get system settings (admin only)."""
+    return session.get(SystemSettings, 1)  # type: ignore[return-value]
+
+
+@router.patch("/settings", response_model=SystemSettingsPublic)
+def update_system_settings(
+    session: SessionDep,
+    settings_in: SystemSettingsUpdate,
+) -> SystemSettings:
+    """Update system settings (admin only)."""
+    settings_obj = session.get(SystemSettings, 1)
+    if not settings_obj:
+        raise HTTPException(status_code=404, detail="System settings not found")
+
+    update_data = settings_in.model_dump(exclude_unset=True)
+    settings_obj.sqlmodel_update(update_data)
+    session.add(settings_obj)
+    session.commit()
+    session.refresh(settings_obj)
+    return settings_obj

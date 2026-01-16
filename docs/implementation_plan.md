@@ -339,24 +339,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Add push notification settings to monitoring model and edit in monitoring detail view
 - [x] Allow user to configure push notifications independently of email notifications
 
-
-
-### End-to-End Testing
-
-1. **E2E Test Suite with Playwright**
-    - [x] Login flow (existing)
-    - [x] Signup flow (existing)
-    - [x] User settings (existing)
-    - [ ] Create monitoring flow (map wizard)
-    - [ ] View scenes on map
-    - [ ] Filter and search monitorings
-    - [ ] Admin workflows (user management, system stats)
-    - [ ] Scene detail view and download
-    - [ ] Interpretation viewing
-    - [ ] Notification management
-    - [ ] Data export flows
-    - [ ] Error handling scenarios
-
 ## Security & Privacy Hardening
 
 1. **Authentication Security**
@@ -471,6 +453,23 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Use high-quality satellite imagery examples in landing page
 - [ ] Test landing page load performance (target < 3 seconds)
 - [ ] Check tests in test_tiles.py
+
+### End-to-End Testing
+
+1. **E2E Test Suite with Playwright**
+    - [x] Login flow (existing)
+    - [x] Signup flow (existing)
+    - [x] User settings (existing)
+    - [ ] Create monitoring flow (map wizard)
+    - [ ] View scenes on map
+    - [ ] Filter and search monitorings
+    - [ ] Admin workflows (user management, system stats)
+    - [ ] Scene detail view and download
+    - [ ] Interpretation viewing
+    - [ ] Notification management
+    - [ ] Data export flows
+    - [ ] Error handling scenarios
+
 
 ## Development Guidelines
 

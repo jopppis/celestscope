@@ -357,6 +357,66 @@ def test_signup_rate_limit_exceeded(client: TestClient) -> None:
             )
 
 
+def test_register_user_registration_disabled(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test that registration returns 403 when disabled."""
+    from skyglass_backend.models import SystemSettings
+
+    system_settings = db_session.get(SystemSettings, 1)
+    assert system_settings is not None
+    system_settings.registration_enabled = False
+    db_session.add(system_settings)
+    db_session.commit()
+
+    try:
+        username = random_email()
+        password = random_lower_string()
+        data = {"email": username, "password": password, "full_name": "Test User"}
+        r = client.post(f"{settings.API_V1_STR}/users/signup", json=data)
+        assert r.status_code == 403
+        assert r.json()["detail"] == "Registration is currently disabled"
+    finally:
+        system_settings.registration_enabled = True
+        db_session.add(system_settings)
+        db_session.commit()
+
+
+def test_get_registration_status_enabled(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test registration status endpoint when enabled."""
+    r = client.get(f"{settings.API_V1_STR}/users/registration-status")
+    assert r.status_code == 200
+    data = r.json()
+    assert data["registration_enabled"] is True
+    assert data["message"] == "Registration is enabled"
+
+
+def test_get_registration_status_disabled(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test registration status endpoint when disabled."""
+    from skyglass_backend.models import SystemSettings
+
+    system_settings = db_session.get(SystemSettings, 1)
+    assert system_settings is not None
+    system_settings.registration_enabled = False
+    db_session.add(system_settings)
+    db_session.commit()
+
+    try:
+        r = client.get(f"{settings.API_V1_STR}/users/registration-status")
+        assert r.status_code == 200
+        data = r.json()
+        assert data["registration_enabled"] is False
+        assert data["message"] == "Registration is disabled"
+    finally:
+        system_settings.registration_enabled = True
+        db_session.add(system_settings)
+        db_session.commit()
+
+
 def test_update_user(
     client: TestClient, superuser_token_headers: dict[str, str], db_session: Session
 ) -> None:

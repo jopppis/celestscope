@@ -25,6 +25,7 @@ from skyglass_backend.models import (
     MonitoringAOI,
     Notification,
     Scene,
+    SystemSettings,
 )
 from skyglass_backend.models.export_audit import DataExport, ExportType
 from skyglass_backend.models.export_responses import UserDataExport
@@ -52,6 +53,23 @@ from skyglass_backend import utils
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+class RegistrationStatus(Message):
+    """Registration status response."""
+
+    registration_enabled: bool
+
+
+@router.get("/registration-status", response_model=RegistrationStatus)
+def get_registration_status(session: SessionDep) -> RegistrationStatus:
+    """Check if user registration is enabled (public endpoint)."""
+    system_settings = session.get(SystemSettings, 1)
+    enabled = system_settings.registration_enabled if system_settings else True
+    return RegistrationStatus(
+        message="Registration is enabled" if enabled else "Registration is disabled",
+        registration_enabled=enabled,
+    )
 
 
 @router.get(
@@ -332,6 +350,13 @@ async def register_user(
     Returns:
         Message: Generic confirmation to check email (same for all cases).
     """
+    system_settings = session.get(SystemSettings, 1)
+    if system_settings and not system_settings.registration_enabled:
+        raise HTTPException(
+            status_code=403,
+            detail="Registration is currently disabled",
+        )
+
     existing_user = db.user.get_user_by_email(session=session, email=user_in.email)
     if existing_user:
         if settings.emails_enabled:

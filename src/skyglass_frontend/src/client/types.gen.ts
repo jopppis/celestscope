@@ -449,6 +449,14 @@ export type PushSubscriptionCreate = {
 };
 
 /**
+ * Registration status response.
+ */
+export type RegistrationStatus = {
+    message: string;
+    registration_enabled: boolean;
+};
+
+/**
  * Scene public API response model.
  */
 export type ScenePublic = {
@@ -574,6 +582,21 @@ export type StorageHealthResponse = {
     status: string;
     connection: string;
     bucket_accessible: boolean;
+};
+
+/**
+ * Public view of system settings.
+ */
+export type SystemSettingsPublic = {
+    registration_enabled: boolean;
+    updated_at: string;
+};
+
+/**
+ * Update model for system settings.
+ */
+export type SystemSettingsUpdate = {
+    registration_enabled?: (boolean | null);
 };
 
 /**
@@ -819,6 +842,14 @@ export type AdminTriggerMonitoringProcessingData = {
 };
 
 export type AdminTriggerMonitoringProcessingResponse = (Message);
+
+export type AdminGetSystemSettingsResponse = (SystemSettingsPublic);
+
+export type AdminUpdateSystemSettingsData = {
+    requestBody: SystemSettingsUpdate;
+};
+
+export type AdminUpdateSystemSettingsResponse = (SystemSettingsPublic);
 
 export type AoisCreateAoiData = {
     monitoringId: string;
@@ -1176,6 +1207,8 @@ export type TilesGetSceneTilejsonData = {
 export type TilesGetSceneTilejsonResponse = ({
     [key: string]: unknown;
 });
+
+export type UsersGetRegistrationStatusResponse = (RegistrationStatus);
 
 export type UsersReadUsersData = {
     limit?: number;

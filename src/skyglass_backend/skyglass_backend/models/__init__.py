@@ -19,6 +19,7 @@ from skyglass_backend.models import (
     token,
     user,
 )
+from skyglass_backend.models.admin import SystemSettings
 from skyglass_backend.models.base import Message
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.interpretation import Interpretation
@@ -44,6 +45,7 @@ __all__ = [
     "SQLModel",
     "Scene",
     "SceneImage",
+    "SystemSettings",
     "User",
     "UserRole",
     "admin",
