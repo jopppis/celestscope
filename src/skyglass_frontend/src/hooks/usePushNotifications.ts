@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react"
+import { config } from "@/config"
 
-const VAPID_PUBLIC_KEY_URL = "/api/v1/notifications/push/config"
-const PUSH_SUBSCRIPTION_URL = "/api/v1/notifications/push/subscribe"
+const VAPID_PUBLIC_KEY_URL = `${config.apiUrl}/api/v1/notifications/push/config`
+const PUSH_SUBSCRIPTION_URL = `${config.apiUrl}/api/v1/notifications/push/subscribe`
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4)
