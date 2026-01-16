@@ -368,13 +368,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Log authentication events
    - [x] Implement log retention policies
 
-5. **Security Testing**
-   - [ ] Perform penetration testing
-   - [ ] Run OWASP ZAP scans
-   - [ ] Test authentication bypass scenarios
-   - [ ] Test authorization bypass scenarios
-   - [ ] Test injection vulnerabilities
-   - [ ] Document security findings and fixes
 
 ## Observability & Monitoring
 
@@ -407,11 +400,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Add performance dashboard
 
 5. **Health Checks**
-   - [ ] Implement /health endpoint
-   - [ ] Add database connectivity check
-   - [ ] Add storage connectivity check
-   - [ ] Add external API checks (OpenAI, Resend, STAC)
-   - [ ] Add dependency status checks
+- [x] Implement /health endpoint
+- [x] Add database connectivity check
+- [x] Add storage connectivity check
 
 ## Performance Optimization
 
@@ -429,15 +420,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Implement code splitting (manual chunks for vendor libraries)
    - [x] Optimize bundle size (configured build optimizations in vite.config.ts)
    - [x] Add image optimization (Chakra UI Image component has built-in lazy loading support)
-   - [ ] Implement service worker caching
+   - [x] Implement service worker caching
    - [ ] Run lighthouse audits and fix issues
 
-4. **Load Testing**
-   - [ ] Create load test scenarios
-   - [ ] Test with realistic user loads
-   - [ ] Identify bottlenecks
-   - [ ] Test background job scaling
-   - [ ] Document performance benchmarks
 
 ## Afterwards
 
@@ -448,21 +433,36 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Check tests in test_tiles.py
 - [ ] Add CAPTCHA for registration/login
 
+### Load Testing
+- [ ] Create load test scenarios
+- [ ] Test with realistic user loads
+- [ ] Identify bottlenecks
+- [ ] Test background job scaling
+- [ ] Document performance benchmarks
+
+
+### Security Testing
+- [ ] Perform penetration testing
+- [ ] Run OWASP ZAP scans
+- [ ] Test authentication bypass scenarios
+- [ ] Test authorization bypass scenarios
+- [ ] Test injection vulnerabilities
+- [ ] Document security findings and fixes
+
 ### End-to-End Testing
 
-1. **E2E Test Suite with Playwright**
-    - [x] Login flow (existing)
-    - [x] Signup flow (existing)
-    - [x] User settings (existing)
-    - [ ] Create monitoring flow (map wizard)
-    - [ ] View scenes on map
-    - [ ] Filter and search monitorings
-    - [ ] Admin workflows (user management, system stats)
-    - [ ] Scene detail view and download
-    - [ ] Interpretation viewing
-    - [ ] Notification management
-    - [ ] Data export flows
-    - [ ] Error handling scenarios
+- [x] Login flow (existing)
+- [x] Signup flow (existing)
+- [x] User settings (existing)
+- [ ] Create monitoring flow (map wizard)
+- [ ] View scenes on map
+- [ ] Filter and search monitorings
+- [ ] Admin workflows (user management, system stats)
+- [ ] Scene detail view and download
+- [ ] Interpretation viewing
+- [ ] Notification management
+- [ ] Data export flows
+- [ ] Error handling scenarios
 
 
 ## Development Guidelines
