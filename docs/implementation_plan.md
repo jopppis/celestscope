@@ -365,9 +365,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 4. **Audit Trail**
    - [x] Create audit log model
-   - [ ] Implement logging for all user actions
    - [x] Log authentication events
-   - [ ] Log data access (monitorings, scenes)
    - [x] Implement log retention policies
 
 5. **Security Testing**
