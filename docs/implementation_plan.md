@@ -344,10 +344,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 1. **Authentication Security**
    - [x] Implement secure password hashing (bcrypt/argon2)
    - [x] Add password complexity validation
-   - [ ] Implement account lockout after failed attempts
-   - [ ] Add CAPTCHA for registration/login
+   - [x] Implement account lockout after failed attempts
    - [x] Implement session management
-   - [ ] Add security audit logging
+   - [x] Add security audit logging
    - [x] Require email verification for registration
 
 2. **API Security**
@@ -451,6 +450,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Use high-quality satellite imagery examples in landing page
 - [ ] Test landing page load performance (target < 3 seconds)
 - [ ] Check tests in test_tiles.py
+- [ ] Add CAPTCHA for registration/login
 
 ### End-to-End Testing
 

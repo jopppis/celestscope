@@ -4,6 +4,7 @@ from sqlmodel import SQLModel
 
 from skyglass_backend.models import (
     admin,
+    audit_log,
     export_audit,
     export_responses,
     health,
@@ -20,6 +21,7 @@ from skyglass_backend.models import (
     user,
 )
 from skyglass_backend.models.admin import SystemSettings
+from skyglass_backend.models.audit_log import AuditEventType, AuditLog, AuditOutcome
 from skyglass_backend.models.base import Message
 from skyglass_backend.models.image import Image
 from skyglass_backend.models.interpretation import Interpretation
@@ -33,6 +35,9 @@ from skyglass_backend.models.scene_image import SceneImage
 from skyglass_backend.models.user import EmailNotificationFrequency, User, UserRole
 
 __all__ = [
+    "AuditEventType",
+    "AuditLog",
+    "AuditOutcome",
     "EmailNotificationFrequency",
     "Image",
     "Interpretation",
@@ -49,6 +54,7 @@ __all__ = [
     "User",
     "UserRole",
     "admin",
+    "audit_log",
     "export_audit",
     "export_responses",
     "health",

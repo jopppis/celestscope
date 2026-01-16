@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import col, delete, func, select
 
-from skyglass_backend import db
+from skyglass_backend import db, utils
 from skyglass_backend.api.deps import (
     CurrentUser,
     SessionDep,
@@ -27,6 +27,7 @@ from skyglass_backend.models import (
     Scene,
     SystemSettings,
 )
+from skyglass_backend.models.audit_log import AuditEventType, AuditOutcome
 from skyglass_backend.models.export_audit import DataExport, ExportType
 from skyglass_backend.models.export_responses import UserDataExport
 from skyglass_backend.models.interpretation import InterpretationPublic
@@ -48,7 +49,7 @@ from skyglass_backend.models.user import (
     UserUpdate,
     UserUpdateMe,
 )
-from skyglass_backend import utils
+from skyglass_backend.services.audit_service import AuditService
 
 logger = logging.getLogger(__name__)
 
@@ -158,6 +159,13 @@ def update_password_me(
     session.add(current_user)
     session.commit()
     logger.info(f"User updated password (user_id={current_user.id})")
+    AuditService.log_event(
+        session=session,
+        event_type=AuditEventType.PASSWORD_CHANGED,
+        outcome=AuditOutcome.SUCCESS,
+        user_id=current_user.id,
+        details="Password changed via settings",
+    )
     return Message(message="Password updated successfully")
 
 
@@ -374,6 +382,13 @@ async def register_user(
     else:
         user_create = UserCreate.model_validate(user_in)
         user = db.user.create_user(session=session, user_create=user_create)
+        AuditService.log_event(
+            session=session,
+            event_type=AuditEventType.USER_REGISTERED,
+            outcome=AuditOutcome.SUCCESS,
+            request=request,
+            user_id=user.id,
+        )
         if settings.emails_enabled:
             token = utils.token.generate_email_verification_token(email=user.email)
             email_data = utils.email.generate_email_verification_email(

@@ -20,9 +20,11 @@ from skyglass_backend.core.limiter import limiter
 from skyglass_backend.core.security import get_password_hash
 from skyglass_backend.db.user import AccountLockedError
 from skyglass_backend.models import Message
+from skyglass_backend.models.audit_log import AuditEventType, AuditOutcome
 from skyglass_backend.models.password import NewPassword
 from skyglass_backend.models.token import Token
 from skyglass_backend.models.user import UserPublic
+from skyglass_backend.services.audit_service import AuditService
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +62,18 @@ async def login_access_token(
         )
     except AccountLockedError as e:
         logger.warning(f"Login attempt for locked account: {form_data.username}")
+        # Try to get user for audit log
+        locked_user = db.user.get_user_by_email(
+            session=session, email=form_data.username
+        )
+        AuditService.log_event(
+            session=session,
+            event_type=AuditEventType.ACCOUNT_LOCKED,
+            outcome=AuditOutcome.FAILURE,
+            request=request,
+            user_id=locked_user.id if locked_user else None,
+            details=f"Account locked until {e.locked_until}",
+        )
         remaining_minutes = (
             int((e.locked_until - datetime.now(UTC)).total_seconds() / 60) + 1
         )
@@ -69,14 +83,44 @@ async def login_access_token(
         ) from None
     if not user:
         logger.warning(f"Failed login attempt for email: {form_data.username}")
+        AuditService.log_event(
+            session=session,
+            event_type=AuditEventType.LOGIN_FAILED,
+            outcome=AuditOutcome.FAILURE,
+            request=request,
+            details=f"Invalid credentials for {form_data.username}",
+        )
         raise HTTPException(status_code=401, detail="Incorrect email or password")
     if not user.is_active:
         logger.warning(f"Login attempt for inactive user: {user.id}")
+        AuditService.log_event(
+            session=session,
+            event_type=AuditEventType.LOGIN_FAILED,
+            outcome=AuditOutcome.FAILURE,
+            request=request,
+            user_id=user.id,
+            details="Inactive user",
+        )
         raise HTTPException(status_code=403, detail="Inactive user")
     if not user.is_verified:
         logger.warning(f"Login attempt for unverified user: {user.id}")
+        AuditService.log_event(
+            session=session,
+            event_type=AuditEventType.LOGIN_FAILED,
+            outcome=AuditOutcome.FAILURE,
+            request=request,
+            user_id=user.id,
+            details="Email not verified",
+        )
         raise HTTPException(status_code=401, detail="Email not verified")
     logger.info(f"User logged in successfully (user_id={user.id})")
+    AuditService.log_event(
+        session=session,
+        event_type=AuditEventType.LOGIN_SUCCESS,
+        outcome=AuditOutcome.SUCCESS,
+        request=request,
+        user_id=user.id,
+    )
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     return Token(
         access_token=security.create_access_token(
@@ -137,6 +181,13 @@ async def recover_password(
             subject=email_data.subject,
             html_content=email_data.html_content,
         )
+        AuditService.log_event(
+            session=session,
+            event_type=AuditEventType.PASSWORD_RESET_REQUESTED,
+            outcome=AuditOutcome.SUCCESS,
+            request=request,
+            user_id=user.id,
+        )
     return Message(
         message="If an account exists, a password recovery email has been sent"
     )
@@ -183,6 +234,14 @@ async def reset_password(
     user.hashed_password = hashed_password
     session.add(user)
     session.commit()
+    AuditService.log_event(
+        session=session,
+        event_type=AuditEventType.PASSWORD_CHANGED,
+        outcome=AuditOutcome.SUCCESS,
+        request=request,
+        user_id=user.id,
+        details="Password reset via token",
+    )
     return Message(message="Password updated successfully")
 
 
@@ -263,6 +322,13 @@ async def verify_email(request: Request, token: str, session: SessionDep) -> Mes
     session.add(user)
     session.commit()
     logger.info(f"Email verified for user {user.id}")
+    AuditService.log_event(
+        session=session,
+        event_type=AuditEventType.EMAIL_VERIFIED,
+        outcome=AuditOutcome.SUCCESS,
+        request=request,
+        user_id=user.id,
+    )
     return Message(message="Email verified successfully")
 
 
