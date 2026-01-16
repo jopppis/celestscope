@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { config } from "@/config"
-
-const VAPID_PUBLIC_KEY_URL = `${config.apiUrl}/api/v1/notifications/push/config`
-const PUSH_SUBSCRIPTION_URL = `${config.apiUrl}/api/v1/notifications/push/subscribe`
+import { NotificationsService } from "@/client"
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4)
@@ -13,11 +10,6 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
     outputArray[i] = rawData.charCodeAt(i)
   }
   return outputArray
-}
-
-function getAuthHeader(): Record<string, string> {
-  const token = localStorage.getItem("access_token")
-  return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
 export function usePushNotifications() {
@@ -62,7 +54,6 @@ export function usePushNotifications() {
     setError(null)
 
     try {
-      // Check if permission was denied
       if (Notification.permission === "denied") {
         throw new Error(
           "Notification permission was denied. Please enable it in browser settings."
@@ -71,13 +62,7 @@ export function usePushNotifications() {
 
       const registration = await navigator.serviceWorker.ready
 
-      // Get VAPID key
-      const response = await fetch(VAPID_PUBLIC_KEY_URL, {
-        headers: getAuthHeader(),
-      })
-      if (!response.ok) throw new Error("Failed to get push configuration")
-
-      const config = await response.json()
+      const config = await NotificationsService.getPushConfig()
       if (!config.publicKey) {
         throw new Error("No public key available")
       }
@@ -89,24 +74,22 @@ export function usePushNotifications() {
         applicationServerKey: convertedVapidKey as any,
       })
 
-      // Send to backend
       const subJson = subscription.toJSON()
-      const subResponse = await fetch(PUSH_SUBSCRIPTION_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeader(),
-        },
-        body: JSON.stringify({
-          endpoint: subJson.endpoint,
-          p256dh: subJson.keys?.p256dh,
-          auth: subJson.keys?.auth,
-          user_agent: navigator.userAgent,
-        }),
-      })
+      if (!subJson.endpoint || !subJson.keys?.p256dh || !subJson.keys?.auth) {
+        await subscription.unsubscribe()
+        throw new Error("Invalid subscription data")
+      }
 
-      if (!subResponse.ok) {
-        // Cleanup: unsubscribe locally since server doesn't know about it
+      try {
+        await NotificationsService.subscribePush({
+          requestBody: {
+            endpoint: subJson.endpoint,
+            p256dh: subJson.keys.p256dh,
+            auth: subJson.keys.auth,
+            user_agent: navigator.userAgent,
+          },
+        })
+      } catch {
         await subscription.unsubscribe()
         throw new Error("Failed to register subscription on server")
       }
@@ -131,18 +114,12 @@ export function usePushNotifications() {
       const subscription = await registration.pushManager.getSubscription()
 
       if (subscription) {
-        // Unsubscribe locally first
         await subscription.unsubscribe()
 
-        // Notify backend
         try {
-          await fetch(
-            `${PUSH_SUBSCRIPTION_URL}?endpoint=${encodeURIComponent(subscription.endpoint)}`,
-            {
-              method: "DELETE",
-              headers: getAuthHeader(),
-            }
-          )
+          await NotificationsService.unsubscribePush({
+            endpoint: subscription.endpoint,
+          })
         } catch (e) {
           console.error("Failed to notify backend of unsubscribe", e)
         }
