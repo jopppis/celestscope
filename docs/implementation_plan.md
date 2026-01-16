@@ -352,7 +352,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 2. **API Security**
    - [x] Configure CORS with strict origin policies
    - [x] Add security headers (CSP, HSTS, X-Frame-Options, etc.)
-   - [ ] Implement request size limits
    - [x] Add input validation and sanitization
    - [x] Implement SQL injection prevention
    - [x] Add XSS protection
@@ -360,7 +359,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 3. **Data Privacy**
    - [x] Ensure HTTPS enforcement (Traefik configuration)
    - [x] Add signed URLs with expiration for imagery access
-   - [ ] Implement data retention policies
+   - [x] Implement data retention policies
    - [x] Add user data export functionality (GDPR)
    - [x] Add user data deletion functionality (GDPR)
 
@@ -369,7 +368,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Implement logging for all user actions
    - [x] Log authentication events
    - [ ] Log data access (monitorings, scenes)
-   - [ ] Implement log retention policies
+   - [x] Implement log retention policies
 
 5. **Security Testing**
    - [ ] Perform penetration testing

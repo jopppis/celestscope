@@ -12,6 +12,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from sqlmodel import Session
 
 from skyglass_backend.constants import IMAGERY_FETCHING_INTERVAL_HOURS
+from skyglass_backend.services.audit_log_cleanup_job import AuditLogCleanupJobService
 from skyglass_backend.services.digest_job import DigestJobService
 from skyglass_backend.services.interpretation_job import InterpretationJobService
 from skyglass_backend.services.monitoring_job import MonitoringJobService
@@ -36,6 +37,7 @@ class SchedulerService:
         digest_job_service: DigestJobService | None = None,
         scheduled_notification_job_service: ScheduledNotificationJobService
         | None = None,
+        audit_log_cleanup_job_service: AuditLogCleanupJobService | None = None,
     ) -> None:
         """Initialize the scheduler service.
 
@@ -44,6 +46,7 @@ class SchedulerService:
             interpretation_job_service: Service for interpreting unprocessed scenes.
             digest_job_service: Service for sending notification digests.
             scheduled_notification_job_service: Service for processing scheduled notifications.
+            audit_log_cleanup_job_service: Service for cleaning up old audit logs.
         """
         self.scheduler = BackgroundScheduler()
         self.monitoring_job_service = monitoring_job_service or MonitoringJobService()
@@ -53,6 +56,9 @@ class SchedulerService:
         self.digest_job_service = digest_job_service or DigestJobService()
         self.scheduled_notification_job_service = (
             scheduled_notification_job_service or ScheduledNotificationJobService()
+        )
+        self.audit_log_cleanup_job_service = (
+            audit_log_cleanup_job_service or AuditLogCleanupJobService()
         )
 
     def start(self) -> None:
@@ -92,6 +98,15 @@ class SchedulerService:
                 timezone=UTC,
             ),
             id="process_scheduled_notifications",
+        )
+        self.scheduler.add_job(
+            self.audit_log_cleanup_job_service.run,
+            trigger=IntervalTrigger(
+                hours=24,
+                start_date=datetime.now(UTC),
+                timezone=UTC,
+            ),
+            id="cleanup_old_audit_logs",
         )
         self.scheduler.start()
         logger.info("Scheduler started")
