@@ -342,14 +342,13 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 ## Security & Privacy Hardening
 
 1. **Authentication Security**
-   - [ ] Implement secure password hashing (bcrypt/argon2)
-   - [ ] Add password complexity validation
+   - [x] Implement secure password hashing (bcrypt/argon2)
+   - [x] Add password complexity validation
    - [ ] Implement account lockout after failed attempts
-   - [ ] Document authentication flow
    - [ ] Add CAPTCHA for registration/login
-   - [ ] Implement session management
+   - [x] Implement session management
    - [ ] Add security audit logging
-   - [ ] Require email verification for registration
+   - [x] Require email verification for registration
 
 2. **API Security**
    - [ ] Configure CORS with strict origin policies
@@ -372,7 +371,6 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [ ] Implement logging for all user actions
    - [ ] Log authentication events
    - [ ] Log data access (monitorings, scenes)
-   - [ ] Add admin interface for audit logs
    - [ ] Implement log retention policies
 
 5. **Security Testing**

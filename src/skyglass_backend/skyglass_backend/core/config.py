@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str = secrets.token_urlsafe(32)
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
     LOGIN_RATE_LIMIT: str = "5/minute"
+    ACCOUNT_LOCKOUT_THRESHOLD: int = 5
+    ACCOUNT_LOCKOUT_DURATION_MINUTES: int = 15
     TILE_TOKEN_RATE_LIMIT: str = "10/minute"  # noqa: S105
     TILE_RATE_LIMIT: str = "500/minute"
     FRONTEND_HOST: str = "http://localhost:5173"

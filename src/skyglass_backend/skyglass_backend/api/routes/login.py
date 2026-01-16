@@ -1,7 +1,7 @@
 """Login handling module."""
 
 import logging
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -18,6 +18,7 @@ from skyglass_backend.core import security
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.limiter import limiter
 from skyglass_backend.core.security import get_password_hash
+from skyglass_backend.db.user import AccountLockedError
 from skyglass_backend.models import Message
 from skyglass_backend.models.password import NewPassword
 from skyglass_backend.models.token import Token
@@ -49,21 +50,32 @@ async def login_access_token(
         Token: JWT access token with expiration time set to ACCESS_TOKEN_EXPIRE_MINUTES.
 
     Raises:
-        HTTPException: 400 if credentials are incorrect or user is inactive.
+        HTTPException: 401 if credentials are incorrect or email is not verified.
+        HTTPException: 403 if account is locked or inactive.
         HTTPException: 429 if rate limit is exceeded.
     """
-    user = db.user.authenticate(
-        session=session, email=form_data.username, password=form_data.password
-    )
+    try:
+        user = db.user.authenticate(
+            session=session, email=form_data.username, password=form_data.password
+        )
+    except AccountLockedError as e:
+        logger.warning(f"Login attempt for locked account: {form_data.username}")
+        remaining_minutes = (
+            int((e.locked_until - datetime.now(UTC)).total_seconds() / 60) + 1
+        )
+        raise HTTPException(
+            status_code=403,
+            detail=f"Account locked due to too many failed attempts. Try again in {remaining_minutes} minutes.",
+        ) from None
     if not user:
         logger.warning(f"Failed login attempt for email: {form_data.username}")
-        raise HTTPException(status_code=400, detail="Incorrect email or password")
+        raise HTTPException(status_code=401, detail="Incorrect email or password")
     if not user.is_active:
         logger.warning(f"Login attempt for inactive user: {user.id}")
-        raise HTTPException(status_code=400, detail="Inactive user")
+        raise HTTPException(status_code=403, detail="Inactive user")
     if not user.is_verified:
         logger.warning(f"Login attempt for unverified user: {user.id}")
-        raise HTTPException(status_code=400, detail="Email not verified")
+        raise HTTPException(status_code=401, detail="Email not verified")
     logger.info(f"User logged in successfully (user_id={user.id})")
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     return Token(
