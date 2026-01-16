@@ -306,13 +306,11 @@ class NotificationService:
 
         acquisition_date = ""
         if scene.acquisition_datetime:
-            acquisition_date = (
-                f" from {scene.acquisition_datetime.strftime('%b %d, %Y')}"
-            )
+            acquisition_date = f" at {scene.acquisition_datetime.strftime('%b %d, %Y')}"
 
         interpretation_create = InterpretationCreate(
             scene_id=scene.id,
-            interpretation_text=f"New satellite imagery available{acquisition_date}",
+            interpretation_text=f"Image captured{acquisition_date}",
             model_name=None,
             prompt_version=None,
             alert_triggered=True,
@@ -440,21 +438,31 @@ class NotificationService:
         self, notification: Notification, monitoring: Monitoring, scene: Scene
     ) -> dict[str, Any]:
         """Construct the push notification payload."""
+        acquisition_date_str = (
+            scene.acquisition_datetime.strftime("%Y-%m-%d %H:%M:%S")
+            if scene.acquisition_datetime
+            else None
+        )
         if (
             notification.interpretation is None
             or notification.interpretation.is_image_notification
         ):
-            title = "New Satellite Image Available"
-            body = f"New scene available for {monitoring.name}"
+            title = "New Satellite Image"
+            body = f"New image captured for {monitoring.name}"
+            if acquisition_date_str:
+                body = f"{body} at {acquisition_date_str}"
         else:
             title = "New Alert"
-            body = f"New satellite image AI alert available for {monitoring.name}"
-
-        if (
-            notification.interpretation
-            and notification.interpretation.interpretation_text
-        ):
-            body = f"{body}\n\n{notification.interpretation.interpretation_text[:100]}"
+            body = f"New alert available for {monitoring.name}"
+            if acquisition_date_str:
+                body = f"{body}, image captured at {acquisition_date_str}"
+            if (
+                notification.interpretation
+                and notification.interpretation.interpretation_text
+            ):
+                body = (
+                    f"{body}\n\n{notification.interpretation.interpretation_text[:100]}"
+                )
 
         try:
             signed_scene_image_url = self.generate_signed_scene_url(scene)
