@@ -22,6 +22,14 @@ import { toaster } from "@/components/ui/toaster"
 import useAuth from "@/hooks/useAuth"
 import { usePushNotifications } from "@/hooks/usePushNotifications"
 
+// Detect iOS devices
+const isIOS = () => {
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  )
+}
+
 const Notifications = () => {
   const { user: currentUser } = useAuth()
   const queryClient = useQueryClient()
@@ -173,10 +181,19 @@ const Notifications = () => {
               </VStack>
             </Box>
           ) : (
-            <Text fontSize="sm" color="orange.500">
-              Push notifications are not supported directly in this browser
-              context (or Service Worker missing).
-            </Text>
+            <Box>
+              <Text fontSize="sm" color="orange.500">
+                Push notifications are not supported directly in this browser
+                context (or Service Worker missing).
+              </Text>
+              {isIOS() && (
+                <Text fontSize="sm" color="gray.500" mt={2}>
+                  <strong>iOS users:</strong> Push notifications require adding
+                  this app to your home screen. In Safari, tap the Share button
+                  and select "Add to Home Screen".
+                </Text>
+              )}
+            </Box>
           )}
         </Box>
 
