@@ -6,6 +6,8 @@ import sys
 from datetime import UTC, datetime
 from typing import ClassVar
 
+from skyglass_backend.core.config import settings
+
 user_id_context: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "user_id", default=None
 )
@@ -52,11 +54,11 @@ class HealthCheckFilter(logging.Filter):
     """Filter to exclude health check endpoints from uvicorn.access logs."""
 
     NOISY_PATHS: ClassVar[set[str]] = {
-        "/api/v1/utils/health-check/",
-        "/api/v1/health/",
-        "/api/v1/health/db",
-        "/api/v1/health/storage",
-        "/api/v1/health/scheduler",
+        f"{settings.API_V1_STR}/utils/health-check/",
+        f"{settings.API_V1_STR}/health/",
+        f"{settings.API_V1_STR}/health/db",
+        f"{settings.API_V1_STR}/health/storage",
+        f"{settings.API_V1_STR}/health/scheduler",
     }
 
     def filter(self, record: logging.LogRecord) -> bool:

@@ -212,7 +212,7 @@ def get_scene_tilejson(
             "tilejson": "2.2.0",
             "name": f"Scene {scene_id}",
             "tiles": [
-                f"{base_url}/api/v1/scenes/{scene_id}/tiles/{{z}}/{{x}}/{{y}}.png?token={token}"
+                f"{base_url}{settings.API_V1_STR}/scenes/{scene_id}/tiles/{{z}}/{{x}}/{{y}}.png?token={token}"
             ],
             "minzoom": MIN_ZOOM,
             "maxzoom": MAX_ZOOM,

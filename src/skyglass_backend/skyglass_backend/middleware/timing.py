@@ -7,15 +7,17 @@ from collections.abc import Awaitable, Callable
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from skyglass_backend.core.config import settings
+
 logger = logging.getLogger(__name__)
 
 # Paths to exclude from logging
 NOISY_PATHS = {
-    "/api/v1/utils/health-check/",
-    "/api/v1/health/",
-    "/api/v1/health/db",
-    "/api/v1/health/storage",
-    "/api/v1/health/scheduler",
+    f"{settings.API_V1_STR}/utils/health-check/",
+    f"{settings.API_V1_STR}/health/",
+    f"{settings.API_V1_STR}/health/db",
+    f"{settings.API_V1_STR}/health/storage",
+    f"{settings.API_V1_STR}/health/scheduler",
 }
 
 
