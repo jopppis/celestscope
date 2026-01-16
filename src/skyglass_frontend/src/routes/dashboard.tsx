@@ -3,7 +3,6 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 import { useState } from "react"
 import DebugConsole from "@/components/Common/DebugConsole"
 import { MobileNavBar, MobileNavDrawer } from "@/components/Common/MobileNav"
-import { PWAInstallPrompt } from "@/components/Common/PWAInstallPrompt"
 import Sidebar from "@/components/Common/Sidebar"
 import { SkipLink } from "@/components/Common/SkipLink"
 import { ErrorBoundary } from "@/components/ui/error-boundary"
@@ -65,7 +64,6 @@ function Layout() {
           </ErrorBoundary>
         </Box>
       </Flex>
-      <PWAInstallPrompt />
       {user?.debug_mode && <DebugConsole />}
     </Flex>
   )
