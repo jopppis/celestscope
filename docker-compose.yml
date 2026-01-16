@@ -79,8 +79,9 @@ services:
       - traefik.http.routers.skyglass-backend-https.tls=true
       - traefik.http.routers.skyglass-backend-https.tls.certresolver=le
 
-      # Enable redirection for HTTP and HTTPS
+      # Enable redirection for HTTP and security headers for HTTPS
       - traefik.http.routers.skyglass-backend-http.middlewares=https-redirect
+      - traefik.http.routers.skyglass-backend-https.middlewares=security-headers
 
   scheduler:
     image: "skyglass_backend:latest"
@@ -124,6 +125,7 @@ services:
       - traefik.http.routers.skyglass-frontend-https.entrypoints=https
       - traefik.http.routers.skyglass-frontend-https.tls=true
       - traefik.http.routers.skyglass-frontend-https.tls.certresolver=le
+      - traefik.http.routers.skyglass-frontend-https.middlewares=security-headers
 
 volumes:
   db:
