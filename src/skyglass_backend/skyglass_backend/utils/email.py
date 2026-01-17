@@ -1,6 +1,5 @@
 """Email utilities module."""
 
-import logging
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -11,12 +10,12 @@ import emails
 from jinja2 import Template
 
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.models.interpretation import Interpretation
 from skyglass_backend.models.monitoring import Monitoring
 from skyglass_backend.models.scene import Scene
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 # Requested mail action okay, completed
 SMTP_SUCCESS_CODE = 250
@@ -63,7 +62,7 @@ def send_email(
         unsubscribe_link: Optional generic unsubscribe link for List-Unsubscribe header.
     """
     if not settings.emails_enabled:
-        logger.warning("Email sending is not enabled")
+        logger.warning("email sending is not enabled")
         return DeliveryStatus.PENDING
 
     # Build headers dict for List-Unsubscribe (RFC 2369 and RFC 8058)
@@ -91,7 +90,7 @@ def send_email(
         smtp_options["password"] = settings.SMTP_PASSWORD
     response = message.send(to=email_to, smtp=smtp_options)
 
-    logger.info(f"send email result: {response}")
+    logger.info("send email result", status_code=response.status_code)
 
     return (
         DeliveryStatus.SENT

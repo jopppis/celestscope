@@ -95,6 +95,8 @@ services:
         condition: service_completed_successfully
     env_file:
       - .env
+    environment:
+      - SERVICE_NAME=scheduler
     command: fastapi run --workers 1 --port 8001 /app/src/skyglass_backend/skyglass_backend/scheduler_worker.py
 
   skyglass_frontend:

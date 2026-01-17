@@ -1,6 +1,5 @@
 """Request timing middleware for performance monitoring."""
 
-import logging
 import time
 from collections.abc import Awaitable, Callable
 
@@ -8,10 +7,10 @@ from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.logging import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
-# Paths to exclude from logging
 NOISY_PATHS = {
     f"{settings.API_V1_STR}/utils/health-check/",
     f"{settings.API_V1_STR}/health/",
@@ -37,10 +36,15 @@ class TimingMiddleware(BaseHTTPMiddleware):
 
         response.headers["X-Response-Time"] = f"{duration_ms}ms"
 
-        # Only log non-health-check endpoints
         if request.url.path not in NOISY_PATHS:
+            client_ip = request.client.host if request.client else "unknown"
             logger.info(
-                f"{request.method} {request.url.path} - {response.status_code} - {duration_ms}ms"
+                "request completed",
+                client_ip=client_ip,
+                http_method=request.method,
+                http_path=request.url.path,
+                http_status=response.status_code,
+                duration_ms=duration_ms,
             )
 
         return response

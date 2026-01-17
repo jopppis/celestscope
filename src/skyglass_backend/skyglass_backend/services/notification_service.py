@@ -1,7 +1,6 @@
 """Service for managing notifications and sending email alerts."""
 
 import json
-import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -14,6 +13,7 @@ from pywebpush import WebPushException, webpush
 from sqlmodel import Session, and_, col, or_, select
 
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.models import (
     Interpretation,
     Monitoring,
@@ -37,7 +37,7 @@ from skyglass_backend.utils.email import (
     send_email,
 )
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class NotificationServiceError(Exception):
@@ -133,9 +133,15 @@ class NotificationService:
                 if scene.monitoring_aoi
                 else None
             )
-            msg = f"Failed to generate signed URL for {scene.url} (scene_id={scene.id}, user_id={user_id}): {e!s}"
-            logger.exception(msg)
-            raise NotificationServiceError(msg) from e
+            logger.exception(
+                "failed to generate signed url",
+                scene_id=str(scene.id),
+                url=scene.url,
+                user_id=str(user_id) if user_id else None,
+            )
+            raise NotificationServiceError(
+                f"Failed to generate signed URL for {scene.url}"
+            ) from e
 
         return signed_url
 
@@ -380,8 +386,13 @@ class NotificationService:
             notification.push_delivery_status = None
 
         logger.info(
-            f"Created notification {notification.id} for user {user.id}, "
-            f"interpretation_id={interpretation_id}, scheduled_send_at={notification.scheduled_send_at}"
+            "created notification",
+            notification_id=str(notification.id),
+            user_id=str(user.id),
+            interpretation_id=str(interpretation_id) if interpretation_id else None,
+            scheduled_send_at=notification.scheduled_send_at.isoformat()
+            if notification.scheduled_send_at
+            else None,
         )
         return notification
 
@@ -394,7 +405,7 @@ class NotificationService:
             session: Database session.
             notification: Notification to send.
         """
-        logger.info(f"Sending push notification for notification {notification.id}")
+        logger.info("sending push notification", notification_id=str(notification.id))
         scene = notification.scene
         if not session.is_modified(notification):
             session.refresh(notification)
@@ -403,7 +414,11 @@ class NotificationService:
         user = monitoring.user
 
         if not settings.VAPID_PRIVATE_KEY or not settings.VAPID_CLAIM_EMAIL:
-            logger.error("VAPID keys not configured, skipping push notification")
+            logger.error(
+                "vapid keys not configured, skipping push notification",
+                notification_id=str(notification.id),
+                user_id=str(user.id),
+            )
             notification.push_delivery_status = DeliveryStatus.FAILED
             notification.push_failure_reason = "VAPID keys not configured"
             notification.push_failed_at = datetime.now(UTC)
@@ -468,7 +483,9 @@ class NotificationService:
             signed_scene_image_url = self.generate_signed_scene_url(scene)
         except NotificationServiceError:
             logger.warning(
-                f"Failed to generate signed URL for scene {scene.id}, continuing without image"
+                "failed to generate signed url, continuing without image",
+                scene_id=str(scene.id),
+                user_id=str(monitoring.user_id),
             )
             signed_scene_image_url = None
 
@@ -493,7 +510,10 @@ class NotificationService:
 
         for sub in subscriptions:
             try:
-                logger.info(f"Sending push notification to subscription {sub.id}")
+                logger.info(
+                    "sending push notification to subscription",
+                    subscription_id=str(sub.id),
+                )
                 webpush(
                     subscription_info={
                         "endpoint": sub.endpoint,
@@ -515,13 +535,15 @@ class NotificationService:
                     or "Gone" in str(e)
                 ):
                     logger.warning(
-                        f"Push subscription {sub.id} for user {user.id} is expired/gone. Removing."
+                        "push subscription expired, removing",
+                        subscription_id=str(sub.id),
+                        user_id=str(user.id),
                     )
                     session.delete(sub)
                 else:
-                    logger.exception(f"WebPush failed for subscription {sub.id}")
+                    logger.exception("webpush failed", subscription_id=str(sub.id))
             except Exception:
-                logger.exception(f"WebPush failed for subscription {sub.id}")
+                logger.exception("webpush failed", subscription_id=str(sub.id))
 
         return sent_count
 
@@ -549,7 +571,9 @@ class NotificationService:
             signed_scene_image_url = self.generate_signed_scene_url(scene)
         except NotificationServiceError:
             logger.warning(
-                f"Failed to generate signed URL for scene {scene.id}, continuing without image"
+                "failed to generate signed url, continuing without image",
+                scene_id=str(scene.id),
+                user_id=str(monitoring.user_id),
             )
             signed_scene_image_url = None
 
@@ -606,15 +630,21 @@ class NotificationService:
             session.flush()
 
         except Exception as e:
-            msg = f"Failed to send notification email for {error_context} (user_id={user.id}, notification_id={notification.id}): {e!s}"
-            logger.exception(msg)
+            logger.exception(
+                "failed to send notification email",
+                error_context=error_context,
+                user_id=str(user.id),
+                notification_id=str(notification.id),
+            )
 
             notification.email_delivery_status = DeliveryStatus.FAILED
             notification.email_failed_at = datetime.now(UTC)
             notification.email_failure_reason = str(e)[:1000]
             session.flush()
 
-            raise NotificationServiceError(msg) from e
+            raise NotificationServiceError(
+                f"Failed to send notification email for {error_context}"
+            ) from e
 
     def send_email_digest(
         self, session: Session, user: User, notifications: list[Notification]
@@ -636,8 +666,8 @@ class NotificationService:
 
         if not digest_data.included_notifications:
             logger.warning(
-                f"No valid notifications to include in digest for user {user.id}, "
-                "skipping email"
+                "no valid notifications to include in digest, skipping email",
+                user_id=str(user.id),
             )
             return
 
@@ -697,7 +727,9 @@ class NotificationService:
             interpretation = notification.interpretation
             if interpretation is None:
                 logger.warning(
-                    f"Notification {notification.id} has no interpretation, skipping"
+                    "notification has no interpretation, skipping",
+                    notification_id=str(notification.id),
+                    user_id=str(notification.scene.monitoring_aoi.monitoring.user_id),
                 )
                 continue
 
@@ -720,7 +752,9 @@ class NotificationService:
         interpretation = notification.interpretation
         if interpretation is None:
             logger.warning(
-                f"Notification {notification.id} has no interpretation, skipping"
+                "notification has no interpretation, skipping",
+                notification_id=str(notification.id),
+                user_id=str(notification.scene.monitoring_aoi.monitoring.user_id),
             )
             return
 
@@ -736,8 +770,9 @@ class NotificationService:
             )
         except NotificationServiceError:
             logger.warning(
-                f"Failed to generate signed URL for scene {scene.id}, "
-                "continuing without image"
+                "failed to generate signed url, continuing without image",
+                scene_id=str(scene.id),
+                user_id=str(scene.monitoring_aoi.monitoring.user_id),
             )
 
     def _prepare_image_notification_for_digest(
@@ -752,7 +787,9 @@ class NotificationService:
         interpretation = notification.interpretation
         if interpretation is None:
             logger.warning(
-                f"Notification {notification.id} has no interpretation, skipping"
+                "notification has no interpretation, skipping",
+                notification_id=str(notification.id),
+                user_id=str(notification.scene.monitoring_aoi.monitoring.user_id),
             )
             return
 
@@ -768,8 +805,9 @@ class NotificationService:
             )
         except NotificationServiceError:
             logger.warning(
-                f"Failed to generate signed URL for scene {scene.id}, "
-                "continuing without image"
+                "failed to generate signed url, continuing without image",
+                scene_id=str(scene.id),
+                user_id=str(scene.monitoring_aoi.monitoring.user_id),
             )
 
     def _update_notification_statuses(
@@ -824,8 +862,10 @@ class NotificationService:
         Raises:
             NotificationServiceError: Always raised after updating statuses.
         """
-        msg = f"Failed to send digest email for user {user.id}: {error!s}"
-        logger.exception(msg)
+        logger.exception(
+            "failed to send digest email",
+            user_id=str(user.id),
+        )
 
         failed_at = datetime.now(UTC)
         for notification in included_notifications:
@@ -835,7 +875,9 @@ class NotificationService:
 
         session.flush()
 
-        raise NotificationServiceError(msg) from error
+        raise NotificationServiceError(
+            f"Failed to send digest email for user {user.id}"
+        ) from error
 
     def send_monitoring_confirmation(
         self,
@@ -868,6 +910,11 @@ class NotificationService:
                 html_content=email_data.html_content,
             )
         except Exception as e:
-            msg = f"Failed to send monitoring confirmation email for monitoring {monitoring.id} (user_id={monitoring.user_id}): {e!s}"
-            logger.exception(msg)
-            raise NotificationServiceError(msg) from e
+            logger.exception(
+                "failed to send monitoring confirmation email",
+                monitoring_id=str(monitoring.id),
+                user_id=str(monitoring.user_id),
+            )
+            raise NotificationServiceError(
+                f"Failed to send monitoring confirmation email for monitoring {monitoring.id}"
+            ) from e

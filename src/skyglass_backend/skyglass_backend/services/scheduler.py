@@ -4,7 +4,6 @@ This module provides a scheduler service that orchestrates periodic background j
 for monitoring processing, scene interpretation, and notification digests.
 """
 
-import logging
 from datetime import UTC, datetime
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -12,6 +11,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from sqlmodel import Session
 
 from skyglass_backend.constants import IMAGERY_FETCHING_INTERVAL_HOURS
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.services.audit_log_cleanup_job import AuditLogCleanupJobService
 from skyglass_backend.services.digest_job import DigestJobService
 from skyglass_backend.services.interpretation_job import InterpretationJobService
@@ -20,7 +20,7 @@ from skyglass_backend.services.scheduled_notification_job import (
     ScheduledNotificationJobService,
 )
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class SchedulerService:
@@ -109,12 +109,12 @@ class SchedulerService:
             id="cleanup_old_audit_logs",
         )
         self.scheduler.start()
-        logger.info("Scheduler started")
+        logger.info("scheduler started")
 
     def shutdown(self) -> None:
         """Shutdown the scheduler."""
         self.scheduler.shutdown()
-        logger.info("Scheduler shut down")
+        logger.info("scheduler shut down")
 
     def process_active_monitorings(self, session: Session | None = None) -> None:
         """Process all active monitorings by fetching new images and creating scenes.

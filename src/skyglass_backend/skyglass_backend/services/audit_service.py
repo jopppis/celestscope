@@ -1,14 +1,14 @@
 """Audit logging service for security event tracking."""
 
-import logging
 import uuid
 
 from fastapi import Request
 from sqlmodel import Session
 
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.models.audit_log import AuditEventType, AuditLog, AuditOutcome
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class AuditService:
@@ -79,8 +79,10 @@ class AuditService:
         session.refresh(audit_log)
 
         logger.info(
-            f"Audit log created: {event_type.value} - {outcome.value}"
-            + (f" (user_id={user_id})" if user_id else "")
+            "audit log created",
+            event_type=event_type.value,
+            outcome=outcome.value,
+            user_id=str(user_id) if user_id else None,
         )
 
         return audit_log

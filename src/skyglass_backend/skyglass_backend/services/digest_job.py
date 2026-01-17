@@ -1,6 +1,5 @@
 """Background job for sending pending notification digests."""
 
-import logging
 from datetime import UTC, datetime
 
 from sqlmodel import Session, col, or_, select
@@ -10,7 +9,7 @@ from skyglass_backend.constants import (
     MAX_NOTIFICATIONS_PER_DIGEST,
     WEEKLY_DIGEST_HOURS,
 )
-from skyglass_backend.core.logging import set_user_id
+from skyglass_backend.core.logging import bind_context, clear_context, get_logger
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import (
     Monitoring,
@@ -23,7 +22,7 @@ from skyglass_backend.models.user import EmailNotificationFrequency
 from skyglass_backend.services.notification_service import NotificationService
 from skyglass_backend.utils.email import DeliveryStatus
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class DigestJobService:
@@ -66,10 +65,12 @@ class DigestJobService:
 
     def _send_pending_email_notification_digests(self, session: Session) -> None:
         """Send pending notification digests for all eligible users."""
-        logger.info("Starting send_pending_email_notification_digests job")
+        logger.info("starting send_pending_email_notification_digests job")
 
         users_with_pending = self._get_users_with_pending_email_notifications(session)
-        logger.info(f"Found {len(users_with_pending)} users with pending notifications")
+        logger.info(
+            "found users with pending notifications", user_count=len(users_with_pending)
+        )
 
         for user in users_with_pending:
             try:
@@ -77,11 +78,11 @@ class DigestJobService:
                 session.commit()
             except Exception:
                 logger.exception(
-                    f"Error processing pending notifications for user {user.id}"
+                    "error processing pending notifications", user_id=str(user.id)
                 )
                 session.rollback()
 
-        logger.info("Completed send_pending_email_notification_digests job")
+        logger.info("completed send_pending_email_notification_digests job")
 
     def _get_users_with_pending_email_notifications(
         self, session: Session
@@ -127,7 +128,7 @@ class DigestJobService:
             session: Database session.
             user: User to process notifications for.
         """
-        set_user_id(str(user.id))
+        bind_context(user_id=str(user.id))
         try:
             pending_notifications = (
                 self.notification_service.get_pending_unscheduled_email_notifications(
@@ -136,7 +137,7 @@ class DigestJobService:
             )
 
             if not pending_notifications:
-                logger.debug(f"No pending notifications for user {user.id}")
+                logger.debug("no pending notifications for user")
                 return
 
             now = datetime.now(UTC)
@@ -167,21 +168,21 @@ class DigestJobService:
                         ready_notifications.append(notification)
 
             if not ready_notifications:
-                logger.debug(f"No notifications ready for digest for user {user.id}")
+                logger.debug("no notifications ready for digest")
                 return
 
             notifications_to_send = ready_notifications[:MAX_NOTIFICATIONS_PER_DIGEST]
 
             logger.info(
-                f"Sending digest with {len(notifications_to_send)} notifications "
-                f"for user {user.id}"
+                "sending digest",
+                notification_count=len(notifications_to_send),
             )
 
             self.notification_service.send_email_digest(
                 session, user, notifications_to_send
             )
         finally:
-            set_user_id(None)
+            clear_context()
 
     def _is_ready_for_digest(
         self,

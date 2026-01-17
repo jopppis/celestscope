@@ -371,12 +371,12 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 ## Observability & Monitoring
 
-1. **Logging Infrastructure**
-   - [ ] Configure structured logging (JSON format)
-   - [ ] Set up log aggregation (if needed)
-   - [ ] Add log levels and categorization
-   - [ ] Implement log rotation
-   - [ ] Add correlation IDs for request tracing
+1. **Logging Infrastructure** ✅
+   - [x] Configure structured logging (JSON format) - using structlog
+   - [x] Set up log aggregation (if needed) - logs to stdout for Docker aggregation
+   - [x] Add log levels and categorization - LOG_LEVEL env var (DEBUG/INFO/WARNING/ERROR/CRITICAL)
+   - [x] Implement log rotation - handled by Docker/container orchestration
+   - [x] Add correlation IDs for request tracing - X-Request-ID header and context propagation
 
 2. **Metrics Collection**
    - [ ] Set up Prometheus metrics endpoint

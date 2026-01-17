@@ -1,13 +1,12 @@
 """Background job for sending scheduled notifications after debounce period."""
 
-import logging
 from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session, col, or_, select
 
 from skyglass_backend.constants import MAX_NOTIFICATIONS_PER_DIGEST
 from skyglass_backend.core.config import settings
-from skyglass_backend.core.logging import set_user_id
+from skyglass_backend.core.logging import bind_context, clear_context, get_logger
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import (
     Monitoring,
@@ -19,7 +18,7 @@ from skyglass_backend.models import (
 from skyglass_backend.services.notification_service import NotificationService
 from skyglass_backend.utils.email import DeliveryStatus
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class ScheduledNotificationJobService:
@@ -62,7 +61,8 @@ class ScheduledNotificationJobService:
             return
 
         logger.info(
-            f"Scheduled notification processing job found {len(users)} users with ready notifications"
+            "processing scheduled notifications",
+            user_count=len(users),
         )
 
         for user in users:
@@ -71,11 +71,11 @@ class ScheduledNotificationJobService:
                 session.commit()
             except Exception:
                 logger.exception(
-                    f"Error processing scheduled notifications for user {user.id}"
+                    "error processing scheduled notifications", user_id=str(user.id)
                 )
                 session.rollback()
 
-        logger.info("Completed scheduled notification processing job")
+        logger.info("completed scheduled notification processing job")
 
     def _get_users_with_ready_email_notifications(self, session: Session) -> list[User]:
         """Get users with notifications ready to be sent.
@@ -111,10 +111,10 @@ class ScheduledNotificationJobService:
             session: Database session.
             user: User to process notifications for.
         """
-        set_user_id(str(user.id))
+        bind_context(user_id=str(user.id))
         try:
             if not self._can_send_to_user(session, user):
-                logger.debug(f"Rate limit prevents sending to user {user.id}")
+                logger.debug("rate limit prevents sending")
                 return
 
             notifications = self.notification_service.get_scheduled_email_notifications(
@@ -127,8 +127,8 @@ class ScheduledNotificationJobService:
             notifications_to_send = notifications[:MAX_NOTIFICATIONS_PER_DIGEST]
 
             logger.info(
-                f"Sending {len(notifications_to_send)} scheduled notifications "
-                f"for user {user.id}"
+                "sending scheduled notifications",
+                notification_count=len(notifications_to_send),
             )
 
             if len(notifications_to_send) == 1:
@@ -140,7 +140,7 @@ class ScheduledNotificationJobService:
                     session, user, notifications_to_send
                 )
         finally:
-            set_user_id(None)
+            clear_context()
 
     def _can_send_to_user(self, session: Session, user: User) -> bool:
         """Check if rate limit allows sending to this user.

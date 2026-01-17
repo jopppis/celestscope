@@ -1,6 +1,5 @@
 """AOI handling module."""
 
-import logging
 import uuid
 
 import httpx
@@ -19,7 +18,7 @@ from skyglass_backend.constants import (
     MAX_IMAGE_ONLY_AOIS_PRO,
 )
 from skyglass_backend.core.config import settings
-from skyglass_backend.core.logging import set_user_id
+from skyglass_backend.core.logging import bind_context, clear_context, get_logger
 from skyglass_backend.models import Message
 from skyglass_backend.models.monitoring import Monitoring
 from skyglass_backend.models.monitoring_aoi import (
@@ -33,7 +32,7 @@ from skyglass_backend.models.monitoring_type import is_ai_monitoring_type
 from skyglass_backend.models.user import User, UserRole
 from skyglass_backend.utils.projections import get_geom_area_sq_meters
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 router = APIRouter(tags=["aois"])
 
@@ -196,7 +195,9 @@ def create_aoi(
         )
 
     logger.info(
-        f"Created AOI {aoi.id} for monitoring {monitoring_id} (user_id={current_user.id})"
+        "created AOI for monitoring",
+        aoi_id=str(aoi.id),
+        monitoring_id=str(monitoring_id),
     )
     return aoi
 
@@ -212,7 +213,7 @@ def _process_monitoring_after_aoi_background(
         monitoring_id: UUID of the monitoring to process.
         user_id: ID of the user who owns the monitoring.
     """
-    set_user_id(user_id)
+    bind_context(user_id=user_id)
     try:
         with httpx.Client() as client:
             response = client.post(
@@ -221,14 +222,16 @@ def _process_monitoring_after_aoi_background(
             )
             response.raise_for_status()
             logger.info(
-                f"Successfully triggered background processing for monitoring {monitoring_id} via scheduler worker"
+                "triggered background processing for monitoring via scheduler worker",
+                monitoring_id=str(monitoring_id),
             )
     except Exception:
         logger.exception(
-            f"Error triggering background processing for monitoring {monitoring_id} via scheduler worker"
+            "error triggering background processing for monitoring via scheduler worker",
+            monitoring_id=str(monitoring_id),
         )
     finally:
-        set_user_id(None)
+        clear_context()
 
 
 @router.get("/monitorings/{monitoring_id}/aois")

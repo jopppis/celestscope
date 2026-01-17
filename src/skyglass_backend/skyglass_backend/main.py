@@ -1,6 +1,5 @@
 """Main entry point for the application."""
 
-import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -18,19 +17,19 @@ from skyglass_backend.constants import (
 )
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.limiter import limiter
-from skyglass_backend.core.logging import configure_logging
+from skyglass_backend.core.logging import configure_logging, get_logger
 from skyglass_backend.middleware.timing import TimingMiddleware
 from skyglass_backend.middleware.user_context import UserContextMiddleware
 from skyglass_backend.services.stac_client import STACClient
 
 configure_logging()
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Manage application lifespan events."""
-    logger.info("Starting application")
+    logger.info("starting application")
     app.state.stac_client = STACClient(
         api_url=PLANETARY_COMPUTER_STAC_API_URL,
         collection_id=PLANETARY_COMPUTER_S2_COLLECTION,
@@ -38,7 +37,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
     yield
 
-    logger.info("Shutting down application")
+    logger.info("shutting down application")
     app.state.stac_client = None
 
 

@@ -1,7 +1,6 @@
 """Health check and status endpoints."""
 
 import datetime
-import logging
 
 import boto3
 import httpx
@@ -11,6 +10,7 @@ from sqlmodel import Session, text
 
 from skyglass_backend import __version__
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models.health import (
     DBHealthResponse,
@@ -20,7 +20,7 @@ from skyglass_backend.models.health import (
     SystemStatusResponse,
 )
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 router = APIRouter(prefix="/health", tags=["health"])
 
@@ -44,19 +44,19 @@ async def health_check(
     try:
         _check_database()
     except Exception as e:
-        logger.warning(f"Database health check failed: {e}")
+        logger.warning("database health check failed", error=str(e))
         db_status = "unhealthy"
 
     try:
         _check_storage()
     except Exception as e:
-        logger.warning(f"Storage health check failed: {e}")
+        logger.warning("storage health check failed", error=str(e))
         storage_status = "unhealthy"
 
     try:
         await _check_scheduler_http()
     except Exception as e:
-        logger.warning(f"Scheduler health check failed: {e}")
+        logger.warning("scheduler health check failed", error=str(e))
         scheduler_status = "unhealthy"
 
     overall_status = "healthy"
@@ -91,7 +91,7 @@ async def health_check_db() -> DBHealthResponse:
             postgis_version=postgis_version,
         )
     except Exception as e:
-        logger.exception("Database health check failed")
+        logger.exception("database health check failed")
         raise HTTPException(status_code=503, detail=f"Database unhealthy: {e!s}") from e
 
 
@@ -113,7 +113,7 @@ async def health_check_storage() -> StorageHealthResponse:
             bucket_accessible=bucket_accessible,
         )
     except Exception as e:
-        logger.exception("Storage health check failed")
+        logger.exception("storage health check failed")
         raise HTTPException(status_code=503, detail=f"Storage unhealthy: {e!s}") from e
 
 
@@ -132,7 +132,7 @@ async def health_check_scheduler() -> SchedulerHealthResponse:
     try:
         return await _check_scheduler_http()
     except Exception as e:
-        logger.exception("Scheduler health check failed")
+        logger.exception("scheduler health check failed")
         raise HTTPException(
             status_code=503, detail=f"Scheduler unhealthy: {e!s}"
         ) from e
@@ -174,7 +174,7 @@ def _check_storage() -> bool:
     try:
         s3_client.head_bucket(Bucket=settings.STORAGE_S3_BUCKET)
     except (ClientError, EndpointConnectionError):
-        logger.exception("Failed to access S3 bucket")
+        logger.exception("failed to access S3 bucket")
         return False
     else:
         return True

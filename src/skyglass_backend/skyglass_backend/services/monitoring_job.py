@@ -1,6 +1,5 @@
 """Background job for processing active monitorings and fetching satellite imagery."""
 
-import logging
 from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session, select
@@ -10,7 +9,7 @@ from skyglass_backend.constants import (
     PLANETARY_COMPUTER_S2_COLLECTION,
     PLANETARY_COMPUTER_STAC_API_URL,
 )
-from skyglass_backend.core.logging import set_user_id
+from skyglass_backend.core.logging import bind_context, clear_context, get_logger
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import (
     Image,
@@ -30,7 +29,7 @@ from skyglass_backend.utils.monitoring import (
     group_images_by_datatake,
 )
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class MonitoringJobService:
@@ -85,26 +84,27 @@ class MonitoringJobService:
 
     def _process_monitorings(self, session: Session) -> None:
         """Process all active monitorings."""
-        logger.info("Starting process_active_monitorings job")
+        logger.info("starting process_active_monitorings job")
         active_monitorings = session.exec(
             select(Monitoring).where(Monitoring.active == True)
         ).all()
 
-        logger.info(f"Found {len(active_monitorings)} active monitorings")
+        logger.info("found active monitorings", count=len(active_monitorings))
 
         for monitoring in active_monitorings:
             try:
-                set_user_id(str(monitoring.user_id))
+                bind_context(user_id=str(monitoring.user_id))
                 self.process_monitoring(session, monitoring)
                 session.commit()
             except Exception:
                 logger.exception(
-                    f"Error in processing monitoring job {monitoring.id} (user_id={monitoring.user_id})"
+                    "error in processing monitoring job",
+                    monitoring_id=str(monitoring.id),
                 )
                 session.rollback()
             finally:
-                set_user_id(None)
-        logger.info("Completed process_active_monitorings job")
+                clear_context()
+        logger.info("completed process_active_monitorings job")
 
     def process_monitoring(self, session: Session, monitoring: Monitoring) -> None:
         """Process a single monitoring by searching for new images and creating scenes.
@@ -115,13 +115,16 @@ class MonitoringJobService:
         """
         if not monitoring.aois:
             logger.info(
-                f"Monitoring {monitoring.id} has no AOIs, skipping (user_id={monitoring.user_id})",
+                "monitoring has no AOIs, skipping",
+                monitoring_id=str(monitoring.id),
             )
             return
 
         logger.info(
-            f"Processing monitoring {monitoring.id} ({monitoring.name}) "
-            f"with {len(monitoring.aois)} AOIs (user_id={monitoring.user_id})"
+            "processing monitoring",
+            monitoring_id=str(monitoring.id),
+            monitoring_name=monitoring.name,
+            aoi_count=len(monitoring.aois),
         )
 
         end_datetime = datetime.now(UTC)
@@ -176,8 +179,10 @@ class MonitoringJobService:
             end_datetime: End of time range to search.
         """
         logger.info(
-            f"Searching STAC for images from {start_datetime} to {end_datetime} "
-            f"for AOI {aoi.id} (user_id={monitoring.user_id})"
+            "searching STAC for images",
+            aoi_id=str(aoi.id),
+            start_datetime=start_datetime.isoformat(),
+            end_datetime=end_datetime.isoformat(),
         )
 
         try:
@@ -188,15 +193,18 @@ class MonitoringJobService:
             )
 
             logger.info(
-                f"Found {len(images)} images for AOI {aoi.id} (user_id={monitoring.user_id})"
+                "found images for AOI",
+                aoi_id=str(aoi.id),
+                image_count=len(images),
             )
 
             # Group images by datatake to mosaic images from the same satellite pass
             datatake_groups = group_images_by_datatake(images)
 
             logger.info(
-                f"Grouped into {len(datatake_groups)} datatakes for AOI {aoi.id} "
-                f"(user_id={monitoring.user_id})"
+                "grouped images into datatakes",
+                aoi_id=str(aoi.id),
+                datatake_count=len(datatake_groups),
             )
 
             for datatake_id, group_images in datatake_groups.items():
@@ -205,9 +213,7 @@ class MonitoringJobService:
                 )
 
         except Exception:
-            logger.exception(
-                f"Error processing AOI {aoi.id} (user_id={monitoring.user_id})"
-            )
+            logger.exception("error processing AOI", aoi_id=str(aoi.id))
             raise
 
     def _process_datatake_for_aoi(
@@ -236,14 +242,18 @@ class MonitoringJobService:
             db_image = add_or_get_image(session, image_create)
             if not db_image.geometry_shape.intersects(aoi.geometry_shape):
                 logger.warning(
-                    f"Image {db_image.product_id} does not intersect AOI {aoi.id} despite STAC API returning intersection"
+                    "image does not intersect AOI despite STAC API returning intersection",
+                    product_id=db_image.product_id,
+                    aoi_id=str(aoi.id),
                 )
                 continue
             db_images.append(db_image)
 
         if not db_images:
             logger.warning(
-                f"No images from datatake {datatake_id} intersect AOI {aoi.id}"
+                "no images from datatake intersect AOI",
+                datatake_id=datatake_id,
+                aoi_id=str(aoi.id),
             )
             return
 
@@ -252,34 +262,34 @@ class MonitoringJobService:
 
         if scene.processed or scene.skipped:
             logger.debug(
-                f"Scene {scene.id} already processed/skipped for datatake {datatake_id}"
+                "scene already processed/skipped",
+                scene_id=str(scene.id),
+                datatake_id=datatake_id,
             )
             return
 
         # Process scene with all images
         self.scene_processing_service.process_scene(session, monitoring, scene)
-        logger.info(f"Processed scene {scene.id} (user_id={monitoring.user_id})")
+        logger.info("processed scene", scene_id=str(scene.id))
 
         if scene.skipped:
-            logger.info(f"Scene {scene.id} skipped (user_id={monitoring.user_id})")
+            logger.info("scene skipped", scene_id=str(scene.id))
             return
 
         if is_ai_monitoring_type(monitoring.monitoring_type):
             # AI monitoring: interpret and notify on alert
             interpretation = self.interpretation_service.interpret_scene(session, scene)
-            logger.info(f"Interpreted scene {scene.id} (user_id={monitoring.user_id})")
+            logger.info("interpreted scene", scene_id=str(scene.id))
 
             if interpretation.alert_triggered:
                 self.notification_service.schedule_ai_alert_notification(
                     session, interpretation
                 )
                 logger.info(
-                    f"Created alert notification for interpretation {interpretation.id} "
-                    f"(user_id={monitoring.user_id})"
+                    "created alert notification",
+                    interpretation_id=str(interpretation.id),
                 )
         else:
             # Non-AI monitoring: schedule image notification
             self.notification_service.schedule_image_notification(session, scene)
-            logger.info(
-                f"Created image notification for scene {scene.id} (user_id={monitoring.user_id})"
-            )
+            logger.info("created image notification", scene_id=str(scene.id))

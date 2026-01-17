@@ -43,6 +43,7 @@ dependencies = [
     "odc-stac>=0.5.0",
     "rioxarray>=0.20.0",
     "pywebpush>=2.2.0",
+    "structlog>=25.5.0",
 ]
 
 [build-system]
@@ -147,7 +148,7 @@ exclude = [
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["emails.*", "rasterio.*", "planetary_computer.*", "apscheduler.*"]
+module = ["emails.*", "rasterio.*", "planetary_computer.*", "apscheduler.*", "pywebpush.*", "affine.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]
