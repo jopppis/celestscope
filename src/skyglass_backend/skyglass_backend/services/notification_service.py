@@ -14,6 +14,11 @@ from sqlmodel import Session, and_, col, or_, select
 
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.logging import get_logger
+from skyglass_backend.core.metrics import (
+    NOTIFICATIONS_FAILED_TOTAL,
+    NOTIFICATIONS_SENT_TOTAL,
+    PUSH_SUBSCRIPTIONS_EXPIRED_TOTAL,
+)
 from skyglass_backend.models import (
     Interpretation,
     Monitoring,
@@ -442,10 +447,12 @@ class NotificationService:
         if sent_count > 0:
             notification.push_delivery_status = DeliveryStatus.SENT
             notification.push_sent_at = datetime.now(UTC)
+            NOTIFICATIONS_SENT_TOTAL.labels(channel="push").inc()
         else:
             notification.push_delivery_status = DeliveryStatus.FAILED
             notification.push_failure_reason = "Failed to send to any subscription"
             notification.push_failed_at = datetime.now(UTC)
+            NOTIFICATIONS_FAILED_TOTAL.labels(channel="push").inc()
 
         session.flush()
 
@@ -540,6 +547,7 @@ class NotificationService:
                         user_id=str(user.id),
                     )
                     session.delete(sub)
+                    PUSH_SUBSCRIPTIONS_EXPIRED_TOTAL.inc()
                 else:
                     logger.exception("webpush failed", subscription_id=str(sub.id))
             except Exception:
@@ -625,8 +633,10 @@ class NotificationService:
 
             if delivery_status == DeliveryStatus.SENT:
                 notification.email_sent_at = datetime.now(UTC)
+                NOTIFICATIONS_SENT_TOTAL.labels(channel="email").inc()
             else:
                 notification.email_failed_at = datetime.now(UTC)
+                NOTIFICATIONS_FAILED_TOTAL.labels(channel="email").inc()
             session.flush()
 
         except Exception as e:

@@ -5,7 +5,8 @@ import datetime
 import boto3
 import httpx
 from botocore.exceptions import ClientError, EndpointConnectionError
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlmodel import Session, text
 
 from skyglass_backend import __version__
@@ -217,4 +218,17 @@ async def system_status() -> SystemStatusResponse:
         environment=settings.ENVIRONMENT,
         uptime_seconds=uptime,
         api_prefix=settings.API_V1_STR,
+    )
+
+
+@router.get("/metrics")
+async def metrics() -> Response:
+    """Expose Prometheus metrics for scraping.
+
+    Returns:
+        Prometheus-format metrics as plain text.
+    """
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST,
     )

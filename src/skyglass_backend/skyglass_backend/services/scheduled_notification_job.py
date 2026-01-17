@@ -1,5 +1,6 @@
 """Background job for sending scheduled notifications after debounce period."""
 
+import time
 from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session, col, or_, select
@@ -7,6 +8,10 @@ from sqlmodel import Session, col, or_, select
 from skyglass_backend.constants import MAX_NOTIFICATIONS_PER_DIGEST
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.logging import bind_context, clear_context, get_logger
+from skyglass_backend.core.metrics import (
+    SCHEDULER_JOB_DURATION_SECONDS,
+    SCHEDULER_JOB_EXECUTIONS_TOTAL,
+)
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import (
     Monitoring,
@@ -48,11 +53,25 @@ class ScheduledNotificationJobService:
         Args:
             session: Database session. If None, creates a new session.
         """
-        if session is None:
-            with Session(get_engine()) as context_session:
-                self._process_scheduled_email_notifications(context_session)
-        else:
-            self._process_scheduled_email_notifications(session)
+        start_time = time.time()
+        job_name = "process_scheduled_notifications"
+        status = "success"
+
+        try:
+            if session is None:
+                with Session(get_engine()) as context_session:
+                    self._process_scheduled_email_notifications(context_session)
+            else:
+                self._process_scheduled_email_notifications(session)
+        except Exception:
+            status = "failure"
+            raise
+        finally:
+            duration = time.time() - start_time
+            SCHEDULER_JOB_DURATION_SECONDS.labels(job_name=job_name).observe(duration)
+            SCHEDULER_JOB_EXECUTIONS_TOTAL.labels(
+                job_name=job_name, status=status
+            ).inc()
 
     def _process_scheduled_email_notifications(self, session: Session) -> None:
         """Process all scheduled notifications."""

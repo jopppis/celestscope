@@ -1,5 +1,6 @@
 """Background job for processing active monitorings and fetching satellite imagery."""
 
+import time
 from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session, select
@@ -10,6 +11,14 @@ from skyglass_backend.constants import (
     PLANETARY_COMPUTER_STAC_API_URL,
 )
 from skyglass_backend.core.logging import bind_context, clear_context, get_logger
+from skyglass_backend.core.metrics import (
+    INTERPRETATIONS_CREATED_TOTAL,
+    MONITORING_AOIS_ACTIVE,
+    MONITORINGS_ACTIVE,
+    SCENES_PROCESSED_TOTAL,
+    SCHEDULER_JOB_DURATION_SECONDS,
+    SCHEDULER_JOB_EXECUTIONS_TOTAL,
+)
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import (
     Image,
@@ -76,11 +85,25 @@ class MonitoringJobService:
         Args:
             session: Database session. If None, creates a new session.
         """
-        if session is None:
-            with Session(get_engine()) as context_session:
-                self._process_monitorings(context_session)
-        else:
-            self._process_monitorings(session)
+        start_time = time.time()
+        job_name = "process_active_monitorings"
+        status = "success"
+
+        try:
+            if session is None:
+                with Session(get_engine()) as context_session:
+                    self._process_monitorings(context_session)
+            else:
+                self._process_monitorings(session)
+        except Exception:
+            status = "failure"
+            raise
+        finally:
+            duration = time.time() - start_time
+            SCHEDULER_JOB_DURATION_SECONDS.labels(job_name=job_name).observe(duration)
+            SCHEDULER_JOB_EXECUTIONS_TOTAL.labels(
+                job_name=job_name, status=status
+            ).inc()
 
     def _process_monitorings(self, session: Session) -> None:
         """Process all active monitorings."""
@@ -89,7 +112,16 @@ class MonitoringJobService:
             select(Monitoring).where(Monitoring.active == True)
         ).all()
 
-        logger.info("found active monitorings", count=len(active_monitorings))
+        # Update active entity metrics
+        total_aois = sum(len(m.aois) for m in active_monitorings)
+        MONITORINGS_ACTIVE.set(len(active_monitorings))
+        MONITORING_AOIS_ACTIVE.set(total_aois)
+
+        logger.info(
+            "found active monitorings",
+            count=len(active_monitorings),
+            total_aois=total_aois,
+        )
 
         for monitoring in active_monitorings:
             try:
@@ -268,18 +300,23 @@ class MonitoringJobService:
             )
             return
 
-        # Process scene with all images
         self.scene_processing_service.process_scene(session, monitoring, scene)
         logger.info("processed scene", scene_id=str(scene.id))
 
         if scene.skipped:
             logger.info("scene skipped", scene_id=str(scene.id))
+            SCENES_PROCESSED_TOTAL.labels(status="skipped").inc()
             return
+
+        SCENES_PROCESSED_TOTAL.labels(status="success").inc()
 
         if is_ai_monitoring_type(monitoring.monitoring_type):
             # AI monitoring: interpret and notify on alert
             interpretation = self.interpretation_service.interpret_scene(session, scene)
             logger.info("interpreted scene", scene_id=str(scene.id))
+            INTERPRETATIONS_CREATED_TOTAL.labels(
+                alert_triggered=str(interpretation.alert_triggered).lower()
+            ).inc()
 
             if interpretation.alert_triggered:
                 self.notification_service.schedule_ai_alert_notification(

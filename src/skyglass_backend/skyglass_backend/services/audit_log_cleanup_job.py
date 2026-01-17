@@ -1,10 +1,15 @@
 """Audit log cleanup job for data retention."""
 
+import time
 from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session, col, delete
 
 from skyglass_backend.core.logging import get_logger
+from skyglass_backend.core.metrics import (
+    SCHEDULER_JOB_DURATION_SECONDS,
+    SCHEDULER_JOB_EXECUTIONS_TOTAL,
+)
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models.audit_log import AuditLog
 
@@ -23,15 +28,29 @@ class AuditLogCleanupJobService:
         Args:
             session: Optional database session. If not provided, creates one.
         """
-        logger.info("starting audit log cleanup job")
+        start_time = time.time()
+        job_name = "cleanup_old_audit_logs"
+        status = "success"
 
-        if session is None:
-            with Session(get_engine()) as new_session:
-                self._cleanup_old_logs(new_session)
-        else:
-            self._cleanup_old_logs(session)
+        try:
+            logger.info("starting audit log cleanup job")
 
-        logger.info("audit log cleanup job completed")
+            if session is None:
+                with Session(get_engine()) as new_session:
+                    self._cleanup_old_logs(new_session)
+            else:
+                self._cleanup_old_logs(session)
+
+            logger.info("audit log cleanup job completed")
+        except Exception:
+            status = "failure"
+            raise
+        finally:
+            duration = time.time() - start_time
+            SCHEDULER_JOB_DURATION_SECONDS.labels(job_name=job_name).observe(duration)
+            SCHEDULER_JOB_EXECUTIONS_TOTAL.labels(
+                job_name=job_name, status=status
+            ).inc()
 
     def _cleanup_old_logs(self, session: Session) -> None:
         """Delete audit logs older than the retention period.

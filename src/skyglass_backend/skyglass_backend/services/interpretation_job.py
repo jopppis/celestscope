@@ -1,8 +1,14 @@
 """Background job for processing uninterpreted scenes."""
 
+import time
+
 from sqlmodel import Session, col, select
 
 from skyglass_backend.core.logging import bind_context, clear_context, get_logger
+from skyglass_backend.core.metrics import (
+    SCHEDULER_JOB_DURATION_SECONDS,
+    SCHEDULER_JOB_EXECUTIONS_TOTAL,
+)
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import (
     Interpretation,
@@ -49,11 +55,25 @@ class InterpretationJobService:
         Args:
             session: Database session. If None, creates a new session.
         """
-        if session is None:
-            with Session(get_engine()) as context_session:
-                self._process_uninterpreted_scenes(context_session)
-        else:
-            self._process_uninterpreted_scenes(session)
+        start_time = time.time()
+        job_name = "process_uninterpreted_scenes"
+        status = "success"
+
+        try:
+            if session is None:
+                with Session(get_engine()) as context_session:
+                    self._process_uninterpreted_scenes(context_session)
+            else:
+                self._process_uninterpreted_scenes(session)
+        except Exception:
+            status = "failure"
+            raise
+        finally:
+            duration = time.time() - start_time
+            SCHEDULER_JOB_DURATION_SECONDS.labels(job_name=job_name).observe(duration)
+            SCHEDULER_JOB_EXECUTIONS_TOTAL.labels(
+                job_name=job_name, status=status
+            ).inc()
 
     def _process_uninterpreted_scenes(self, session: Session) -> None:
         """Process all uninterpreted scenes.

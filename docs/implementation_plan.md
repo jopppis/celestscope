@@ -378,26 +378,25 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Implement log rotation - handled by Docker/container orchestration
    - [x] Add correlation IDs for request tracing - X-Request-ID header and context propagation
 
-2. **Metrics Collection**
-   - [ ] Set up Prometheus metrics endpoint
-   - [ ] Add application metrics (request count, latency, etc.)
-   - [ ] Add business metrics (active monitorings, interpretations/day, etc.)
-   - [ ] Add notification metrics (rate limit violations, pending notifications, delivery success rate)
+2. **Metrics Collection** ✅
+   - [x] Set up Prometheus metrics endpoint
+   - [x] Add application metrics (request count, latency, etc.)
+   - [x] Add business metrics (active monitorings, interpretations/day, etc.)
+   - [x] Add notification metrics (rate limit violations, pending notifications, delivery success rate)
    - [ ] Add infrastructure metrics (CPU, memory, disk)
    - [ ] Add database metrics (connection pool, query time)
 
-3. **Alerting**
-   - [ ] Configure alerting rules (high error rate, service down, etc.)
-   - [ ] Set up notification channels (email, webhook)
-   - [ ] Add runbooks for common alerts
-   - [ ] Test alert firing and notification delivery
-
-4. **Dashboard & Visualization**
+3. **Dashboard & Visualization**
    - [ ] Create Grafana dashboards (if using)
    - [ ] Add system health dashboard
    - [ ] Add business metrics dashboard
    - [ ] Add error tracking dashboard
    - [ ] Add performance dashboard
+
+4. **Alerting**
+   - [ ] Configure alerting rules (high error rate, service down, etc.)
+   - [ ] Set up notification channels (email, webhook)
+   - [ ] Test alert firing and notification delivery
 
 5. **Health Checks**
 - [x] Implement /health endpoint
