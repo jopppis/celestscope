@@ -15,6 +15,7 @@ def scheduler_service() -> SchedulerService:
         interpretation_job_service=Mock(),
         digest_job_service=Mock(),
         scheduled_notification_job_service=Mock(),
+        audit_log_cleanup_job_service=Mock(),
     )
 
 
@@ -26,6 +27,7 @@ def test_scheduler_service_initialization():
     assert service.interpretation_job_service is not None
     assert service.digest_job_service is not None
     assert service.scheduled_notification_job_service is not None
+    assert service.audit_log_cleanup_job_service is not None
 
 
 def test_scheduler_start_and_shutdown(scheduler_service: SchedulerService):
@@ -34,12 +36,13 @@ def test_scheduler_start_and_shutdown(scheduler_service: SchedulerService):
     assert scheduler_service.scheduler.running
 
     jobs = scheduler_service.scheduler.get_jobs()
-    assert len(jobs) == 4
+    assert len(jobs) == 5
     job_ids = {job.id for job in jobs}
     assert "process_active_monitorings" in job_ids
     assert "process_uninterpreted_scenes" in job_ids
     assert "send_pending_notification_digests" in job_ids
     assert "process_scheduled_notifications" in job_ids
+    assert "cleanup_old_audit_logs" in job_ids
 
     scheduler_service.shutdown()
     assert not scheduler_service.scheduler.running
