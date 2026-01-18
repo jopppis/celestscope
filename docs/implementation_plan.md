@@ -431,6 +431,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Test landing page load performance (target < 3 seconds)
 - [ ] Check tests in test_tiles.py
 - [ ] Add CAPTCHA for registration/login
+- [ ] Add legal subpages (privacy policy, terms of service, etc.)
 
 ### Load Testing
 - [ ] Create load test scenarios

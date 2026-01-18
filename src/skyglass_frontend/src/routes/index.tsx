@@ -36,7 +36,9 @@ function LandingPage() {
         position="relative"
         zIndex="1"
       />
-      <Features />
+      <Box id="features">
+        <Features />
+      </Box>
       <Box
         as="hr"
         border="none"
@@ -46,7 +48,9 @@ function LandingPage() {
         position="relative"
         zIndex="1"
       />
-      <UseCases />
+      <Box id="use-cases">
+        <UseCases />
+      </Box>
       <Box
         as="hr"
         border="none"
@@ -66,7 +70,9 @@ function LandingPage() {
         position="relative"
         zIndex="1"
       />
-      <Pricing />
+      <Box id="pricing">
+        <Pricing />
+      </Box>
       <Box
         as="hr"
         border="none"

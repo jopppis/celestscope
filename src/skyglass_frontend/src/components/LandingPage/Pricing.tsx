@@ -80,6 +80,18 @@ export default function Pricing() {
               >
                 {plan.name}
               </Text>
+              {plan.comingSoon && (
+                <Text
+                  fontSize="xs"
+                  fontWeight="700"
+                  color="orbital.electric.400"
+                  textTransform="uppercase"
+                  letterSpacing="wider"
+                  mb={2}
+                >
+                  Coming Soon
+                </Text>
+              )}
               <Flex align="baseline" gap={2} mb={2}>
                 <Text fontSize="5xl" fontWeight="900">
                   {plan.price}
@@ -126,6 +138,22 @@ export default function Pricing() {
                     {plan.cta}
                   </Button>
                 </a>
+              ) : plan.comingSoon ? (
+                <Button
+                  w="full"
+                  size="lg"
+                  bg={
+                    plan.highlighted ? "orbital.electric.400" : "whiteAlpha.100"
+                  }
+                  color={plan.highlighted ? "gray.950" : "white"}
+                  opacity={0.6}
+                  _hover={{
+                    cursor: "not-allowed",
+                  }}
+                  fontWeight="600"
+                >
+                  Coming Soon
+                </Button>
               ) : (
                 <RouterLink to="/signup" style={{ width: "100%" }}>
                   <Button

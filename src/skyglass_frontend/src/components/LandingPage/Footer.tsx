@@ -27,7 +27,7 @@ export default function Footer() {
                 Skyglass
               </Text>
             </Flex>
-            <Text fontSize="sm" color="whiteAlpha.600" lineHeight="1.7">
+            <Text fontSize="sm" color="whiteAlpha.800" lineHeight="1.7">
               Satellite imagery monitoring using sky as your personal spyglass.
             </Text>
           </Box>
@@ -43,15 +43,16 @@ export default function Footer() {
             </Text>
             <Flex direction="column" gap={2}>
               {footerLinks.product.map((item) => (
-                <Text
-                  key={item}
-                  fontSize="sm"
-                  color="whiteAlpha.600"
-                  _hover={{ color: "white" }}
-                  cursor="pointer"
-                >
-                  {item}
-                </Text>
+                <a key={item.label} href={item.href}>
+                  <Text
+                    fontSize="sm"
+                    color="whiteAlpha.800"
+                    _hover={{ color: "white" }}
+                    cursor="pointer"
+                  >
+                    {item.label}
+                  </Text>
+                </a>
               ))}
             </Flex>
           </Box>
@@ -67,15 +68,16 @@ export default function Footer() {
             </Text>
             <Flex direction="column" gap={2}>
               {footerLinks.company.map((item) => (
-                <Text
-                  key={item}
-                  fontSize="sm"
-                  color="whiteAlpha.600"
-                  _hover={{ color: "white" }}
-                  cursor="pointer"
-                >
-                  {item}
-                </Text>
+                <a key={item.label} href={item.href}>
+                  <Text
+                    fontSize="sm"
+                    color="whiteAlpha.800"
+                    _hover={{ color: "white" }}
+                    cursor="pointer"
+                  >
+                    {item.label}
+                  </Text>
+                </a>
               ))}
             </Flex>
           </Box>
@@ -91,15 +93,16 @@ export default function Footer() {
             </Text>
             <Flex direction="column" gap={2}>
               {footerLinks.legal.map((item) => (
-                <Text
-                  key={item}
-                  fontSize="sm"
-                  color="whiteAlpha.600"
-                  _hover={{ color: "white" }}
-                  cursor="pointer"
-                >
-                  {item}
-                </Text>
+                <a key={item.label} href={item.href}>
+                  <Text
+                    fontSize="sm"
+                    color="whiteAlpha.800"
+                    _hover={{ color: "white" }}
+                    cursor="pointer"
+                  >
+                    {item.label}
+                  </Text>
+                </a>
               ))}
             </Flex>
           </Box>
