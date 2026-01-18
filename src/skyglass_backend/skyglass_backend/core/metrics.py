@@ -81,3 +81,19 @@ MONITORING_AOIS_ACTIVE = Gauge(
     "monitoring_aois_active_total",
     "Total number of AOIs across active monitorings",
 )
+
+# Database Pool Metrics
+DB_POOL_CONNECTIONS_IN_USE = Gauge(
+    "db_pool_connections_in_use",
+    "Number of database connections currently checked out from the pool",
+)
+
+DB_POOL_CHECKOUTS_TOTAL = Counter(
+    "db_pool_checkouts_total",
+    "Total number of connection checkouts from the pool",
+)
+
+DB_POOL_CHECKINS_TOTAL = Counter(
+    "db_pool_checkins_total",
+    "Total number of connection checkins to the pool",
+)

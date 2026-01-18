@@ -2,13 +2,39 @@
 
 import threading
 
+from sqlalchemy import event
 from sqlalchemy.engine import Engine
 from sqlmodel import create_engine
 
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.metrics import (
+    DB_POOL_CHECKINS_TOTAL,
+    DB_POOL_CHECKOUTS_TOTAL,
+    DB_POOL_CONNECTIONS_IN_USE,
+)
 
 _engine: Engine | None = None
 _engine_lock = threading.Lock()
+
+
+def _on_checkout(
+    dbapi_connection: object, connection_record: object, connection_proxy: object
+) -> None:
+    """Track connection checkout from pool."""
+    DB_POOL_CONNECTIONS_IN_USE.inc()
+    DB_POOL_CHECKOUTS_TOTAL.inc()
+
+
+def _on_checkin(dbapi_connection: object, connection_record: object) -> None:
+    """Track connection checkin to pool."""
+    DB_POOL_CONNECTIONS_IN_USE.dec()
+    DB_POOL_CHECKINS_TOTAL.inc()
+
+
+def _register_pool_events(engine: Engine) -> None:
+    """Register SQLAlchemy pool event listeners for metrics."""
+    event.listen(engine.pool, "checkout", _on_checkout)
+    event.listen(engine.pool, "checkin", _on_checkin)
 
 
 def get_engine() -> Engine:
@@ -34,4 +60,5 @@ def get_engine() -> Engine:
                 max_overflow=20,
                 pool_recycle=3600,
             )
+            _register_pool_events(_engine)
         return _engine
