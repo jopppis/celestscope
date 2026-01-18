@@ -1,7 +1,6 @@
 """User handling module."""
 
 # ruff: noqa ANN401
-import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -9,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import col, delete, func, select
 
-from skyglass_backend import db
+from skyglass_backend import db, utils
 from skyglass_backend.api.deps import (
     CurrentUser,
     SessionDep,
@@ -17,6 +16,7 @@ from skyglass_backend.api.deps import (
 )
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.limiter import limiter
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.core.security import get_password_hash, verify_password
 from skyglass_backend.models import (
     Interpretation,
@@ -25,7 +25,9 @@ from skyglass_backend.models import (
     MonitoringAOI,
     Notification,
     Scene,
+    SystemSettings,
 )
+from skyglass_backend.models.audit_log import AuditEventType, AuditOutcome
 from skyglass_backend.models.export_audit import DataExport, ExportType
 from skyglass_backend.models.export_responses import UserDataExport
 from skyglass_backend.models.interpretation import InterpretationPublic
@@ -47,11 +49,28 @@ from skyglass_backend.models.user import (
     UserUpdate,
     UserUpdateMe,
 )
-from skyglass_backend import utils
+from skyglass_backend.services.audit_service import AuditService
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+class RegistrationStatus(Message):
+    """Registration status response."""
+
+    registration_enabled: bool
+
+
+@router.get("/registration-status", response_model=RegistrationStatus)
+def get_registration_status(session: SessionDep) -> RegistrationStatus:
+    """Check if user registration is enabled (public endpoint)."""
+    system_settings = session.get(SystemSettings, 1)
+    enabled = system_settings.registration_enabled if system_settings else True
+    return RegistrationStatus(
+        message="Registration is enabled" if enabled else "Registration is disabled",
+        registration_enabled=enabled,
+    )
 
 
 @router.get(
@@ -119,7 +138,9 @@ async def update_user_me(
     session.commit()
     session.refresh(current_user)
     logger.info(
-        f"User updated profile (user_id={current_user.id}, fields={list(user_data.keys())})"
+        "user updated profile",
+        user_id=str(current_user.id),
+        fields=list(user_data.keys()),
     )
     return current_user
 
@@ -139,7 +160,14 @@ def update_password_me(
     current_user.hashed_password = hashed_password
     session.add(current_user)
     session.commit()
-    logger.info(f"User updated password (user_id={current_user.id})")
+    logger.info("user updated password", user_id=str(current_user.id))
+    AuditService.log_event(
+        session=session,
+        event_type=AuditEventType.PASSWORD_CHANGED,
+        outcome=AuditOutcome.SUCCESS,
+        user_id=current_user.id,
+        details="Password changed via settings",
+    )
     return Message(message="Password updated successfully")
 
 
@@ -167,7 +195,9 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
             status_code=403, detail="Admin users are not allowed to delete themselves"
         )
     logger.info(
-        f"User deleted account (user_id={current_user.id}, email={current_user.email})"
+        "user deleted account",
+        user_id=str(current_user.id),
+        email=current_user.email,
     )
     session.delete(current_user)
     session.commit()
@@ -332,6 +362,13 @@ async def register_user(
     Returns:
         Message: Generic confirmation to check email (same for all cases).
     """
+    system_settings = session.get(SystemSettings, 1)
+    if system_settings and not system_settings.registration_enabled:
+        raise HTTPException(
+            status_code=403,
+            detail="Registration is currently disabled",
+        )
+
     existing_user = db.user.get_user_by_email(session=session, email=user_in.email)
     if existing_user:
         if settings.emails_enabled:
@@ -345,10 +382,17 @@ async def register_user(
                 subject=email_data.subject,
                 html_content=email_data.html_content,
             )
-            logger.info(f"Account exists email sent to {existing_user.email}")
+            logger.info("account exists email sent", email=existing_user.email)
     else:
         user_create = UserCreate.model_validate(user_in)
         user = db.user.create_user(session=session, user_create=user_create)
+        AuditService.log_event(
+            session=session,
+            event_type=AuditEventType.USER_REGISTERED,
+            outcome=AuditOutcome.SUCCESS,
+            request=request,
+            user_id=user.id,
+        )
         if settings.emails_enabled:
             token = utils.token.generate_email_verification_token(email=user.email)
             email_data = utils.email.generate_email_verification_email(
@@ -359,7 +403,7 @@ async def register_user(
                 subject=email_data.subject,
                 html_content=email_data.html_content,
             )
-            logger.info(f"Verification email sent to {user.email}")
+            logger.info("verification email sent", email=user.email)
     return Message(message="Please check your email to verify your account")
 
 
@@ -457,11 +501,13 @@ def unsubscribe_user(token: str, session: SessionDep) -> Message:
     """
     user_id = utils.token.verify_unsubscribe_token(token=token)
     if not user_id:
-        logger.warning("Unsubscribe attempt with invalid token")
+        logger.warning("unsubscribe attempt with invalid token")
         raise HTTPException(status_code=400, detail="Invalid unsubscribe token")
     user = session.get(User, user_id)
     if not user:
-        logger.warning(f"Unsubscribe attempt for non-existent user: {user_id}")
+        logger.warning(
+            "unsubscribe attempt for non-existent user", user_id=str(user_id)
+        )
         raise HTTPException(
             status_code=404,
             detail="The user does not exist in the system.",
@@ -469,7 +515,7 @@ def unsubscribe_user(token: str, session: SessionDep) -> Message:
     user.email_notifications_enabled = False
     session.add(user)
     session.commit()
-    logger.info(f"User {user_id} unsubscribed from all email notifications")
+    logger.info("user unsubscribed from all email notifications", user_id=str(user_id))
     return Message(message="You have been unsubscribed from all email notifications")
 
 
@@ -490,13 +536,14 @@ def unsubscribe_monitoring(token: str, session: SessionDep) -> Message:
     """
     result = utils.token.verify_monitoring_unsubscribe_token(token=token)
     if not result:
-        logger.warning("Monitoring unsubscribe attempt with invalid token")
+        logger.warning("monitoring unsubscribe attempt with invalid token")
         raise HTTPException(status_code=400, detail="Invalid unsubscribe token")
     user_id, monitoring_id = result
     user = session.get(User, user_id)
     if not user:
         logger.warning(
-            f"Monitoring unsubscribe attempt for non-existent user: {user_id}"
+            "monitoring unsubscribe attempt for non-existent user",
+            user_id=str(user_id),
         )
         raise HTTPException(
             status_code=404,
@@ -505,7 +552,8 @@ def unsubscribe_monitoring(token: str, session: SessionDep) -> Message:
     monitoring = session.get(Monitoring, monitoring_id)
     if not monitoring:
         logger.warning(
-            f"Monitoring unsubscribe attempt for non-existent monitoring: {monitoring_id}"
+            "monitoring unsubscribe attempt for non-existent monitoring",
+            monitoring_id=str(monitoring_id),
         )
         raise HTTPException(
             status_code=404,
@@ -513,15 +561,18 @@ def unsubscribe_monitoring(token: str, session: SessionDep) -> Message:
         )
     if monitoring.user_id != user_id:
         logger.warning(
-            f"Monitoring unsubscribe attempt for monitoring {monitoring_id} "
-            f"owned by different user than token user {user_id}"
+            "monitoring unsubscribe attempt for monitoring owned by different user",
+            monitoring_id=str(monitoring_id),
+            token_user_id=str(user_id),
         )
         raise HTTPException(status_code=400, detail="Invalid unsubscribe token")
     monitoring.email_notifications_enabled = False
     session.add(monitoring)
     session.commit()
     logger.info(
-        f"User {user_id} unsubscribed from email notifications for monitoring {monitoring_id}"
+        "user unsubscribed from email notifications for monitoring",
+        user_id=str(user_id),
+        monitoring_id=str(monitoring_id),
     )
     return Message(
         message=f"You have been unsubscribed from email notifications for monitoring '{monitoring.name}'"
@@ -576,6 +627,12 @@ def export_user_data(session: SessionDep, current_user: CurrentUser) -> UserData
     session.add(data_export)
     session.commit()
     session.refresh(data_export)
+
+    logger.info(
+        "user data export created",
+        user_id=str(current_user.id),
+        export_id=str(data_export.id),
+    )
 
     return UserDataExport(
         user=UserPublic.model_validate(current_user),

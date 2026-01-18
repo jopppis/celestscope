@@ -1,7 +1,9 @@
 import { Box, Container, Flex, Grid, Heading, Text } from "@chakra-ui/react"
+import { Link as RouterLink } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 
+import { config } from "@/config"
 import { pricingPlans } from "./content"
 
 export default function Pricing() {
@@ -78,6 +80,18 @@ export default function Pricing() {
               >
                 {plan.name}
               </Text>
+              {plan.comingSoon && (
+                <Text
+                  fontSize="xs"
+                  fontWeight="700"
+                  color="orbital.electric.400"
+                  textTransform="uppercase"
+                  letterSpacing="wider"
+                  mb={2}
+                >
+                  Coming Soon
+                </Text>
+              )}
               <Flex align="baseline" gap={2} mb={2}>
                 <Text fontSize="5xl" fontWeight="900">
                   {plan.price}
@@ -106,22 +120,62 @@ export default function Pricing() {
                 ))}
               </Flex>
 
-              <Button
-                w="full"
-                size="lg"
-                bg={
-                  plan.highlighted ? "orbital.electric.400" : "whiteAlpha.100"
-                }
-                color={plan.highlighted ? "gray.950" : "white"}
-                _hover={{
-                  bg: plan.highlighted
-                    ? "orbital.electric.300"
-                    : "whiteAlpha.200",
-                }}
-                fontWeight="600"
-              >
-                {plan.cta}
-              </Button>
+              {plan.price === "Custom" ? (
+                <a
+                  href={`mailto:${config.contactEmail}`}
+                  style={{ width: "100%" }}
+                >
+                  <Button
+                    w="full"
+                    size="lg"
+                    bg="whiteAlpha.100"
+                    color="white"
+                    _hover={{
+                      bg: "whiteAlpha.200",
+                    }}
+                    fontWeight="600"
+                  >
+                    {plan.cta}
+                  </Button>
+                </a>
+              ) : plan.comingSoon ? (
+                <Button
+                  w="full"
+                  size="lg"
+                  bg={
+                    plan.highlighted ? "orbital.electric.400" : "whiteAlpha.100"
+                  }
+                  color={plan.highlighted ? "gray.950" : "white"}
+                  opacity={0.6}
+                  _hover={{
+                    cursor: "not-allowed",
+                  }}
+                  fontWeight="600"
+                >
+                  Coming Soon
+                </Button>
+              ) : (
+                <RouterLink to="/signup" style={{ width: "100%" }}>
+                  <Button
+                    w="full"
+                    size="lg"
+                    bg={
+                      plan.highlighted
+                        ? "orbital.electric.400"
+                        : "whiteAlpha.100"
+                    }
+                    color={plan.highlighted ? "gray.950" : "white"}
+                    _hover={{
+                      bg: plan.highlighted
+                        ? "orbital.electric.300"
+                        : "whiteAlpha.200",
+                    }}
+                    fontWeight="600"
+                  >
+                    {plan.cta}
+                  </Button>
+                </RouterLink>
+              )}
             </Box>
           ))}
         </Grid>

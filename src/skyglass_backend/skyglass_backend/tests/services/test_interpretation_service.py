@@ -93,7 +93,7 @@ def test_interpret_scene_without_url(
     db_session.commit()
     db_session.refresh(scene)
 
-    with pytest.raises(InterpretationError, match="has no URL"):
+    with pytest.raises(InterpretationError, match="Failed to interpret scene"):
         interpretation_service.interpret_scene(db_session, scene)
 
 
@@ -117,7 +117,7 @@ def test_interpret_scene_invalid_s3_url(
     db_session.commit()
     db_session.refresh(scene)
 
-    with pytest.raises(InterpretationError, match="Unsupported scene URL format"):
+    with pytest.raises(InterpretationError, match="Failed to interpret scene"):
         interpretation_service.interpret_scene(db_session, scene)
 
 

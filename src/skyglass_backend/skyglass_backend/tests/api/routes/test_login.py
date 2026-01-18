@@ -1,5 +1,6 @@
 """Tests for login API routes."""
 
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -35,7 +36,7 @@ def test_get_access_token_incorrect_password(client: TestClient) -> None:
         "password": "incorrect",
     }
     r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
-    assert r.status_code == 400
+    assert r.status_code == 401
 
 
 def test_use_access_token(
@@ -184,7 +185,7 @@ def test_login_unverified_user(client: TestClient, db_session: Session) -> None:
 
     login_data = {"username": email, "password": password}
     r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
-    assert r.status_code == 400
+    assert r.status_code == 401
     assert r.json()["detail"] == "Email not verified"
 
 
@@ -343,3 +344,144 @@ def test_resend_verification_rate_limit_exceeded(client: TestClient) -> None:
             assert r.status_code == 429, (
                 f"Expected 429 on request {i + 1}, got {r.status_code}"
             )
+
+
+def test_account_lockout_after_failed_attempts(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test that account is locked after too many failed login attempts."""
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=True,
+        role=UserRole.FREE,
+    )
+    user = create_user(session=db_session, user_create=user_create)
+
+    # Make failed attempts up to threshold - 1 (staying under rate limit of 5/min)
+    for i in range(min(settings.ACCOUNT_LOCKOUT_THRESHOLD - 1, 4)):
+        r = client.post(
+            f"{settings.API_V1_STR}/login/access-token",
+            data={"username": email, "password": "wrong_password"},
+        )
+        assert r.status_code == 401, f"Attempt {i + 1} should return 401"
+
+    db_session.refresh(user)
+    assert user.failed_login_attempts == min(settings.ACCOUNT_LOCKOUT_THRESHOLD - 1, 4)
+    assert user.locked_until is None  # Not locked yet
+
+    # Simulate reaching the threshold by directly updating the user
+    user.failed_login_attempts = settings.ACCOUNT_LOCKOUT_THRESHOLD - 1
+    db_session.add(user)
+    db_session.commit()
+
+    # One more failed attempt should trigger lockout
+    r = client.post(
+        f"{settings.API_V1_STR}/login/access-token",
+        data={"username": email, "password": "wrong_password"},
+    )
+    assert r.status_code == 401
+
+    db_session.refresh(user)
+    assert user.failed_login_attempts == settings.ACCOUNT_LOCKOUT_THRESHOLD
+    assert user.locked_until is not None
+
+
+def test_locked_account_cannot_login(client: TestClient, db_session: Session) -> None:
+    """Test that a locked account cannot login even with correct password."""
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=True,
+        role=UserRole.FREE,
+    )
+    user = create_user(session=db_session, user_create=user_create)
+
+    user.locked_until = datetime.now(UTC) + timedelta(minutes=15)
+    user.failed_login_attempts = settings.ACCOUNT_LOCKOUT_THRESHOLD
+    db_session.add(user)
+    db_session.commit()
+
+    r = client.post(
+        f"{settings.API_V1_STR}/login/access-token",
+        data={"username": email, "password": password},
+    )
+    assert r.status_code == 403
+    assert "Account locked" in r.json()["detail"]
+
+
+def test_account_unlocks_after_lockout_duration(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test that account can login after lockout duration expires."""
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=True,
+        role=UserRole.FREE,
+    )
+    user = create_user(session=db_session, user_create=user_create)
+
+    user.locked_until = datetime.now(UTC) - timedelta(minutes=1)
+    user.failed_login_attempts = settings.ACCOUNT_LOCKOUT_THRESHOLD
+    db_session.add(user)
+    db_session.commit()
+
+    r = client.post(
+        f"{settings.API_V1_STR}/login/access-token",
+        data={"username": email, "password": password},
+    )
+    assert r.status_code == 200
+    assert "access_token" in r.json()
+
+    db_session.refresh(user)
+    assert user.failed_login_attempts == 0
+    assert user.locked_until is None
+
+
+def test_successful_login_resets_failed_attempts(
+    client: TestClient, db_session: Session
+) -> None:
+    """Test that successful login resets failed login attempts counter."""
+    email = random_email()
+    password = random_lower_string()
+
+    user_create = UserCreate(
+        email=email,
+        password=password,
+        is_active=True,
+        is_verified=True,
+        role=UserRole.FREE,
+    )
+    user = create_user(session=db_session, user_create=user_create)
+
+    for _ in range(3):
+        client.post(
+            f"{settings.API_V1_STR}/login/access-token",
+            data={"username": email, "password": "wrong_password"},
+        )
+
+    db_session.refresh(user)
+    assert user.failed_login_attempts == 3
+
+    r = client.post(
+        f"{settings.API_V1_STR}/login/access-token",
+        data={"username": email, "password": password},
+    )
+    assert r.status_code == 200
+
+    db_session.refresh(user)
+    assert user.failed_login_attempts == 0
+    assert user.locked_until is None

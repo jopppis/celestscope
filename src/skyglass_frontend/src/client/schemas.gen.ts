@@ -1874,6 +1874,23 @@ export const PushSubscriptionCreateSchema = {
     description: 'Push Subscription creation model.'
 } as const;
 
+export const RegistrationStatusSchema = {
+    properties: {
+        message: {
+            type: 'string',
+            title: 'Message'
+        },
+        registration_enabled: {
+            type: 'boolean',
+            title: 'Registration Enabled'
+        }
+    },
+    type: 'object',
+    required: ['message', 'registration_enabled'],
+    title: 'RegistrationStatus',
+    description: 'Registration status response.'
+} as const;
+
 export const ScenePublicSchema = {
     properties: {
         url: {
@@ -2418,6 +2435,43 @@ export const StorageHealthResponseSchema = {
     required: ['status', 'connection', 'bucket_accessible'],
     title: 'StorageHealthResponse',
     description: 'Storage health check response.'
+} as const;
+
+export const SystemSettingsPublicSchema = {
+    properties: {
+        registration_enabled: {
+            type: 'boolean',
+            title: 'Registration Enabled'
+        },
+        updated_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updated At'
+        }
+    },
+    type: 'object',
+    required: ['registration_enabled', 'updated_at'],
+    title: 'SystemSettingsPublic',
+    description: 'Public view of system settings.'
+} as const;
+
+export const SystemSettingsUpdateSchema = {
+    properties: {
+        registration_enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Registration Enabled'
+        }
+    },
+    type: 'object',
+    title: 'SystemSettingsUpdate',
+    description: 'Update model for system settings.'
 } as const;
 
 export const SystemStatsSchema = {

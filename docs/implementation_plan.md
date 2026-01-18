@@ -339,104 +339,69 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Add push notification settings to monitoring model and edit in monitoring detail view
 - [x] Allow user to configure push notifications independently of email notifications
 
-
-
-### End-to-End Testing
-
-1. **E2E Test Suite with Playwright**
-    - [x] Login flow (existing)
-    - [x] Signup flow (existing)
-    - [x] User settings (existing)
-    - [ ] Create monitoring flow (map wizard)
-    - [ ] View scenes on map
-    - [ ] Filter and search monitorings
-    - [ ] Admin workflows (user management, system stats)
-    - [ ] Scene detail view and download
-    - [ ] Interpretation viewing
-    - [ ] Notification management
-    - [ ] Data export flows
-    - [ ] Error handling scenarios
-
 ## Security & Privacy Hardening
 
 1. **Authentication Security**
-   - [ ] Implement secure password hashing (bcrypt/argon2)
-   - [ ] Add password complexity validation
-   - [ ] Implement account lockout after failed attempts
-   - [ ] Document authentication flow
-   - [ ] Add CAPTCHA for registration/login
-   - [ ] Implement session management
-   - [ ] Add security audit logging
-   - [ ] Require email verification for registration
+   - [x] Implement secure password hashing (bcrypt/argon2)
+   - [x] Add password complexity validation
+   - [x] Implement account lockout after failed attempts
+   - [x] Implement session management
+   - [x] Add security audit logging
+   - [x] Require email verification for registration
 
 2. **API Security**
-   - [ ] Configure CORS with strict origin policies
-   - [ ] Add security headers (CSP, HSTS, X-Frame-Options, etc.)
-   - [ ] Implement request size limits
-   - [ ] Add input validation and sanitization
-   - [ ] Implement SQL injection prevention
-   - [ ] Add XSS protection
+   - [x] Configure CORS with strict origin policies
+   - [x] Add security headers (CSP, HSTS, X-Frame-Options, etc.)
+   - [x] Add input validation and sanitization
+   - [x] Implement SQL injection prevention
+   - [x] Add XSS protection
 
 3. **Data Privacy**
-   - [ ] Implement data encryption at rest (if needed)
-   - [ ] Ensure HTTPS enforcement (Traefik configuration)
-   - [ ] Add signed URLs with expiration for imagery access
-   - [ ] Implement data retention policies
-   - [ ] Add user data export functionality (GDPR)
-   - [ ] Add user data deletion functionality (GDPR)
+   - [x] Ensure HTTPS enforcement (Traefik configuration)
+   - [x] Add signed URLs with expiration for imagery access
+   - [x] Implement data retention policies
+   - [x] Add user data export functionality (GDPR)
+   - [x] Add user data deletion functionality (GDPR)
 
 4. **Audit Trail**
-   - [ ] Create audit log model
-   - [ ] Implement logging for all user actions
-   - [ ] Log authentication events
-   - [ ] Log data access (monitorings, scenes)
-   - [ ] Add admin interface for audit logs
-   - [ ] Implement log retention policies
+   - [x] Create audit log model
+   - [x] Log authentication events
+   - [x] Implement log retention policies
 
-5. **Security Testing**
-   - [ ] Perform penetration testing
-   - [ ] Run OWASP ZAP scans
-   - [ ] Test authentication bypass scenarios
-   - [ ] Test authorization bypass scenarios
-   - [ ] Test injection vulnerabilities
-   - [ ] Document security findings and fixes
 
 ## Observability & Monitoring
 
-1. **Logging Infrastructure**
-   - [ ] Configure structured logging (JSON format)
-   - [ ] Set up log aggregation (if needed)
-   - [ ] Add log levels and categorization
-   - [ ] Implement log rotation
-   - [ ] Add correlation IDs for request tracing
+1. **Logging Infrastructure** ✅
+   - [x] Configure structured logging (JSON format) - using structlog
+   - [x] Set up log aggregation (if needed) - logs to stdout for Docker aggregation
+   - [x] Add log levels and categorization - LOG_LEVEL env var (DEBUG/INFO/WARNING/ERROR/CRITICAL)
+   - [x] Implement log rotation - handled by Docker/container orchestration
+   - [x] Add correlation IDs for request tracing - X-Request-ID header and context propagation
 
-2. **Metrics Collection**
-   - [ ] Set up Prometheus metrics endpoint
-   - [ ] Add application metrics (request count, latency, etc.)
-   - [ ] Add business metrics (active monitorings, interpretations/day, etc.)
-   - [ ] Add notification metrics (rate limit violations, pending notifications, delivery success rate)
+2. **Metrics Collection** ✅
+   - [x] Set up Prometheus metrics endpoint
+   - [x] Add application metrics (request count, latency, etc.)
+   - [x] Add business metrics (active monitorings, interpretations/day, etc.)
+   - [x] Add notification metrics (rate limit violations, pending notifications, delivery success rate)
    - [ ] Add infrastructure metrics (CPU, memory, disk)
-   - [ ] Add database metrics (connection pool, query time)
+   - [x] Add database metrics (connection pool, query time)
 
-3. **Alerting**
-   - [ ] Configure alerting rules (high error rate, service down, etc.)
-   - [ ] Set up notification channels (email, webhook)
-   - [ ] Add runbooks for common alerts
-   - [ ] Test alert firing and notification delivery
-
-4. **Dashboard & Visualization**
+3. **Dashboard & Visualization**
    - [ ] Create Grafana dashboards (if using)
    - [ ] Add system health dashboard
    - [ ] Add business metrics dashboard
    - [ ] Add error tracking dashboard
    - [ ] Add performance dashboard
 
+4. **Alerting**
+   - [ ] Configure alerting rules (high error rate, service down, etc.)
+   - [ ] Set up notification channels (email, webhook)
+   - [ ] Test alert firing and notification delivery
+
 5. **Health Checks**
-   - [ ] Implement /health endpoint
-   - [ ] Add database connectivity check
-   - [ ] Add storage connectivity check
-   - [ ] Add external API checks (OpenAI, Resend, STAC)
-   - [ ] Add dependency status checks
+- [x] Implement /health endpoint
+- [x] Add database connectivity check
+- [x] Add storage connectivity check
 
 ## Performance Optimization
 
@@ -454,15 +419,9 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Implement code splitting (manual chunks for vendor libraries)
    - [x] Optimize bundle size (configured build optimizations in vite.config.ts)
    - [x] Add image optimization (Chakra UI Image component has built-in lazy loading support)
-   - [ ] Implement service worker caching
+   - [x] Implement service worker caching
    - [ ] Run lighthouse audits and fix issues
 
-4. **Load Testing**
-   - [ ] Create load test scenarios
-   - [ ] Test with realistic user loads
-   - [ ] Identify bottlenecks
-   - [ ] Test background job scaling
-   - [ ] Document performance benchmarks
 
 ## Afterwards
 
@@ -471,6 +430,40 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Use high-quality satellite imagery examples in landing page
 - [ ] Test landing page load performance (target < 3 seconds)
 - [ ] Check tests in test_tiles.py
+- [ ] Add CAPTCHA for registration/login
+- [ ] Add legal subpages (privacy policy, terms of service, etc.)
+
+### Load Testing
+- [ ] Create load test scenarios
+- [ ] Test with realistic user loads
+- [ ] Identify bottlenecks
+- [ ] Test background job scaling
+- [ ] Document performance benchmarks
+
+
+### Security Testing
+- [ ] Perform penetration testing
+- [ ] Run OWASP ZAP scans
+- [ ] Test authentication bypass scenarios
+- [ ] Test authorization bypass scenarios
+- [ ] Test injection vulnerabilities
+- [ ] Document security findings and fixes
+
+### End-to-End Testing
+
+- [x] Login flow (existing)
+- [x] Signup flow (existing)
+- [x] User settings (existing)
+- [ ] Create monitoring flow (map wizard)
+- [ ] View scenes on map
+- [ ] Filter and search monitorings
+- [ ] Admin workflows (user management, system stats)
+- [ ] Scene detail view and download
+- [ ] Interpretation viewing
+- [ ] Notification management
+- [ ] Data export flows
+- [ ] Error handling scenarios
+
 
 ## Development Guidelines
 

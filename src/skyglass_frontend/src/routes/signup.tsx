@@ -1,4 +1,13 @@
-import { Box, Container, Flex, Image, Input, Text } from "@chakra-ui/react"
+import {
+  Box,
+  Container,
+  Flex,
+  Image,
+  Input,
+  Skeleton,
+  Text,
+} from "@chakra-ui/react"
+import { useQuery } from "@tanstack/react-query"
 import {
   createFileRoute,
   Link as RouterLink,
@@ -8,6 +17,7 @@ import { type SubmitHandler, useForm } from "react-hook-form"
 import { FiLock, FiUser } from "react-icons/fi"
 
 import type { UserRegister } from "@/client"
+import { UsersService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { InputGroup } from "@/components/ui/input-group"
@@ -49,16 +59,21 @@ function SignUp() {
     },
   })
 
+  const { data: registrationStatus, isLoading: statusLoading } = useQuery({
+    queryKey: ["registrationStatus"],
+    queryFn: () => UsersService.getRegistrationStatus(),
+  })
+
   const onSubmit: SubmitHandler<UserRegisterForm> = (data) => {
     signUpMutation.mutate(data)
   }
+
+  const registrationEnabled = registrationStatus?.registration_enabled ?? true
 
   return (
     <Box as="main" h="100vh">
       <Flex flexDir={{ base: "column", md: "row" }} justify="center" h="100%">
         <Container
-          as="form"
-          onSubmit={handleSubmit(onSubmit)}
           h="100vh"
           maxW="sm"
           alignItems="stretch"
@@ -80,63 +95,98 @@ function SignUp() {
               </Text>
             </Flex>
           </RouterLink>
-          <Field
-            invalid={!!errors.full_name}
-            errorText={errors.full_name?.message}
-          >
-            <InputGroup w="100%" startElement={<FiUser />}>
-              <Input
-                id="full_name"
-                minLength={3}
-                {...register("full_name", {
-                  required: "Full Name is required",
-                })}
-                placeholder="Full Name"
-                type="text"
-              />
-            </InputGroup>
-          </Field>
 
-          <Field invalid={!!errors.email} errorText={errors.email?.message}>
-            <InputGroup w="100%" startElement={<FiUser />}>
-              <Input
-                id="email"
-                {...register("email", {
-                  required: "Email is required",
-                  pattern: emailPattern,
-                })}
-                placeholder="Email"
-                type="email"
+          {statusLoading ? (
+            <>
+              <Skeleton height="40px" />
+              <Skeleton height="40px" />
+              <Skeleton height="40px" />
+              <Skeleton height="40px" />
+            </>
+          ) : !registrationEnabled ? (
+            <Box textAlign="center">
+              <Text fontSize="lg" fontWeight="medium" mb={2}>
+                Registration is currently closed
+              </Text>
+              <Text color="gray.600" _dark={{ color: "gray.400" }} mb={4}>
+                We are not accepting new registrations at this time. Please
+                check back later.
+              </Text>
+              <RouterLink to="/login" className="main-link">
+                Already have an account? Log In
+              </RouterLink>
+            </Box>
+          ) : (
+            <Box
+              as="form"
+              onSubmit={handleSubmit(onSubmit)}
+              display="flex"
+              flexDirection="column"
+              gap={4}
+              w="100%"
+            >
+              <Field
+                invalid={!!errors.full_name}
+                errorText={errors.full_name?.message}
+              >
+                <InputGroup w="100%" startElement={<FiUser />}>
+                  <Input
+                    id="full_name"
+                    minLength={3}
+                    {...register("full_name", {
+                      required: "Full Name is required",
+                    })}
+                    placeholder="Full Name"
+                    type="text"
+                  />
+                </InputGroup>
+              </Field>
+
+              <Field invalid={!!errors.email} errorText={errors.email?.message}>
+                <InputGroup w="100%" startElement={<FiUser />}>
+                  <Input
+                    id="email"
+                    {...register("email", {
+                      required: "Email is required",
+                      pattern: emailPattern,
+                    })}
+                    placeholder="Email"
+                    type="email"
+                  />
+                </InputGroup>
+              </Field>
+              <PasswordInput
+                type="password"
+                startElement={<FiLock />}
+                {...register("password", passwordRules())}
+                placeholder="Password"
+                errors={errors}
               />
-            </InputGroup>
-          </Field>
-          <PasswordInput
-            type="password"
-            startElement={<FiLock />}
-            {...register("password", passwordRules())}
-            placeholder="Password"
-            errors={errors}
-          />
-          <PasswordInput
-            type="confirm_password"
-            startElement={<FiLock />}
-            {...register("confirm_password", confirmPasswordRules(getValues))}
-            placeholder="Confirm Password"
-            errors={errors}
-          />
-          <Button
-            variant={"accent" as any}
-            type="submit"
-            loading={isSubmitting}
-          >
-            Sign Up
-          </Button>
-          <Text>
-            Already have an account?{" "}
-            <RouterLink to="/login" className="main-link">
-              Log In
-            </RouterLink>
-          </Text>
+              <PasswordInput
+                type="confirm_password"
+                startElement={<FiLock />}
+                {...register(
+                  "confirm_password",
+                  confirmPasswordRules(getValues)
+                )}
+                placeholder="Confirm Password"
+                errors={errors}
+              />
+              <Button
+                variant={"accent" as any}
+                type="submit"
+                loading={isSubmitting}
+              >
+                Sign Up
+              </Button>
+              <Text>
+                Already have an account?{" "}
+                <RouterLink to="/login" className="main-link">
+                  Log In
+                </RouterLink>
+              </Text>
+            </Box>
+          )}
         </Container>
       </Flex>
     </Box>

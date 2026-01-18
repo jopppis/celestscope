@@ -5,16 +5,21 @@ separate from the web API workers. It exposes an internal HTTP API
 for the main backend to query and control scheduled jobs.
 """
 
-import logging
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlmodel import Session
 
-from skyglass_backend.core.logging import configure_logging, set_user_id
+from skyglass_backend.core.logging import (
+    bind_context,
+    clear_context,
+    configure_logging,
+    get_logger,
+)
 from skyglass_backend.db.engine import get_engine
 from skyglass_backend.models import Monitoring
 from skyglass_backend.models.admin import SchedulerJob, SchedulerJobsPublic
@@ -23,19 +28,19 @@ from skyglass_backend.models.health import SchedulerHealthResponse
 from skyglass_backend.services.scheduler import SchedulerService
 
 configure_logging()
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Manage scheduler worker lifespan."""
-    logger.info("Starting scheduler worker")
+    logger.info("starting scheduler worker")
     app.state.scheduler = SchedulerService()
     app.state.scheduler.start()
 
     yield
 
-    logger.info("Shutting down scheduler worker")
+    logger.info("shutting down scheduler worker")
     if hasattr(app.state, "scheduler") and app.state.scheduler:
         app.state.scheduler.shutdown()
     app.state.scheduler = None
@@ -61,6 +66,15 @@ def health(request: Request) -> SchedulerHealthResponse:
         status="healthy" if running else "unhealthy",
         running=running,
         jobs_count=jobs_count,
+    )
+
+
+@app.get("/metrics")
+def metrics() -> Response:
+    """Expose Prometheus metrics for scraping."""
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST,
     )
 
 
@@ -156,16 +170,21 @@ def _run_single_monitoring(
         with Session(get_engine()) as session:
             monitoring = session.get(Monitoring, monitoring_id)
             if not monitoring:
-                logger.error(f"Monitoring '{monitoring_id}' not found")
+                logger.error("monitoring not found", monitoring_id=str(monitoring_id))
                 return
 
-            set_user_id(str(monitoring.user_id))
-            logger.info(f"Triggering immediate process for monitoring {monitoring_id}")
+            bind_context(user_id=str(monitoring.user_id))
+            logger.info(
+                "triggering immediate process for monitoring",
+                monitoring_id=str(monitoring_id),
+            )
             scheduler_service.monitoring_job_service.process_monitoring(
                 session, monitoring
             )
             session.commit()
     except Exception:
-        logger.exception(f"Error processing monitoring '{monitoring_id}'")
+        logger.exception(
+            "error processing monitoring", monitoring_id=str(monitoring_id)
+        )
     finally:
-        set_user_id(None)
+        clear_context()

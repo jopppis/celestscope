@@ -70,7 +70,7 @@ def load_mosaic(
 
     minx, miny, maxx, maxy = bbox.bounds
 
-    return odc.stac.load(
+    result: xr.Dataset = odc.stac.load(
         stac_items,
         bands=bands,
         groupby=groupby,
@@ -86,3 +86,4 @@ def load_mosaic(
             }
         },
     )
+    return result

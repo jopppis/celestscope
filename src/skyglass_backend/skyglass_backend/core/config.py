@@ -39,9 +39,16 @@ class Settings(BaseSettings):
         extra="ignore",
     )
     API_V1_STR: str = "/api/v1"
+
+    # Logging
+    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    LOG_FORMAT: Literal["json", "text"] = "text"
+    SERVICE_NAME: Literal["backend", "scheduler"] = "backend"
     SECRET_KEY: str = secrets.token_urlsafe(32)
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
     LOGIN_RATE_LIMIT: str = "5/minute"
+    ACCOUNT_LOCKOUT_THRESHOLD: int = 5
+    ACCOUNT_LOCKOUT_DURATION_MINUTES: int = 15
     TILE_TOKEN_RATE_LIMIT: str = "10/minute"  # noqa: S105
     TILE_RATE_LIMIT: str = "500/minute"
     FRONTEND_HOST: str = "http://localhost:5173"

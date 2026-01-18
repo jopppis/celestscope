@@ -1,44 +1,86 @@
-"""Request timing middleware for performance monitoring."""
+"""Request timing middleware for performance monitoring.
 
-import logging
+This middleware logs response times and records Prometheus metrics for all
+API requests, enabling both operational logging and metrics collection.
+"""
+
+import re
 import time
 from collections.abc import Awaitable, Callable
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 
-logger = logging.getLogger(__name__)
+from skyglass_backend.core.config import settings
+from skyglass_backend.core.logging import get_logger
+from skyglass_backend.core.metrics import (
+    HTTP_REQUEST_DURATION_SECONDS,
+    HTTP_REQUESTS_IN_PROGRESS,
+    HTTP_REQUESTS_TOTAL,
+)
 
-# Paths to exclude from logging
+logger = get_logger(__name__)
+
 NOISY_PATHS = {
-    "/api/v1/utils/health-check/",
-    "/api/v1/health/",
-    "/api/v1/health/db",
-    "/api/v1/health/storage",
-    "/api/v1/health/scheduler",
+    f"{settings.API_V1_STR}/utils/health-check/",
+    f"{settings.API_V1_STR}/health/",
+    f"{settings.API_V1_STR}/health/db",
+    f"{settings.API_V1_STR}/health/storage",
+    f"{settings.API_V1_STR}/health/scheduler",
+    f"{settings.API_V1_STR}/health/metrics",
 }
 
 
+def _normalize_path(path: str) -> str:
+    """Normalize path for metrics labels.
+
+    Replaces UUID-like segments with {id} to prevent high cardinality.
+    """
+    # Replace UUID patterns with {id}
+    uuid_pattern = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    return re.sub(uuid_pattern, "{id}", path, flags=re.IGNORECASE)
+
+
 class TimingMiddleware(BaseHTTPMiddleware):
-    """Middleware to log response times for all API requests."""
+    """Middleware to log response times and record Prometheus metrics."""
 
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         """Process request and log timing information."""
+        method = request.method
+        path = _normalize_path(request.url.path)
+
+        # Track in-progress requests
+        HTTP_REQUESTS_IN_PROGRESS.labels(method=method, path=path).inc()
+
         start_time = time.time()
 
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        finally:
+            # Always decrement in-progress counter
+            HTTP_REQUESTS_IN_PROGRESS.labels(method=method, path=path).dec()
 
         duration = time.time() - start_time
         duration_ms = round(duration * 1000, 2)
 
+        # Record Prometheus metrics
+        HTTP_REQUESTS_TOTAL.labels(
+            method=method, path=path, status=response.status_code
+        ).inc()
+        HTTP_REQUEST_DURATION_SECONDS.labels(method=method, path=path).observe(duration)
+
         response.headers["X-Response-Time"] = f"{duration_ms}ms"
 
-        # Only log non-health-check endpoints
         if request.url.path not in NOISY_PATHS:
             logger.info(
-                f"{request.method} {request.url.path} - {response.status_code} - {duration_ms}ms"
+                "request completed",
+                http_method=request.method,
+                http_path=request.url.path,
+                http_status=response.status_code,
+                duration_ms=duration_ms,
+                client_ip=request.client.host if request.client else None,
             )
 
         return response

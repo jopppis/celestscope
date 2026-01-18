@@ -13,7 +13,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { formatDistanceToNow } from "date-fns"
 import {
   FiActivity,
@@ -23,12 +23,21 @@ import {
   FiImage,
   FiLayers,
   FiRefreshCw,
+  FiSettings,
   FiUsers,
 } from "react-icons/fi"
 
-import { AdminService, type SchedulerJob, type SystemStats } from "@/client"
+import {
+  AdminService,
+  type SchedulerJob,
+  type SystemSettingsPublic,
+  type SystemStats,
+} from "@/client"
+import { Switch } from "@/components/ui/switch"
 
 const AdminDashboard = () => {
+  const queryClient = useQueryClient()
+
   const {
     data: stats,
     isLoading: statsLoading,
@@ -49,6 +58,20 @@ const AdminDashboard = () => {
     queryKey: ["adminSchedulerJobs"],
     queryFn: () => AdminService.listSchedulerJobs(),
     refetchInterval: 60 * 1000,
+  })
+
+  const { data: systemSettings, isLoading: settingsLoading } =
+    useQuery<SystemSettingsPublic>({
+      queryKey: ["adminSettings"],
+      queryFn: () => AdminService.getSystemSettings(),
+    })
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: (data: { registration_enabled: boolean }) =>
+      AdminService.updateSystemSettings({ requestBody: data }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["adminSettings"] })
+    },
   })
 
   const handleRefresh = () => {
@@ -175,6 +198,47 @@ const AdminDashboard = () => {
           </Card.Body>
         </Card.Root>
       </Grid>
+
+      <Card.Root>
+        <Card.Header>
+          <HStack gap={2}>
+            <Icon color="gray.600" _dark={{ color: "gray.400" }}>
+              <FiSettings />
+            </Icon>
+            <Heading as="h2" size="sm">
+              System Settings
+            </Heading>
+          </HStack>
+        </Card.Header>
+        <Card.Body>
+          {settingsLoading ? (
+            <Skeleton height="40px" />
+          ) : (
+            <Flex justify="space-between" align="center">
+              <Box>
+                <Text fontWeight="medium">User Registration</Text>
+                <Text
+                  fontSize="sm"
+                  color="gray.600"
+                  _dark={{ color: "gray.400" }}
+                >
+                  Allow new users to sign up
+                </Text>
+              </Box>
+              <Switch
+                colorPalette="teal"
+                checked={systemSettings?.registration_enabled ?? true}
+                onCheckedChange={(e) =>
+                  updateSettingsMutation.mutate({
+                    registration_enabled: e.checked,
+                  })
+                }
+                disabled={updateSettingsMutation.isPending}
+              />
+            </Flex>
+          )}
+        </Card.Body>
+      </Card.Root>
     </VStack>
   )
 }

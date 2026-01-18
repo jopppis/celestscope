@@ -1,4 +1,4 @@
-.PHONY: help backend-install backend-pre-commit backend-lint backend-type-check backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-type-check frontend-preview email-templates
+.PHONY: help backend-install backend-pre-commit backend-lint backend-type-check backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-type-check frontend-preview email-templates sync-infra
 
 # Default target
 help:
@@ -21,6 +21,7 @@ help:
 	@echo "  build              Build development environment"
 	@echo "  watch              Start watching development environment"
 	@echo "  rewatch            Rebuild and restart development environment"
+	@echo "  sync-infra         Sync Traefik and monitoring configs to server"
 
 backend-install:
 	uv venv
@@ -109,3 +110,6 @@ email-templates:
 		npx mjml "$$mjml_file" -o "$$html_file"; \
 	done
 	@echo "✅ Email templates built successfully"
+
+sync-infra:
+	scripts/sync-infra.sh skyglass

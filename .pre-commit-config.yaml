@@ -18,14 +18,14 @@ repos:
     hooks:
       # Run the linter.
       - id: ruff-check
-        args: [ --fix ]
+        args: [--fix]
       # Run the formatter.
       - id: ruff-format
 
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: 'v1.18.2'
+    rev: "v1.18.2"
     hooks:
-    -   id: mypy
+      - id: mypy
         exclude: (tests/|alembic/|__pycache__/)
         additional_dependencies:
           - "fastapi[standard]==0.119.0"
@@ -43,6 +43,7 @@ repos:
           - "anthropic==0.74.1"
           - "types-pillow==10.2.0.20240822"
           - "slowapi==0.1.9"
+          - "rio-tiler[xarray]==8.0.4"
 
   - repo: https://github.com/biomejs/pre-commit
     rev: "v0.6.0"

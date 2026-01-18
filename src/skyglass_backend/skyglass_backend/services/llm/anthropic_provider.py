@@ -5,7 +5,6 @@ satellite imagery. It implements the LLMProvider protocol.
 """
 
 import base64
-import logging
 from pathlib import Path
 
 import anthropic
@@ -14,9 +13,10 @@ from pydantic import BaseModel, Field
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.services.llm.base import AllowedMediaType, ImageAnalysisResult
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class AnalysisResponse(BaseModel):
@@ -173,13 +173,11 @@ class AnthropicLLMProvider:
             )
 
         except anthropic.APIError as e:
-            msg = f"Anthropic API error: {e!s}"
-            logger.exception(msg)
-            raise AnthropicLLMError(msg) from e
+            logger.exception("anthropic api error")
+            raise AnthropicLLMError(f"Anthropic API error: {e!s}") from e
         except Exception as e:
-            msg = f"Failed to analyze image: {e!s}"
-            logger.exception(msg)
-            raise AnthropicLLMError(msg) from e
+            logger.exception("failed to analyze image")
+            raise AnthropicLLMError(f"Failed to analyze image: {e!s}") from e
 
         if response.parsed_output is None:
             raise AnthropicLLMError("Invalid response from LLM")

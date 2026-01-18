@@ -1,6 +1,5 @@
 """Tile serving module for COG imagery."""
 
-import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -9,18 +8,19 @@ import jwt
 import planetary_computer
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from rasterio.crs import CRS
-from rio_tiler.io import Reader
+from rio_tiler.io import Reader  # type: ignore[attr-defined]
 from rio_tiler.models import ImageData
-from rio_tiler.mosaic import mosaic_reader
+from rio_tiler.mosaic import mosaic_reader  # type: ignore[attr-defined]
 from shapely import unary_union
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.limiter import limiter
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.models import Scene
 
 router = APIRouter(tags=["tiles"])
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 TILE_TOKEN_EXPIRE_MINUTES = 60
 WGS84 = CRS.from_epsg(4326)
@@ -153,7 +153,8 @@ def get_scene_tile(
 
         def tiler(src_path: str, x: int, y: int, z: int) -> ImageData:
             with Reader(src_path) as src:
-                return src.tile(x, y, z)
+                result: ImageData = src.tile(x, y, z)
+                return result
 
         tile, _ = mosaic_reader(signed_urls, tiler, x, y, z)
         content = tile.render(img_format="PNG")
@@ -166,7 +167,7 @@ def get_scene_tile(
             },
         )
     except Exception as e:
-        logger.warning("Failed to get tile z=%d x=%d y=%d: %s", z, x, y, str(e))
+        logger.warning("failed to get tile", z=z, x=x, y=y, error=str(e))
         raise HTTPException(status_code=404, detail="Tile not found") from e
 
 
@@ -212,14 +213,14 @@ def get_scene_tilejson(
             "tilejson": "2.2.0",
             "name": f"Scene {scene_id}",
             "tiles": [
-                f"{base_url}/api/v1/scenes/{scene_id}/tiles/{{z}}/{{x}}/{{y}}.png?token={token}"
+                f"{base_url}{settings.API_V1_STR}/scenes/{scene_id}/tiles/{{z}}/{{x}}/{{y}}.png?token={token}"
             ],
             "minzoom": MIN_ZOOM,
             "maxzoom": MAX_ZOOM,
             "bounds": list(union_geom.bounds),
         }
     except Exception as e:
-        logger.exception("Failed to get TileJSON for scene %s", scene_id)
+        logger.exception("failed to get TileJSON for scene", scene_id=str(scene_id))
         raise HTTPException(
             status_code=500, detail="Failed to read satellite image metadata"
         ) from e

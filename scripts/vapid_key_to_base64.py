@@ -11,6 +11,7 @@ import pathlib
 
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePrivateKey
 
 
 def main() -> None:
@@ -32,6 +33,9 @@ def main() -> None:
             password=None,
             backend=default_backend(),
         )
+
+    if not isinstance(private_key, EllipticCurvePrivateKey):
+        raise TypeError("VAPID key must be an Elliptic Curve key")
 
     # Get raw bytes and convert to URL-safe base64
     private_bytes = private_key.private_numbers().private_value.to_bytes(32, "big")

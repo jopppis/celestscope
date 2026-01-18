@@ -112,6 +112,11 @@ class User(UserBase, table=True):
         sa_column=Column(DateTime(timezone=True), nullable=False),
         default_factory=lambda: datetime.now(UTC),
     )
+    failed_login_attempts: int = Field(default=0)
+    locked_until: datetime | None = Field(
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+        default=None,
+    )
     monitorings: list["Monitoring"] = Relationship(
         back_populates="user", cascade_delete=True
     )

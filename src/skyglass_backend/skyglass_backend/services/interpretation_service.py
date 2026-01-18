@@ -4,7 +4,6 @@ This module provides functionality to analyze processed satellite scenes using
 an LLM provider (Anthropic, OpenAI, etc.) based on monitoring definitions.
 """
 
-import logging
 from typing import cast
 
 import boto3
@@ -12,12 +11,13 @@ from mypy_boto3_s3 import S3Client
 from sqlmodel import Session
 
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.models import Interpretation, Scene
 from skyglass_backend.models.interpretation import InterpretationCreate
 from skyglass_backend.services.llm.base import AllowedMediaType, LLMProvider
 from skyglass_backend.services.monitoring_prompts import get_monitoring_prompt
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class InterpretationError(Exception):
@@ -122,14 +122,12 @@ class InterpretationService:
             session.flush()
 
         except Exception as e:
-            user_id = (
-                scene.monitoring_aoi.monitoring.user_id
-                if scene.monitoring_aoi
-                else None
+            logger.exception(
+                "failed to interpret scene",
+                scene_id=str(scene.id),
+                user_id=str(monitoring.user_id),
             )
-            msg = f"Failed to interpret scene {scene.id} (user_id={user_id}): {e!s}"
-            logger.exception(msg)
-            raise InterpretationError(msg) from e
+            raise InterpretationError("Failed to interpret scene") from e
 
         return interpretation
 
@@ -164,11 +162,11 @@ class InterpretationService:
             response = self.s3_client.get_object(Bucket=bucket, Key=key)
             return response["Body"].read(), response["ContentType"]
         except Exception as e:
-            user_id = (
-                scene.monitoring_aoi.monitoring.user_id
-                if scene.monitoring_aoi
-                else None
+            msg = f"Failed to download scene image from {scene.url}"
+            logger.exception(
+                "failed to download scene image",
+                scene_id=str(scene.id),
+                user_id=str(scene.monitoring_aoi.monitoring.user_id),
+                url=scene.url,
             )
-            msg = f"Failed to download scene image from {scene.url} (scene_id={scene.id}, user_id={user_id}): {e!s}"
-            logger.exception(msg)
             raise InterpretationError(msg) from e

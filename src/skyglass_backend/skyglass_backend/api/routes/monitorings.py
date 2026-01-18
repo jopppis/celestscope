@@ -1,6 +1,5 @@
 """Monitoring handling module."""
 
-import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -9,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import col, func, select
 
 from skyglass_backend.api.deps import CurrentUser, SessionDep
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.models import Interpretation, Message, MonitoringAOI, Scene
 from skyglass_backend.models.export_audit import DataExport, ExportType
 from skyglass_backend.models.export_responses import MonitoringExport
@@ -26,7 +26,7 @@ from skyglass_backend.models.monitoring_aoi import MonitoringAOIPublic
 from skyglass_backend.models.scene import ScenePublic
 from skyglass_backend.models.user import UserRole
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 router = APIRouter(prefix="/monitorings", tags=["monitorings"])
 
@@ -96,7 +96,9 @@ def create_monitoring(
     session.refresh(monitoring)
 
     logger.info(
-        f"Created monitoring {monitoring.id} (user_id={current_user.id}, type={monitoring.monitoring_type})"
+        "created monitoring",
+        monitoring_id=str(monitoring.id),
+        monitoring_type=monitoring.monitoring_type,
     )
 
     return monitoring
@@ -230,7 +232,9 @@ def update_monitoring(
         session.commit()
         session.refresh(monitoring)
         logger.info(
-            f"Updated monitoring {monitoring_id} (user_id={current_user.id}, fields={list(update_data.keys())})"
+            "updated monitoring",
+            monitoring_id=str(monitoring_id),
+            fields=list(update_data.keys()),
         )
 
     return monitoring
@@ -267,7 +271,9 @@ def delete_monitoring(
         )
 
     logger.info(
-        f"Deleting monitoring {monitoring_id} (user_id={current_user.id}, name={monitoring.name})"
+        "deleting monitoring",
+        monitoring_id=str(monitoring_id),
+        name=monitoring.name,
     )
     session.delete(monitoring)
     session.commit()
@@ -332,6 +338,12 @@ def export_monitoring_data(
     )
     session.add(data_export)
     session.commit()
+
+    logger.info(
+        "exported monitoring data",
+        monitoring_id=str(monitoring_id),
+        export_id=str(data_export.id),
+    )
 
     return MonitoringExport(
         monitoring=MonitoringPublic.model_validate(monitoring),

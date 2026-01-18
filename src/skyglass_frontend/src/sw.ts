@@ -25,19 +25,6 @@ if (import.meta.env.PROD) {
   registerRoute(navigationRoute)
 }
 
-// Get API base URL based on environment
-function getApiBaseUrl(): string {
-  const hostname = self.location.hostname
-
-  // Local development
-  if (hostname === "localhost" || hostname === "127.0.0.1") {
-    return "/api/v1"
-  }
-
-  // Production/staging: app is at [env.]example.com, API is at api.[env.]example.com
-  return `https://api.${hostname}`
-}
-
 // Cache API requests
 // Matches: localhost/api/v1/*, api.example.com/*, api.staging.example.com/*
 registerRoute(
@@ -129,28 +116,5 @@ self.addEventListener("notificationclick", (event) => {
         }
       }
     })
-  )
-})
-
-// Handle subscription changes (expiration, rotation, etc.)
-self.addEventListener("pushsubscriptionchange", (event: Event) => {
-  const pushEvent = event as PushSubscriptionChangeEvent
-
-  pushEvent.waitUntil(
-    self.registration.pushManager
-      .subscribe(pushEvent.oldSubscription?.options)
-      .then((newSubscription) => {
-        return fetch(`${getApiBaseUrl()}/push/update-subscription`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            oldEndpoint: pushEvent.oldSubscription?.endpoint,
-            newSubscription: newSubscription.toJSON(),
-          }),
-        })
-      })
-      .catch((err) => {
-        console.error("Failed to resubscribe after subscription change:", err)
-      })
   )
 })

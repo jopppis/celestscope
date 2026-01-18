@@ -4,7 +4,6 @@ This module provides a scheduler service that orchestrates periodic background j
 for monitoring processing, scene interpretation, and notification digests.
 """
 
-import logging
 from datetime import UTC, datetime
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -12,6 +11,8 @@ from apscheduler.triggers.interval import IntervalTrigger
 from sqlmodel import Session
 
 from skyglass_backend.constants import IMAGERY_FETCHING_INTERVAL_HOURS
+from skyglass_backend.core.logging import get_logger
+from skyglass_backend.services.audit_log_cleanup_job import AuditLogCleanupJobService
 from skyglass_backend.services.digest_job import DigestJobService
 from skyglass_backend.services.interpretation_job import InterpretationJobService
 from skyglass_backend.services.monitoring_job import MonitoringJobService
@@ -19,7 +20,7 @@ from skyglass_backend.services.scheduled_notification_job import (
     ScheduledNotificationJobService,
 )
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class SchedulerService:
@@ -36,6 +37,7 @@ class SchedulerService:
         digest_job_service: DigestJobService | None = None,
         scheduled_notification_job_service: ScheduledNotificationJobService
         | None = None,
+        audit_log_cleanup_job_service: AuditLogCleanupJobService | None = None,
     ) -> None:
         """Initialize the scheduler service.
 
@@ -44,6 +46,7 @@ class SchedulerService:
             interpretation_job_service: Service for interpreting unprocessed scenes.
             digest_job_service: Service for sending notification digests.
             scheduled_notification_job_service: Service for processing scheduled notifications.
+            audit_log_cleanup_job_service: Service for cleaning up old audit logs.
         """
         self.scheduler = BackgroundScheduler()
         self.monitoring_job_service = monitoring_job_service or MonitoringJobService()
@@ -53,6 +56,9 @@ class SchedulerService:
         self.digest_job_service = digest_job_service or DigestJobService()
         self.scheduled_notification_job_service = (
             scheduled_notification_job_service or ScheduledNotificationJobService()
+        )
+        self.audit_log_cleanup_job_service = (
+            audit_log_cleanup_job_service or AuditLogCleanupJobService()
         )
 
     def start(self) -> None:
@@ -93,13 +99,22 @@ class SchedulerService:
             ),
             id="process_scheduled_notifications",
         )
+        self.scheduler.add_job(
+            self.audit_log_cleanup_job_service.run,
+            trigger=IntervalTrigger(
+                hours=24,
+                start_date=datetime.now(UTC),
+                timezone=UTC,
+            ),
+            id="cleanup_old_audit_logs",
+        )
         self.scheduler.start()
-        logger.info("Scheduler started")
+        logger.info("scheduler started")
 
     def shutdown(self) -> None:
         """Shutdown the scheduler."""
         self.scheduler.shutdown()
-        logger.info("Scheduler shut down")
+        logger.info("scheduler shut down")
 
     def process_active_monitorings(self, session: Session | None = None) -> None:
         """Process all active monitorings by fetching new images and creating scenes.

@@ -61,7 +61,7 @@ def _database_setup() -> Generator[None]:
     settings.POSTGRES_DB = postgres.dbname
 
     # add initial superuser for tests
-    settings.FIRST_SUPERUSER = "superuser@skyglass.com"
+    settings.FIRST_SUPERUSER = "superuser@skyspyglass.com"
     settings.FIRST_SUPERUSER_PASSWORD = "secrettestpw"
     settings.SECRET_KEY = "secrettestkey"
 
@@ -97,7 +97,7 @@ def _clean_tables(existing_session: Session) -> None:
             SELECT tablename
             FROM pg_tables
             WHERE schemaname = 'public'
-            AND tablename NOT IN ('users', 'alembic_version', 'spatial_ref_sys')
+            AND tablename NOT IN ('users', 'alembic_version', 'spatial_ref_sys', 'system_settings')
         """)
     )
     tables = [row[0] for row in result]

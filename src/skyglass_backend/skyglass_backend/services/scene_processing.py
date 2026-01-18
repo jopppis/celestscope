@@ -5,7 +5,6 @@ GeoTIFF) imagery using odc-stac for mosaicking multiple images from the same
 satellite pass. Scenes are stored in S3-compatible object storage (Hetzner).
 """
 
-import logging
 import uuid
 from io import BytesIO
 from typing import cast
@@ -35,12 +34,13 @@ from skyglass_backend.constants import (
     SCENE_BUFFER_METERS,
 )
 from skyglass_backend.core.config import settings
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.models import Monitoring, Scene
 from skyglass_backend.services.stac_client import STACClient
 from skyglass_backend.utils.projections import buffer_geom_in_meters
 from skyglass_backend.utils.stac_helpers import fetch_stac_items, load_mosaic
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 # Additional radiometric offset in Sentinel-2 L2A products after Jan 2022
 # https://forum.step.esa.int/t/info-introduction-of-additional-radiometric-offset-in-pb04-00-products/35431
@@ -450,7 +450,10 @@ class SceneProcessingService:
             signed_items = fetch_stac_items(self.stac_client, scene, signed=True)
 
             logger.info(
-                "Processing scene %s with %d images", scene.id, len(signed_items)
+                "processing scene",
+                scene_id=str(scene.id),
+                user_id=str(scene.monitoring_aoi.monitoring.user_id),
+                image_count=len(signed_items),
             )
 
             image_mosaic = load_mosaic(

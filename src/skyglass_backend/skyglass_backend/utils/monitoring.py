@@ -1,16 +1,16 @@
 """Monitoring utilities."""
 
-import logging
 from collections import defaultdict
 
 from sqlmodel import Session, select
 
+from skyglass_backend.core.logging import get_logger
 from skyglass_backend.models.image import Image, ImageCreate
 from skyglass_backend.models.monitoring_aoi import MonitoringAOI
 from skyglass_backend.models.scene import Scene
 from skyglass_backend.models.scene_image import SceneImage
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 def group_images_by_datatake(images: list[ImageCreate]) -> dict[str, list[ImageCreate]]:
@@ -30,7 +30,8 @@ def group_images_by_datatake(images: list[ImageCreate]) -> dict[str, list[ImageC
         else:
             # Fallback for images without datatake_id: use product_id as key
             logger.warning(
-                f"Image {image.product_id} has no datatake_id, using product_id"
+                "image has no datatake_id, using product_id",
+                product_id=image.product_id,
             )
             groups[image.product_id].append(image)
 
@@ -50,7 +51,7 @@ def add_or_get_image(session: Session, image_create: ImageCreate) -> Image:
     session.add(image)
     session.flush()
     session.refresh(image)
-    logger.info(f"Created new image {image.product_id}")
+    logger.info("created new image", product_id=image.product_id)
 
     return image
 
@@ -82,7 +83,10 @@ def add_or_get_scene_for_datatake(
 
     if existing_scene:
         logger.info(
-            f"Found existing Scene {existing_scene.id} for datatake {datatake_id} and AOI {aoi.id}"
+            "found existing scene",
+            scene_id=str(existing_scene.id),
+            datatake_id=datatake_id,
+            aoi_id=str(aoi.id),
         )
         return existing_scene
 
@@ -106,7 +110,10 @@ def add_or_get_scene_for_datatake(
     session.refresh(scene)
 
     logger.info(
-        f"Created new Scene {scene.id} for datatake {datatake_id} with {len(images)} images"
+        "created new scene",
+        scene_id=str(scene.id),
+        datatake_id=datatake_id,
+        image_count=len(images),
     )
 
     return scene
