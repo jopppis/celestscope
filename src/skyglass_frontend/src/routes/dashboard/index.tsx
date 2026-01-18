@@ -301,7 +301,7 @@ function Dashboard() {
                   Unread Notifications
                 </Heading>
               </Box>
-              <RouterLink to="/dashboard/alerts/" search={{ page: 1 }}>
+              <RouterLink to="/dashboard/alerts" search={{ page: 1 }}>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -401,7 +401,7 @@ function Dashboard() {
                 Recent Scenes
               </Heading>
             </Box>
-            <RouterLink to="/dashboard/scenes/" search={{ page: 1 }}>
+            <RouterLink to="/dashboard/scenes" search={{ page: 1 }}>
               <Button
                 size="sm"
                 variant="ghost"

@@ -7,7 +7,7 @@ import {
   Tabs,
   Text,
 } from "@chakra-ui/react"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, getRouteApi } from "@tanstack/react-router"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi"
 import { z } from "zod"
@@ -31,9 +31,11 @@ export const Route = createFileRoute("/dashboard/admin")({
   validateSearch: (search) => adminSearchSchema.parse(search),
 })
 
+const routeApi = getRouteApi("/dashboard/admin")
+
 function Admin() {
-  const navigate = useNavigate({ from: Route.fullPath })
-  const { page, tab } = Route.useSearch()
+  const navigate = routeApi.useNavigate()
+  const { page, tab } = routeApi.useSearch()
 
   const setPage = (newPage: number) =>
     navigate({

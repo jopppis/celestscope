@@ -15,7 +15,7 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, getRouteApi } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
 import { FiChevronDown, FiChevronUp, FiImage, FiSearch } from "react-icons/fi"
 import { z } from "zod"
@@ -71,9 +71,11 @@ export const Route = createFileRoute("/dashboard/alerts/")({
   validateSearch: (search) => alertsSearchSchema.parse(search),
 })
 
+const routeApi = getRouteApi("/dashboard/alerts/")
+
 function Alerts() {
-  const navigate = useNavigate({ from: Route.fullPath })
-  const search = Route.useSearch()
+  const navigate = routeApi.useNavigate()
+  const search = routeApi.useSearch()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
 

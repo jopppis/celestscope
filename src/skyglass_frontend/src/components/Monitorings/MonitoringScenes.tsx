@@ -11,7 +11,7 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { getRouteApi, useNavigate } from "@tanstack/react-router"
+import { getRouteApi } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
 import { FiChevronDown, FiChevronUp, FiImage } from "react-icons/fi"
 
@@ -54,7 +54,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     date: string
   } | null>(null)
   const [page, setPage] = useState(1)
-  const navigate = useNavigate({ from: "/dashboard/monitorings/$id" })
+  const navigate = route.useNavigate()
   const search = route.useSearch()
 
   const searchQuery = search.scenesSearch ?? ""

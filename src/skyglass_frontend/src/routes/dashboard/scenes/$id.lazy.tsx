@@ -15,6 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   createLazyFileRoute,
+  getRouteApi,
   useNavigate,
   useRouter,
 } from "@tanstack/react-router"
@@ -36,8 +37,10 @@ export const Route = createLazyFileRoute("/dashboard/scenes/$id")({
   component: SceneDetail,
 })
 
+const routeApi = getRouteApi("/dashboard/scenes/$id")
+
 function SceneDetail() {
-  const { id } = Route.useParams()
+  const { id } = routeApi.useParams()
   const navigate = useNavigate()
   const router = useRouter()
   const queryClient = useQueryClient()
