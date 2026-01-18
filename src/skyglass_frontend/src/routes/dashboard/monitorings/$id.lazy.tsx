@@ -16,7 +16,7 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query"
 import {
   createLazyFileRoute,
-  useNavigate,
+  getRouteApi,
   useRouter,
 } from "@tanstack/react-router"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -54,6 +54,8 @@ export const Route = createLazyFileRoute("/dashboard/monitorings/$id")({
   component: MonitoringDetail,
 })
 
+const routeApi = getRouteApi("/dashboard/monitorings/$id")
+
 function TriggerProcessingButton({ monitoringId }: { monitoringId: string }) {
   const triggerMutation = useMutation({
     mutationFn: () =>
@@ -88,9 +90,9 @@ function TriggerProcessingButton({ monitoringId }: { monitoringId: string }) {
 }
 
 function MonitoringDetail() {
-  const { id } = Route.useParams()
-  const { tab } = Route.useSearch()
-  const navigate = useNavigate()
+  const { id } = routeApi.useParams()
+  const { tab } = routeApi.useSearch()
+  const navigate = routeApi.useNavigate()
   const router = useRouter()
   const { user } = useAuth()
   const isAdmin = user?.role === "ADMIN"

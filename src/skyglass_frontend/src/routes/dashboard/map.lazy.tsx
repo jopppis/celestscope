@@ -1,6 +1,6 @@
 import { Box, Container, Heading, HStack, VStack } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { createLazyFileRoute, useNavigate } from "@tanstack/react-router"
+import { createLazyFileRoute, getRouteApi } from "@tanstack/react-router"
 import type { Feature, Polygon } from "geojson"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
@@ -21,9 +21,11 @@ export const Route = createLazyFileRoute("/dashboard/map")({
   component: MapPage,
 })
 
+const routeApi = getRouteApi("/dashboard/map")
+
 function MapPage() {
-  const { createMonitoring, zoom, lat, lng, layer } = Route.useSearch()
-  const navigate = useNavigate()
+  const { createMonitoring, zoom, lat, lng, layer } = routeApi.useSearch()
+  const navigate = routeApi.useNavigate()
   const { setMapInstance, fitBounds } = useMap()
   const mapViewRef = useRef<MapViewRef>(null)
   const [wizardOpen, setWizardOpen] = useState(false)

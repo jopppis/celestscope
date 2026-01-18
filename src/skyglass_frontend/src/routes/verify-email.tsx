@@ -10,10 +10,10 @@ import {
 import { useMutation } from "@tanstack/react-query"
 import {
   createFileRoute,
+  getRouteApi,
   Link as RouterLink,
   redirect,
   useNavigate,
-  useSearch,
 } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { FiCheckCircle, FiXCircle } from "react-icons/fi"
@@ -38,8 +38,10 @@ export const Route = createFileRoute("/verify-email")({
   },
 })
 
+const routeApi = getRouteApi("/verify-email")
+
 function VerifyEmail() {
-  const { token } = useSearch({ from: "/verify-email" })
+  const { token } = routeApi.useSearch()
   const navigate = useNavigate()
   const [status, setStatus] = useState<"loading" | "success" | "error">(
     "loading"

@@ -12,7 +12,11 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import {
+  createFileRoute,
+  getRouteApi,
+  useNavigate,
+} from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
 import { FiChevronDown, FiChevronUp, FiSearch } from "react-icons/fi"
 import { z } from "zod"
@@ -58,9 +62,11 @@ export const Route = createFileRoute("/dashboard/monitorings/")({
   validateSearch: (search) => monitoringsSearchSchema.parse(search),
 })
 
+const routeApi = getRouteApi("/dashboard/monitorings/")
+
 function MonitoringsTable() {
-  const navigate = useNavigate({ from: Route.fullPath })
-  const search = Route.useSearch()
+  const navigate = routeApi.useNavigate()
+  const search = routeApi.useSearch()
 
   const searchQuery = search.search ?? ""
   const statusFilter = search.status ?? "all"

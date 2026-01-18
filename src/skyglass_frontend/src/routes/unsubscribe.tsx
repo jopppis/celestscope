@@ -1,6 +1,10 @@
 import { Container, Heading, Text } from "@chakra-ui/react"
 import { useMutation } from "@tanstack/react-query"
-import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router"
+import {
+  createFileRoute,
+  getRouteApi,
+  useNavigate,
+} from "@tanstack/react-router"
 import { useEffect } from "react"
 
 import { type ApiError, UsersService } from "@/client"
@@ -17,8 +21,10 @@ export const Route = createFileRoute("/unsubscribe")({
   },
 })
 
+const routeApi = getRouteApi("/unsubscribe")
+
 function Unsubscribe() {
-  const { token } = useSearch({ from: "/unsubscribe" })
+  const { token } = routeApi.useSearch()
   const { showSuccessToast } = useCustomToast()
   const navigate = useNavigate()
 

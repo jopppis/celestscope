@@ -68,7 +68,6 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
     }
 
     return (
-      // @ts-expect-error - TanStack Router strict types don't recognize route defaults
       <RouterLink key={title} to={path} onClick={handleClick}>
         <Flex
           gap={3}

@@ -10,9 +10,9 @@ import {
 import { useMutation } from "@tanstack/react-query"
 import {
   createFileRoute,
+  getRouteApi,
   Link as RouterLink,
   redirect,
-  useSearch,
 } from "@tanstack/react-router"
 import { useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
@@ -45,8 +45,10 @@ export const Route = createFileRoute("/verify-email-sent")({
   },
 })
 
+const routeApi = getRouteApi("/verify-email-sent")
+
 function VerifyEmailSent() {
-  const { email: initialEmail } = useSearch({ from: "/verify-email-sent" })
+  const { email: initialEmail } = routeApi.useSearch()
   const [resent, setResent] = useState(false)
   const { showSuccessToast } = useCustomToast()
 

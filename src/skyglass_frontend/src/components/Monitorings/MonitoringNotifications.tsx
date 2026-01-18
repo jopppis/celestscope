@@ -10,7 +10,7 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { getRouteApi, useNavigate } from "@tanstack/react-router"
+import { getRouteApi } from "@tanstack/react-router"
 import { useMemo } from "react"
 import { FiChevronDown, FiChevronUp, FiMail } from "react-icons/fi"
 
@@ -33,7 +33,7 @@ interface MonitoringNotificationsProps {
 const MonitoringNotifications = ({
   monitoring,
 }: MonitoringNotificationsProps) => {
-  const navigate = useNavigate({ from: "/dashboard/monitorings/$id" })
+  const navigate = route.useNavigate()
   const search = route.useSearch()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
