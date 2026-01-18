@@ -61,7 +61,7 @@ def _database_setup() -> Generator[None]:
     settings.POSTGRES_DB = postgres.dbname
 
     # add initial superuser for tests
-    settings.FIRST_SUPERUSER = "superuser@skyglass.com"
+    settings.FIRST_SUPERUSER = "superuser@skyspyglass.com"
     settings.FIRST_SUPERUSER_PASSWORD = "secrettestpw"
     settings.SECRET_KEY = "secrettestkey"
 

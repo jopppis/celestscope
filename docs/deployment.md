@@ -10,7 +10,7 @@ The deployment could be done manually but for convinience the depolyment is hand
 
 * Have a remote server ready and available.
 * Configure the DNS records of your domain to point to the IP of the server you just created.
-* Configure a wildcard subdomain for your domain, so that you can have multiple subdomains for different services, e.g. `*.skyglass.com`.
+* Configure a wildcard subdomain for your domain, so that you can have multiple subdomains for different services, e.g. `*.skyspyglass.com`.
 * Install and configure [Docker](https://docs.docker.com/engine/install/) on the remote server (Docker Engine, not Docker Desktop).
 
 ### Install GitHub Actions Runner
@@ -127,7 +127,8 @@ Create `.env` file with content:
 DOMAIN=skyspyglass.com
 USERNAME=skyglass
 HASHED_PASSWORD='$apr1$dasdas$fsafasfasfasfa'
-EMAIL=jopppis@iki.fi
+EMAIL=admin@skyspyglass.com
+VPN_CIDR=192.168.0.0/24
 ```
 
 Where
