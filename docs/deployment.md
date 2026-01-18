@@ -164,7 +164,9 @@ The following environment variables are required:
 * `BACKEND_CORS_ORIGINS` (e.g. `https://dev.skyspyglass.com`), note that FRONTEND_HOST is included automatically
 * `DOMAIN` (e.g. `dev.skyspyglass.com`)
 * `STACK_NAME` (e.g. `staging`)
-* `EMAILS_FROM_EMAIL` (e.g. `staging@skyspyglass.com`)
+* `EMAILS_FROM_EMAIL` (e.g. `noreply@skyspyglass.com`)
+* `CONTACT_EMAIL` (e.g. `contact@skyspyglass.com`)
+* `ADMIN_EMAIL` (e.g. `admin@skyspyglass.com`)
 * `FRONTEND_HOST` (e.g. `https://dev.skyspyglass.com`)
 * `STORAGE_S3_ACCESS_KEY`
 * `STORAGE_S3_BUCKET`
