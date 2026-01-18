@@ -101,6 +101,12 @@ We need a Traefik proxy to handle incoming connections and HTTPS certificates.
 
 You need to do these next steps only once but keep in mind that changes to traefik are not deployed automatically. You need to sync the `docker-compose.traefik.yml` file to your server and restart the traefik container.
 
+To sync both Traefik and monitoring configs, use the sync script:
+
+```bash
+./scripts/sync-infra.sh user@your-server.example.com
+```
+
 ### Traefik Docker Compose
 
 * Create a remote directory to store your Traefik Docker Compose file:
@@ -230,7 +236,13 @@ This is required and should be created on the server before the traefik stack ca
 
 ### Sync Monitoring Files
 
-Copy the `monitoring/` folder to your server:
+Use the sync script to copy both Traefik and monitoring configs:
+
+```bash
+./scripts/sync-infra.sh user@your-server.example.com
+```
+
+Or copy just the monitoring folder:
 
 ```bash
 rsync -a monitoring/ your-server.example.com:/home/skyglass/monitoring/
