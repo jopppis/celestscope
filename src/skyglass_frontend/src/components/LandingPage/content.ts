@@ -200,9 +200,9 @@ export const pricingPlans: PricingPlan[] = [
 
 export const footerLinks: Record<string, FooterLink[]> = {
   product: [
-    { label: "Features", href: "#features" },
-    { label: "Pricing", href: "#pricing" },
-    { label: "Use Cases", href: "#use-cases" },
+    { label: "Features", href: "/#features" },
+    { label: "Pricing", href: "/#pricing" },
+    { label: "Use Cases", href: "/#use-cases" },
   ],
   company: [
     { label: "About", href: "/about" },
