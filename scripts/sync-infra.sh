@@ -12,10 +12,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
 echo "Syncing traefik config..."
-rsync -av "$PROJECT_ROOT/docker-compose.traefik.yml" "$SERVER:/home/skyglass/traefik-public/docker-compose.yml"
+rsync -a "$PROJECT_ROOT/docker-compose.traefik.yml" "$SERVER:/home/skyglass/traefik-public/docker-compose.yml"
 
 echo "Syncing monitoring stack..."
-rsync -av "$PROJECT_ROOT/monitoring/" "$SERVER:/home/skyglass/monitoring/"
+rsync -a "$PROJECT_ROOT/monitoring/" "$SERVER:/home/skyglass/monitoring/"
 
 echo "Done. Remember to restart services on the server if needed:"
 echo "  cd /home/skyglass/traefik-public && docker compose up -d"
