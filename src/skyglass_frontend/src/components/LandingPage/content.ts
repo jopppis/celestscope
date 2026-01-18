@@ -1,5 +1,12 @@
 import type { IconType } from "react-icons"
-import { FiEye, FiGlobe, FiMap, FiRadio, FiZap } from "react-icons/fi"
+import {
+  FiEye,
+  FiGlobe,
+  FiMap,
+  FiRadio,
+  FiSmartphone,
+  FiZap,
+} from "react-icons/fi"
 
 export interface Stat {
   label: string
@@ -35,17 +42,17 @@ export interface PricingPlan {
 
 export const stats: Stat[] = [
   { label: "Average Satellite Revisit", value: "3.9 days" },
-  { label: "Coverage Area", value: "Global" },
   { label: "Image Resolution", value: "10m" },
+  { label: "Coverage Area", value: "Global" },
   { label: "Things to Monitor", value: "Unlimited" },
 ]
 
 export const features: Feature[] = [
   {
     icon: FiMap,
-    title: "Draw Areas of Interest",
+    title: "Define Areas of Interest",
     description:
-      "Define precise monitoring zones anywhere on Earth using our interactive map interface.",
+      "Set precise monitoring zones anywhere on Earth using our interactive map interface.",
   },
   {
     icon: FiRadio,
@@ -70,6 +77,12 @@ export const features: Feature[] = [
     title: "Global Coverage",
     description:
       "Monitor any location on Earth with less than 4-day average revisit times.",
+  },
+  {
+    icon: FiSmartphone,
+    title: "Access Anywhere",
+    description:
+      "Monitor your areas on the go with our fully responsive mobile and desktop interface.",
   },
 ]
 
@@ -111,7 +124,7 @@ export const processSteps: ProcessStep[] = [
     step: "02",
     title: "Automatic Acquisition",
     description:
-      "Our system automatically fetches fresh Sentinel-2 imagery for your area whenever new imagery is available.",
+      "Our system automatically fetches fresh satellite imagery for your area whenever new imagery is available.",
   },
   {
     step: "03",
