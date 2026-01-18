@@ -232,7 +232,7 @@ The monitoring stack includes Prometheus, Grafana, Loki, Promtail, and Node Expo
 
 ### Monitoring Network
 
-This is required and should be created on the server before the traefik stack can be started, see [Monitoring Public Network](### Monitoring Public Network).
+This is required and should be created on the server before the traefik stack can be started, see `Monitoring Public Network` section.
 
 ### Sync Monitoring Files
 
