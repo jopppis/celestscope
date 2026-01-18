@@ -895,6 +895,8 @@ export type HealthHealthCheckSchedulerResponse = (SchedulerHealthResponse);
 
 export type HealthSystemStatusResponse = (SystemStatusResponse);
 
+export type HealthMetricsResponse = (unknown);
+
 export type InterpretationsReadInterpretationForSceneData = {
     sceneId: string;
 };
@@ -1184,7 +1186,7 @@ export type TilesGetTileTokenData = {
 };
 
 export type TilesGetTileTokenResponse = ({
-    [key: string]: (string);
+    [key: string]: string;
 });
 
 export type TilesGetSceneTileData = {
