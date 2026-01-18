@@ -89,7 +89,7 @@ You can read more about it in the official guide: [Configuring the self-hosted r
 
 We need a Traefik proxy to handle incoming connections and HTTPS certificates.
 
-You need to do these next steps only once.
+You need to do these next steps only once but keep in mind that changes to traefik are not deployed automatically. You need to sync the `docker-compose.traefik.yml` file to your server and restart the traefik container.
 
 ### Traefik Docker Compose
 
