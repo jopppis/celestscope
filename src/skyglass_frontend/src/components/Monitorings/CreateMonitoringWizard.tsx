@@ -34,6 +34,7 @@ import {
 import type { ApiError } from "@/client/core/ApiError"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
+import { usePushNotifications } from "@/hooks/usePushNotifications"
 import { handleError } from "@/utils"
 import {
   getTodayDateFormat,
@@ -112,6 +113,7 @@ const CreateMonitoringWizard = ({
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
   const { user: currentUser } = useAuth()
+  const { isSubscribed } = usePushNotifications()
 
   const {
     register,
@@ -439,9 +441,15 @@ const CreateMonitoringWizard = ({
                               </Text>
                               <Text fontSize="xs" color="fg.muted">
                                 {isGlobalEnabled
-                                  ? "Receive alerts on this device"
+                                  ? "Receive alerts on subscribed devices"
                                   : "Enable in user settings to configure for this monitoring"}
                               </Text>
+                              {isGlobalEnabled && !isSubscribed && (
+                                <Text fontSize="xs" color="orange.500">
+                                  This device is not subscribed (subscribe in
+                                  Settings)
+                                </Text>
+                              )}
                             </Box>
                             <Switch
                               colorPalette="teal"
