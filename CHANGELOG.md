@@ -16,10 +16,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 ### Fixed
-- Deployment flow
 
 ### Security
 
+## [0.1.3] - 2026-01-19
+
+### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+- Deployment flow
+
+### Security
 ## [0.1.2] - 2026-01-19
 
 ### Added
@@ -61,7 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/jopppis/skyglass/compare/v0.1.2......v0.1.3
 [0.1.2]: https://github.com/jopppis/skyglass/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/jopppis/skyglass/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/jopppis/skyglass/releases/tag/v0.1.0
