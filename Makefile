@@ -127,8 +127,14 @@ release:
 ifndef VERSION
 	$(error VERSION is required. Usage: make release VERSION=x.y.z)
 endif
-	@echo "🚀 Triggering release v$(VERSION)..."
-	./scripts/release.sh $(VERSION) --dry-run
-	@read -p "Trigger GitHub Actions release workflow? (y/N) " confirm && [ "$$confirm" = "y" ] || exit 1
+	@echo "🚀 Preparing release v$(VERSION)..."
+	./scripts/release.sh $(VERSION)
+	@echo ""
+	@echo "📝 Committing and pushing changes..."
+	git add -A
+	git commit -m "chore: release v$(VERSION)"
+	git push
+	@echo ""
+	@echo "🚀 Triggering release workflow..."
 	gh workflow run release.yml -f version=$(VERSION)
 	@echo "✅ Release workflow triggered. View at: https://github.com/jopppis/skyglass/actions/workflows/release.yml"

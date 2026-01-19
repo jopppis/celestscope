@@ -13,7 +13,7 @@ NC='\033[0m'
 usage() {
     echo "Usage: $0 <version> [options]"
     echo ""
-    echo "Prepare a release by updating version numbers and validating changelog."
+    echo "Prepare a release by moving unreleased changes to a new version."
     echo ""
     echo "Arguments:"
     echo "  version   Version number in semver format (e.g., 0.1.0, 1.0.0)"
@@ -27,7 +27,6 @@ usage() {
     echo "  $0 0.2.0"
     echo "  $0 0.2.0 --dry-run"
     echo "  $0 0.2.0 --ci"
-    echo "  $0 0.2.0 --changelog"
     exit 1
 }
 
@@ -69,50 +68,71 @@ if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 
 extract_changelog() {
-    sed -n "/^## \[$VERSION\]/,/^## \[/p" CHANGELOG.md | sed '1d;$d'
+    local ver="$1"
+    sed -n "/^## \[$ver\]/,/^## \[/p" CHANGELOG.md | sed '1d;$d'
 }
 
+extract_unreleased() {
+    sed -n '/^## \[Unreleased\]/,/^## \[/p' CHANGELOG.md | sed '1d;$d'
+}
+
+has_unreleased_content() {
+    local content
+    content=$(extract_unreleased)
+    # Check if there's any content after removing empty lines and headers
+    echo "$content" | grep -v '^###' | grep -v '^$' | grep -q '.' 2>/dev/null
+}
+
+# For --changelog flag, extract from existing version
 if [ "$CHANGELOG_ONLY" = true ]; then
-    if ! grep -q "## \[$VERSION\]" CHANGELOG.md; then
-        echo "Error: CHANGELOG.md does not contain an entry for version $VERSION" >&2
-        exit 1
+    if grep -q "## \[$VERSION\]" CHANGELOG.md; then
+        extract_changelog "$VERSION"
+    else
+        # Version doesn't exist yet, extract unreleased
+        extract_unreleased
     fi
-    extract_changelog
     exit 0
 fi
 
 echo -e "${GREEN}Preparing release v$VERSION${NC}"
 echo ""
 
+# Check if tag exists
 if git rev-parse "v$VERSION" >/dev/null 2>&1; then
     echo -e "${RED}Error: Tag v$VERSION already exists${NC}"
     exit 1
 fi
 echo -e "${GREEN}✓${NC} Tag v$VERSION does not exist"
 
-if ! grep -q "## \[$VERSION\]" CHANGELOG.md; then
-    echo -e "${RED}Error: CHANGELOG.md does not contain an entry for version $VERSION${NC}"
-    echo ""
-    echo "Please add a changelog entry. Template:"
-    echo ""
-    echo "## [$VERSION] - $(date +%Y-%m-%d)"
-    echo ""
-    echo "### Added"
-    echo "- New features..."
-    echo ""
-    echo "### Changed"
-    echo "- Changes..."
-    echo ""
-    echo "### Fixed"
-    echo "- Bug fixes..."
+# Check if version already exists in changelog
+if grep -q "## \[$VERSION\]" CHANGELOG.md; then
+    echo -e "${RED}Error: Version $VERSION already exists in CHANGELOG.md${NC}"
     exit 1
 fi
-echo -e "${GREEN}✓${NC} Changelog entry found for v$VERSION"
+echo -e "${GREEN}✓${NC} Version $VERSION not in changelog"
+
+# Check for unreleased content
+if ! has_unreleased_content; then
+    echo -e "${RED}Error: No content in [Unreleased] section${NC}"
+    echo ""
+    echo "Add changes to CHANGELOG.md under [Unreleased] before releasing."
+    echo "Example:"
+    echo ""
+    echo "## [Unreleased]"
+    echo ""
+    echo "### Added"
+    echo "- New feature description"
+    exit 1
+fi
+echo -e "${GREEN}✓${NC} Found unreleased content"
+
+UNRELEASED_CONTENT=$(extract_unreleased)
+TODAY=$(date +%Y-%m-%d)
 
 echo ""
-echo -e "${YELLOW}Changelog for v$VERSION:${NC}"
+echo -e "${YELLOW}Changes to be released as v$VERSION:${NC}"
 echo "----------------------------------------"
-extract_changelog
+echo "$UNRELEASED_CONTENT"
 echo "----------------------------------------"
 echo ""
 
@@ -128,20 +148,77 @@ echo ""
 
 if [ "$DRY_RUN" = true ]; then
     echo -e "${YELLOW}[DRY RUN] Would make the following changes:${NC}"
+    echo "  - Move [Unreleased] content to [$VERSION] - $TODAY"
     echo "  - Update pyproject.toml version to $VERSION"
     echo "  - Update src/skyglass_frontend/package.json version to $VERSION"
-    echo "  - Update CHANGELOG.md unreleased link"
+    echo "  - Update CHANGELOG.md links"
     echo ""
     echo -e "${YELLOW}To apply changes, run without --dry-run${NC}"
     exit 0
 fi
 
 if [ "$CI_MODE" = false ]; then
-    read -p "Proceed with version update? (y/N) " -n 1 -r
+    read -p "Proceed with release? (y/N) " -n 1 -r
     echo ""
     if [[ ! $REPLY =~ ^[Yy]$ ]]; then
         echo "Aborted."
         exit 1
+    fi
+fi
+
+echo "Updating CHANGELOG.md..."
+
+# Create the new version section
+EMPTY_UNRELEASED="## [Unreleased]
+
+### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security"
+
+NEW_VERSION_SECTION="## [$VERSION] - $TODAY
+$UNRELEASED_CONTENT"
+
+# Use awk to replace unreleased section and insert new version
+awk -v empty="$EMPTY_UNRELEASED" -v new_ver="$NEW_VERSION_SECTION" '
+/^## \[Unreleased\]/ {
+    print empty
+    print ""
+    print new_ver
+    # Skip until next version section
+    while ((getline line) > 0) {
+        if (line ~ /^## \[[0-9]/) {
+            print line
+            break
+        }
+    }
+    next
+}
+{ print }
+' CHANGELOG.md > CHANGELOG.md.tmp && mv CHANGELOG.md.tmp CHANGELOG.md
+
+# Update links at bottom
+# First, get the previous version from the file
+PREV_VERSION=$(grep -o '\[Unreleased\]: .*/compare/v[0-9.]*' CHANGELOG.md | grep -o 'v[0-9.]*$' | sed 's/^v//')
+
+# Update unreleased link to compare against new version
+sed -i "s|\[Unreleased\]: https://github.com/jopppis/skyglass/compare/v.*\.\.\.HEAD|\[Unreleased\]: https://github.com/jopppis/skyglass/compare/v$VERSION...HEAD|" CHANGELOG.md
+
+# Add new version link if not exists
+if ! grep -q "^\[$VERSION\]:" CHANGELOG.md; then
+    if [ -n "$PREV_VERSION" ]; then
+        # Add link comparing to previous version
+        sed -i "/^\[Unreleased\]:/a [$VERSION]: https://github.com/jopppis/skyglass/compare/v$PREV_VERSION...v$VERSION" CHANGELOG.md
+    else
+        # First release, link to tag
+        sed -i "/^\[Unreleased\]:/a [$VERSION]: https://github.com/jopppis/skyglass/releases/tag/v$VERSION" CHANGELOG.md
     fi
 fi
 
@@ -153,19 +230,14 @@ cd src/skyglass_frontend
 npm version "$VERSION" --no-git-tag-version
 cd "$PROJECT_ROOT"
 
-echo "Updating CHANGELOG.md links..."
-sed -i "s|\[Unreleased\]: https://github.com/jopppis/skyglass/compare/v.*\.\.\.HEAD|\[Unreleased\]: https://github.com/jopppis/skyglass/compare/v$VERSION...HEAD|" CHANGELOG.md
-
 echo ""
-echo -e "${GREEN}✓ Version updated to $VERSION${NC}"
+echo -e "${GREEN}✓ Release v$VERSION prepared${NC}"
 
 if [ "$CI_MODE" = false ]; then
     echo ""
     echo "Next steps:"
     echo "  1. Review the changes: git diff"
-    echo "  2. Commit the changes: git add -A && git commit -m 'chore: release v$VERSION'"
-    echo "  3. Push to main: git push"
-    echo "  4. Create the release via GitHub Actions workflow or manually:"
-    echo "     - Go to Actions > Release > Run workflow"
-    echo "     - Or create a tag: git tag -a v$VERSION -m 'Release v$VERSION' && git push origin v$VERSION"
+    echo "  2. Commit: git add -A && git commit -m 'chore: release v$VERSION'"
+    echo "  3. Push: git push"
+    echo "  4. Trigger: make release VERSION=$VERSION"
 fi

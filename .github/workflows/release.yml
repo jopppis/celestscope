@@ -19,12 +19,21 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
+      - name: Validate version format
+        run: |
+          if ! [[ "${{ inputs.version }}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Error: Version must be in format X.Y.Z"
+            exit 1
+          fi
+
+      - name: Check version exists in changelog
+        run: |
+          if ! grep -q "## \[${{ inputs.version }}\]" CHANGELOG.md; then
+            echo "Error: Version ${{ inputs.version }} not found in CHANGELOG.md"
+            echo "Run 'make release VERSION=${{ inputs.version }}' locally first"
+            exit 1
+          fi
 
       - name: Extract changelog
         id: changelog
@@ -34,22 +43,10 @@ jobs:
           echo "$NOTES" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
 
-      - name: Update versions
-        run: ./scripts/release.sh ${{ inputs.version }} --ci
-
-      - name: Configure git
+      - name: Create and push tag
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-
-      - name: Commit version bump
-        run: |
-          git add pyproject.toml src/skyglass_frontend/package.json CHANGELOG.md
-          git commit -m "chore: release v${{ inputs.version }}"
-          git push
-
-      - name: Create and push tag
-        run: |
           git tag -a "v${{ inputs.version }}" -m "Release v${{ inputs.version }}"
           git push origin "v${{ inputs.version }}"
 

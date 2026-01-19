@@ -285,10 +285,10 @@ Releases follow [Semantic Versioning](https://semver.org/) and are documented in
 
 ### Release Process
 
-1. **Update the changelog**: Move items from `[Unreleased]` to a new version section in `CHANGELOG.md`:
+1. **Add changes to the changelog** under `[Unreleased]` during development:
 
    ```markdown
-   ## [0.2.0] - 2026-01-20
+   ## [Unreleased]
 
    ### Added
    - New feature description
@@ -297,23 +297,23 @@ Releases follow [Semantic Versioning](https://semver.org/) and are documented in
    - Bug fix description
    ```
 
-2. **Commit and push** the changelog changes to main.
-
-3. **Trigger the release**:
+2. **Create the release**:
 
    ```bash
    make release VERSION=0.2.0
    ```
 
    This will:
-   - Validate the changelog entry exists
+   - Move `[Unreleased]` content to a new `[0.2.0]` section with today's date
+   - Update version in `pyproject.toml` and `package.json`
+   - Commit and push changes
    - Trigger the GitHub Actions release workflow
-   - The workflow updates versions, creates a tag, and publishes the release
-   - Production deployment is triggered automatically
+   - Create git tag and GitHub release
+   - Deploy to production automatically
 
 ### Preview Release
 
-To validate a release without triggering it:
+To see what would be released without making changes:
 
 ```bash
 make release-check VERSION=0.2.0
