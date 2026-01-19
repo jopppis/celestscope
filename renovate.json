@@ -16,21 +16,29 @@
       "datasourceTemplate": "docker",
       "depNameTemplate": "python",
       "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "Detect Python version in GitHub Actions workflows",
+      "managerFilePatterns": [
+        "^\\.github/workflows/[^/]+\\.ya?ml$"
+      ],
+      "matchStrings": [
+        "python-version:\\s*['\"]?(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)['\"]?"
+      ],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "python",
+      "versioningTemplate": "semver"
     }
   ],
   "packageRules": [
     {
-      "description": "Group Python version updates across all files",
-      "matchManagers": [
-        "dockerfile",
-        "github-actions",
-        "custom.regex"
-      ],
-      "groupName": "Python version updates",
-      "matchPackageNames": [
-        "/^python$/",
+      "description": "Group all Python version updates",
+      "matchDepNames": [
+        "python",
         "/^python:.*/"
-      ]
+      ],
+      "groupName": "Python version updates"
     },
     {
       "description": "Group Python version in GitHub Actions setup-python",
@@ -39,13 +47,6 @@
       ],
       "matchDepNames": [
         "actions/setup-python"
-      ],
-      "groupName": "Python version updates"
-    },
-    {
-      "description": "Group .python-version file updates",
-      "matchFileNames": [
-        ".python-version"
       ],
       "groupName": "Python version updates"
     },
