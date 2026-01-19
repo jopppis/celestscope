@@ -72,8 +72,33 @@ extract_changelog() {
     sed -n "/^## \[$ver\]/,/^## \[/p" CHANGELOG.md | sed '1d;$d'
 }
 
-extract_unreleased() {
+extract_unreleased_raw() {
     sed -n '/^## \[Unreleased\]/,/^## \[/p' CHANGELOG.md | sed '1d;$d'
+}
+
+extract_unreleased() {
+    # Extract unreleased content and remove empty sections
+    local content
+    content=$(extract_unreleased_raw)
+
+    # Use awk to filter out headers with no content
+    echo "$content" | awk '
+    /^### / {
+        header = $0
+        next
+    }
+    /^$/ { next }
+    {
+        if (header != "") {
+            if (found_content) print ""
+            print header
+            print ""
+            header = ""
+            found_content = 1
+        }
+        print
+    }
+    '
 }
 
 has_unreleased_content() {
@@ -205,8 +230,8 @@ awk -v empty="$EMPTY_UNRELEASED" -v new_ver="$NEW_VERSION_SECTION" '
 ' CHANGELOG.md > CHANGELOG.md.tmp && mv CHANGELOG.md.tmp CHANGELOG.md
 
 # Update links at bottom
-# First, get the previous version from the file
-PREV_VERSION=$(grep -o '\[Unreleased\]: .*/compare/v[0-9.]*' CHANGELOG.md | grep -o 'v[0-9.]*$' | sed 's/^v//')
+# First, get the previous version from the file (match only digits and literal dots, not the ... separator)
+PREV_VERSION=$(grep '\[Unreleased\]:' CHANGELOG.md | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 | sed 's/^v//')
 
 # Update unreleased link to compare against new version
 sed -i "s|\[Unreleased\]: https://github.com/jopppis/skyglass/compare/v.*\.\.\.HEAD|\[Unreleased\]: https://github.com/jopppis/skyglass/compare/v$VERSION...HEAD|" CHANGELOG.md
