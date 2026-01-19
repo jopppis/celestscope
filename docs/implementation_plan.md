@@ -383,7 +383,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
    - [x] Add application metrics (request count, latency, etc.)
    - [x] Add business metrics (active monitorings, interpretations/day, etc.)
    - [x] Add notification metrics (rate limit violations, pending notifications, delivery success rate)
-   - [ ] Add infrastructure metrics (CPU, memory, disk)
+   - [x] Add infrastructure metrics (CPU, memory, disk)
    - [x] Add database metrics (connection pool, query time)
 
 3. **Dashboard & Visualization**
