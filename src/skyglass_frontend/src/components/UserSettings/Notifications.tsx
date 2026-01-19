@@ -156,29 +156,25 @@ const Notifications = () => {
               borderColor="gray.100"
               _dark={{ borderColor: "gray.700" }}
             >
-              <Text fontSize="sm" fontWeight="medium" mb={2}>
-                This Browser/Device
-              </Text>
-              <VStack align="start" gap={2}>
-                <Text fontSize="xs" color="gray.500">
-                  Status: {isSubscribed ? "Subscribed ✅" : "Not Subscribed ❌"}
+              <Switch.Root
+                checked={isSubscribed}
+                onCheckedChange={(details) =>
+                  details.checked ? subscribe() : unsubscribe()
+                }
+                colorPalette="teal"
+                disabled={pushLoading}
+              >
+                <Switch.HiddenInput />
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                <Switch.Label>This browser/device</Switch.Label>
+              </Switch.Root>
+              {pushError && (
+                <Text fontSize="xs" color="red.500" mt={2}>
+                  {pushError}
                 </Text>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={isSubscribed ? unsubscribe : subscribe}
-                  loading={pushLoading}
-                >
-                  {isSubscribed
-                    ? "Unsubscribe this device"
-                    : "Subscribe this device"}
-                </Button>
-                {pushError && (
-                  <Text fontSize="xs" color="red.500">
-                    {pushError}
-                  </Text>
-                )}
-              </VStack>
+              )}
             </Box>
           ) : (
             <Box>
