@@ -57,7 +57,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(rate(http_requests_total{job=\"backend\"}[5m])) by (status)",
+          "expr": "sum(rate(http_requests_total{job=\"backend\", env=~\"$env\"}[5m])) by (status)",
           "legendFormat": "{{status}}",
           "refId": "A"
         }
@@ -106,13 +106,13 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job=\"backend\"}[5m])) by (le))",
+          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job=\"backend\", env=~\"$env\"}[5m])) by (le))",
           "legendFormat": "P95",
           "refId": "A"
         },
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket{job=\"backend\"}[5m])) by (le))",
+          "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket{job=\"backend\", env=~\"$env\"}[5m])) by (le))",
           "legendFormat": "P50",
           "refId": "B"
         }
@@ -462,7 +462,22 @@
   "refresh": "30s",
   "schemaVersion": 39,
   "tags": ["skyglass"],
-  "templating": { "list": [] },
+  "templating": {
+    "list": [
+      {
+        "current": { "selected": true, "text": "All", "value": "$__all" },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "definition": "label_values(up{job=\"backend\", env=~\"$env\"}, env)",
+        "includeAll": true,
+        "label": "Environment",
+        "name": "env",
+        "options": [],
+        "query": { "query": "label_values(up{job=\"backend\", env=~\"$env\"}, env)", "refId": "PrometheusVariableQueryEditor-VariableQuery" },
+        "refresh": 1,
+        "type": "query"
+      }
+    ]
+  },
   "time": { "from": "now-1h", "to": "now" },
   "timepicker": {},
   "timezone": "browser",
