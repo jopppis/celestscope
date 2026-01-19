@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Changed
-- Improved visuals of push notification subscription
 
 ### Deprecated
 
@@ -20,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [0.1.7] - 2026-01-19
+### Changed
+
+- Improved visuals of push notification subscription
 ## [0.1.6] - 2026-01-19
 ### Fixed
 
@@ -72,7 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/jopppis/skyglass/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/jopppis/skyglass/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/jopppis/skyglass/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/jopppis/skyglass/compare/v0.1.3...v0.1.4
