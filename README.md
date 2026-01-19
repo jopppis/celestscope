@@ -58,6 +58,8 @@ The monolithic backend is meant to be fast and easy to run and deploy. The whole
 - Backend: [src/skyglass_backend/README.md](src/skyglass_backend/README.md)
 - Frontend: [src/skyglass_frontend/README.md](src/skyglass_frontend/README.md)
 - Implementation plan: [docs/implementation_plan.md](docs/implementation_plan.md)
+- Deployment: [docs/deployment.md](docs/deployment.md)
+- Changelog: [CHANGELOG.md](CHANGELOG.md)
 - Claude code: [CLAUDE.md](CLAUDE.md)
 
 ## Development URLs

@@ -43,6 +43,7 @@ Skyglass is a satellite-imagery powered monitoring platform that makes a whole s
 ## Key Configuration Files
 
 - `README.md` - Project overview
+- `CHANGELOG.md` - Project changelog
 - `docs/agents/backend.md` - Backend development guide
 - `docs/agents/frontend.md` - Frontend development guide
 - `docs/frontend/styling-system.md` - Frontend styling system

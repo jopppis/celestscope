@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [0.1.0] - 2026-01-19
+
+### Added
+
+- Initial release of Skyglass satellite imagery monitoring platform
+- User authentication with email verification
+- Area of Interest (AOI) management via web UI
+- Monitoring definitions (pre-defined and user-defined)
+- Sentinel-2 satellite imagery integration via Planetary Computer
+- LLM-based scene interpretation with structured JSON output
+- Event detection and user notifications
+- Push notification support via VAPID
+- Email notifications
+- PostgreSQL + PostGIS database with Alembic migrations
+- React + TypeScript frontend with MapLibre GL
+- Docker Compose deployment
+- GitHub Actions CI/CD pipeline
+
+[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/jopppis/skyglass/releases/tag/v0.0.1

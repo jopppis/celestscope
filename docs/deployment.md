@@ -278,3 +278,47 @@ After starting the monitoring stack, redeploy the application via GitHub Actions
 ### Grafana Dashboard
 
 Grafana: `https://grafana.domain.com`
+
+## Releasing
+
+Releases follow [Semantic Versioning](https://semver.org/) and are documented in [CHANGELOG.md](../CHANGELOG.md) following the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
+
+### Release Process
+
+1. **Update the changelog**: Move items from `[Unreleased]` to a new version section in `CHANGELOG.md`:
+
+   ```markdown
+   ## [0.2.0] - 2026-01-20
+
+   ### Added
+   - New feature description
+
+   ### Fixed
+   - Bug fix description
+   ```
+
+2. **Commit and push** the changelog changes to main.
+
+3. **Trigger the release**:
+
+   ```bash
+   make release VERSION=0.2.0
+   ```
+
+   This will:
+   - Validate the changelog entry exists
+   - Trigger the GitHub Actions release workflow
+   - The workflow updates versions, creates a tag, and publishes the release
+   - Production deployment is triggered automatically
+
+### Preview Release
+
+To validate a release without triggering it:
+
+```bash
+make release-check VERSION=0.2.0
+```
+
+### Production Deployment
+
+Production deployments are triggered automatically when a GitHub release is published. The `deploy-production.yml` workflow handles the deployment to the production server

@@ -1,4 +1,4 @@
-.PHONY: help backend-install backend-pre-commit backend-lint backend-type-check backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-type-check frontend-preview email-templates sync-infra
+.PHONY: help backend-install backend-pre-commit backend-lint backend-type-check backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-type-check frontend-preview email-templates sync-infra release-check release
 
 # Default target
 help:
@@ -22,6 +22,8 @@ help:
 	@echo "  watch              Start watching development environment"
 	@echo "  rewatch            Rebuild and restart development environment"
 	@echo "  sync-infra         Sync Traefik and monitoring configs to server"
+	@echo "  release-check      Validate and preview release (VERSION=x.y.z)"
+	@echo "  release            Trigger release workflow (VERSION=x.y.z)"
 
 backend-install:
 	uv venv
@@ -113,3 +115,20 @@ email-templates:
 
 sync-infra:
 	scripts/sync-infra.sh skyglass
+
+release-check:
+ifndef VERSION
+	$(error VERSION is required. Usage: make release-check VERSION=x.y.z)
+endif
+	@echo "🔍 Checking release v$(VERSION)..."
+	./scripts/release.sh $(VERSION) --dry-run
+
+release:
+ifndef VERSION
+	$(error VERSION is required. Usage: make release VERSION=x.y.z)
+endif
+	@echo "🚀 Triggering release v$(VERSION)..."
+	./scripts/release.sh $(VERSION) --dry-run
+	@read -p "Trigger GitHub Actions release workflow? (y/N) " confirm && [ "$$confirm" = "y" ] || exit 1
+	gh workflow run release.yml -f version=$(VERSION)
+	@echo "✅ Release workflow triggered. View at: https://github.com/jopppis/skyglass/actions/workflows/release.yml"
