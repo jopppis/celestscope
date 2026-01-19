@@ -225,6 +225,9 @@ fi
 echo "Updating pyproject.toml..."
 sed -i "s/^version = \".*\"/version = \"$VERSION\"/" pyproject.toml
 
+echo "Syncing uv.lock..."
+uv lock
+
 echo "Updating package.json..."
 cd src/skyglass_frontend
 npm version "$VERSION" --no-git-tag-version
@@ -235,9 +238,5 @@ echo -e "${GREEN}✓ Release v$VERSION prepared${NC}"
 
 if [ "$CI_MODE" = false ]; then
     echo ""
-    echo "Next steps:"
-    echo "  1. Review the changes: git diff"
-    echo "  2. Commit: git add -A && git commit -m 'chore: release v$VERSION'"
-    echo "  3. Push: git push"
-    echo "  4. Trigger: make release VERSION=$VERSION"
+    echo "Review changes with: git diff"
 fi

@@ -22,8 +22,8 @@ help:
 	@echo "  watch              Start watching development environment"
 	@echo "  rewatch            Rebuild and restart development environment"
 	@echo "  sync-infra         Sync Traefik and monitoring configs to server"
-	@echo "  release-check      Validate and preview release (VERSION=x.y.z)"
-	@echo "  release            Trigger release workflow (VERSION=x.y.z)"
+	@echo "  release-check      Preview release changes (VERSION=x.y.z)"
+	@echo "  release            Create and deploy a release (VERSION=x.y.z)"
 
 backend-install:
 	uv venv
