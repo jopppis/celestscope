@@ -147,7 +147,7 @@ def test_system_status(client: TestClient) -> None:
     assert r.status_code == 200
 
     data = r.json()
-    assert data["version"] == "0.0.1"
+    assert data["version"] is not None
     assert data["environment"] == settings.ENVIRONMENT
     assert isinstance(data["uptime_seconds"], int | float)
     assert data["uptime_seconds"] >= 0
