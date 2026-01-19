@@ -25,6 +25,10 @@ OpenAPI.TOKEN = async () => {
 
 const handleApiError = (error: Error) => {
   if (error instanceof ApiError && [401, 403].includes(error.status)) {
+    const detail = (error.body as { detail?: string })?.detail
+    if (detail === "Email not verified") {
+      return
+    }
     localStorage.removeItem("access_token")
     window.location.href = "/login"
   }
