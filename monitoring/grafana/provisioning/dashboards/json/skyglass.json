@@ -57,8 +57,8 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(rate(http_requests_total{service=\"backend\"}[5m])) by (status_code)",
-          "legendFormat": "{{status_code}}",
+          "expr": "sum(rate(http_requests_total{job=\"backend\"}[5m])) by (status)",
+          "legendFormat": "{{status}}",
           "refId": "A"
         }
       ],
@@ -106,13 +106,13 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{service=\"backend\"}[5m])) by (le))",
+          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job=\"backend\"}[5m])) by (le))",
           "legendFormat": "P95",
           "refId": "A"
         },
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket{service=\"backend\"}[5m])) by (le))",
+          "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket{job=\"backend\"}[5m])) by (le))",
           "legendFormat": "P50",
           "refId": "B"
         }
@@ -150,7 +150,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(rate(scheduler_job_success_total[5m])) / (sum(rate(scheduler_job_success_total[5m])) + sum(rate(scheduler_job_failure_total[5m])))",
+          "expr": "sum(rate(scheduler_job_executions_total{status=\"success\"}[5m])) / (sum(rate(scheduler_job_executions_total[5m])))",
           "refId": "A"
         }
       ],
@@ -181,7 +181,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "scenes_processed_total",
+          "expr": "sum(scenes_processed_total)",
           "refId": "A"
         }
       ],
@@ -212,7 +212,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "notifications_sent_total",
+          "expr": "sum(notifications_sent_total)",
           "refId": "A"
         }
       ],
@@ -243,7 +243,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "active_monitorings_count",
+          "expr": "monitorings_active_total",
           "refId": "A"
         }
       ],
@@ -299,15 +299,9 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "db_pool_size",
-          "legendFormat": "Pool Size",
+          "expr": "db_pool_connections_in_use",
+          "legendFormat": "Connections In Use",
           "refId": "A"
-        },
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "db_pool_checked_out",
-          "legendFormat": "Checked Out",
-          "refId": "B"
         }
       ],
       "title": "DB Pool Connections",
