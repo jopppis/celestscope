@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgis/postgis:18-3.6@sha256:bf2a4a0f9bce3b3a10e2cae880728118566d5918978e7c675837a68526aa6c19
+    image: postgis/postgis:18-3.6@sha256:9d0c4aaab2bf31e84b9bac9709e7d4384a3fdf5b4755dad41b25b4548f804662
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
