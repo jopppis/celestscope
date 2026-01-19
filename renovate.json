@@ -21,7 +21,7 @@
       "customType": "regex",
       "description": "Detect Python version in GitHub Actions workflows",
       "managerFilePatterns": [
-        "^\\.github/workflows/[^/]+\\.ya?ml$"
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
       ],
       "matchStrings": [
         "python-version:\\s*['\"]?(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)['\"]?"
@@ -35,25 +35,22 @@
     {
       "description": "Group all Python version updates",
       "matchDepNames": [
-        "python",
-        "/^python:.*/"
+        "python"
+      ],
+      "matchDepPatterns": [
+        "^python:.*"
       ],
       "groupName": "Python version updates"
     },
     {
-      "description": "Group Python version in GitHub Actions setup-python",
-      "matchManagers": [
-        "github-actions"
-      ],
-      "matchDepNames": [
-        "actions/setup-python"
-      ],
-      "groupName": "Python version updates"
-    },
-    {
-      "description": "Group all patch updates by default",
+      "description": "Group all other patch updates",
       "matchUpdateTypes": [
         "patch"
+      ],
+      "excludeManagers": [
+        "npm",
+        "pep621",
+        "uv"
       ],
       "groupName": "other patch updates"
     },
