@@ -498,12 +498,12 @@
       {
         "current": { "selected": true, "text": "All", "value": "$__all" },
         "datasource": { "type": "prometheus", "uid": "prometheus" },
-        "definition": "label_values(up{job=\"backend\", env=~\"$env\"}, env)",
+        "definition": "label_values(application_info{job=\"backend\"}, env)",
         "includeAll": true,
         "label": "Environment",
         "name": "env",
         "options": [],
-        "query": { "query": "label_values(up{job=\"backend\", env=~\"$env\"}, env)", "refId": "PrometheusVariableQueryEditor-VariableQuery" },
+        "query": { "query": "label_values(application_info{job=\"backend\"}, env)", "refId": "PrometheusVariableQueryEditor-VariableQuery" },
         "refresh": 1,
         "type": "query"
       }
