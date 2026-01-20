@@ -1,4 +1,4 @@
-import { Container, Heading, HStack, VStack } from "@chakra-ui/react"
+import { Container, Heading, VStack } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { createLazyFileRoute, getRouteApi } from "@tanstack/react-router"
 import type { Feature, Polygon } from "geojson"
@@ -205,18 +205,15 @@ function MapPage() {
 
   return (
     <Container maxW="full">
+      <Heading
+        as="h1"
+        size="lg"
+        textAlign={{ base: "center", md: "left" }}
+        py={{ base: 1, md: 2 }}
+      >
+        Map View
+      </Heading>
       <VStack gap={4} align="stretch">
-        <HStack justify="space-between" align="center">
-          <Heading
-            as="h1"
-            size="lg"
-            textAlign={{ base: "center", md: "left" }}
-            py={2}
-          >
-            Map View
-          </Heading>
-        </HStack>
-
         <MapView
           ref={mapViewRef}
           initialCenter={initialCenter}

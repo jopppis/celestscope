@@ -399,7 +399,7 @@ function Monitorings() {
         as="h1"
         size="lg"
         textAlign={{ base: "center", md: "left" }}
-        py={2}
+        py={{ base: 1, md: 2 }}
       >
         Monitorings
       </Heading>
