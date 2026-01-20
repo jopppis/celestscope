@@ -84,7 +84,7 @@ app.add_middleware(
     compresslevel=6,
 )
 
-app.add_middleware(UserContextMiddleware)
 app.add_middleware(TimingMiddleware)
+app.add_middleware(UserContextMiddleware)
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
