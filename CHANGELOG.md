@@ -8,12 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Workflow dispatch for production deployment
 
 ### Changed
-- Improve drawing mode
-- Reduce top margin on small devices.
-- Emit json logs
 
 ### Deprecated
 
@@ -23,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [0.1.9] - 2026-01-20
+### Added
+
+- Workflow dispatch for production deployment
+
+### Changed
+
+- Improve drawing mode
+- Reduce top margin on small devices.
+- Emit json logs
 ## [0.1.8] - 2026-01-20
 ### Changed
 
@@ -85,7 +91,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.1.8...HEAD
+[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.1.9...HEAD
+[0.1.9]: https://github.com/jopppis/skyglass/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/jopppis/skyglass/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/jopppis/skyglass/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/jopppis/skyglass/compare/v0.1.5...v0.1.6
