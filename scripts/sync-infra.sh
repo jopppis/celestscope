@@ -17,6 +17,8 @@ rsync -a "$PROJECT_ROOT/docker-compose.traefik.yml" "$SERVER:/home/skyglass/trae
 echo "Syncing monitoring stack..."
 rsync -a "$PROJECT_ROOT/monitoring/" "$SERVER:/home/skyglass/monitoring/"
 
-echo "Done. Remember to restart services on the server if needed:"
+echo "Restarting monitoring services..."
+ssh "$SERVER" "cd /home/skyglass/monitoring && docker compose down && docker compose up -d"
+
+echo "Done. Remember to restart Traefik on the server if needed:"
 echo "  cd /home/skyglass/traefik-public && docker compose up -d"
-echo "  cd /home/skyglass/monitoring && docker compose up -d"
