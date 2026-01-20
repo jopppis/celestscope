@@ -298,6 +298,7 @@ const CreateMonitoringWizard = ({
   return (
     <>
       <DialogRoot
+        key={showModal ? "wizard-open" : "wizard-closed"}
         size="lg"
         placement="center"
         open={showModal}
