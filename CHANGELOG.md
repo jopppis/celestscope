@@ -10,9 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Changed
-- Reduce technical jargon
-- Include map tools in full screen
-- Show polygon related map hints only on polygon mode
 
 ### Deprecated
 
@@ -22,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [0.1.8] - 2026-01-20
+### Changed
+
+- Reduce technical jargon
+- Include map tools in full screen
+- Show polygon related map hints only on polygon mode
 ## [0.1.7] - 2026-01-19
 ### Changed
 
@@ -78,7 +81,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.1.7...HEAD
+[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.1.8...HEAD
+[0.1.8]: https://github.com/jopppis/skyglass/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/jopppis/skyglass/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/jopppis/skyglass/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/jopppis/skyglass/compare/v0.1.4...v0.1.5
