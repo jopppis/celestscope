@@ -1,6 +1,7 @@
 import { createRootRoute, Outlet } from "@tanstack/react-router"
 import React, { Suspense } from "react"
 
+import GlobalErrorComponent from "@/components/Common/GlobalErrorComponent"
 import NotFound from "@/components/Common/NotFound"
 
 const loadDevtools = () =>
@@ -31,4 +32,5 @@ export const Route = createRootRoute({
     </>
   ),
   notFoundComponent: () => <NotFound />,
+  errorComponent: GlobalErrorComponent,
 })
