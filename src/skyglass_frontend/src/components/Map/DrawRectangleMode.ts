@@ -90,16 +90,6 @@ DrawRectangle.onMouseMove = function (state: any, e: any) {
   handleMove(this, state, e)
 }
 
-DrawRectangle.onTouchMove = function (state: any, e: any) {
-  if (!state.startPoint) {
-    return
-  }
-  if (e.originalEvent?.touches?.length > 1) {
-    return
-  }
-  handleMove(this, state, e)
-}
-
 DrawRectangle.onKeyUp = function (state: any, e: any) {
   if (e.keyCode === 27) {
     this.deleteFeature(state.polygon.id, { silent: true })

@@ -545,17 +545,19 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       }
       drawEventHandlerRef.current = handleDrawEvent
 
-      let lastFeatureUpdate = 0
-      const FEATURE_THROTTLE_MS = 50
+      let debounceTimer: ReturnType<typeof setTimeout> | null = null
+      const FEATURE_DEBOUNCE_MS = 150
 
       const handleDrawRender = (e: { features: Feature<Polygon>[] }) => {
-        const now = Date.now()
-        if (now - lastFeatureUpdate < FEATURE_THROTTLE_MS) return
-        lastFeatureUpdate = now
-
-        if (e.features && e.features.length > 0) {
-          onDrawingFeatureChangeRef.current?.(e.features[0])
+        // Debounce
+        if (debounceTimer) {
+          clearTimeout(debounceTimer)
         }
+        debounceTimer = setTimeout(() => {
+          if (e.features && e.features.length > 0) {
+            onDrawingFeatureChangeRef.current?.(e.features[0])
+          }
+        }, FEATURE_DEBOUNCE_MS)
       }
 
       map.current.on("draw.create", handleDrawEvent)

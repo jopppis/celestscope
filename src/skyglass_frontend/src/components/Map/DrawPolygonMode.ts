@@ -81,18 +81,4 @@ DrawPolygon.onMouseMove = function (state: any, e: any) {
   fireRenderEvent(this, state)
 }
 
-DrawPolygon.onTouchMove = function (state: any, e: any) {
-  if (e.originalEvent?.touches?.length > 1) {
-    return
-  }
-  if (state.polygon && state.currentVertexPosition > 0) {
-    state.polygon.updateCoordinate(
-      `0.${state.currentVertexPosition}`,
-      e.lngLat.lng,
-      e.lngLat.lat
-    )
-    fireRenderEvent(this, state)
-  }
-}
-
 export default DrawPolygon
