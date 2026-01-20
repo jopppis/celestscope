@@ -1,6 +1,28 @@
 #!/bin/bash
 set -e
 
+# ==============================================================================
+# Release Automation Script
+# ==============================================================================
+#
+# Usage: ./scripts/release.sh <version> [options]
+#
+# This script automates the local preparation steps for a new release.
+# It performs the following actions:
+#   1. Validates the version number format (X.Y.Z).
+#   2. Checks that the git tag does not already exist.
+#   3. Ensures there are unreleased changes in CHANGELOG.md.
+#   4. Moves content from [Unreleased] to a new version section in CHANGELOG.md.
+#   5. Updates version numbers in pyproject.toml and package.json.
+#   6. Updates comparison links in CHANGELOG.md.
+#   7. Syncs lock files.
+#
+# Options:
+#   --dry-run    Simulate the changes without modifying files.
+#   --ci         Run in non-interactive mode.
+#   --changelog  Extract and output only the changelog notes (used by CI).
+# ==============================================================================
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 cd "$PROJECT_ROOT"
@@ -13,15 +35,15 @@ NC='\033[0m'
 usage() {
     echo "Usage: $0 <version> [options]"
     echo ""
-    echo "Prepare a release by moving unreleased changes to a new version."
+    echo "Automate the local preparation steps for a new release."
     echo ""
     echo "Arguments:"
     echo "  version   Version number in semver format (e.g., 0.1.0, 1.0.0)"
     echo ""
     echo "Options:"
-    echo "  --dry-run    Show what would be changed without making changes"
-    echo "  --ci         Non-interactive mode (skip confirmation prompt)"
-    echo "  --changelog  Output only the changelog notes for this version (for CI)"
+    echo "  --dry-run    Simulate the changes without modifying files."
+    echo "  --ci         Run in non-interactive mode."
+    echo "  --changelog  Extract and output only the changelog notes (used by CI)."
     echo ""
     echo "Example:"
     echo "  $0 0.2.0"
@@ -67,6 +89,8 @@ if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     exit 1
 fi
 
+# Extracts the changelog entry for a specific version.
+# Used by the CI workflow to get the release notes for the GitHub Release body.
 extract_changelog() {
     local ver="$1"
     sed -n "/^## \[$ver\]/,/^## \[/p" CHANGELOG.md | sed '1d;$d'
@@ -76,12 +100,14 @@ extract_unreleased_raw() {
     sed -n '/^## \[Unreleased\]/,/^## \[/p' CHANGELOG.md | sed '1d;$d'
 }
 
+# Extracts the raw content from the [Unreleased] section of CHANGELOG.md
 extract_unreleased() {
     # Extract unreleased content and remove empty sections
     local content
     content=$(extract_unreleased_raw)
 
-    # Use awk to filter out headers with no content
+    # Use awk to intelligently filter out headers (like "### Added") that have no content under them.
+    # It buffers the header and only prints it if there is actual content following it.
     echo "$content" | awk '
     /^### / {
         header = $0
