@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g., 0.1.0, 1.0.0)'
+        description: "Release version (e.g., 0.1.0, 1.0.0)"
         required: true
         type: string
 
@@ -38,7 +38,7 @@ jobs:
       - name: Extract changelog
         id: changelog
         run: |
-          NOTES=$(./scripts/release.sh ${{ inputs.version }} --changelog)
+          NOTES=$(./scripts/prepare-release.sh ${{ inputs.version }} --changelog)
           echo "notes<<EOF" >> $GITHUB_OUTPUT
           echo "$NOTES" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT

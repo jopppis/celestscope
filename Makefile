@@ -121,14 +121,14 @@ ifndef VERSION
 	$(error VERSION is required. Usage: make release-check VERSION=x.y.z)
 endif
 	@echo "🔍 Checking release v$(VERSION)..."
-	./scripts/release.sh $(VERSION) --dry-run
+	./scripts/prepare-release.sh $(VERSION) --dry-run
 
 release:
 ifndef VERSION
 	$(error VERSION is required. Usage: make release VERSION=x.y.z)
 endif
 	@echo "🚀 Preparing release v$(VERSION)..."
-	./scripts/release.sh $(VERSION)
+	./scripts/prepare-release.sh $(VERSION)
 	@echo ""
 	@echo "📝 Committing and pushing changes..."
 	git add -A

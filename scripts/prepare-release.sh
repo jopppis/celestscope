@@ -5,7 +5,7 @@ set -e
 # Release Automation Script
 # ==============================================================================
 #
-# Usage: ./scripts/release.sh <version> [options]
+# Usage: ./scripts/prepare-release.sh <version> [options]
 #
 # This script automates the local preparation steps for a new release.
 # It performs the following actions:
