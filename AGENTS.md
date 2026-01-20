@@ -21,6 +21,7 @@ Skyglass is a satellite-imagery powered monitoring platform that makes a whole s
 - Add tests for any new functionality
 - Do not leave excessive comments, only extremely important information is permitted
 - Run tests and linters before committing code see `docs/agents/backend.md` and `docs/agents/frontend.md` for instructions.
+- Keep commit message first lines short and concise
 
 ### Local Development
 

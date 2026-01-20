@@ -80,6 +80,8 @@ interface MapViewProps {
   satelliteImagerySceneId?: string | null
   /** Children to render inside the map container (visible in fullscreen) */
   children?: React.ReactNode
+  /** Callback when drawing tool mode changes (polygon vs rectangle) */
+  onDrawingToolModeChange?: (mode: "polygon" | "rectangle") => void
 }
 
 const mapStyles: StyleItem[] = [
@@ -121,6 +123,7 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       onFeaturesSelected,
       satelliteImagerySceneId,
       children,
+      onDrawingToolModeChange,
     },
     ref
   ) => {
@@ -153,6 +156,7 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       initialLayer
     )
     const onDrawingFeatureChangeRef = useRef(onDrawingFeatureChange)
+    const onDrawingToolModeChangeRef = useRef(onDrawingToolModeChange)
     const [showSatelliteImagery, setShowSatelliteImagery] = useState(
       !!satelliteImagerySceneId
     )
@@ -169,6 +173,7 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
     onLayerChangeRef.current = onLayerChange
     onFeaturesSelectedRef.current = onFeaturesSelected
     onDrawingFeatureChangeRef.current = onDrawingFeatureChange
+    onDrawingToolModeChangeRef.current = onDrawingToolModeChange
     aoisRef.current = aois
     scenesRef.current = scenes
     showAOIsRef.current = showAOIs
@@ -557,6 +562,14 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       map.current.on("draw.update", handleDrawEvent)
       map.current.on("draw.delete", handleDrawEvent)
       map.current.on("draw.render", handleDrawRender as any)
+
+      const handleModeChange = (e: { mode: string }) => {
+        const mode = e.mode === "draw_polygon" ? "polygon" : "rectangle"
+        onDrawingToolModeChangeRef.current?.(mode)
+      }
+      map.current.on("draw.modechange", handleModeChange)
+
+      onDrawingToolModeChangeRef.current?.("rectangle")
 
       const trashButton = document.querySelector(".mapbox-gl-draw_trash")
       if (trashButton) {

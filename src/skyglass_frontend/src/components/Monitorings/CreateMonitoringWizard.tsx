@@ -57,7 +57,9 @@ import { Field } from "../ui/field"
 import { Radio, RadioGroup } from "../ui/radio"
 import { Switch } from "../ui/switch"
 import AOIAreaDisplay from "./AOIAreaDisplay"
-import DrawingInstructions from "./DrawingInstructions"
+import DrawingInstructions, {
+  type DrawingToolMode,
+} from "./DrawingInstructions"
 
 interface WizardFormData {
   name: string
@@ -80,6 +82,7 @@ interface CreateMonitoringWizardProps {
   onDrawingModeChange: (enabled: boolean) => void
   onClose: () => void
   onFinalizeDrawing?: () => void
+  drawingToolMode?: DrawingToolMode
 }
 
 const STEPS = ["Basic Info", "Monitoring Type", "Draw AOI", "Review"]
@@ -105,6 +108,7 @@ const CreateMonitoringWizard = ({
   onDrawingModeChange,
   onClose,
   onFinalizeDrawing,
+  drawingToolMode = "rectangle",
 }: CreateMonitoringWizardProps) => {
   const [currentStep, setCurrentStep] = useState(0)
   const [areaError, setAreaError] = useState<string | null>(null)
@@ -997,6 +1001,7 @@ const CreateMonitoringWizard = ({
           errors={errors}
           monitoringName={watch("name")}
           onFinalizeDrawing={onFinalizeDrawing}
+          drawingToolMode={drawingToolMode}
         />
       )}
     </>
@@ -1016,6 +1021,7 @@ interface DrawingModeCardProps {
   errors: ReturnType<typeof useForm<WizardFormData>>["formState"]["errors"]
   monitoringName: string
   onFinalizeDrawing?: () => void
+  drawingToolMode?: DrawingToolMode
 }
 
 const DrawingModeCard = ({
@@ -1031,6 +1037,7 @@ const DrawingModeCard = ({
   errors,
   monitoringName,
   onFinalizeDrawing,
+  drawingToolMode = "rectangle",
 }: DrawingModeCardProps) => {
   const [isExpanded, setIsExpanded] = useState(true)
 
@@ -1118,7 +1125,10 @@ const DrawingModeCard = ({
           </HStack>
         </HStack>
 
-        <DrawingInstructions buttonLabel="Next button" />
+        <DrawingInstructions
+          buttonLabel="Next button"
+          drawingToolMode={drawingToolMode}
+        />
 
         <Field
           invalid={!!errors.aoi_name}

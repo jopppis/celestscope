@@ -40,6 +40,9 @@ function MapPage() {
     aois: [],
     scenes: [],
   })
+  const [drawingToolMode, setDrawingToolMode] = useState<
+    "polygon" | "rectangle"
+  >("rectangle")
 
   const initialCenter: [number, number] =
     lat !== undefined && lng !== undefined ? [lng, lat] : [0, 20]
@@ -73,6 +76,13 @@ function MapPage() {
   const handleDrawingFeatureChange = useCallback(
     (feature: Feature<Polygon> | null) => {
       setDrawingFeature(feature)
+    },
+    []
+  )
+
+  const handleDrawingToolModeChange = useCallback(
+    (mode: "polygon" | "rectangle") => {
+      setDrawingToolMode(mode)
     },
     []
   )
@@ -223,6 +233,7 @@ function MapPage() {
           onGeometryChange={handleGeometryChange}
           onDrawingFeatureChange={handleDrawingFeatureChange}
           onFeaturesSelected={handleFeaturesSelected}
+          onDrawingToolModeChange={handleDrawingToolModeChange}
         >
           <InfoPanel
             aois={selectedFeatures.aois}
@@ -246,6 +257,7 @@ function MapPage() {
         onDrawingModeChange={handleDrawingModeChange}
         onClose={handleWizardClose}
         onFinalizeDrawing={() => mapViewRef.current?.finalizeDrawing()}
+        drawingToolMode={drawingToolMode}
       />
     </Container>
   )
