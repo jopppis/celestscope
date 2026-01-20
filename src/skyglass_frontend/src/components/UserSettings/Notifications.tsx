@@ -180,7 +180,7 @@ const Notifications = () => {
             <Box>
               <Text fontSize="sm" color="orange.500">
                 Push notifications are not supported directly in this browser
-                context (or Service Worker missing).
+                context.
               </Text>
               {isIOS() && (
                 <Text fontSize="sm" color="gray.500" mt={2}>
