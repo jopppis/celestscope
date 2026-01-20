@@ -83,6 +83,11 @@ def create_monitoring(
         HTTPException: 403 if trying to create monitoring for another user.
     """
     if monitoring_in.user_id != current_user.id:
+        logger.warning(
+            "user creating monitoring for another user",
+            user_id=current_user.id,
+            monitoring_id=monitoring_in.user_id,
+        )
         raise HTTPException(
             status_code=403,
             detail="Not allowed to create monitoring for another user",
