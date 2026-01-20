@@ -1,4 +1,4 @@
-import { Box, Container, Heading, HStack, VStack } from "@chakra-ui/react"
+import { Container, Heading, HStack, VStack } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { createLazyFileRoute, getRouteApi } from "@tanstack/react-router"
 import type { Feature, Polygon } from "geojson"
@@ -207,24 +207,23 @@ function MapPage() {
           </Heading>
         </HStack>
 
-        <Box position="relative">
-          <MapView
-            ref={mapViewRef}
-            initialCenter={initialCenter}
-            initialZoom={initialZoom}
-            initialLayer={initialLayer}
-            height="calc(100vh - 150px)"
-            onMapLoad={setMapInstance}
-            onMapMove={handleMapMove}
-            onLayerChange={handleLayerChange}
-            aois={aois}
-            scenes={scenes}
-            drawingEnabled={drawingEnabled}
-            drawnGeometry={drawnGeometry}
-            onGeometryChange={handleGeometryChange}
-            onDrawingFeatureChange={handleDrawingFeatureChange}
-            onFeaturesSelected={handleFeaturesSelected}
-          />
+        <MapView
+          ref={mapViewRef}
+          initialCenter={initialCenter}
+          initialZoom={initialZoom}
+          initialLayer={initialLayer}
+          height="calc(100vh - 150px)"
+          onMapLoad={setMapInstance}
+          onMapMove={handleMapMove}
+          onLayerChange={handleLayerChange}
+          aois={aois}
+          scenes={scenes}
+          drawingEnabled={drawingEnabled}
+          drawnGeometry={drawnGeometry}
+          onGeometryChange={handleGeometryChange}
+          onDrawingFeatureChange={handleDrawingFeatureChange}
+          onFeaturesSelected={handleFeaturesSelected}
+        >
           <InfoPanel
             aois={selectedFeatures.aois}
             scenes={selectedFeatures.scenes}
@@ -237,7 +236,7 @@ function MapPage() {
             onClick={() => setWizardOpen(true)}
             ariaLabel="Create Monitoring"
           />
-        </Box>
+        </MapView>
       </VStack>
       <CreateMonitoringWizard
         isOpen={wizardOpen}

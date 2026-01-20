@@ -78,6 +78,8 @@ interface MapViewProps {
   onFeaturesSelected?: (features: SelectedFeatures) => void
   /** Scene ID for satellite imagery tiles */
   satelliteImagerySceneId?: string | null
+  /** Children to render inside the map container (visible in fullscreen) */
+  children?: React.ReactNode
 }
 
 const mapStyles: StyleItem[] = [
@@ -118,9 +120,11 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       showScenesLayer = false,
       onFeaturesSelected,
       satelliteImagerySceneId,
+      children,
     },
     ref
   ) => {
+    const outerContainer = useRef<HTMLDivElement>(null)
     const mapContainer = useRef<HTMLDivElement>(null)
     const map = useRef<maplibregl.Map | null>(null)
     const drawControl = useRef<MapboxDraw | null>(null)
@@ -639,7 +643,12 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       map.current = new maplibregl.Map(mapOptions)
 
       map.current.addControl(new maplibregl.NavigationControl(), "top-right")
-      map.current.addControl(new maplibregl.FullscreenControl(), "top-right")
+      map.current.addControl(
+        new maplibregl.FullscreenControl({
+          container: outerContainer.current ?? undefined,
+        }),
+        "top-right"
+      )
       map.current.addControl(
         new maplibregl.GeolocateControl({
           positionOptions: {
@@ -898,7 +907,12 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
     }, [drawnGeometry])
 
     return (
-      <Box position="relative" width="100%" height={height}>
+      <Box
+        ref={outerContainer}
+        position="relative"
+        width="100%"
+        height={height}
+      >
         <Box
           ref={mapContainer}
           className={className}
@@ -919,6 +933,7 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
           onToggleSatelliteImagery={setShowSatelliteImagery}
           satelliteImagerySceneId={satelliteImagerySceneId}
         />
+        {children}
       </Box>
     )
   }
