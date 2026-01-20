@@ -89,6 +89,12 @@ MONITORING_AOIS_ACTIVE = Gauge(
     "Total number of AOIs across active monitorings",
 )
 
+USERS_TOTAL = Gauge(
+    "users_total",
+    "Total number of users",
+)
+
+
 # Database Pool Metrics
 DB_POOL_CONNECTIONS_IN_USE = Gauge(
     "db_pool_connections_in_use",

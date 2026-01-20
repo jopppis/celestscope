@@ -19,6 +19,7 @@ from skyglass_backend.services.monitoring_job import MonitoringJobService
 from skyglass_backend.services.scheduled_notification_job import (
     ScheduledNotificationJobService,
 )
+from skyglass_backend.services.system_metrics_job import SystemMetricsJobService
 
 logger = get_logger(__name__)
 
@@ -38,6 +39,7 @@ class SchedulerService:
         scheduled_notification_job_service: ScheduledNotificationJobService
         | None = None,
         audit_log_cleanup_job_service: AuditLogCleanupJobService | None = None,
+        system_metrics_job_service: SystemMetricsJobService | None = None,
     ) -> None:
         """Initialize the scheduler service.
 
@@ -47,6 +49,7 @@ class SchedulerService:
             digest_job_service: Service for sending notification digests.
             scheduled_notification_job_service: Service for processing scheduled notifications.
             audit_log_cleanup_job_service: Service for cleaning up old audit logs.
+            system_metrics_job_service: Service for collecting system metrics.
         """
         self.scheduler = BackgroundScheduler()
         self.monitoring_job_service = monitoring_job_service or MonitoringJobService()
@@ -59,6 +62,9 @@ class SchedulerService:
         )
         self.audit_log_cleanup_job_service = (
             audit_log_cleanup_job_service or AuditLogCleanupJobService()
+        )
+        self.system_metrics_job_service = (
+            system_metrics_job_service or SystemMetricsJobService()
         )
 
     def start(self) -> None:
@@ -108,6 +114,15 @@ class SchedulerService:
             ),
             id="cleanup_old_audit_logs",
         )
+        self.scheduler.add_job(
+            self.system_metrics_job_service.run,
+            trigger=IntervalTrigger(
+                seconds=600,
+                start_date=datetime.now(UTC),
+                timezone=UTC,
+            ),
+            id="collect_system_metrics",
+        )
         self.scheduler.start()
         logger.info("scheduler started")
 
@@ -143,3 +158,10 @@ class SchedulerService:
         Delegates to ScheduledNotificationJobService.run().
         """
         self.scheduled_notification_job_service.run(session)
+
+    def collect_system_metrics(self, session: Session | None = None) -> None:
+        """Collect system metrics.
+
+        Delegates to SystemMetricsJobService.run().
+        """
+        self.system_metrics_job_service.run(session)

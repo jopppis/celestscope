@@ -85,3 +85,12 @@ def test_metrics_endpoint_contains_app_info(client: TestClient) -> None:
     content = r.text
     assert "application_info" in content
     assert f'env="{settings.ENVIRONMENT}"' in content
+
+
+def test_metrics_endpoint_contains_users_total(client: TestClient) -> None:
+    """Test that users_total metric is present."""
+    r = client.get(f"{settings.API_V1_STR}/health/metrics")
+    assert r.status_code == 200
+
+    content = r.text
+    assert "users_total" in content
