@@ -4,7 +4,14 @@ This module defines all Prometheus metrics used across the Skyglass backend,
 providing a centralized location for metric definitions and helper functions.
 """
 
-from prometheus_client import Counter, Gauge, Histogram
+from prometheus_client import Counter, Gauge, Histogram, Info
+
+from skyglass_backend import __version__
+from skyglass_backend.core.config import settings
+
+# Application Info
+APP_INFO = Info("application", "Application information")
+APP_INFO.info({"env": settings.ENVIRONMENT, "version": str(__version__)})
 
 # HTTP Request Metrics
 HTTP_REQUESTS_TOTAL = Counter(

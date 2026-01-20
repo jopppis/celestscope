@@ -75,3 +75,13 @@ def test_metrics_path_normalization_multiple_uuids() -> None:
     normalized = _normalize_path(path)
 
     assert normalized == "/api/v1/monitorings/{id}/aois/{id}"
+
+
+def test_metrics_endpoint_contains_app_info(client: TestClient) -> None:
+    """Test that application_info metric is present with correct labels."""
+    r = client.get(f"{settings.API_V1_STR}/health/metrics")
+    assert r.status_code == 200
+
+    content = r.text
+    assert "application_info" in content
+    assert f'env="{settings.ENVIRONMENT}"' in content
