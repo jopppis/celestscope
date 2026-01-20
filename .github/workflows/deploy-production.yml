@@ -5,6 +5,7 @@ on:
     types:
       - published
   workflow_call:
+  workflow_dispatch:
 
 jobs:
   deploy:
