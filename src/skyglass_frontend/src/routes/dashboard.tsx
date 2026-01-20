@@ -34,6 +34,7 @@ function Layout() {
         flex="1"
         direction="column"
         p={{ base: 0, md: 6 }}
+        pt={{ base: 0, md: 2 }}
         overflowY="auto"
         bg={{ _light: "bg", _dark: "bg" }}
         position="relative"
@@ -58,7 +59,7 @@ function Layout() {
           open={mobileNavOpen}
           onOpenChange={(next) => setMobileNavOpen(next)}
         />
-        <Box px={{ base: 4, md: 0 }} py={{ base: 4, md: 0 }}>
+        <Box px={{ base: 4, md: 0 }} py={{ base: 2, md: 0 }}>
           <ErrorBoundary>
             <Outlet />
           </ErrorBoundary>
