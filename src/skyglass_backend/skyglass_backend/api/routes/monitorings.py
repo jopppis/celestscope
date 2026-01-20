@@ -85,8 +85,7 @@ def create_monitoring(
     if monitoring_in.user_id != current_user.id:
         logger.warning(
             "user creating monitoring for another user",
-            user_id=current_user.id,
-            monitoring_id=monitoring_in.user_id,
+            user_id_for_monitoring=monitoring_in.user_id,
         )
         raise HTTPException(
             status_code=403,

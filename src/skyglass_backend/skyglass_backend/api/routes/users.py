@@ -139,7 +139,6 @@ async def update_user_me(
     session.refresh(current_user)
     logger.info(
         "user updated profile",
-        user_id=str(current_user.id),
         fields=list(user_data.keys()),
     )
     return current_user
@@ -160,7 +159,7 @@ def update_password_me(
     current_user.hashed_password = hashed_password
     session.add(current_user)
     session.commit()
-    logger.info("user updated password", user_id=str(current_user.id))
+    logger.info("user updated password")
     AuditService.log_event(
         session=session,
         event_type=AuditEventType.PASSWORD_CHANGED,
@@ -196,7 +195,6 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
         )
     logger.info(
         "user deleted account",
-        user_id=str(current_user.id),
         email=current_user.email,
     )
     session.delete(current_user)
@@ -630,7 +628,6 @@ def export_user_data(session: SessionDep, current_user: CurrentUser) -> UserData
 
     logger.info(
         "user data export created",
-        user_id=str(current_user.id),
         export_id=str(data_export.id),
     )
 
