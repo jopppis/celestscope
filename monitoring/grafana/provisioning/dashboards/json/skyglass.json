@@ -150,7 +150,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(rate(scheduler_job_executions_total{status=\"success\"}[5m])) / (sum(rate(scheduler_job_executions_total[5m])))",
+          "expr": "sum(rate(scheduler_job_executions_total{status=\"success\", env=~\"$env\"}[5m])) / (sum(rate(scheduler_job_executions_total{env=~\"$env\"}[5m])))",
           "refId": "A"
         }
       ],
@@ -181,7 +181,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(scenes_processed_total)",
+          "expr": "sum(scenes_processed_total{env=~\"$env\"})",
           "refId": "A"
         }
       ],
@@ -212,7 +212,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(notifications_sent_total)",
+          "expr": "sum(notifications_sent_total{env=~\"$env\"})",
           "refId": "A"
         }
       ],
@@ -243,7 +243,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "monitorings_active_total",
+          "expr": "monitorings_active_total{env=~\"$env\"}",
           "refId": "A"
         }
       ],
@@ -274,7 +274,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(users_total)",
+          "expr": "sum(users_total{env=~\"$env\"})",
           "refId": "A"
         }
       ],
@@ -330,7 +330,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "db_pool_connections_in_use",
+          "expr": "db_pool_connections_in_use{env=~\"$env\"}",
           "legendFormat": "Connections In Use",
           "refId": "A"
         }
