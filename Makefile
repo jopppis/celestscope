@@ -21,7 +21,7 @@ help:
 	@echo "  build              Build development environment"
 	@echo "  watch              Start watching development environment"
 	@echo "  rewatch            Rebuild and restart development environment"
-	@echo "  sync-infra         Sync Traefik and monitoring configs to server"
+	@echo "  sync-infra         Sync and restart infra (RESTART_CONTAINER=all|grafana|prometheus|traefik)"
 	@echo "  release-check      Preview release changes (VERSION=x.y.z)"
 	@echo "  release            Create and deploy a release (VERSION=x.y.z)"
 
@@ -114,7 +114,7 @@ email-templates:
 	@echo "✅ Email templates built successfully"
 
 sync-infra:
-	scripts/sync-infra.sh skyglass
+	scripts/sync-infra.sh skyglass $(RESTART_CONTAINER)
 
 release-check:
 ifndef VERSION
