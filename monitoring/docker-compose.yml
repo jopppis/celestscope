@@ -43,7 +43,7 @@ services:
       - traefik.http.routers.grafana-https.middlewares=vpn-allowlist,security-headers
 
   loki:
-    image: grafana/loki:3.6.3
+    image: grafana/loki:3.6.4
     restart: always
     volumes:
       - ./loki-config.yml:/etc/loki/config.yaml:ro
@@ -53,7 +53,7 @@ services:
       - monitoring
 
   promtail:
-    image: grafana/promtail:3.6.3
+    image: grafana/promtail:3.6.4
     restart: always
     volumes:
       - ./promtail-config.yml:/etc/promtail/config.yml:ro
