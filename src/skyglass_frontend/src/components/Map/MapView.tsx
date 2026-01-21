@@ -211,8 +211,19 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
 
       if (polygons.length > 0) {
         const lastPolygon = polygons[polygons.length - 1] as Feature<Polygon>
-        drawnGeometryRef.current = lastPolygon
-        onGeometryChange(lastPolygon)
+
+        // Mapbox Draw adds an "active": "true" property to features being drawn/edited.
+        // We do NOT want to mistakenly consider an active drawing as the "finalized" drawnGeometry.
+        // Only finalized polygons (which lose the active state or are explicitly created) should be here.
+        // If we are currently drawing, we rely on onDrawingFeatureChange for updates, not onGeometryChange.
+        const isActive =
+          lastPolygon.properties?.active === "true" ||
+          drawControl.current.getMode().includes("draw_polygon")
+
+        if (!isActive) {
+          drawnGeometryRef.current = lastPolygon
+          onGeometryChange(lastPolygon)
+        }
       } else {
         drawnGeometryRef.current = null
         onGeometryChange(null)

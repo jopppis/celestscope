@@ -87,12 +87,8 @@ const DrawingModeCard = ({
   }
 
   const createAOIMutation = useMutation({
-    mutationFn: async () => {
-      if (!drawnGeometry) {
-        throw new Error("No geometry drawn")
-      }
-
-      const wkt = geojsonToWkt(drawnGeometry.geometry as GeoJSONPolygon)
+    mutationFn: async (feature: Feature<Polygon>) => {
+      const wkt = geojsonToWkt(feature.geometry as GeoJSONPolygon)
       return await AoisService.createAoi({
         monitoringId: monitoringId,
         requestBody: {
@@ -125,8 +121,8 @@ const DrawingModeCard = ({
   } else {
     // Polygon mode: allow with 3+ real points (5+ coords) OR complete geometry
     const hasEnoughPolygonPoints =
-      drawingFeature !== null &&
-      drawingFeature.geometry.coordinates[0]?.length >= 5
+      validationFeature !== null &&
+      validationFeature.geometry.coordinates[0]?.length >= 4 // 3 unique points + closing point
     canAdd =
       (hasValidGeometry || hasEnoughPolygonPoints) &&
       !validationAreaError &&
@@ -135,7 +131,9 @@ const DrawingModeCard = ({
 
   const handleAdd = () => {
     onFinalizeDrawing?.()
-    setTimeout(() => createAOIMutation.mutate(), 150)
+    if (validationFeature) {
+      createAOIMutation.mutate(validationFeature)
+    }
   }
 
   if (!isExpanded) {
