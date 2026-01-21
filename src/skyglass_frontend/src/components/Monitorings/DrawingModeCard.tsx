@@ -41,8 +41,40 @@ const DrawingModeCard = ({
   const { showSuccessToast } = useCustomToast()
 
   const activeFeature = drawingFeature || drawnGeometry
+
+  /*
+   * Calculate validation feature:
+   * When drawing a polygon, the active feature includes the cursor position as a vertex.
+   * This can cause the area to be invalid (too large) just by moving the mouse.
+   * We want to validate the "committed" shape (excluding the cursor) for the Add button state.
+   */
+  let validationFeature = activeFeature
+  if (
+    drawingToolMode === "polygon" &&
+    !drawnGeometry && // Still drawing
+    activeFeature &&
+    activeFeature.geometry.type === "Polygon" &&
+    activeFeature.geometry.coordinates[0]?.length >= 4
+  ) {
+    const coords = activeFeature.geometry.coordinates[0]
+    // Mapbox Draw polygon usually has [p1, ..., pn, cursor, p1]
+    // We want to validate [p1, ..., pn, p1]
+    // So we remove the 2nd to last point (cursor)
+    const newCoords = [...coords]
+    newCoords.splice(newCoords.length - 2, 1)
+
+    validationFeature = {
+      ...activeFeature,
+      geometry: {
+        ...activeFeature.geometry,
+        coordinates: [newCoords],
+      },
+    }
+  }
+
   const calculatedArea = calculateFormattedArea(activeFeature)
-  const areaError = validateAOIArea(activeFeature)
+  const areaError = validateAOIArea(activeFeature) // For display (includes cursor feedback)
+  const validationAreaError = validateAOIArea(validationFeature) // For button validation
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
@@ -85,12 +117,11 @@ const DrawingModeCard = ({
 
   // Button enable logic based on drawing mode
   const hasValidGeometry = drawnGeometry !== null
-  const geometryAreaError = validateAOIArea(drawnGeometry)
 
   let canAdd: boolean
   if (drawingToolMode === "rectangle") {
     // Rectangle mode: only allow when complete
-    canAdd = hasValidGeometry && !geometryAreaError && !nameError
+    canAdd = hasValidGeometry && !validationAreaError && !nameError
   } else {
     // Polygon mode: allow with 3+ real points (5+ coords) OR complete geometry
     const hasEnoughPolygonPoints =
@@ -98,7 +129,7 @@ const DrawingModeCard = ({
       drawingFeature.geometry.coordinates[0]?.length >= 5
     canAdd =
       (hasValidGeometry || hasEnoughPolygonPoints) &&
-      (hasValidGeometry ? !geometryAreaError : true) &&
+      !validationAreaError &&
       !nameError
   }
 
