@@ -120,19 +120,26 @@ function VerifyEmailSent() {
           Didn't receive the email? Check your spam folder or request a new one
           below.
         </Text>
-        <Field invalid={!!errors.email} errorText={errors.email?.message}>
-          <InputGroup w="100%" startElement={<FiMail />}>
-            <Input
-              id="email"
-              {...register("email", {
-                required: "Email is required",
-                pattern: emailPattern,
-              })}
-              placeholder="Email"
-              type="email"
-            />
-          </InputGroup>
-        </Field>
+        {initialEmail ? (
+          <Flex align="center" gap={2} py={2}>
+            <FiMail />
+            <Text fontWeight="medium">{initialEmail}</Text>
+          </Flex>
+        ) : (
+          <Field invalid={!!errors.email} errorText={errors.email?.message}>
+            <InputGroup w="100%" startElement={<FiMail />}>
+              <Input
+                id="email"
+                {...register("email", {
+                  required: "Email is required",
+                  pattern: emailPattern,
+                })}
+                placeholder="Email"
+                type="email"
+              />
+            </InputGroup>
+          </Field>
+        )}
         <Button
           variant={"accent" as any}
           type="submit"
