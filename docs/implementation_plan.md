@@ -432,6 +432,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Check tests in test_tiles.py
 - [ ] Add CAPTCHA for registration/login
 - [ ] Add legal subpages (privacy policy, terms of service, etc.)
+- [ ] Reduce duplication of geometry validation and other code between CreateMonitoringWizard and MonitoringAOIs and DrawingModeCard
 
 ### Load Testing
 - [ ] Create load test scenarios

@@ -110,6 +110,9 @@ const CreateMonitoringWizard = ({
   onFinalizeDrawing,
   drawingToolMode = "rectangle",
 }: CreateMonitoringWizardProps) => {
+  const [tempGeometry, setTempGeometry] = useState<Feature<Polygon> | null>(
+    null
+  )
   const [currentStep, setCurrentStep] = useState(0)
   const [areaError, setAreaError] = useState<string | null>(null)
   const [showAdvanced, setShowAdvanced] = useState(false)
@@ -148,7 +151,9 @@ const CreateMonitoringWizard = ({
       if (!currentUser?.id) {
         throw new Error("User not authenticated. Please log in again.")
       }
-      if (!drawnGeometry) {
+
+      const finalGeometry = drawnGeometry || tempGeometry
+      if (!finalGeometry) {
         throw new Error(
           "No area of interest drawn. Please go back and draw an AOI."
         )
@@ -182,7 +187,7 @@ const CreateMonitoringWizard = ({
       })
 
       const wkt = geojsonToWkt(
-        drawnGeometry.geometry as unknown as GeoJSONPolygon
+        finalGeometry.geometry as unknown as GeoJSONPolygon
       )
       await AoisService.createAoi({
         monitoringId: monitoring.id,
@@ -217,6 +222,7 @@ const CreateMonitoringWizard = ({
     onOpenChange(false)
     setCurrentStep(0)
     setAreaError(null)
+    setTempGeometry(null)
     onClose()
     reset(getInitialValues())
   }
@@ -230,6 +236,7 @@ const CreateMonitoringWizard = ({
   useEffect(() => {
     if (isOpen) {
       reset(getInitialValues())
+      setTempGeometry(null)
     }
   }, [isOpen, reset])
 
@@ -255,24 +262,47 @@ const CreateMonitoringWizard = ({
         }
         return true
       case 2: {
-        // Rectangle mode: Only allow when rectangle is complete (drawnGeometry exists)
-        // Polygon mode: Allow when 3+ real points exist AND area is valid
-        const hasValidGeometry = drawnGeometry !== null
-        const geometryAreaError = validateAOIArea(drawnGeometry)
+        const hasValidGeometry = drawnGeometry !== null || tempGeometry !== null
 
-        if (drawingToolMode === "rectangle") {
-          // Rectangle must be complete to proceed
-          return hasValidGeometry && !geometryAreaError && !errors.aoi_name
+        // Calculate validation feature (excluding cursor for polygons)
+        let validationFeature = drawingFeature || drawnGeometry || tempGeometry
+
+        if (
+          drawingToolMode === "polygon" &&
+          !drawnGeometry &&
+          !tempGeometry &&
+          drawingFeature &&
+          drawingFeature.geometry.type === "Polygon" &&
+          drawingFeature.geometry.coordinates[0]?.length >= 4
+        ) {
+          const coords = drawingFeature.geometry.coordinates[0]
+          const newCoords = [...coords]
+          newCoords.splice(newCoords.length - 2, 1) // Remove cursor point
+
+          validationFeature = {
+            ...drawingFeature,
+            geometry: {
+              ...drawingFeature.geometry,
+              coordinates: [newCoords],
+            },
+          }
         }
 
-        // Polygon mode: can proceed with 3+ real points (4+ coords including cursor)
-        // and valid area on the real geometry (not preview)
+        const validationAreaError = validateAOIArea(validationFeature)
+
+        if (drawingToolMode === "rectangle") {
+          // For rectangle, we need a complete geometry
+          return hasValidGeometry && !validationAreaError && !errors.aoi_name
+        }
+
+        // Polygon mode
         const hasEnoughPolygonPoints =
-          drawingFeature !== null &&
-          drawingFeature.geometry.coordinates[0]?.length >= 5
+          validationFeature !== null &&
+          validationFeature.geometry.coordinates[0]?.length >= 4 // 3 unique points + closing point
+
         return (
           (hasValidGeometry || hasEnoughPolygonPoints) &&
-          (hasValidGeometry ? !geometryAreaError : true) &&
+          !validationAreaError &&
           !errors.aoi_name
         )
       }
@@ -284,6 +314,39 @@ const CreateMonitoringWizard = ({
   }
 
   const handleNext = () => {
+    if (currentStep === 2) {
+      // Capture active drawing before it's cleared if we don't have a finalized one yet
+      if (
+        !drawnGeometry &&
+        drawingFeature &&
+        drawingFeature.geometry.type === "Polygon" &&
+        drawingFeature.geometry.coordinates[0]?.length >= 4
+      ) {
+        const coords = drawingFeature.geometry.coordinates[0]
+        // If actively drawing, the last point might be the cursor, need to check if we need to clean it up
+        // However, onFinalizeDrawing usually handles cleanup.
+        // We'll trust the validation logic that constructed 'validationFeature' conceptually,
+        // but here we simply clone the feature. Ideally we'd strip the cursor point if it's still 'active'.
+
+        // Let's replicate the strip logic to be safe for the tempGeometry
+        const newCoords = [...coords]
+        // Only strip if it looks like an active drawing with cursor (length > 4 means 3 points + cursor + closing)
+        // Actually, mapbox-gl-draw usually has [p1, ..., pn, cursor, p1].
+        // To be safe, we can use the same logic as validation:
+        newCoords.splice(newCoords.length - 2, 1)
+
+        const safeFeature = {
+          ...drawingFeature,
+          geometry: {
+            ...drawingFeature.geometry,
+            coordinates: [newCoords],
+          },
+        }
+        setTempGeometry(safeFeature as Feature<Polygon>)
+      }
+      onFinalizeDrawing?.()
+    }
+
     if (currentStep < STEPS.length - 1) {
       setCurrentStep(currentStep + 1)
     }
