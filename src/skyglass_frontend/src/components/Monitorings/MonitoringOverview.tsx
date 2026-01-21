@@ -60,6 +60,9 @@ const MonitoringOverview = ({
   const [drawingFeature, setDrawingFeature] = useState<Feature<Polygon> | null>(
     null
   )
+  const [drawingToolMode, setDrawingToolMode] = useState<
+    "polygon" | "rectangle"
+  >("rectangle")
   const mapViewRef = useRef<MapViewRef>(null)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -86,6 +89,13 @@ const MonitoringOverview = ({
   const handleGeometryChange = useCallback(
     (geometry: Feature<Polygon> | null) => {
       setDrawnGeometry(geometry)
+    },
+    []
+  )
+
+  const handleDrawingToolModeChange = useCallback(
+    (mode: "polygon" | "rectangle") => {
+      setDrawingToolMode(mode)
     },
     []
   )
@@ -368,6 +378,7 @@ const MonitoringOverview = ({
                   onGeometryChange={handleGeometryChange}
                   onDrawingFeatureChange={handleDrawingFeatureChange}
                   onFeaturesSelected={handleFeaturesSelected}
+                  onDrawingToolModeChange={handleDrawingToolModeChange}
                 />
                 <InfoPanel
                   aois={selectedFeatures.aois}
@@ -509,6 +520,7 @@ const MonitoringOverview = ({
           drawingFeature={drawingFeature}
           onClose={handleCloseDrawing}
           onFinalizeDrawing={() => mapViewRef.current?.finalizeDrawing()}
+          drawingToolMode={drawingToolMode}
         />
       )}
     </VStack>

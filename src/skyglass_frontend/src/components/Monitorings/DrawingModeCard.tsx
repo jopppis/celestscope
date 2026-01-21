@@ -11,7 +11,9 @@ import { handleError } from "@/utils"
 import { calculateFormattedArea, validateAOIArea } from "@/utils/monitoringArea"
 import { Field } from "../ui/field"
 import AOIAreaDisplay from "./AOIAreaDisplay"
-import DrawingInstructions from "./DrawingInstructions"
+import DrawingInstructions, {
+  type DrawingToolMode,
+} from "./DrawingInstructions"
 
 interface DrawingModeCardProps {
   monitoringId: string
@@ -20,6 +22,7 @@ interface DrawingModeCardProps {
   drawingFeature: Feature<Polygon> | null
   onClose: () => void
   onFinalizeDrawing?: () => void
+  drawingToolMode?: DrawingToolMode
 }
 
 const DrawingModeCard = ({
@@ -29,6 +32,7 @@ const DrawingModeCard = ({
   drawingFeature,
   onClose,
   onFinalizeDrawing,
+  drawingToolMode = "rectangle",
 }: DrawingModeCardProps) => {
   const [isExpanded, setIsExpanded] = useState(true)
   const [aoiName, setAoiName] = useState("")
@@ -79,16 +83,28 @@ const DrawingModeCard = ({
     },
   })
 
+  // Button enable logic based on drawing mode
   const hasValidGeometry = drawnGeometry !== null
-  const hasValidDrawing =
-    drawingFeature !== null &&
-    drawingFeature.geometry.coordinates[0]?.length >= 5
-  const canAdd =
-    (hasValidGeometry || hasValidDrawing) && !areaError && !nameError
+  const geometryAreaError = validateAOIArea(drawnGeometry)
+
+  let canAdd: boolean
+  if (drawingToolMode === "rectangle") {
+    // Rectangle mode: only allow when complete
+    canAdd = hasValidGeometry && !geometryAreaError && !nameError
+  } else {
+    // Polygon mode: allow with 3+ real points (5+ coords) OR complete geometry
+    const hasEnoughPolygonPoints =
+      drawingFeature !== null &&
+      drawingFeature.geometry.coordinates[0]?.length >= 5
+    canAdd =
+      (hasValidGeometry || hasEnoughPolygonPoints) &&
+      (hasValidGeometry ? !geometryAreaError : true) &&
+      !nameError
+  }
 
   const handleAdd = () => {
     onFinalizeDrawing?.()
-    setTimeout(() => createAOIMutation.mutate(), 50)
+    setTimeout(() => createAOIMutation.mutate(), 150)
   }
 
   if (!isExpanded) {
@@ -173,7 +189,10 @@ const DrawingModeCard = ({
           </HStack>
         </HStack>
 
-        <DrawingInstructions buttonLabel="Add AOI button" />
+        <DrawingInstructions
+          buttonLabel="Add AOI button"
+          drawingToolMode={drawingToolMode}
+        />
 
         <Field
           invalid={!!nameError}

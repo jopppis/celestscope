@@ -255,13 +255,24 @@ const CreateMonitoringWizard = ({
         }
         return true
       case 2: {
+        // Rectangle mode: Only allow when rectangle is complete (drawnGeometry exists)
+        // Polygon mode: Allow when 3+ real points exist AND area is valid
         const hasValidGeometry = drawnGeometry !== null
-        const hasValidDrawing =
+        const geometryAreaError = validateAOIArea(drawnGeometry)
+
+        if (drawingToolMode === "rectangle") {
+          // Rectangle must be complete to proceed
+          return hasValidGeometry && !geometryAreaError && !errors.aoi_name
+        }
+
+        // Polygon mode: can proceed with 3+ real points (4+ coords including cursor)
+        // and valid area on the real geometry (not preview)
+        const hasEnoughPolygonPoints =
           drawingFeature !== null &&
           drawingFeature.geometry.coordinates[0]?.length >= 5
         return (
-          (hasValidGeometry || hasValidDrawing) &&
-          !areaError &&
+          (hasValidGeometry || hasEnoughPolygonPoints) &&
+          (hasValidGeometry ? !geometryAreaError : true) &&
           !errors.aoi_name
         )
       }

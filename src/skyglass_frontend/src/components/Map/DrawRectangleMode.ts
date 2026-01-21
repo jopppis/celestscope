@@ -1,6 +1,69 @@
+/**
+ * Custom Rectangle Drawing Mode
+ *
+ * REQUIREMENTS:
+ * - Touch events (onTap): Set starting point OR finish rectangle. Panning should
+ *   NOT update or draw anything. Area should always be visible, starting at 0
+ *   until rectangle is complete.
+ * - Mouse click events (onClick): Add starting point OR finish the rectangle.
+ *   On finish, update area calculation.
+ * - Mouse move events (onMouseMove): Show preview of rectangle area and update
+ *   area calculation at most every 150ms (throttled to avoid overwhelming UI).
+ *
+ * The "draw.render" event is listened to by MapView.tsx which updates the
+ * drawingFeature state for area calculation display.
+ */
+
 import MapboxDraw from "@mapbox/mapbox-gl-draw"
 
 const DrawRectangle = { ...MapboxDraw.modes.draw_polygon }
+
+// Throttle interval for mouse move render events (ms)
+const RENDER_THROTTLE_MS = 150
+
+// Track last render time for throttling mouse moves
+let lastRenderTime = 0
+
+/**
+ * Fire a render event to update the area display.
+ * @param immediate - If true, fires immediately (for clicks/taps). If false, throttles.
+ */
+function fireRenderEvent(
+  ctx: any,
+  polygon: any,
+  immediate: boolean = false
+): void {
+  const feature = polygon.toGeoJSON()
+  if (
+    !feature.geometry.coordinates ||
+    !feature.geometry.coordinates[0] ||
+    feature.geometry.coordinates[0].length < 3
+  ) {
+    return
+  }
+
+  const now = Date.now()
+
+  // For immediate events (clicks/finishing), always fire
+  // For throttled events (mouse moves), only fire if enough time has passed
+  if (immediate || now - lastRenderTime >= RENDER_THROTTLE_MS) {
+    lastRenderTime = now
+    ctx.map.fire("draw.render", { features: [feature] })
+  }
+}
+
+function getRectangleCoords(
+  start: [number, number],
+  end: [number, number]
+): [number, number][] {
+  return [
+    [start[0], start[1]],
+    [end[0], start[1]],
+    [end[0], end[1]],
+    [start[0], end[1]],
+    [start[0], start[1]],
+  ]
+}
 
 DrawRectangle.onSetup = function () {
   const polygon = this.newFeature({
@@ -41,6 +104,7 @@ DrawRectangle.onSetup = function () {
 
 function handleClick(ctx: any, state: any, e: any) {
   if (!state.startPoint) {
+    // First click: set starting point
     state.startPoint = [e.lngLat.lng, e.lngLat.lat]
     state.startMarker.updateCoordinate(
       "0",
@@ -48,6 +112,7 @@ function handleClick(ctx: any, state: any, e: any) {
       state.startPoint[1]
     )
   } else {
+    // Second click: complete rectangle
     const endPoint: [number, number] = [e.lngLat.lng, e.lngLat.lat]
     const coords = getRectangleCoords(state.startPoint, endPoint)
     state.polygon.updateCoordinate("0.0", coords[0][0], coords[0][1])
@@ -69,10 +134,11 @@ DrawRectangle.onTap = function (state: any, e: any) {
   handleClick(this, state, e)
 }
 
-function handleMove(ctx: any, state: any, e: any) {
+DrawRectangle.onMouseMove = function (state: any, e: any) {
   state.currentPosition = [e.lngLat.lng, e.lngLat.lat]
 
   if (state.startPoint) {
+    // Update rectangle preview
     const endPoint: [number, number] = [e.lngLat.lng, e.lngLat.lat]
     const coords = getRectangleCoords(state.startPoint, endPoint)
     state.polygon.updateCoordinate("0.0", coords[0][0], coords[0][1])
@@ -80,14 +146,12 @@ function handleMove(ctx: any, state: any, e: any) {
     state.polygon.updateCoordinate("0.2", coords[2][0], coords[2][1])
     state.polygon.updateCoordinate("0.3", coords[3][0], coords[3][1])
     state.polygon.updateCoordinate("0.4", coords[4][0], coords[4][1])
-    ctx.map.fire("draw.render", { features: [state.polygon.toGeoJSON()] })
+    // Fire throttled render event to update area calculation
+    fireRenderEvent(this, state.polygon, false)
   } else {
+    // Move start marker to follow cursor before first click
     state.startMarker.updateCoordinate("0", e.lngLat.lng, e.lngLat.lat)
   }
-}
-
-DrawRectangle.onMouseMove = function (state: any, e: any) {
-  handleMove(this, state, e)
 }
 
 DrawRectangle.onKeyUp = function (state: any, e: any) {
@@ -124,19 +188,6 @@ DrawRectangle.toDisplayFeatures = (state: any, geojson: any, display: any) => {
     return null
   }
   return display(geojson)
-}
-
-function getRectangleCoords(
-  start: [number, number],
-  end: [number, number]
-): [number, number][] {
-  return [
-    [start[0], start[1]],
-    [end[0], start[1]],
-    [end[0], end[1]],
-    [start[0], end[1]],
-    [start[0], start[1]],
-  ]
 }
 
 export default DrawRectangle

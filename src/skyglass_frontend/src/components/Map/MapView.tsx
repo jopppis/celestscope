@@ -545,19 +545,13 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       }
       drawEventHandlerRef.current = handleDrawEvent
 
-      let debounceTimer: ReturnType<typeof setTimeout> | null = null
-      const FEATURE_DEBOUNCE_MS = 150
-
+      // No debounce needed here - draw modes (DrawPolygonMode, DrawRectangleMode)
+      // now throttle render events at the source (every 150ms for mouse moves,
+      // immediate for clicks/taps)
       const handleDrawRender = (e: { features: Feature<Polygon>[] }) => {
-        // Debounce
-        if (debounceTimer) {
-          clearTimeout(debounceTimer)
+        if (e.features && e.features.length > 0) {
+          onDrawingFeatureChangeRef.current?.(e.features[0])
         }
-        debounceTimer = setTimeout(() => {
-          if (e.features && e.features.length > 0) {
-            onDrawingFeatureChangeRef.current?.(e.features[0])
-          }
-        }, FEATURE_DEBOUNCE_MS)
       }
 
       map.current.on("draw.create", handleDrawEvent)
@@ -565,9 +559,50 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       map.current.on("draw.delete", handleDrawEvent)
       map.current.on("draw.render", handleDrawRender as any)
 
+      let previousDrawingMode: string | null = "draw_line_string" // default mode
+
       const handleModeChange = (e: { mode: string }) => {
-        const mode = e.mode === "draw_polygon" ? "polygon" : "rectangle"
-        onDrawingToolModeChangeRef.current?.(mode)
+        const isEnteringDrawingMode =
+          e.mode === "draw_polygon" || e.mode === "draw_line_string"
+        const wasInDrawingMode =
+          previousDrawingMode === "draw_polygon" ||
+          previousDrawingMode === "draw_line_string"
+
+        // Clear shapes when switching between drawing modes (not when entering simple_select)
+        if (
+          isEnteringDrawingMode &&
+          wasInDrawingMode &&
+          previousDrawingMode !== e.mode
+        ) {
+          // Clear after a brief delay to not interfere with mode initialization
+          setTimeout(() => {
+            if (drawControl.current) {
+              const data = drawControl.current.getAll()
+              // Only delete features that aren't from the current drawing
+              const oldFeatures = data.features.filter(
+                (f) => f.geometry.type === "Polygon"
+              )
+              if (oldFeatures.length > 1) {
+                // Keep only the newest feature (the one being drawn)
+                const idsToRemove = oldFeatures
+                  .slice(0, -1)
+                  .map((f) => f.id as string)
+                drawControl.current.delete(idsToRemove)
+              }
+            }
+            checkForFeatures()
+            onDrawingFeatureChangeRef.current?.(null)
+          }, 50)
+        }
+
+        // Update mode tracking
+        if (isEnteringDrawingMode) {
+          previousDrawingMode = e.mode
+          onDrawingToolModeChangeRef.current?.(
+            e.mode === "draw_polygon" ? "polygon" : "rectangle"
+          )
+        }
+        // For simple_select, direct_select, etc., keep the current mode
       }
       map.current.on("draw.modechange", handleModeChange)
 

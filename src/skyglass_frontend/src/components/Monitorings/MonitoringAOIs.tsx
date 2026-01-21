@@ -16,7 +16,7 @@ import { FiMapPin } from "react-icons/fi"
 import type { MonitoringAOIPublic, MonitoringPublic } from "@/client"
 import InfoPanel from "@/components/Map/InfoPanel"
 import type { SelectedFeatures } from "@/components/Map/MapLayers"
-import MapView from "@/components/Map/MapView"
+import MapView, { type MapViewRef } from "@/components/Map/MapView"
 import { ErrorBoundary } from "@/components/ui/error-boundary"
 import { useMap } from "@/hooks/useMap"
 import {
@@ -47,7 +47,11 @@ const MonitoringAOIs = ({
   const [drawingFeature, setDrawingFeature] = useState<Feature<Polygon> | null>(
     null
   )
+  const [drawingToolMode, setDrawingToolMode] = useState<
+    "polygon" | "rectangle"
+  >("rectangle")
   const aoiMapsRef = useRef<Map<string, maplibregl.Map>>(new Map())
+  const mapViewRef = useRef<MapViewRef>(null)
   const [selectedFeatures, setSelectedFeatures] = useState<SelectedFeatures>({
     aois: [],
     scenes: [],
@@ -85,6 +89,13 @@ const MonitoringAOIs = ({
   const handleGeometryChange = useCallback(
     (geometry: Feature<Polygon> | null) => {
       setDrawnGeometry(geometry)
+    },
+    []
+  )
+
+  const handleDrawingToolModeChange = useCallback(
+    (mode: "polygon" | "rectangle") => {
+      setDrawingToolMode(mode)
     },
     []
   )
@@ -176,6 +187,7 @@ const MonitoringAOIs = ({
         <Box position="relative">
           <ErrorBoundary>
             <MapView
+              ref={mapViewRef}
               height="500px"
               aois={mapAOIs}
               initialBounds={initialBounds}
@@ -185,6 +197,7 @@ const MonitoringAOIs = ({
               onGeometryChange={handleGeometryChange}
               onDrawingFeatureChange={handleDrawingFeatureChange}
               onFeaturesSelected={handleFeaturesSelected}
+              onDrawingToolModeChange={handleDrawingToolModeChange}
             />
           </ErrorBoundary>
           <InfoPanel
@@ -291,6 +304,8 @@ const MonitoringAOIs = ({
           drawnGeometry={drawnGeometry}
           drawingFeature={drawingFeature}
           onClose={handleCloseDrawing}
+          onFinalizeDrawing={() => mapViewRef.current?.finalizeDrawing()}
+          drawingToolMode={drawingToolMode}
         />
       )}
     </>
