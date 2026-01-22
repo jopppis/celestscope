@@ -26,6 +26,8 @@ def monitoring_job_service() -> MonitoringJobService:
     """Create a monitoring job service with mocked dependencies."""
     notification_service = NotificationService(s3_client=Mock())
     notification_service.generate_signed_scene_url = Mock()
+    notification_service.schedule_ai_alert_notification = Mock()
+    notification_service.schedule_image_notification = Mock()
 
     return MonitoringJobService(
         stac_client=Mock(),
@@ -337,3 +339,42 @@ def test_get_search_start_datetime_with_start_time_no_scenes(
         monitoring, aoi, end_datetime
     )
     assert result == monitoring_start_time
+
+
+def test_reprocess_scene_ai_monitoring(
+    monitoring_job_service: MonitoringJobService,
+    db_session: Session,
+    test_scene: Scene,
+):
+    """Test reprocessing a scene for an AI monitoring."""
+    mock_interpretation = Mock(alert_triggered=True)
+    monitoring_job_service.interpretation_service.interpret_scene.return_value = (
+        mock_interpretation
+    )
+
+    monitoring_job_service.reprocess_scene(db_session, test_scene)
+
+    monitoring_job_service.scene_processing_service.process_scene.assert_called_once()
+    monitoring_job_service.interpretation_service.interpret_scene.assert_called_once()
+    monitoring_job_service.notification_service.schedule_ai_alert_notification.assert_called_once_with(
+        db_session, mock_interpretation
+    )
+
+
+def test_reprocess_scene_image_only_monitoring(
+    monitoring_job_service: MonitoringJobService,
+    db_session: Session,
+):
+    """Test reprocessing a scene for an image-only monitoring."""
+    mock_monitoring = Mock(monitoring_type=MonitoringType.IMAGE_ONLY)
+    mock_aoi = Mock(monitoring=mock_monitoring)
+    mock_scene = Mock(
+        monitoring_aoi=mock_aoi,
+        interpretation=None,
+    )
+
+    monitoring_job_service.reprocess_scene(db_session, mock_scene)
+
+    monitoring_job_service.scene_processing_service.process_scene.assert_called_once()
+    monitoring_job_service.interpretation_service.interpret_scene.assert_not_called()
+    monitoring_job_service.notification_service.schedule_ai_alert_notification.assert_not_called()

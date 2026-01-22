@@ -40,6 +40,9 @@ const AdminScenes = () => {
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [sortBy, setSortBy] = useState<"created">("created")
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc")
+  const [reprocessingSceneId, setReprocessingSceneId] = useState<string | null>(
+    null
+  )
 
   const {
     data: scenes,
@@ -125,6 +128,9 @@ const AdminScenes = () => {
         type: "error",
       })
     },
+    onSettled: () => {
+      setReprocessingSceneId(null)
+    },
   })
 
   const batchReprocessMutation = useMutation({
@@ -153,6 +159,7 @@ const AdminScenes = () => {
 
   const handleReprocess = (sceneId: string, e: React.MouseEvent) => {
     e.stopPropagation()
+    setReprocessingSceneId(sceneId)
     reprocessSceneMutation.mutate(sceneId)
   }
 
@@ -337,8 +344,8 @@ const AdminScenes = () => {
                       variant="outline"
                       colorPalette="orange"
                       onClick={(e) => handleReprocess(scene.id, e)}
-                      loading={reprocessSceneMutation.isPending}
-                      disabled={reprocessSceneMutation.isPending}
+                      loading={reprocessingSceneId === scene.id}
+                      disabled={reprocessingSceneId === scene.id}
                     >
                       <FiRotateCw />
                       Reprocess

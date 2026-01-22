@@ -24,6 +24,7 @@ from skyglass_backend.models import (
     Image,
     Monitoring,
     MonitoringAOI,
+    Scene,
 )
 from skyglass_backend.models.image import ImageCreate
 from skyglass_backend.models.monitoring_type import is_ai_monitoring_type
@@ -318,4 +319,35 @@ class MonitoringJobService:
             interpreted=is_ai_monitoring_type(monitoring.monitoring_type),
             alert_triggered=alert_triggered,
             notification_type=notification_type,
+        )
+
+    def reprocess_scene(self, session: Session, scene: Scene) -> None:
+        """Reprocess a scene by re-running scene processing, interpretation, and notifications.
+
+        This is used for admin reprocessing of scenes that need to be re-evaluated.
+
+        Args:
+            session: Database session.
+            scene: Scene to reprocess.
+        """
+        monitoring = scene.monitoring_aoi.monitoring
+
+        self.scene_processing_service.process_scene(session, monitoring, scene)
+
+        if scene.interpretation:
+            session.delete(scene.interpretation)
+            session.flush()
+
+        if is_ai_monitoring_type(monitoring.monitoring_type):
+            interpretation = self.interpretation_service.interpret_scene(session, scene)
+
+            if interpretation.alert_triggered:
+                self.notification_service.schedule_ai_alert_notification(
+                    session, interpretation
+                )
+
+        logger.info(
+            "scene reprocessed",
+            scene_id=str(scene.id),
+            monitoring_id=str(monitoring.id),
         )

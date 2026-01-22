@@ -74,7 +74,6 @@ def create_monitoring(
         session: Database session dependency.
         monitoring_in: Monitoring configuration including name, description, type, and definition.
         current_user: Authenticated user creating the monitoring.
-        background_tasks: FastAPI background tasks for async processing.
 
     Returns:
         MonitoringPublic: Created monitoring with generated ID and timestamps.

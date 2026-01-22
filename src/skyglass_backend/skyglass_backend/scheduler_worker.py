@@ -21,7 +21,7 @@ from skyglass_backend.core.logging import (
     get_logger,
 )
 from skyglass_backend.db.engine import get_engine
-from skyglass_backend.models import Monitoring
+from skyglass_backend.models import Monitoring, Scene
 from skyglass_backend.models.admin import SchedulerJob, SchedulerJobsPublic
 from skyglass_backend.models.base import Message
 from skyglass_backend.models.health import SchedulerHealthResponse
@@ -186,5 +186,45 @@ def _run_single_monitoring(
         logger.exception(
             "error processing monitoring", monitoring_id=str(monitoring_id)
         )
+    finally:
+        clear_context()
+
+
+@app.post("/trigger/scene/{scene_id}/reprocess")
+def trigger_scene_reprocess(
+    scene_id: uuid.UUID, request: Request, background_tasks: BackgroundTasks
+) -> Message:
+    """Trigger reprocessing of a single scene."""
+    scheduler = getattr(request.app.state, "scheduler", None)
+    if scheduler is None:
+        raise HTTPException(status_code=503, detail="Scheduler not initialized")
+
+    background_tasks.add_task(
+        _reprocess_scene,
+        scheduler_service=scheduler,
+        scene_id=scene_id,
+    )
+
+    return Message(message=f"Reprocessing scene '{scene_id}' triggered")
+
+
+def _reprocess_scene(scheduler_service: SchedulerService, scene_id: uuid.UUID) -> None:
+    """Reprocess a single scene in the background."""
+    try:
+        with Session(get_engine()) as session:
+            scene = session.get(Scene, scene_id)
+            if not scene:
+                logger.error("scene not found", scene_id=str(scene_id))
+                return
+
+            bind_context(user_id=str(scene.monitoring_aoi.monitoring.user_id))
+            logger.info(
+                "triggering reprocess for scene",
+                scene_id=str(scene_id),
+            )
+            scheduler_service.monitoring_job_service.reprocess_scene(session, scene)
+            session.commit()
+    except Exception:
+        logger.exception("error reprocessing scene", scene_id=str(scene_id))
     finally:
         clear_context()

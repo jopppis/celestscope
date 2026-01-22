@@ -33,10 +33,6 @@ from skyglass_backend.models.interpretation import InterpretationsPublic
 from skyglass_backend.models.monitoring import MonitoringsPublic
 from skyglass_backend.models.notification import NotificationsPublic
 from skyglass_backend.models.scene import ScenesPublic
-from skyglass_backend.services.interpretation_service import InterpretationService
-from skyglass_backend.services.llm.anthropic_provider import AnthropicLLMProvider
-from skyglass_backend.services.notification_service import NotificationService
-from skyglass_backend.services.scene_processing import SceneProcessingService
 
 router = APIRouter(
     prefix="/admin",
@@ -320,7 +316,7 @@ async def resume_scheduler_job(
 
 
 @router.post("/scenes/{scene_id}/reprocess")
-def reprocess_scene(
+async def reprocess_scene(
     scene_id: uuid.UUID,
     session: SessionDep,
 ) -> Message:
@@ -331,33 +327,28 @@ def reprocess_scene(
     Creates new interpretation and may trigger new notifications.
 
     Returns:
-        Message: Confirmation of successful reprocessing.
+        Message: Confirmation that reprocessing was triggered.
 
     Raises:
         HTTPException: 404 if scene not found.
+        HTTPException: 503 if scheduler service is unavailable.
     """
     scene = session.get(Scene, scene_id)
     if not scene:
         raise HTTPException(status_code=404, detail="Scene not found")
 
-    scene_processing = SceneProcessingService()
-    scene_processing.process_scene(session, scene.monitoring_aoi.monitoring, scene)
-
-    interpretation_service = InterpretationService(llm_provider=AnthropicLLMProvider())
-
-    if scene.interpretation:
-        session.delete(scene.interpretation)
-        session.flush()
-
-    interpretation = interpretation_service.interpret_scene(session, scene)
-
-    if interpretation.alert_triggered:
-        notification_svc = NotificationService()
-        notification_svc.schedule_ai_alert_notification(session, interpretation)
-
-    session.commit()
-
-    return Message(message=f"Scene '{scene_id}' reprocessed successfully")
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{settings.SCHEDULER_URL}/trigger/scene/{scene_id}/reprocess",
+                timeout=10.0,
+            )
+            response.raise_for_status()
+            return Message(**response.json())
+    except httpx.RequestError as e:
+        raise HTTPException(
+            status_code=503, detail=f"Scheduler service not available: {e}"
+        ) from e
 
 
 @router.post("/monitorings/{monitoring_id}/trigger")

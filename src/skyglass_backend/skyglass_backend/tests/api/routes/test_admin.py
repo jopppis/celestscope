@@ -468,15 +468,15 @@ def test_reprocess_scene_success(
     test_interpretation_alt: Interpretation,
 ) -> None:
     """Test reprocessing a scene."""
-    with (
-        patch(
-            "skyglass_backend.services.scene_processing.SceneProcessingService.process_scene"
-        ) as mock_process,
-        patch(
-            "skyglass_backend.services.interpretation_service.InterpretationService.interpret_scene"
-        ) as mock_interpret,
-    ):
-        mock_interpret.return_value = Mock(alert_triggered=False)
+    with patch("skyglass_backend.api.routes.admin.httpx.AsyncClient") as mock_client:
+        mock_instance = mock_client.return_value.__aenter__.return_value
+        mock_instance.post.return_value = Mock(
+            status_code=200,
+            json=lambda: {
+                "message": f"Reprocessing scene '{test_scene_alt.id}' triggered"
+            },
+        )
+        mock_instance.post.return_value.raise_for_status = Mock()
 
         response = client.post(
             f"{settings.API_V1_STR}/admin/scenes/{test_scene_alt.id}/reprocess",
@@ -485,9 +485,8 @@ def test_reprocess_scene_success(
         assert response.status_code == 200
         data = response.json()
         assert "message" in data
-        assert "reprocessed successfully" in data["message"]
-        mock_process.assert_called_once()
-        mock_interpret.assert_called_once()
+        assert "triggered" in data["message"].lower()
+        mock_instance.post.assert_called_once()
 
 
 def test_reprocess_scene_not_found(
