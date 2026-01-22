@@ -1,6 +1,6 @@
 [project]
 name = "skyglass_backend"
-version = "0.1.12"
+version = "0.1.13"
 description = "Backend for Skyglass - satellite-imagery powered monitoring platform"
 readme = "README.md"
 requires-python = ">=3.13"
