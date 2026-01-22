@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fix issues in drawing mode
+
 ## [0.1.10] - 2026-01-21
 ### Changed
 
@@ -36,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Handle deployment chunk changes
+
 ## [0.1.9] - 2026-01-20
 ### Added
 
@@ -46,20 +48,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improve drawing mode
 - Reduce top margin on small devices.
 - Emit json logs
+
 ## [0.1.8] - 2026-01-20
 ### Changed
 
 - Reduce technical jargon
 - Include map tools in full screen
 - Show polygon related map hints only on polygon mode
+
 ## [0.1.7] - 2026-01-19
 ### Changed
 
 - Improved visuals of push notification subscription
+
 ## [0.1.6] - 2026-01-19
 ### Fixed
 
 - Avoid mixing staging and production images
+
 ## [0.1.5] - 2026-01-19
 ### Added
 
@@ -68,10 +74,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fix verification email page immidiate redirect
+
 ## [0.1.4] - 2026-01-19
 ### Fixed
 
 - Routing with multiple envs
+
 ## [0.1.3] - 2026-01-19
 
 ### Fixed

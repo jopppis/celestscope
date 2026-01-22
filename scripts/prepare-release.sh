@@ -246,6 +246,7 @@ awk -v empty="$EMPTY_UNRELEASED" -v new_ver="$NEW_VERSION_SECTION" '
     # Skip until next version section
     while ((getline line) > 0) {
         if (line ~ /^## \[[0-9]/) {
+            print ""
             print line
             break
         }
