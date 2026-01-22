@@ -12,7 +12,7 @@ const MapFAB = ({ onClick, ariaLabel }: MapFABProps) => {
       variant={"accent" as any}
       position="absolute"
       bottom={{ base: "48px", md: "48px" }}
-      right="4"
+      right="2"
       size="lg"
       borderRadius="full"
       width="56px"

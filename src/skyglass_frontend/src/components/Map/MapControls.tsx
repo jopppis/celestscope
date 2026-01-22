@@ -74,10 +74,10 @@ const MapControls = ({
   return (
     <Box
       position="absolute"
-      bottom={{ base: "50px", md: "4" }}
-      left="4"
-      bg="white"
-      _dark={{ bg: "gray.800" }}
+      bottom={{ base: "8px", md: "3" }} // Closer to bottom on mobile
+      left="3"
+      bg="rgba(255, 255, 255, 0.55)" // Slightly transparent
+      _dark={{ bg: "rgba(26, 32, 44, 0.55)" }} // Dark mode transparency
       p="2"
       borderRadius="md"
       boxShadow="lg"
