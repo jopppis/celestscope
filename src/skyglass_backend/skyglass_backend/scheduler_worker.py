@@ -149,6 +149,7 @@ def trigger_monitoring(
     monitoring_id: uuid.UUID, request: Request, background_tasks: BackgroundTasks
 ) -> Message:
     """Trigger processing of a single monitoring."""
+    logger.info("received monitoring trigger request", monitoring_id=str(monitoring_id))
     scheduler = getattr(request.app.state, "scheduler", None)
     if scheduler is None:
         raise HTTPException(status_code=503, detail="Scheduler not initialized")
@@ -166,6 +167,9 @@ def _run_single_monitoring(
     scheduler_service: SchedulerService, monitoring_id: uuid.UUID
 ) -> None:
     """Run a single monitoring in the background."""
+    logger.info(
+        "starting background task for monitoring", monitoring_id=str(monitoring_id)
+    )
     try:
         with Session(get_engine()) as session:
             monitoring = session.get(Monitoring, monitoring_id)
