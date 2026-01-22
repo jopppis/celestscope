@@ -47,10 +47,7 @@ class SystemMetricsJobService:
 
     def _collect_metrics(self, session: Session) -> None:
         """Collect and update metrics."""
-        logger.info("starting collect_system_metrics job")
-
-        # Count total users
         user_count = session.exec(select(func.count(col(User.id)))).one()
         USERS_TOTAL.set(user_count)
 
-        logger.info("collected system metrics", user_count=user_count)
+        logger.info("system metrics collected", user_count=user_count)

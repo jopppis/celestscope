@@ -410,7 +410,6 @@ class NotificationService:
             session: Database session.
             notification: Notification to send.
         """
-        logger.info("sending push notification", notification_id=str(notification.id))
         scene = notification.scene
         if not session.is_modified(notification):
             session.refresh(notification)
@@ -440,8 +439,17 @@ class NotificationService:
             session.flush()
             return
 
-        sent_count = self._send_push_to_subscriptions(
+        sent_count, failed_count, expired_count = self._send_push_to_subscriptions(
             session, user, subscriptions, payload
+        )
+
+        logger.info(
+            "push notification sent",
+            notification_id=str(notification.id),
+            subscription_count=len(subscriptions),
+            sent_count=sent_count,
+            failed_count=failed_count,
+            expired_count=expired_count,
         )
 
         if sent_count > 0:
@@ -510,17 +518,19 @@ class NotificationService:
         user: User,
         subscriptions: list[Any],
         payload: dict[str, Any],
-    ) -> int:
-        """Send push notification to a list of subscriptions."""
+    ) -> tuple[int, int, int]:
+        """Send push notification to a list of subscriptions.
+
+        Returns:
+            Tuple of (sent_count, failed_count, expired_count).
+        """
         sent_count = 0
+        failed_count = 0
+        expired_count = 0
         json_payload = json.dumps(payload)
 
         for sub in subscriptions:
             try:
-                logger.info(
-                    "sending push notification to subscription",
-                    subscription_id=str(sub.id),
-                )
                 webpush(
                     subscription_info={
                         "endpoint": sub.endpoint,
@@ -548,12 +558,15 @@ class NotificationService:
                     )
                     session.delete(sub)
                     PUSH_SUBSCRIPTIONS_EXPIRED_TOTAL.inc()
+                    expired_count += 1
                 else:
                     logger.exception("webpush failed", subscription_id=str(sub.id))
+                    failed_count += 1
             except Exception:
                 logger.exception("webpush failed", subscription_id=str(sub.id))
+                failed_count += 1
 
-        return sent_count
+        return sent_count, failed_count, expired_count
 
     def send_email_notification(
         self, session: Session, notification: Notification

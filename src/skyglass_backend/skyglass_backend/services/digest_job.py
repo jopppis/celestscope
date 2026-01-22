@@ -84,24 +84,29 @@ class DigestJobService:
 
     def _send_pending_email_notification_digests(self, session: Session) -> None:
         """Send pending notification digests for all eligible users."""
-        logger.info("starting send_pending_email_notification_digests job")
-
         users_with_pending = self._get_users_with_pending_email_notifications(session)
-        logger.info(
-            "found users with pending notifications", user_count=len(users_with_pending)
-        )
+
+        users_processed = 0
+        errors = 0
 
         for user in users_with_pending:
             try:
                 self._process_user_pending_email_notifications(session, user)
                 session.commit()
+                users_processed += 1
             except Exception:
                 logger.exception(
                     "error processing pending notifications", user_id=str(user.id)
                 )
                 session.rollback()
+                errors += 1
 
-        logger.info("completed send_pending_email_notification_digests job")
+        logger.info(
+            "digest job completed",
+            user_count=len(users_with_pending),
+            users_processed=users_processed,
+            errors=errors,
+        )
 
     def _get_users_with_pending_email_notifications(
         self, session: Session

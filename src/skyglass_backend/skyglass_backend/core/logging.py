@@ -128,6 +128,10 @@ def configure_logging() -> None:
     uvicorn_access_logger.propagate = False
     uvicorn_access_logger.disabled = True
 
+    # Reduce APScheduler noise - only log warnings and errors
+    # Job execution info is already covered by our job completion logs
+    logging.getLogger("apscheduler").setLevel(logging.WARNING)
+
 
 def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:
     """Get a structlog logger instance."""

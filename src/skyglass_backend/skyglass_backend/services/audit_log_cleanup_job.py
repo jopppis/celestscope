@@ -33,15 +33,11 @@ class AuditLogCleanupJobService:
         status = "success"
 
         try:
-            logger.info("starting audit log cleanup job")
-
             if session is None:
                 with Session(get_engine()) as new_session:
                     self._cleanup_old_logs(new_session)
             else:
                 self._cleanup_old_logs(session)
-
-            logger.info("audit log cleanup job completed")
         except Exception:
             status = "failure"
             raise
@@ -67,11 +63,8 @@ class AuditLogCleanupJobService:
         deleted_count = result.rowcount
         session.commit()
 
-        if deleted_count > 0:
-            logger.info(
-                "deleted old audit logs",
-                deleted_count=deleted_count,
-                cutoff_date=str(cutoff_date.date()),
-            )
-        else:
-            logger.info("no audit logs to delete")
+        logger.info(
+            "audit log cleanup completed",
+            deleted_count=deleted_count,
+            cutoff_date=str(cutoff_date.date()),
+        )

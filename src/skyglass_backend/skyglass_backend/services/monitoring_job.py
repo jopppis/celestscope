@@ -107,7 +107,6 @@ class MonitoringJobService:
 
     def _process_monitorings(self, session: Session) -> None:
         """Process all active monitorings."""
-        logger.info("starting process_active_monitorings job")
         active_monitorings = session.exec(
             select(Monitoring).where(Monitoring.active == True)
         ).all()
@@ -117,26 +116,32 @@ class MonitoringJobService:
         MONITORINGS_ACTIVE.set(len(active_monitorings))
         MONITORING_AOIS_ACTIVE.set(total_aois)
 
-        logger.info(
-            "found active monitorings",
-            count=len(active_monitorings),
-            total_aois=total_aois,
-        )
+        monitorings_processed = 0
+        errors = 0
 
         for monitoring in active_monitorings:
             try:
                 bind_context(user_id=str(monitoring.user_id))
                 self.process_monitoring(session, monitoring)
                 session.commit()
+                monitorings_processed += 1
             except Exception:
                 logger.exception(
                     "error in processing monitoring job",
                     monitoring_id=str(monitoring.id),
                 )
                 session.rollback()
+                errors += 1
             finally:
                 clear_context()
-        logger.info("completed process_active_monitorings job")
+
+        logger.info(
+            "monitoring job completed",
+            monitoring_count=len(active_monitorings),
+            monitorings_processed=monitorings_processed,
+            total_aois=total_aois,
+            errors=errors,
+        )
 
     def process_monitoring(self, session: Session, monitoring: Monitoring) -> None:
         """Process a single monitoring by searching for new images and creating scenes.
@@ -146,18 +151,7 @@ class MonitoringJobService:
             monitoring: Monitoring to process.
         """
         if not monitoring.aois:
-            logger.info(
-                "monitoring has no AOIs, skipping",
-                monitoring_id=str(monitoring.id),
-            )
             return
-
-        logger.info(
-            "processing monitoring",
-            monitoring_id=str(monitoring.id),
-            monitoring_name=monitoring.name,
-            aoi_count=len(monitoring.aois),
-        )
 
         end_datetime = datetime.now(UTC)
 
@@ -210,13 +204,6 @@ class MonitoringJobService:
             start_datetime: Start of time range to search.
             end_datetime: End of time range to search.
         """
-        logger.info(
-            "searching STAC for images",
-            aoi_id=str(aoi.id),
-            start_datetime=start_datetime.isoformat(),
-            end_datetime=end_datetime.isoformat(),
-        )
-
         try:
             images = self.stac_client.search_images(
                 geometry=aoi.geometry_shape,
@@ -224,19 +211,16 @@ class MonitoringJobService:
                 end_datetime=end_datetime,
             )
 
-            logger.info(
-                "found images for AOI",
-                aoi_id=str(aoi.id),
-                image_count=len(images),
-            )
-
             # Group images by datatake to mosaic images from the same satellite pass
             datatake_groups = group_images_by_datatake(images)
 
             logger.info(
-                "grouped images into datatakes",
+                "aoi processed",
                 aoi_id=str(aoi.id),
+                image_count=len(images),
                 datatake_count=len(datatake_groups),
+                start_datetime=start_datetime.isoformat(),
+                end_datetime=end_datetime.isoformat(),
             )
 
             for datatake_id, group_images in datatake_groups.items():
@@ -293,27 +277,26 @@ class MonitoringJobService:
         scene = add_or_get_scene_for_datatake(session, db_images, aoi, datatake_id)
 
         if scene.processed or scene.skipped:
-            logger.debug(
-                "scene already processed/skipped",
-                scene_id=str(scene.id),
-                datatake_id=datatake_id,
-            )
             return
 
         self.scene_processing_service.process_scene(session, monitoring, scene)
-        logger.info("processed scene", scene_id=str(scene.id))
 
         if scene.skipped:
-            logger.info("scene skipped", scene_id=str(scene.id))
             SCENES_PROCESSED_TOTAL.labels(status="skipped").inc()
+            logger.info(
+                "scene processed",
+                scene_id=str(scene.id),
+                status="skipped",
+            )
             return
 
         SCENES_PROCESSED_TOTAL.labels(status="success").inc()
 
+        alert_triggered = False
+        notification_type = None
+
         if is_ai_monitoring_type(monitoring.monitoring_type):
-            # AI monitoring: interpret and notify on alert
             interpretation = self.interpretation_service.interpret_scene(session, scene)
-            logger.info("interpreted scene", scene_id=str(scene.id))
             INTERPRETATIONS_CREATED_TOTAL.labels(
                 alert_triggered=str(interpretation.alert_triggered).lower()
             ).inc()
@@ -322,11 +305,17 @@ class MonitoringJobService:
                 self.notification_service.schedule_ai_alert_notification(
                     session, interpretation
                 )
-                logger.info(
-                    "created alert notification",
-                    interpretation_id=str(interpretation.id),
-                )
+                alert_triggered = True
+                notification_type = "alert"
         else:
-            # Non-AI monitoring: schedule image notification
             self.notification_service.schedule_image_notification(session, scene)
-            logger.info("created image notification", scene_id=str(scene.id))
+            notification_type = "image"
+
+        logger.info(
+            "scene processed",
+            scene_id=str(scene.id),
+            status="success",
+            interpreted=is_ai_monitoring_type(monitoring.monitoring_type),
+            alert_triggered=alert_triggered,
+            notification_type=notification_type,
+        )

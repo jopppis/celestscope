@@ -51,7 +51,7 @@ def add_or_get_image(session: Session, image_create: ImageCreate) -> Image:
     session.add(image)
     session.flush()
     session.refresh(image)
-    logger.info("created new image", product_id=image.product_id)
+    logger.debug("created new image", product_id=image.product_id)
 
     return image
 
@@ -82,12 +82,6 @@ def add_or_get_scene_for_datatake(
     ).first()
 
     if existing_scene:
-        logger.info(
-            "found existing scene",
-            scene_id=str(existing_scene.id),
-            datatake_id=datatake_id,
-            aoi_id=str(aoi.id),
-        )
         return existing_scene
 
     # Create new scene
@@ -109,7 +103,7 @@ def add_or_get_scene_for_datatake(
     session.flush()
     session.refresh(scene)
 
-    logger.info(
+    logger.debug(
         "created new scene",
         scene_id=str(scene.id),
         datatake_id=datatake_id,

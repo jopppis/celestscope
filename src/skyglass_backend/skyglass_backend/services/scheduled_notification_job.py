@@ -79,22 +79,27 @@ class ScheduledNotificationJobService:
         if not users:
             return
 
-        logger.info(
-            "processing scheduled notifications",
-            user_count=len(users),
-        )
+        users_processed = 0
+        errors = 0
 
         for user in users:
             try:
                 self._process_user_email_notifications(session, user)
                 session.commit()
+                users_processed += 1
             except Exception:
                 logger.exception(
                     "error processing scheduled notifications", user_id=str(user.id)
                 )
                 session.rollback()
+                errors += 1
 
-        logger.info("completed scheduled notification processing job")
+        logger.info(
+            "scheduled notification job completed",
+            user_count=len(users),
+            users_processed=users_processed,
+            errors=errors,
+        )
 
     def _get_users_with_ready_email_notifications(self, session: Session) -> list[User]:
         """Get users with notifications ready to be sent.

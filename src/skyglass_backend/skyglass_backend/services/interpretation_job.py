@@ -81,8 +81,6 @@ class InterpretationJobService:
         A scene is considered uninterpreted if it has been processed but has no
         associated Interpretation record. This allows retrying failed interpretations.
         """
-        logger.info("starting process_uninterpreted_scenes job")
-
         # Find all processed scenes from AI monitorings that don't have an interpretation
         uninterpreted_scenes = session.exec(
             select(Scene)
@@ -96,7 +94,9 @@ class InterpretationJobService:
             )
         ).all()
 
-        logger.info("found uninterpreted scenes", scene_count=len(uninterpreted_scenes))
+        scenes_processed = 0
+        alerts_triggered = 0
+        errors = 0
 
         for scene in uninterpreted_scenes:
             user_id = (
@@ -110,24 +110,28 @@ class InterpretationJobService:
                     session, scene
                 )
                 session.commit()
-                logger.info("interpreted scene", scene_id=str(scene.id))
+                scenes_processed += 1
 
                 if interpretation.alert_triggered:
                     self.notification_service.schedule_ai_alert_notification(
                         session, interpretation
                     )
                     session.commit()
-                    logger.info(
-                        "scheduled notification",
-                        interpretation_id=str(interpretation.id),
-                    )
+                    alerts_triggered += 1
 
             except Exception:
                 logger.exception(
                     "error handling uninterpreted scene", scene_id=str(scene.id)
                 )
                 session.rollback()
+                errors += 1
             finally:
                 clear_context()
 
-        logger.info("completed process_uninterpreted_scenes job")
+        logger.info(
+            "interpretation job completed",
+            scene_count=len(uninterpreted_scenes),
+            scenes_processed=scenes_processed,
+            alerts_triggered=alerts_triggered,
+            errors=errors,
+        )
