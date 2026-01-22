@@ -1,18 +1,17 @@
-import { Box, Text, VStack } from "@chakra-ui/react"
+import { Box, Text, useBreakpointValue, VStack } from "@chakra-ui/react"
 import { MAX_AOI_AREA_SQ_KM } from "@/utils/monitoring"
 
 export type DrawingToolMode = "polygon" | "rectangle"
 
 interface DrawingInstructionsProps {
-  buttonLabel?: string
   drawingToolMode?: DrawingToolMode
 }
 
 const DrawingInstructions = ({
-  buttonLabel = "the button",
   drawingToolMode = "rectangle",
 }: DrawingInstructionsProps) => {
   const isPolygonMode = drawingToolMode === "polygon"
+  const isDesktop = useBreakpointValue({ base: false, md: true })
 
   return (
     <VStack align="stretch" gap={3}>
@@ -28,8 +27,8 @@ const DrawingInstructions = ({
           )}
           {isPolygonMode && (
             <Text fontSize="sm" color="blue.700" _dark={{ color: "blue.300" }}>
-              • Finish drawing the polygon by clicking on the first vertex,
-              pressing Enter or clicking {buttonLabel}
+              • Finish drawing the polygon by clicking on the first vertex
+              {isDesktop ? " or pressing Enter" : ""}
             </Text>
           )}
           <Text fontSize="sm" color="blue.700" _dark={{ color: "blue.300" }}>

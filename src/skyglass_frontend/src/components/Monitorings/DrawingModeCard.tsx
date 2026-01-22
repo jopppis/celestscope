@@ -40,41 +40,12 @@ const DrawingModeCard = ({
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
 
+  // Display the current feature being drawn or the finalized geometry
   const activeFeature = drawingFeature || drawnGeometry
 
-  /*
-   * Calculate validation feature:
-   * When drawing a polygon, the active feature includes the cursor position as a vertex.
-   * This can cause the area to be invalid (too large) just by moving the mouse.
-   * We want to validate the "committed" shape (excluding the cursor) for the Add button state.
-   */
-  let validationFeature = activeFeature
-  if (
-    drawingToolMode === "polygon" &&
-    !drawnGeometry && // Still drawing
-    activeFeature &&
-    activeFeature.geometry.type === "Polygon" &&
-    activeFeature.geometry.coordinates[0]?.length >= 4
-  ) {
-    const coords = activeFeature.geometry.coordinates[0]
-    // Mapbox Draw polygon usually has [p1, ..., pn, cursor, p1]
-    // We want to validate [p1, ..., pn, p1]
-    // So we remove the 2nd to last point (cursor)
-    const newCoords = [...coords]
-    newCoords.splice(newCoords.length - 2, 1)
-
-    validationFeature = {
-      ...activeFeature,
-      geometry: {
-        ...activeFeature.geometry,
-        coordinates: [newCoords],
-      },
-    }
-  }
-
   const calculatedArea = calculateFormattedArea(activeFeature)
-  const areaError = validateAOIArea(activeFeature) // For display (includes cursor feedback)
-  const validationAreaError = validateAOIArea(validationFeature) // For button validation
+  // Validate area on active feature so users see errors while drawing
+  const areaError = validateAOIArea(activeFeature)
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
@@ -111,28 +82,14 @@ const DrawingModeCard = ({
     },
   })
 
-  // Button enable logic based on drawing mode
-  const hasValidGeometry = drawnGeometry !== null
-
-  let canAdd: boolean
-  if (drawingToolMode === "rectangle") {
-    // Rectangle mode: only allow when complete
-    canAdd = hasValidGeometry && !validationAreaError && !nameError
-  } else {
-    // Polygon mode: allow with 3+ real points (5+ coords) OR complete geometry
-    const hasEnoughPolygonPoints =
-      validationFeature !== null &&
-      validationFeature.geometry.coordinates[0]?.length >= 4 // 3 unique points + closing point
-    canAdd =
-      (hasValidGeometry || hasEnoughPolygonPoints) &&
-      !validationAreaError &&
-      !nameError
-  }
+  // Button enabled only when geometry is finalized (closed polygon or completed rectangle)
+  // Users must close the polygon by clicking near the first vertex before they can add it
+  const canAdd = drawnGeometry !== null && !areaError && !nameError
 
   const handleAdd = () => {
     onFinalizeDrawing?.()
-    if (validationFeature) {
-      createAOIMutation.mutate(validationFeature)
+    if (drawnGeometry) {
+      createAOIMutation.mutate(drawnGeometry)
     }
   }
 
@@ -218,10 +175,7 @@ const DrawingModeCard = ({
           </HStack>
         </HStack>
 
-        <DrawingInstructions
-          buttonLabel="Add AOI button"
-          drawingToolMode={drawingToolMode}
-        />
+        <DrawingInstructions drawingToolMode={drawingToolMode} />
 
         <Field
           invalid={!!nameError}

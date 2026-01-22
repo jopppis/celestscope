@@ -262,49 +262,11 @@ const CreateMonitoringWizard = ({
         }
         return true
       case 2: {
+        // Require finalized geometry (closed polygon or completed rectangle)
+        // Users must close the polygon by clicking near the first vertex before proceeding
         const hasValidGeometry = drawnGeometry !== null || tempGeometry !== null
-
-        // Calculate validation feature (excluding cursor for polygons)
-        let validationFeature = drawingFeature || drawnGeometry || tempGeometry
-
-        if (
-          drawingToolMode === "polygon" &&
-          !drawnGeometry &&
-          !tempGeometry &&
-          drawingFeature &&
-          drawingFeature.geometry.type === "Polygon" &&
-          drawingFeature.geometry.coordinates[0]?.length >= 4
-        ) {
-          const coords = drawingFeature.geometry.coordinates[0]
-          const newCoords = [...coords]
-          newCoords.splice(newCoords.length - 2, 1) // Remove cursor point
-
-          validationFeature = {
-            ...drawingFeature,
-            geometry: {
-              ...drawingFeature.geometry,
-              coordinates: [newCoords],
-            },
-          }
-        }
-
-        const validationAreaError = validateAOIArea(validationFeature)
-
-        if (drawingToolMode === "rectangle") {
-          // For rectangle, we need a complete geometry
-          return hasValidGeometry && !validationAreaError && !errors.aoi_name
-        }
-
-        // Polygon mode
-        const hasEnoughPolygonPoints =
-          validationFeature !== null &&
-          validationFeature.geometry.coordinates[0]?.length >= 4 // 3 unique points + closing point
-
-        return (
-          (hasValidGeometry || hasEnoughPolygonPoints) &&
-          !validationAreaError &&
-          !errors.aoi_name
-        )
+        const areaError = validateAOIArea(drawnGeometry || tempGeometry)
+        return hasValidGeometry && !areaError && !errors.aoi_name
       }
       case 3:
         return true
@@ -315,34 +277,11 @@ const CreateMonitoringWizard = ({
 
   const handleNext = () => {
     if (currentStep === 2) {
-      // Capture active drawing before it's cleared if we don't have a finalized one yet
-      if (
-        !drawnGeometry &&
-        drawingFeature &&
-        drawingFeature.geometry.type === "Polygon" &&
-        drawingFeature.geometry.coordinates[0]?.length >= 4
-      ) {
-        const coords = drawingFeature.geometry.coordinates[0]
-        // If actively drawing, the last point might be the cursor, need to check if we need to clean it up
-        // However, onFinalizeDrawing usually handles cleanup.
-        // We'll trust the validation logic that constructed 'validationFeature' conceptually,
-        // but here we simply clone the feature. Ideally we'd strip the cursor point if it's still 'active'.
-
-        // Let's replicate the strip logic to be safe for the tempGeometry
-        const newCoords = [...coords]
-        // Only strip if it looks like an active drawing with cursor (length > 4 means 3 points + cursor + closing)
-        // Actually, mapbox-gl-draw usually has [p1, ..., pn, cursor, p1].
-        // To be safe, we can use the same logic as validation:
-        newCoords.splice(newCoords.length - 2, 1)
-
-        const safeFeature = {
-          ...drawingFeature,
-          geometry: {
-            ...drawingFeature.geometry,
-            coordinates: [newCoords],
-          },
-        }
-        setTempGeometry(safeFeature as Feature<Polygon>)
+      // Since we require finalized geometry (closed polygon or completed rectangle),
+      // drawnGeometry is already set by MapView when the shape is completed.
+      // We only need to ensure tempGeometry is set for the review step.
+      if (drawnGeometry && !tempGeometry) {
+        setTempGeometry(drawnGeometry)
       }
       onFinalizeDrawing?.()
     }
@@ -1075,7 +1014,6 @@ const CreateMonitoringWizard = ({
           register={register}
           errors={errors}
           monitoringName={watch("name")}
-          onFinalizeDrawing={onFinalizeDrawing}
           drawingToolMode={drawingToolMode}
         />
       )}
@@ -1095,7 +1033,6 @@ interface DrawingModeCardProps {
   register: ReturnType<typeof useForm<WizardFormData>>["register"]
   errors: ReturnType<typeof useForm<WizardFormData>>["formState"]["errors"]
   monitoringName: string
-  onFinalizeDrawing?: () => void
   drawingToolMode?: DrawingToolMode
 }
 
@@ -1111,15 +1048,9 @@ const DrawingModeCard = ({
   register,
   errors,
   monitoringName,
-  onFinalizeDrawing,
   drawingToolMode = "rectangle",
 }: DrawingModeCardProps) => {
   const [isExpanded, setIsExpanded] = useState(true)
-
-  const handleNext = () => {
-    onFinalizeDrawing?.()
-    onContinue()
-  }
 
   if (!isExpanded) {
     return (
@@ -1151,7 +1082,7 @@ const DrawingModeCard = ({
           <Button
             size="sm"
             colorPalette="blue"
-            onClick={handleNext}
+            onClick={onContinue}
             disabled={!canContinue}
           >
             Next
@@ -1161,6 +1092,8 @@ const DrawingModeCard = ({
       </Box>
     )
   }
+
+  const activeFeature = drawingFeature || drawnGeometry
 
   return (
     <Box
@@ -1200,10 +1133,7 @@ const DrawingModeCard = ({
           </HStack>
         </HStack>
 
-        <DrawingInstructions
-          buttonLabel="Next button"
-          drawingToolMode={drawingToolMode}
-        />
+        <DrawingInstructions drawingToolMode={drawingToolMode} />
 
         <Field
           invalid={!!errors.aoi_name}
@@ -1223,7 +1153,7 @@ const DrawingModeCard = ({
           />
         </Field>
 
-        {(drawingFeature || drawnGeometry) && (
+        {activeFeature && (
           <AOIAreaDisplay
             calculatedArea={calculatedArea}
             areaError={areaError}
@@ -1238,7 +1168,7 @@ const DrawingModeCard = ({
           <Button
             size="sm"
             colorPalette="blue"
-            onClick={handleNext}
+            onClick={onContinue}
             disabled={!canContinue}
           >
             Next

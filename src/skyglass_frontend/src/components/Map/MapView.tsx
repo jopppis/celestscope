@@ -212,15 +212,17 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       if (polygons.length > 0) {
         const lastPolygon = polygons[polygons.length - 1] as Feature<Polygon>
 
-        // Mapbox Draw adds an "active": "true" property to features being drawn/edited.
-        // We do NOT want to mistakenly consider an active drawing as the "finalized" drawnGeometry.
-        // Only finalized polygons (which lose the active state or are explicitly created) should be here.
-        // If we are currently drawing, we rely on onDrawingFeatureChange for updates, not onGeometryChange.
-        const isActive =
-          lastPolygon.properties?.active === "true" ||
-          drawControl.current.getMode().includes("draw_polygon")
+        // Check if the polygon is geometrically closed (first and last coordinates match).
+        // This is more reliable than checking the mode because draw.create fires before
+        // the mode transition completes in DrawRectangleMode.
+        const coords = lastPolygon.geometry.coordinates[0]
+        const isClosedPolygon =
+          coords &&
+          coords.length >= 4 &&
+          coords[0][0] === coords[coords.length - 1][0] &&
+          coords[0][1] === coords[coords.length - 1][1]
 
-        if (!isActive) {
+        if (isClosedPolygon) {
           drawnGeometryRef.current = lastPolygon
           onGeometryChange(lastPolygon)
         }
