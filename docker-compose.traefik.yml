@@ -55,7 +55,7 @@ services:
       # Store the Let's Encrypt certificates in the mounted volume
       - --certificatesresolvers.le.acme.storage=/certificates/acme.json
       # Enable the access log, with HTTP requests
-      - --accesslog
+      #- --accesslog
       # Enable the Traefik log, for configurations and errors
       - --log
       # Enable the Dashboard and API
