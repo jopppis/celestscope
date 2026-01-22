@@ -18,7 +18,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": null,
+  "id": 5,
   "links": [],
   "panels": [
     {
@@ -39,9 +39,11 @@
       "id": 1,
       "options": {
         "dedupStrategy": "none",
+        "enableInfiniteScrolling": false,
         "enableLogDetails": true,
         "prettifyLogMessage": false,
         "showCommonLabels": false,
+        "showControls": false,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
@@ -54,12 +56,15 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service=\"scheduler\"} |= \"ERROR\" or {service=\"scheduler\"} |= \"CRITICAL\"",
+          "direction": "backward",
+          "editorMode": "builder",
+          "expr": "{service=\"scheduler\"} | json | level =~ `error|critical`",
           "legendFormat": "",
+          "queryType": "range",
           "refId": "A"
         }
       ],
-      "title": "Errors & Critical",
+      "title": "Errors",
       "type": "logs"
     },
     {
@@ -80,9 +85,11 @@
       "id": 2,
       "options": {
         "dedupStrategy": "none",
+        "enableInfiniteScrolling": false,
         "enableLogDetails": true,
         "prettifyLogMessage": false,
         "showCommonLabels": false,
+        "showControls": false,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
@@ -95,8 +102,11 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service=\"scheduler\"} |= \"WARNING\"",
+          "direction": "backward",
+          "editorMode": "builder",
+          "expr": "{service=\"scheduler\"} | json | level = `warning`",
           "legendFormat": "",
+          "queryType": "range",
           "refId": "A"
         }
       ],
@@ -121,9 +131,11 @@
       "id": 3,
       "options": {
         "dedupStrategy": "none",
+        "enableInfiniteScrolling": false,
         "enableLogDetails": true,
         "prettifyLogMessage": false,
         "showCommonLabels": false,
+        "showControls": false,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
@@ -178,6 +190,7 @@
               "type": "linear"
             },
             "showPoints": "never",
+            "showValues": false,
             "spanNulls": false,
             "stacking": {
               "group": "A",
@@ -193,7 +206,7 @@
             "steps": [
               {
                 "color": "green",
-                "value": null
+                "value": 0
               }
             ]
           },
@@ -218,13 +231,13 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "WARNING"
+              "options": "error"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "yellow",
+                  "fixedColor": "red",
                   "mode": "fixed"
                 }
               }
@@ -233,13 +246,13 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "INFO"
+              "options": "info"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "blue",
+                  "fixedColor": "green",
                   "mode": "fixed"
                 }
               }
@@ -262,6 +275,7 @@
           "showLegend": true
         },
         "tooltip": {
+          "hideZeros": false,
           "mode": "multi",
           "sort": "none"
         }
@@ -273,8 +287,11 @@
             "type": "loki",
             "uid": "loki"
           },
+          "direction": "backward",
+          "editorMode": "code",
           "expr": "sum by (level) (count_over_time({service=\"scheduler\"} | json | level != \"\" [$__interval]))",
           "legendFormat": "{{level}}",
+          "queryType": "range",
           "refId": "A"
         }
       ],
@@ -313,5 +330,5 @@
   "timezone": "browser",
   "title": "Scheduler Logs",
   "uid": "scheduler-logs",
-  "version": 1
+  "version": 6
 }

@@ -18,7 +18,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": null,
+  "id": 4,
   "links": [],
   "panels": [
     {
@@ -39,9 +39,11 @@
       "id": 1,
       "options": {
         "dedupStrategy": "none",
+        "enableInfiniteScrolling": false,
         "enableLogDetails": true,
         "prettifyLogMessage": false,
         "showCommonLabels": false,
+        "showControls": false,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
@@ -54,8 +56,11 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service=\"backend\"} |= \"ERROR\" or {service=\"backend\"} |= \"CRITICAL\"",
+          "direction": "backward",
+          "editorMode": "builder",
+          "expr": "{service=\"backend\"} | json | level =~ `error|critical|ERROR|CRITICAL`",
           "legendFormat": "",
+          "queryType": "range",
           "refId": "A"
         }
       ],
@@ -80,9 +85,11 @@
       "id": 2,
       "options": {
         "dedupStrategy": "none",
+        "enableInfiniteScrolling": false,
         "enableLogDetails": true,
         "prettifyLogMessage": false,
         "showCommonLabels": false,
+        "showControls": false,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
@@ -95,8 +102,11 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service=\"backend\"} |= \"WARNING\"",
+          "direction": "backward",
+          "editorMode": "builder",
+          "expr": "{service=\"backend\"} | json | level =~ `warning|WARNING`",
           "legendFormat": "",
+          "queryType": "range",
           "refId": "A"
         }
       ],
@@ -121,9 +131,11 @@
       "id": 3,
       "options": {
         "dedupStrategy": "none",
+        "enableInfiniteScrolling": false,
         "enableLogDetails": true,
         "prettifyLogMessage": false,
         "showCommonLabels": false,
+        "showControls": false,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
@@ -178,6 +190,7 @@
               "type": "linear"
             },
             "showPoints": "never",
+            "showValues": false,
             "spanNulls": false,
             "stacking": {
               "group": "A",
@@ -193,7 +206,7 @@
             "steps": [
               {
                 "color": "green",
-                "value": null
+                "value": 0
               }
             ]
           },
@@ -204,6 +217,21 @@
             "matcher": {
               "id": "byName",
               "options": "ERROR"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error"
             },
             "properties": [
               {
@@ -233,6 +261,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "warning"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "yellow",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "INFO"
             },
             "properties": [
@@ -240,6 +283,21 @@
                 "id": "color",
                 "value": {
                   "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "info"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
                   "mode": "fixed"
                 }
               }
@@ -262,6 +320,7 @@
           "showLegend": true
         },
         "tooltip": {
+          "hideZeros": false,
           "mode": "multi",
           "sort": "none"
         }
@@ -313,5 +372,5 @@
   "timezone": "browser",
   "title": "Backend Logs",
   "uid": "backend-logs",
-  "version": 1
+  "version": 6
 }
