@@ -32,6 +32,8 @@ if [ "$RESTART_CONTAINER" = "none" ]; then
 elif [ "$RESTART_CONTAINER" = "all" ]; then
     echo "Restarting all monitoring services..."
     ssh "$SERVER" "cd /home/skyglass/monitoring && docker compose down && docker compose up -d"
+    echo "Restarting Traefik..."
+    ssh "$SERVER" "cd /home/skyglass/traefik-public && docker compose up -d --force-recreate"
     echo "Infra configuration synchronized."
 elif [ "$RESTART_CONTAINER" = "traefik" ]; then
     echo "Restarting Traefik..."
