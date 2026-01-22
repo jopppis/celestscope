@@ -121,6 +121,7 @@ def configure_logging() -> None:
         logger.setLevel(log_level)
         logger.handlers = []
         logger.addHandler(handler)
+        logger.propagate = False
 
     # Disable uvicorn.access logs - timing middleware provides better request logging
     uvicorn_access_logger = logging.getLogger("uvicorn.access")
