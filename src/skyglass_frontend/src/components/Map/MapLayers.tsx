@@ -115,7 +115,7 @@ export const updateAOILayer = (
       source: sourceId,
       paint: {
         "fill-color": ["get", "color"],
-        "fill-opacity": 0.05,
+        "fill-opacity": 0.0,
       },
     })
 
@@ -286,7 +286,7 @@ export const updateScenesLayer = (
       source: sourceId,
       paint: {
         "fill-color": ["get", "color"],
-        "fill-opacity": 0.05,
+        "fill-opacity": 0.0,
       },
     })
 
