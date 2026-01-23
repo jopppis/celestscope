@@ -1,11 +1,24 @@
 apiVersion: 1
 
 providers:
-  - name: Skyglass
+  - name: Logs
     orgId: 1
-    folder: ""
+    folder: Logs
+    folderUid: logs
     type: file
     disableDeletion: false
-    editable: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
     options:
-      path: /etc/grafana/provisioning/dashboards/json
+      path: /etc/grafana/provisioning/dashboards/json/logs
+
+  - name: Dash
+    orgId: 1
+    folder: Dash
+    folderUid: dash
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards/json/dash
