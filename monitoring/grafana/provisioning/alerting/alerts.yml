@@ -4,7 +4,7 @@ groups:
   - orgId: 1
     name: Infrastructure
     folder: Alerts
-    interval: 1m
+    interval: 1h
     rules:
       - uid: disk-space-alert
         title: Disk Space Critical
@@ -69,6 +69,6 @@ groups:
         for: 5m
         annotations:
           summary: Disk space usage is above 85%
-          description: "Disk usage on {{ $labels.instance }} is {{ $values.B.Value | printf \"%.1f\" }}%"
+          description: 'Disk usage on {{ $labels.instance }} is {{ $values.B.Value | printf "%.1f" }}%'
         labels:
           severity: warning
