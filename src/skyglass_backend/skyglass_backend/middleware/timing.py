@@ -34,11 +34,16 @@ NOISY_PATHS = {
 def _normalize_path(path: str) -> str:
     """Normalize path for metrics labels.
 
-    Replaces UUID-like segments with {id} to prevent high cardinality.
+    Replaces UUID-like segments with {id} and tile coordinates with placeholders
+    to prevent high cardinality.
     """
     # Replace UUID patterns with {id}
     uuid_pattern = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-    return re.sub(uuid_pattern, "{id}", path, flags=re.IGNORECASE)
+    path = re.sub(uuid_pattern, "{id}", path, flags=re.IGNORECASE)
+
+    # Replace tile coordinates: /tiles/{z}/{x}/{y}.png
+    tile_pattern = r"/tiles/\d+/\d+/\d+\.png"
+    return re.sub(tile_pattern, "/tiles/{z}/{x}/{y}.png", path)
 
 
 class TimingMiddleware(BaseHTTPMiddleware):

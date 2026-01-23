@@ -77,6 +77,16 @@ def test_metrics_path_normalization_multiple_uuids() -> None:
     assert normalized == "/api/v1/monitorings/{id}/aois/{id}"
 
 
+def test_metrics_path_normalization_tile_coordinates() -> None:
+    """Test that tile coordinates are normalized to prevent high cardinality."""
+    from skyglass_backend.middleware.timing import _normalize_path
+
+    path = "/api/v1/scenes/550e8400-e29b-41d4-a716-446655440000/tiles/12/2387/1676.png"
+    normalized = _normalize_path(path)
+
+    assert normalized == "/api/v1/scenes/{id}/tiles/{z}/{x}/{y}.png"
+
+
 def test_metrics_endpoint_contains_app_info(client: TestClient) -> None:
     """Test that application_info metric is present with correct labels."""
     r = client.get(f"{settings.API_V1_STR}/health/metrics")
