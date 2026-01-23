@@ -18,7 +18,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 4,
+  "id": 10,
   "links": [],
   "panels": [
     {
@@ -41,13 +41,13 @@
         "dedupStrategy": "none",
         "enableInfiniteScrolling": false,
         "enableLogDetails": true,
-        "prettifyLogMessage": false,
+        "prettifyLogMessage": true,
         "showCommonLabels": false,
         "showControls": false,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
-        "wrapLogMessage": false
+        "wrapLogMessage": true
       },
       "pluginVersion": "12.3.1",
       "targets": [
@@ -87,13 +87,13 @@
         "dedupStrategy": "none",
         "enableInfiniteScrolling": false,
         "enableLogDetails": true,
-        "prettifyLogMessage": false,
+        "prettifyLogMessage": true,
         "showCommonLabels": false,
         "showControls": false,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
-        "wrapLogMessage": false
+        "wrapLogMessage": true
       },
       "pluginVersion": "12.3.1",
       "targets": [
@@ -131,15 +131,18 @@
       "id": 3,
       "options": {
         "dedupStrategy": "none",
-        "enableInfiniteScrolling": false,
+        "detailsMode": "inline",
+        "enableInfiniteScrolling": true,
         "enableLogDetails": true,
-        "prettifyLogMessage": false,
+        "fontSize": "small",
+        "prettifyLogMessage": true,
         "showCommonLabels": false,
-        "showControls": false,
+        "showControls": true,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
-        "wrapLogMessage": false
+        "syntaxHighlighting": false,
+        "wrapLogMessage": true
       },
       "pluginVersion": "12.3.1",
       "targets": [
@@ -148,8 +151,11 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service=\"backend\"} |~ \"$search\"",
+          "direction": "backward",
+          "editorMode": "builder",
+          "expr": "{service=\"backend\"} |~ `$search` | json",
           "legendFormat": "",
+          "queryType": "range",
           "refId": "A"
         }
       ],
@@ -282,7 +288,7 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "blue",
+                  "fixedColor": "green",
                   "mode": "fixed"
                 }
               }
@@ -332,8 +338,10 @@
             "type": "loki",
             "uid": "loki"
           },
+          "editorMode": "builder",
           "expr": "sum by (level) (count_over_time({service=\"backend\"} | json | level != \"\" [$__interval]))",
           "legendFormat": "{{level}}",
+          "queryType": "range",
           "refId": "A"
         }
       ],
@@ -372,5 +380,5 @@
   "timezone": "browser",
   "title": "Backend Logs",
   "uid": "backend-logs",
-  "version": 6
+  "version": 1
 }

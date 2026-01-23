@@ -18,7 +18,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 5,
+  "id": 9,
   "links": [],
   "panels": [
     {
@@ -41,13 +41,13 @@
         "dedupStrategy": "none",
         "enableInfiniteScrolling": false,
         "enableLogDetails": true,
-        "prettifyLogMessage": false,
+        "prettifyLogMessage": true,
         "showCommonLabels": false,
         "showControls": false,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
-        "wrapLogMessage": false
+        "wrapLogMessage": true
       },
       "pluginVersion": "12.3.1",
       "targets": [
@@ -58,13 +58,13 @@
           },
           "direction": "backward",
           "editorMode": "builder",
-          "expr": "{service=\"scheduler\"} | json | level =~ `error|critical`",
+          "expr": "{service=\"scheduler\"} | json | level =~ `error|critical|ERROR|CRITICAL`",
           "legendFormat": "",
           "queryType": "range",
           "refId": "A"
         }
       ],
-      "title": "Errors",
+      "title": "Errors & Critical",
       "type": "logs"
     },
     {
@@ -87,13 +87,13 @@
         "dedupStrategy": "none",
         "enableInfiniteScrolling": false,
         "enableLogDetails": true,
-        "prettifyLogMessage": false,
+        "prettifyLogMessage": true,
         "showCommonLabels": false,
         "showControls": false,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
-        "wrapLogMessage": false
+        "wrapLogMessage": true
       },
       "pluginVersion": "12.3.1",
       "targets": [
@@ -104,7 +104,7 @@
           },
           "direction": "backward",
           "editorMode": "builder",
-          "expr": "{service=\"scheduler\"} | json | level = `warning`",
+          "expr": "{service=\"scheduler\"} | json | level =~ `warning|WARNING`",
           "legendFormat": "",
           "queryType": "range",
           "refId": "A"
@@ -131,15 +131,18 @@
       "id": 3,
       "options": {
         "dedupStrategy": "none",
-        "enableInfiniteScrolling": false,
+        "detailsMode": "inline",
+        "enableInfiniteScrolling": true,
         "enableLogDetails": true,
-        "prettifyLogMessage": false,
+        "fontSize": "small",
+        "prettifyLogMessage": true,
         "showCommonLabels": false,
-        "showControls": false,
+        "showControls": true,
         "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
-        "wrapLogMessage": false
+        "syntaxHighlighting": false,
+        "wrapLogMessage": true
       },
       "pluginVersion": "12.3.1",
       "targets": [
@@ -148,8 +151,11 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service=\"scheduler\"} |~ \"$search\"",
+          "direction": "backward",
+          "editorMode": "builder",
+          "expr": "{service=\"scheduler\"} |~ `$search` | json",
           "legendFormat": "",
+          "queryType": "range",
           "refId": "A"
         }
       ],
@@ -246,6 +252,51 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "WARNING"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "yellow",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warning"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "yellow",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "INFO"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "info"
             },
             "properties": [
@@ -287,8 +338,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "direction": "backward",
-          "editorMode": "code",
+          "editorMode": "builder",
           "expr": "sum by (level) (count_over_time({service=\"scheduler\"} | json | level != \"\" [$__interval]))",
           "legendFormat": "{{level}}",
           "queryType": "range",
@@ -330,5 +380,5 @@
   "timezone": "browser",
   "title": "Scheduler Logs",
   "uid": "scheduler-logs",
-  "version": 6
+  "version": 1
 }
