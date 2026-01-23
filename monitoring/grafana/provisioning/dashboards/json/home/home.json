@@ -18,7 +18,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 0,
+  "id": 14,
   "links": [],
   "panels": [
     {
@@ -96,6 +96,6 @@
   },
   "timezone": "browser",
   "title": "Home",
-  "uid": "ad64bsd",
-  "version": 8
+  "uid": "skyglass-home",
+  "version": 1
 }
