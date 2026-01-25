@@ -50,7 +50,7 @@ export interface FooterLink {
 }
 
 export const stats: Stat[] = [
-  { label: "Average Satellite Revisit", value: "3.9 days" },
+  { label: "Average Satellite Revisit", value: "5 days" },
   { label: "Image Resolution", value: "10m" },
   { label: "Coverage Area", value: "Global" },
   { label: "Things to Monitor", value: "Unlimited" },
