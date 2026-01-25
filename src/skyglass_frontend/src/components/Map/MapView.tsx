@@ -27,6 +27,7 @@ import {
   useRef,
   useState,
 } from "react"
+import { fixSelfIntersectingPolygon } from "@/utils/monitoringArea"
 import MapControls from "./MapControls"
 import {
   type AOI,
@@ -210,7 +211,7 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       }
 
       if (polygons.length > 0) {
-        const lastPolygon = polygons[polygons.length - 1] as Feature<Polygon>
+        let lastPolygon = polygons[polygons.length - 1] as Feature<Polygon>
 
         // Check if the polygon is geometrically closed (first and last coordinates match).
         // This is more reliable than checking the mode because draw.create fires before
@@ -223,6 +224,19 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
           coords[0][1] === coords[coords.length - 1][1]
 
         if (isClosedPolygon) {
+          // Fix self-intersecting polygons automatically
+          const { fixed, wasFixed } = fixSelfIntersectingPolygon(lastPolygon)
+          if (wasFixed) {
+            // Update the polygon in the draw control with the fixed version
+            drawControl.current.delete([lastPolygon.id as string])
+            const addedIds = drawControl.current.add(fixed)
+            // Update the feature with the new ID from the draw control
+            lastPolygon = {
+              ...fixed,
+              id: addedIds[0],
+            }
+          }
+
           drawnGeometryRef.current = lastPolygon
           onGeometryChange(lastPolygon)
         }

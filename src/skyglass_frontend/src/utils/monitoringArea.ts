@@ -4,6 +4,8 @@
  */
 
 import { area } from "@turf/area"
+import { kinks } from "@turf/kinks"
+import { unkinkPolygon } from "@turf/unkink-polygon"
 import type { Feature, Polygon } from "geojson"
 import { parse as wktToGeoJSON } from "wellknown"
 import { MAX_AOI_AREA_SQ_KM } from "./monitoring"
@@ -77,5 +79,80 @@ export const calculateAreaFromWKT = (wkt: string): string => {
   } catch (error) {
     console.error("Failed to calculate area:", error)
     return "N/A"
+  }
+}
+
+/**
+ * Check if a polygon has self-intersections
+ * @param geometry - The polygon feature to check
+ * @returns true if the polygon has self-intersections
+ */
+export const hasSelfIntersections = (
+  geometry: Feature<Polygon> | null
+): boolean => {
+  if (!geometry) return false
+
+  try {
+    const kinksResult = kinks(geometry)
+    return kinksResult.features.length > 0
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Fix a self-intersecting polygon by splitting it and returning the largest piece.
+ * This uses Turf's unkinkPolygon to split the polygon at intersection points,
+ * then selects the polygon with the largest area.
+ *
+ * @param geometry - The polygon feature to fix
+ * @returns The fixed polygon feature, or the original if no fix was needed/possible
+ */
+export const fixSelfIntersectingPolygon = (
+  geometry: Feature<Polygon>
+): { fixed: Feature<Polygon>; wasFixed: boolean } => {
+  try {
+    const kinksResult = kinks(geometry)
+    if (kinksResult.features.length === 0) {
+      return { fixed: geometry, wasFixed: false }
+    }
+
+    const unkinked = unkinkPolygon(geometry)
+
+    if (unkinked.features.length === 0) {
+      return { fixed: geometry, wasFixed: false }
+    }
+
+    if (unkinked.features.length === 1) {
+      return {
+        fixed: {
+          ...geometry,
+          geometry: unkinked.features[0].geometry,
+        },
+        wasFixed: true,
+      }
+    }
+
+    let largestFeature = unkinked.features[0]
+    let largestArea = area(largestFeature)
+
+    for (let i = 1; i < unkinked.features.length; i++) {
+      const featureArea = area(unkinked.features[i])
+      if (featureArea > largestArea) {
+        largestArea = featureArea
+        largestFeature = unkinked.features[i]
+      }
+    }
+
+    return {
+      fixed: {
+        ...geometry,
+        geometry: largestFeature.geometry,
+      },
+      wasFixed: true,
+    }
+  } catch (error) {
+    console.error("Failed to fix self-intersecting polygon:", error)
+    return { fixed: geometry, wasFixed: false }
   }
 }
