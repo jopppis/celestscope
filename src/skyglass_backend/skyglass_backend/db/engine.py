@@ -59,6 +59,7 @@ def get_engine() -> Engine:
                 pool_size=10,
                 max_overflow=20,
                 pool_recycle=3600,
+                pool_pre_ping=True,
             )
             _register_pool_events(_engine)
         return _engine

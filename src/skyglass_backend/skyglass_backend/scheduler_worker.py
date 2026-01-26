@@ -176,11 +176,19 @@ def _run_single_monitoring(
             # Make sure that does not happen by giving some time for the data
             # to show up.
             if not monitoring:
+                # Log first attempt failure for diagnostics
+                logger.warning(
+                    "monitoring not found on first attempt, retrying",
+                    monitoring_id=str(monitoring_id),
+                )
                 time.sleep(1)
                 session.expire_all()
                 monitoring = session.get(Monitoring, monitoring_id)
             if not monitoring:
-                logger.error("monitoring not found", monitoring_id=str(monitoring_id))
+                logger.error(
+                    "monitoring not found after retry",
+                    monitoring_id=str(monitoring_id),
+                )
                 return
 
             bind_context(user_id=str(monitoring.user_id))
