@@ -114,11 +114,7 @@ const sentinel2StyleItem: StyleItem = {
 
 async function checkSentinel2Availability(): Promise<boolean> {
   try {
-    const response = await fetch(
-      `${config.apiUrl}/api/v1/sentinel2-mosaic/available`
-    )
-    if (!response.ok) return false
-    const data = await response.json()
+    const data = await TilesService.getSentinel2MosaicAvailability()
     return data.available === true
   } catch {
     return false
