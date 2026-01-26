@@ -6,7 +6,7 @@ const mapSearchSchema = z.object({
   zoom: z.number().optional(),
   lat: z.number().optional(),
   lng: z.number().optional(),
-  layer: z.enum(["osm", "aerial"]).optional(),
+  layer: z.enum(["osm", "aerial", "sentinel2"]).optional(),
 })
 
 export const Route = createFileRoute("/dashboard/map")({

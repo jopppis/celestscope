@@ -2,6 +2,7 @@ import { Box } from "@chakra-ui/react"
 import MapboxDraw from "@mapbox/mapbox-gl-draw"
 import type { ScenePublicWithRelations_Output } from "@/client"
 import { TilesService } from "@/client"
+import { config } from "@/config"
 import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css"
 import "./MapDrawStyles.css"
 import type { Feature, Polygon } from "geojson"
@@ -24,6 +25,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react"
@@ -48,7 +50,7 @@ interface MapViewProps {
   /** Initial zoom level */
   initialZoom?: number
   /** Initial map layer/style */
-  initialLayer?: "osm" | "aerial"
+  initialLayer?: "osm" | "aerial" | "sentinel2"
   /** Initial bounds [[west, south], [east, north]] */
   initialBounds?: [[number, number], [number, number]]
   /** Height of the map container */
@@ -58,7 +60,7 @@ interface MapViewProps {
   /** Callback when map center or zoom changes */
   onMapMove?: (center: [number, number], zoom: number) => void
   /** Callback when map layer changes */
-  onLayerChange?: (layerId: "osm" | "aerial") => void
+  onLayerChange?: (layerId: "osm" | "aerial" | "sentinel2") => void
   /** Additional CSS classes */
   className?: string
   /** Areas of Interest to display */
@@ -85,22 +87,43 @@ interface MapViewProps {
   onDrawingToolModeChange?: (mode: "polygon" | "rectangle") => void
 }
 
-const mapStyles: StyleItem[] = [
+const baseMapStyles: StyleItem[] = [
   {
     id: "osm",
     name: "OpenStreetMap",
     styleUrl: "osm",
-    image: "https://jopppis.github.io/skyglass-pages/osm.jpg",
+    image: "/assets/images/layers/osm.webp",
     description: "OpenStreetMap",
   },
   {
     id: "aerial",
     name: "Aerial",
     styleUrl: "aerial",
-    image: "https://jopppis.github.io/skyglass-pages/world_imagery.jpeg",
+    image: "/assets/images/layers/aerial.webp",
     description: "Satellite and aerial imagery from Esri",
   },
 ]
+
+const sentinel2StyleItem: StyleItem = {
+  id: "sentinel2",
+  name: "Sentinel-2",
+  styleUrl: "sentinel2",
+  image: "/assets/images/layers/s2.webp",
+  description: "Sentinel-2 satellite imagery",
+}
+
+async function checkSentinel2Availability(): Promise<boolean> {
+  try {
+    const response = await fetch(
+      `${config.apiUrl}/api/v1/sentinel2-mosaic/available`
+    )
+    if (!response.ok) return false
+    const data = await response.json()
+    return data.available === true
+  } catch {
+    return false
+  }
+}
 
 const MapView = forwardRef<MapViewRef, MapViewProps>(
   (
@@ -153,9 +176,9 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
     const { resolvedTheme } = useTheme()
     const [showAOIs, setShowAOIs] = useState(true)
     const [showScenes, setShowScenes] = useState(showScenesLayer)
-    const [currentLayer, setCurrentLayer] = useState<"osm" | "aerial">(
-      initialLayer
-    )
+    const [currentLayer, setCurrentLayer] = useState<
+      "osm" | "aerial" | "sentinel2"
+    >(initialLayer)
     const onDrawingFeatureChangeRef = useRef(onDrawingFeatureChange)
     const onDrawingToolModeChangeRef = useRef(onDrawingToolModeChange)
     const [showSatelliteImagery, setShowSatelliteImagery] = useState(
@@ -164,6 +187,9 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
     const [satelliteTileUrl, setSatelliteTileUrl] = useState<string | null>(
       null
     )
+    const [sentinel2Available, setSentinel2Available] = useState<
+      boolean | null
+    >(null)
     const showSatelliteImageryRef = useRef(showSatelliteImagery)
     const satelliteImagerySceneIdRef = useRef(satelliteImagerySceneId)
     const satelliteTileUrlRef = useRef(satelliteTileUrl)
@@ -699,14 +725,24 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
     saveAndRemoveDrawControlRef.current = saveAndRemoveDrawControl
 
     useEffect(() => {
-      if (!mapContainer.current || map.current) return
+      checkSentinel2Availability().then(setSentinel2Available)
+    }, [])
+
+    const mapStyles = useMemo(
+      () =>
+        sentinel2Available === true
+          ? [...baseMapStyles, sentinel2StyleItem]
+          : baseMapStyles,
+      [sentinel2Available]
+    )
+
+    useEffect(() => {
+      if (!mapContainer.current || map.current || sentinel2Available === null)
+        return
 
       const mapOptions: maplibregl.MapOptions = {
         container: mapContainer.current,
-        style:
-          initialLayerRef.current === "aerial"
-            ? getAerialStyle()
-            : getMapStyle(resolvedTheme),
+        style: getStyleForLayer(initialLayerRef.current, resolvedTheme),
       }
 
       if (initialBoundsRef.current) {
@@ -745,11 +781,8 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
         onAfterStyleChange: (_from, to) => {
           if (map.current) {
             saveAndRemoveDrawControlRef.current?.()
-            const layerId = to.id as "osm" | "aerial"
-            const style =
-              layerId === "aerial"
-                ? getAerialStyle()
-                : getMapStyle(resolvedTheme)
+            const layerId = to.id as "osm" | "aerial" | "sentinel2"
+            const style = getStyleForLayer(layerId, resolvedTheme)
             map.current.setStyle(style)
 
             setCurrentLayer(layerId)
@@ -849,15 +882,12 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
         map.current?.remove()
         map.current = null
       }
-    }, [resolvedTheme])
+    }, [resolvedTheme, sentinel2Available, mapStyles])
 
     useEffect(() => {
       if (map.current && resolvedTheme) {
         saveAndRemoveDrawControl()
-        const style =
-          currentLayer === "aerial"
-            ? getAerialStyle()
-            : getMapStyle(resolvedTheme)
+        const style = getStyleForLayer(currentLayer, resolvedTheme)
         map.current.setStyle(style)
 
         map.current.once("idle", () => {
@@ -1073,6 +1103,43 @@ function getAerialStyle(): maplibregl.StyleSpecification {
         source: "aerial",
       },
     ],
+  }
+}
+
+function getSentinel2Style(): maplibregl.StyleSpecification {
+  return {
+    version: 8,
+    sources: {
+      sentinel2: {
+        type: "raster",
+        tiles: [`${config.apiUrl}/api/v1/sentinel2-mosaic/{z}/{x}/{y}.png`],
+        tileSize: 256,
+        maxzoom: 14,
+        attribution:
+          'Sentinel-2 imagery &copy; <a href="https://dataspace.copernicus.eu/">Copernicus Data Space</a>',
+      },
+    },
+    layers: [
+      {
+        id: "sentinel2",
+        type: "raster",
+        source: "sentinel2",
+      },
+    ],
+  }
+}
+
+function getStyleForLayer(
+  layerId: "osm" | "aerial" | "sentinel2",
+  theme: string | undefined
+): maplibregl.StyleSpecification {
+  switch (layerId) {
+    case "aerial":
+      return getAerialStyle()
+    case "sentinel2":
+      return getSentinel2Style()
+    default:
+      return getMapStyle(theme)
   }
 }
 

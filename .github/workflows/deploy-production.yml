@@ -47,6 +47,7 @@ jobs:
           VAPID_PUBLIC_KEY=${{ secrets.VAPID_PUBLIC_KEY }}
           STORAGE_S3_SECRET_KEY=${{ secrets.STORAGE_S3_SECRET_KEY }}
           ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }}
+          SENTINEL_HUB_INSTANCE_ID=${{ secrets.SENTINEL_HUB_INSTANCE_ID }}
           GIT_HASH=${GITHUB_SHA:0:7}
           EOF
       - run: docker compose -f docker-compose.yml --project-name ${{ vars.STACK_NAME }} build

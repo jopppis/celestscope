@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Sentinel-2 base map layer
 
 ### Changed
 - Autofix self intersecting polygons in drawing mode
@@ -17,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 ### Fixed
-- Fix issue with monitoring not being found despite data being commited before triggering the job
+- Fix stale database connections causing scheduler to fail finding existing monitorings
 
 ### Security
 

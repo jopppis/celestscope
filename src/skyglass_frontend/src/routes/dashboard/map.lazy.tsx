@@ -180,7 +180,7 @@ function MapPage() {
   )
 
   const handleLayerChange = useCallback(
-    (layerId: "osm" | "aerial") => {
+    (layerId: "osm" | "aerial" | "sentinel2") => {
       navigate({
         to: "/dashboard/map",
         search: (prev) => ({

@@ -171,6 +171,10 @@ class Settings(BaseSettings):
     # Scheduler worker
     SCHEDULER_URL: str = "http://scheduler:8001"
 
+    # Sentinel Hub (for Sentinel-2 basemap tiles)
+    SENTINEL_HUB_INSTANCE_ID: str | None = None
+    SENTINEL_HUB_LAYER: str = "TRUE_COLOR"
+
     # Testing
     USE_PERSISTENT_TEST_DB_CONTAINER: bool = False
 

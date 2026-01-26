@@ -4,6 +4,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
+import httpx
 import jwt
 import planetary_computer
 from fastapi import APIRouter, HTTPException, Query, Request, Response
@@ -26,6 +27,9 @@ TILE_TOKEN_EXPIRE_MINUTES = 60
 WGS84 = CRS.from_epsg(4326)
 MIN_ZOOM = 6
 MAX_ZOOM = 20
+
+SENTINEL_HUB_MIN_ZOOM = 5
+SENTINEL_HUB_MAX_ZOOM = 14
 
 
 def create_tile_token(scene_id: uuid.UUID, user_id: uuid.UUID) -> str:
@@ -224,3 +228,69 @@ def get_scene_tilejson(
         raise HTTPException(
             status_code=500, detail="Failed to read satellite image metadata"
         ) from e
+
+
+@router.get("/sentinel2-mosaic/{z}/{x}/{y}.png")
+@limiter.limit(settings.TILE_RATE_LIMIT)
+async def get_sentinel2_mosaic_tile(
+    request: Request,
+    z: int,
+    x: int,
+    y: int,
+) -> Response:
+    """Serve Sentinel-2 cloudless mosaicked tiles.
+
+    Returns the most recent cloud-free Sentinel-2 imagery as a mosaic,
+    proxied through Sentinel Hub WMTS service.
+    """
+    if not settings.SENTINEL_HUB_INSTANCE_ID:
+        raise HTTPException(status_code=503, detail="Sentinel Hub not configured")
+
+    if z < SENTINEL_HUB_MIN_ZOOM or z > SENTINEL_HUB_MAX_ZOOM:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid zoom level: {z}. Must be between {SENTINEL_HUB_MIN_ZOOM} and {SENTINEL_HUB_MAX_ZOOM}",
+        )
+
+    max_coord = 2**z - 1
+    if x < 0 or x > max_coord or y < 0 or y > max_coord:
+        raise HTTPException(status_code=400, detail="Invalid tile coordinates")
+
+    wmts_url = (
+        f"https://sh.dataspace.copernicus.eu/ogc/wmts/{settings.SENTINEL_HUB_INSTANCE_ID}"
+        f"?layer={settings.SENTINEL_HUB_LAYER}"
+        f"&tilematrixset=PopularWebMercator256"
+        f"&Service=WMTS&Request=GetTile&Version=1.0.0"
+        f"&Format=image/png&TileMatrix={z}&TileCol={x}&TileRow={y}"
+    )
+
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.get(wmts_url)
+
+        if not response.is_success:
+            logger.warning(
+                "sentinel hub returned error",
+                status=response.status_code,
+                z=z,
+                x=x,
+                y=y,
+            )
+            raise HTTPException(status_code=502, detail="Failed to fetch tile")
+
+        return Response(
+            content=response.content,
+            media_type="image/png",
+            headers={
+                "Cache-Control": "public, max-age=86400",
+            },
+        )
+    except httpx.RequestError as e:
+        logger.warning("failed to fetch sentinel2 tile", z=z, x=x, y=y, error=str(e))
+        raise HTTPException(status_code=502, detail="Failed to fetch tile") from e
+
+
+@router.get("/sentinel2-mosaic/available")
+async def get_sentinel2_mosaic_availability() -> dict[str, bool]:
+    """Check if Sentinel-2 mosaic tiles are available."""
+    return {"available": bool(settings.SENTINEL_HUB_INSTANCE_ID)}
