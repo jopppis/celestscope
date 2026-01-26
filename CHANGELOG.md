@@ -8,22 +8,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Sentinel-2 base map layer
-- Filter by AOI dropdown in scenes list
-- Smaller thumbnails for scenes
 
 ### Changed
-- Autofix self intersecting polygons in drawing mode
-- Use layer images from frontend
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
-- Fix stale database connections causing scheduler to fail finding existing monitorings
 
 ### Security
+
+## [0.2.0] - 2026-01-26
+### Added
+
+- Sentinel-2 base map layer
+- Filter by AOI dropdown in scenes list
+- Smaller thumbnails for scenes
+
+### Changed
+
+- Autofix self intersecting polygons in drawing mode
+- Use layer images from frontend
+
+### Fixed
+
+- Fix stale database connections causing scheduler to fail finding existing monitorings
 
 ## [0.1.14] - 2026-01-23
 ### Changed
@@ -145,7 +155,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.1.14...HEAD
+[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/jopppis/skyglass/compare/v0.1.14...v0.2.0
 [0.1.14]: https://github.com/jopppis/skyglass/compare/v0.1.13...v0.1.14
 [0.1.13]: https://github.com/jopppis/skyglass/compare/v0.1.12...v0.1.13
 [0.1.12]: https://github.com/jopppis/skyglass/compare/v0.1.11...v0.1.12
