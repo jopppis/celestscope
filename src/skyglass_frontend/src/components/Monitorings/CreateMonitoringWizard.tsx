@@ -213,7 +213,8 @@ const CreateMonitoringWizard = ({
           query.queryKey[0] === "monitoring" ||
           query.queryKey[0] === "monitorings" ||
           query.queryKey[0] === "monitoringsSummary" ||
-          query.queryKey[0] === "userStats",
+          query.queryKey[0] === "userStats" ||
+          query.queryKey[0] === "scenes",
       })
     },
   })

@@ -74,6 +74,9 @@ const DrawingModeCard = ({
       await Promise.all([
         queryClient.refetchQueries({ queryKey: ["aois", monitoringId] }),
         queryClient.refetchQueries({ queryKey: ["monitoring", monitoringId] }),
+        queryClient.invalidateQueries({
+          queryKey: ["scenes", "monitoring"],
+        }),
       ])
       onClose()
     },
