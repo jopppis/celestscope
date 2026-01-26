@@ -97,6 +97,22 @@ function Dashboard() {
     }
   )
 
+  const markAllAsReadMutation = useMutation({
+    mutationFn: () => NotificationsService.markAllNotificationsAsRead(),
+    onSuccess: () => {
+      showSuccessToast("All notifications marked as read")
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+      queryClient.invalidateQueries({ queryKey: ["recentAlerts"] })
+    },
+    onError: () => {
+      showErrorToast("Failed to mark all notifications as read")
+    },
+  })
+
+  const unreadNotificationsCount = (notificationsData?.data ?? []).filter(
+    (n) => n.read_at === null
+  ).length
+
   return (
     <Box minH="100vh" position="relative" pb={8} layerStyle="bg.radial-accent">
       <Box maxW="full" px={{ base: 4, md: 0 }} position="relative" zIndex={1}>
@@ -301,17 +317,30 @@ function Dashboard() {
                   Unread Notifications
                 </Heading>
               </Box>
-              <RouterLink to="/dashboard/alerts" search={{ page: 1 }}>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  color="alert.textDark"
-                  fontFamily="heading"
-                  aria-label="View all alerts"
-                >
-                  View All
-                </Button>
-              </RouterLink>
+              <HStack gap={2}>
+                {unreadNotificationsCount > 0 && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="Mark all notifications as read"
+                    onClick={() => markAllAsReadMutation.mutate()}
+                    disabled={markAllAsReadMutation.isPending}
+                  >
+                    Mark All Read
+                  </Button>
+                )}
+                <RouterLink to="/dashboard/alerts" search={{ page: 1 }}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    color="alert.textDark"
+                    fontFamily="heading"
+                    aria-label="View all alerts"
+                  >
+                    View All
+                  </Button>
+                </RouterLink>
+              </HStack>
             </Flex>
 
             <VStack gap={3} align="stretch">
