@@ -205,6 +205,7 @@ And the following secrets are needed:
 * `VAPID_PRIVATE_KEY`
 * `STORAGE_S3_SECRET_KEY`
 * `ANTHROPIC_API_KEY`
+* `SENTINEL_HUB_INSTANCE_ID`
 
 ### Main Traefik Dashboard
 
