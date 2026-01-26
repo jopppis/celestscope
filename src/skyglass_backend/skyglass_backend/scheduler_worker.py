@@ -5,6 +5,7 @@ separate from the web API workers. It exposes an internal HTTP API
 for the main backend to query and control scheduled jobs.
 """
 
+import time
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -169,6 +170,15 @@ def _run_single_monitoring(
     try:
         with Session(get_engine()) as session:
             monitoring = session.get(Monitoring, monitoring_id)
+            # Maybe the db is not yet updated.
+            # There was once an issue with monitoring not being found despite
+            # data being commited before triggering the job.
+            # Make sure that does not happen by giving some time for the data
+            # to show up.
+            if not monitoring:
+                time.sleep(1)
+                session.expire_all()
+                monitoring = session.get(Monitoring, monitoring_id)
             if not monitoring:
                 logger.error("monitoring not found", monitoring_id=str(monitoring_id))
                 return

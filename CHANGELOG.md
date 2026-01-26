@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 ### Fixed
+- Fix issue with monitoring not being found despite data being commited before triggering the job
 
 ### Security
 
