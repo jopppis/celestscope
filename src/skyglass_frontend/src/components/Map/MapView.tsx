@@ -739,6 +739,18 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
       const mapOptions: maplibregl.MapOptions = {
         container: mapContainer.current,
         style: getStyleForLayer(initialLayerRef.current, resolvedTheme),
+        transformRequest: (url, _resourceType) => {
+          if (url.startsWith(config.apiUrl)) {
+            const token = localStorage.getItem("access_token")
+            if (token) {
+              return {
+                url,
+                headers: { Authorization: `Bearer ${token}` },
+              }
+            }
+          }
+          return { url }
+        },
       }
 
       if (initialBoundsRef.current) {
