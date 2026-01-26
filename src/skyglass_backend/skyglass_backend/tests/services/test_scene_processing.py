@@ -204,12 +204,12 @@ def test_process_scene_success(
     # Verify S3 upload with exact parameters
     mock_s3_client.put_object.assert_called_once_with(
         Bucket="test-bucket",
-        Key=f"scenes/{sample_scene_id}.png",
+        Key=f"scenes/{sample_scene_id}.webp",
         Body=ANY,
-        ContentType="image/png",
+        ContentType="image/webp",
     )
 
-    assert scene.url == f"s3://test-bucket/scenes/{sample_scene_id}.png"
+    assert scene.url == f"s3://test-bucket/scenes/{sample_scene_id}.webp"
     assert scene.geometry is not None
     assert scene.processed == True
     assert scene.cloud_cover is not None

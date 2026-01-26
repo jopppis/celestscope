@@ -125,7 +125,7 @@ def test_scene_processing_workflow(
         )
 
     assert scene.processed == True
-    assert scene.url == f"s3://test-bucket/scenes/{scene.id}.png"
+    assert scene.url == f"s3://test-bucket/scenes/{scene.id}.webp"
     assert scene.geometry is not None
     assert scene.cloud_cover is not None
     assert scene.data_coverage is not None
