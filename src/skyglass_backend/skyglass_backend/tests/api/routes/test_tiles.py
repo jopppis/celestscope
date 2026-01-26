@@ -671,3 +671,55 @@ def test_validate_tile_coordinates_valid_max_zoom(
         f"{settings.API_V1_STR}/scenes/{test_scene.id}/tiles/{MAX_ZOOM}/0/0.png?token={token}",
     )
     assert r.status_code == 200
+
+
+def test_sentinel2_mosaic_requires_auth(client: TestClient) -> None:
+    """Test that Sentinel-2 mosaic tiles require authentication."""
+    r = client.get(f"{settings.API_V1_STR}/sentinel2-mosaic/10/500/500.png")
+    assert r.status_code == 401
+
+
+def test_sentinel2_mosaic_available_requires_auth(client: TestClient) -> None:
+    """Test that Sentinel-2 mosaic availability check requires authentication."""
+    r = client.get(f"{settings.API_V1_STR}/sentinel2-mosaic/available")
+    assert r.status_code == 401
+
+
+@patch("skyglass_backend.api.routes.tiles.httpx.AsyncClient")
+def test_sentinel2_mosaic_with_auth(
+    mock_async_client: Mock,
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    """Test that authenticated users can access Sentinel-2 mosaic tiles."""
+    mock_response = Mock()
+    mock_response.is_success = True
+    mock_response.content = b"fake-png-data"
+
+    mock_client_instance = MagicMock()
+    mock_client_instance.__aenter__.return_value = mock_client_instance
+    mock_client_instance.__aexit__.return_value = None
+    mock_client_instance.get.return_value = mock_response
+    mock_async_client.return_value = mock_client_instance
+
+    with patch.object(settings, "SENTINEL_HUB_INSTANCE_ID", "test-instance-id"):
+        r = client.get(
+            f"{settings.API_V1_STR}/sentinel2-mosaic/10/500/500.png",
+            headers=normal_user_token_headers,
+        )
+
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "image/png"
+
+
+def test_sentinel2_mosaic_available_with_auth(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    """Test that authenticated users can check Sentinel-2 mosaic availability."""
+    r = client.get(
+        f"{settings.API_V1_STR}/sentinel2-mosaic/available",
+        headers=normal_user_token_headers,
+    )
+    assert r.status_code == 200
+    assert "available" in r.json()

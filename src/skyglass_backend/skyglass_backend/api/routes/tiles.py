@@ -237,6 +237,7 @@ async def get_sentinel2_mosaic_tile(
     z: int,
     x: int,
     y: int,
+    current_user: CurrentUser,
 ) -> Response:
     """Serve Sentinel-2 cloudless mosaicked tiles.
 
@@ -291,6 +292,8 @@ async def get_sentinel2_mosaic_tile(
 
 
 @router.get("/sentinel2-mosaic/available")
-async def get_sentinel2_mosaic_availability() -> dict[str, bool]:
+async def get_sentinel2_mosaic_availability(
+    current_user: CurrentUser,
+) -> dict[str, bool]:
     """Check if Sentinel-2 mosaic tiles are available."""
     return {"available": bool(settings.SENTINEL_HUB_INSTANCE_ID)}
