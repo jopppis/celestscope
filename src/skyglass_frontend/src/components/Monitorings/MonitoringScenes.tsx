@@ -59,6 +59,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
 
   const searchQuery = search.scenesSearch ?? ""
   const statusFilter = search.scenesStatus ?? "processed"
+  const aoiFilter = search.scenesAoi ?? "all"
   const satelliteFilter = search.scenesSatellite ?? "all"
   const sortBy = search.scenesSortBy ?? "acquisition_time"
   const sortOrder = search.scenesSortOrder ?? "desc"
@@ -123,6 +124,19 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
   const allScenes = (scenesData?.data ??
     []) as ScenePublicWithRelations_Output[]
 
+  // Get unique AOIs for filter dropdown
+  const uniqueAois = useMemo(() => {
+    const aoiMap = new Map<string, string>()
+    allScenes.forEach((scene) => {
+      if (scene.monitoring_aoi?.id && scene.monitoring_aoi?.name) {
+        aoiMap.set(scene.monitoring_aoi.id, scene.monitoring_aoi.name)
+      }
+    })
+    return Array.from(aoiMap.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [allScenes])
+
   // Get unique satellites for filter dropdown
   const uniqueSatellites = useMemo(() => {
     const satellites = new Set(
@@ -146,6 +160,13 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
           .includes(query)
         return idMatch || nameMatch
       })
+    }
+
+    // Filter by AOI
+    if (aoiFilter !== "all") {
+      filtered = filtered.filter(
+        (scene) => scene.monitoring_aoi?.id === aoiFilter
+      )
     }
 
     // Filter by status
@@ -196,7 +217,15 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     })
 
     return sorted
-  }, [allScenes, searchQuery, statusFilter, satelliteFilter, sortBy, sortOrder])
+  }, [
+    allScenes,
+    searchQuery,
+    aoiFilter,
+    statusFilter,
+    satelliteFilter,
+    sortBy,
+    sortOrder,
+  ])
 
   // Paginate filtered results
   const paginatedScenes = useMemo(() => {
@@ -324,6 +353,29 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
           <option value="unprocessed">Not Processed</option>
           <option value="skipped">Skipped</option>
           <option value="alert">Alert</option>
+        </select>
+        <select
+          aria-label="Filter by AOI"
+          value={aoiFilter}
+          onChange={(e) =>
+            updateFilters({
+              scenesAoi: e.target.value !== "all" ? e.target.value : undefined,
+            })
+          }
+          style={{
+            maxWidth: "200px",
+            padding: "0.5rem",
+            borderRadius: "0.375rem",
+            borderWidth: "1px",
+            fontSize: "0.875rem",
+          }}
+        >
+          <option value="all">All AOIs</option>
+          {uniqueAois.map((aoi) => (
+            <option key={aoi.id} value={aoi.id}>
+              {aoi.name}
+            </option>
+          ))}
         </select>
         <select
           aria-label="Filter by satellite"

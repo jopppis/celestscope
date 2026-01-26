@@ -8,6 +8,7 @@ const monitoringDetailSearchSchema = z.object({
     .default("overview"),
   scenesSearch: z.string().optional(),
   scenesStatus: z.string().optional(),
+  scenesAoi: z.string().optional(),
   scenesSatellite: z.string().optional(),
   scenesSortBy: z
     .enum(["acquisition_time", "cloud_cover", "data_coverage"])
