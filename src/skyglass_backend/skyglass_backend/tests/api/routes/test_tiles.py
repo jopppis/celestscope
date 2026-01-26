@@ -692,14 +692,16 @@ def test_sentinel2_mosaic_with_auth(
     normal_user_token_headers: dict[str, str],
 ) -> None:
     """Test that authenticated users can access Sentinel-2 mosaic tiles."""
+    from unittest.mock import AsyncMock
+
     mock_response = Mock()
     mock_response.is_success = True
     mock_response.content = b"fake-png-data"
 
     mock_client_instance = MagicMock()
-    mock_client_instance.__aenter__.return_value = mock_client_instance
-    mock_client_instance.__aexit__.return_value = None
-    mock_client_instance.get.return_value = mock_response
+    mock_client_instance.__aenter__ = AsyncMock(return_value=mock_client_instance)
+    mock_client_instance.__aexit__ = AsyncMock(return_value=None)
+    mock_client_instance.get = AsyncMock(return_value=mock_response)
     mock_async_client.return_value = mock_client_instance
 
     with patch.object(settings, "SENTINEL_HUB_INSTANCE_ID", "test-instance-id"):
