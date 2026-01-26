@@ -356,46 +356,77 @@ class SceneProcessingService:
 
         return img
 
-    def _resize_png(self, png_buffer: BytesIO, max_size: int) -> BytesIO:
-        """Resize PNG image if it exceeds max dimension.
+    def _resize_image(
+        self, img: Image.Image, max_size: int, format: str = "WEBP", quality: int = 85
+    ) -> BytesIO:
+        """Resize image if it exceeds max dimension and save in specified format.
 
         Args:
-            png_buffer: BytesIO buffer containing PNG image data.
+            img: PIL Image to resize.
             max_size: Maximum size for the largest dimension.
+            format: Output format (WEBP, PNG, etc.).
+            quality: Quality for lossy formats (1-100).
 
         Returns:
-            BytesIO containing the resized PNG image data.
+            BytesIO containing the resized image data.
         """
-        png_buffer.seek(0)
-        img = Image.open(png_buffer)
-
         width, height = img.size
         max_dim = max(width, height)
 
-        if max_dim <= max_size:
-            png_buffer.seek(0)
-            return png_buffer
+        if max_dim > max_size:
+            scale_factor = max_size / max_dim
+            new_width = int(width * scale_factor)
+            new_height = int(height * scale_factor)
+            img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
 
-        scale_factor = max_size / max_dim
-        new_width = int(width * scale_factor)
-        new_height = int(height * scale_factor)
+        output_buffer = BytesIO()
+        if format == "WEBP":
+            img.save(output_buffer, format=format, quality=quality)
+        else:
+            img.save(output_buffer, format=format)
+        output_buffer.seek(0)
 
-        img_resized = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
+        return output_buffer
 
-        resized_buffer = BytesIO()
-        img_resized.save(resized_buffer, format="PNG")
-        resized_buffer.seek(0)
+    def _create_thumbnail(
+        self, img: Image.Image, size: int, quality: int = 80
+    ) -> BytesIO:
+        """Create a square thumbnail from an image.
 
-        return resized_buffer
+        Args:
+            img: PIL Image to create thumbnail from.
+            size: Size of the square thumbnail.
+            quality: WebP quality (1-100).
 
-    def _get_png_with_aoi(
+        Returns:
+            BytesIO containing the thumbnail WebP data.
+        """
+        width, height = img.size
+        min_dim = min(width, height)
+
+        # Center crop to square
+        left = (width - min_dim) // 2
+        top = (height - min_dim) // 2
+        right = left + min_dim
+        bottom = top + min_dim
+
+        img_cropped = img.crop((left, top, right, bottom))
+        img_thumbnail = img_cropped.resize((size, size), Image.Resampling.LANCZOS)
+
+        thumbnail_buffer = BytesIO()
+        img_thumbnail.save(thumbnail_buffer, format="WEBP", quality=quality)
+        thumbnail_buffer.seek(0)
+
+        return thumbnail_buffer
+
+    def _get_scene_image_with_aoi(
         self,
         ds: xr.Dataset,
         aoi_geometry: Polygon,
-    ) -> BytesIO:
-        """Convert xarray Dataset to PNG with highlighted AOI boundary.
+    ) -> Image.Image:
+        """Convert xarray Dataset to PIL Image with highlighted AOI boundary.
 
-        Applies also Sentinel Hub L2A true color optimized visualization
+        Applies Sentinel Hub L2A true color optimized visualization
         algorithm for contrast enhancement, gamma correction, and saturation
         boost.
 
@@ -404,21 +435,15 @@ class SceneProcessingService:
             aoi_geometry: The AOI geometry to highlight (in WGS84).
 
         Returns:
-            BytesIO containing the PNG image data.
+            PIL Image with AOI boundary drawn.
         """
         rgb_data = self._get_true_color_array(ds)
         img_array = np.transpose(rgb_data, (1, 2, 0))
         img = Image.fromarray(img_array, mode="RGB")
 
-        img = self._draw_aoi_boundary_on_image(
+        return self._draw_aoi_boundary_on_image(
             img, aoi_geometry, ds.rio.crs, ds.rio.transform()
         )
-
-        png_buffer = BytesIO()
-        img.save(png_buffer, format="PNG")
-        png_buffer.seek(0)
-
-        return self._resize_png(png_buffer, settings.MAX_LLM_IMAGE_SIZE)
 
     @retry(
         stop=stop_after_attempt(3),
@@ -480,14 +505,28 @@ class SceneProcessingService:
                 session.flush()
                 return
 
-            png_buffer = self._get_png_with_aoi(
+            scene_image = self._get_scene_image_with_aoi(
                 image_mosaic, scene.monitoring_aoi.geometry_shape
             )
 
-            # Upload PNG to S3
-            s3_path = self._generate_s3_path(scene.id, extension="png")
+            # Create WebP image (resized for LLM if needed)
+            webp_buffer = self._resize_image(
+                scene_image, settings.MAX_LLM_IMAGE_SIZE, format="WEBP", quality=85
+            )
+
+            # Create thumbnail
+            thumbnail_buffer = self._create_thumbnail(scene_image, size=300, quality=80)
+
+            # Upload WebP to S3
+            s3_path = self._generate_s3_path(scene.id, extension="webp")
             scene.url = self._upload_to_s3(
-                png_buffer, s3_path, content_type="image/png"
+                webp_buffer, s3_path, content_type="image/webp"
+            )
+
+            # Upload thumbnail to S3
+            thumbnail_s3_path = self._generate_s3_path(scene.id, extension="thumb.webp")
+            scene.thumbnail_url = self._upload_to_s3(
+                thumbnail_buffer, thumbnail_s3_path, content_type="image/webp"
             )
 
             scene.processed = True

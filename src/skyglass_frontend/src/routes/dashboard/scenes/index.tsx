@@ -581,9 +581,13 @@ function Scenes() {
                         _hover={scene.signed_url ? { opacity: 0.8 } : {}}
                         transition="opacity 0.2s"
                       >
-                        {scene.signed_url ? (
+                        {scene.signed_thumbnail_url || scene.signed_url ? (
                           <Image
-                            src={scene.signed_url}
+                            src={
+                              (scene.signed_thumbnail_url ||
+                                scene.signed_url) ??
+                              undefined
+                            }
                             alt={`Scene ${scene.acquisition_datetime || scene.created_at}`}
                             width="100%"
                             height="100%"

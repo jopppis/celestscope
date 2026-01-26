@@ -48,6 +48,7 @@ class Scene(SQLModel, table=True):
     )
 
     url: str | None = Field(default=None, max_length=1000)
+    thumbnail_url: str | None = Field(default=None, max_length=1000)
 
     # Geometry of the scene (related to monitoring AOI but includes buffer
     # around AOI and can be partial if on image boundary)
@@ -111,6 +112,7 @@ class SceneBase(SQLModel):
     """Base scene model with common fields."""
 
     url: str | None = Field(default=None, max_length=1000)
+    thumbnail_url: str | None = Field(default=None, max_length=1000)
     cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
     data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
     skipped: bool = False
@@ -142,6 +144,7 @@ class ScenePublic(SceneBase):
     monitoring_aoi_id: uuid.UUID
     geometry: str | None
     signed_url: str | None = Field(default=None)
+    signed_thumbnail_url: str | None = Field(default=None)
     created_at: datetime
     updated_at: datetime
 

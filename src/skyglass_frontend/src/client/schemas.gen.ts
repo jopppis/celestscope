@@ -1905,6 +1905,18 @@ export const ScenePublicSchema = {
             ],
             title: 'Url'
         },
+        thumbnail_url: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 1000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Thumbnail Url'
+        },
         cloud_cover: {
             anyOf: [
                 {
@@ -1976,6 +1988,17 @@ export const ScenePublicSchema = {
                 }
             ],
             title: 'Signed Url'
+        },
+        signed_thumbnail_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Signed Thumbnail Url'
         },
         created_at: {
             type: 'string',
@@ -2008,6 +2031,18 @@ export const ScenePublicWithRelations_InputSchema = {
             ],
             title: 'Url'
         },
+        thumbnail_url: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 1000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Thumbnail Url'
+        },
         cloud_cover: {
             anyOf: [
                 {
@@ -2079,6 +2114,17 @@ export const ScenePublicWithRelations_InputSchema = {
                 }
             ],
             title: 'Signed Url'
+        },
+        signed_thumbnail_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Signed Thumbnail Url'
         },
         created_at: {
             type: 'string',
@@ -2139,6 +2185,18 @@ export const ScenePublicWithRelations_OutputSchema = {
             ],
             title: 'Url'
         },
+        thumbnail_url: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 1000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Thumbnail Url'
+        },
         cloud_cover: {
             anyOf: [
                 {
@@ -2210,6 +2268,17 @@ export const ScenePublicWithRelations_OutputSchema = {
                 }
             ],
             title: 'Signed Url'
+        },
+        signed_thumbnail_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Signed Thumbnail Url'
         },
         created_at: {
             type: 'string',

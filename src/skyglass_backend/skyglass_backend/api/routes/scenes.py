@@ -47,6 +47,25 @@ def _get_signed_url(scene: Scene) -> str | None:
         return None
 
 
+def _get_signed_thumbnail_url(scene: Scene) -> str | None:
+    """Generate signed URL for a scene thumbnail.
+
+    Args:
+        scene: Scene to generate thumbnail URL for.
+
+    Returns:
+        Signed URL or None if scene has no thumbnail URL.
+    """
+    if not scene.thumbnail_url:
+        return None
+
+    notification_service = NotificationService()
+    try:
+        return notification_service.generate_signed_url(scene.thumbnail_url)
+    except NotificationServiceError:
+        return None
+
+
 @router.get("/monitorings/{monitoring_id}/scenes")
 def read_scenes_for_monitoring(  # noqa: PLR0912
     *,
@@ -148,6 +167,7 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
                 )
             if include_signed_url:
                 scene_public.signed_url = _get_signed_url(scene)
+                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
             scene_data_with_relations.append(scene_public)
         return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
 
@@ -156,6 +176,7 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
         for scene in scenes:
             scene_with_url = ScenePublic.model_validate(scene)
             scene_with_url.signed_url = _get_signed_url(scene)
+            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
             scene_data_with_url.append(scene_with_url)
         return ScenesPublic(data=scene_data_with_url, count=count)
 
@@ -236,6 +257,7 @@ def read_all_scenes_for_user(  # noqa: PLR0912
                 )
             if include_signed_url:
                 scene_public.signed_url = _get_signed_url(scene)
+                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
             scene_data_with_relations.append(scene_public)
         return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
 
@@ -244,6 +266,7 @@ def read_all_scenes_for_user(  # noqa: PLR0912
         for scene in scenes:
             scene_with_url = ScenePublic.model_validate(scene)
             scene_with_url.signed_url = _get_signed_url(scene)
+            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
             scene_data_with_url.append(scene_with_url)
         return ScenesPublic(data=scene_data_with_url, count=count)
 
@@ -311,12 +334,14 @@ def read_scene(
             )
         if include_signed_url:
             scene_public.signed_url = _get_signed_url(scene)
+            scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
         return scene_public
 
     scene_data = ScenePublic.model_validate(scene)
 
     if include_signed_url:
         scene_data.signed_url = _get_signed_url(scene)
+        scene_data.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
 
     return scene_data
 
@@ -431,6 +456,7 @@ def read_scenes_for_aoi(  # noqa: PLR0912
                 )
             if include_signed_url:
                 scene_public.signed_url = _get_signed_url(scene)
+                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
             scene_data_with_relations.append(scene_public)
         return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
 
@@ -439,6 +465,7 @@ def read_scenes_for_aoi(  # noqa: PLR0912
         for scene in scenes:
             scene_with_url = ScenePublic.model_validate(scene)
             scene_with_url.signed_url = _get_signed_url(scene)
+            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
             scene_data_with_url.append(scene_with_url)
         return ScenesPublic(data=scene_data_with_url, count=count)
 

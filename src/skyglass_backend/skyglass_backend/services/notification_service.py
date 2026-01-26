@@ -98,6 +98,46 @@ class NotificationService:
             )
         return self._s3_client
 
+    def generate_signed_url(
+        self, s3_url: str | None, expiration: int = 604800
+    ) -> str | None:
+        """Generate a signed URL for an S3 path.
+
+        Args:
+            s3_url: S3 URL in format s3://bucket/key.
+            expiration: URL expiration time in seconds (default: 7 days).
+
+        Returns:
+            Signed URL or None if URL is empty/None.
+
+        Raises:
+            NotificationServiceError: If URL generation fails.
+        """
+        if not s3_url:
+            return None
+
+        if not s3_url.startswith("s3://"):
+            msg = f"Unsupported URL format: {s3_url}"
+            raise NotificationServiceError(msg)
+
+        parts = s3_url[5:].split("/", 1)
+        if len(parts) != 2:  # noqa: PLR2004
+            msg = f"Invalid S3 URL: {s3_url}"
+            raise NotificationServiceError(msg)
+
+        try:
+            bucket, key = parts
+            return self.s3_client.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": bucket, "Key": key},
+                ExpiresIn=expiration,
+            )
+        except Exception as e:
+            logger.exception("failed to generate signed url", url=s3_url)
+            raise NotificationServiceError(
+                f"Failed to generate signed URL for {s3_url}"
+            ) from e
+
     def generate_signed_scene_url(
         self, scene: Scene, expiration: int = 604800
     ) -> str | None:
@@ -113,42 +153,7 @@ class NotificationService:
         Raises:
             NotificationServiceError: If URL generation fails.
         """
-        if not scene.url:
-            return None
-
-        if not scene.url.startswith("s3://"):
-            msg = f"Unsupported scene URL format: {scene.url}"
-            raise NotificationServiceError(msg)
-
-        parts = scene.url[5:].split("/", 1)
-        if len(parts) != 2:  # noqa: PLR2004
-            msg = f"Invalid S3 URL: {scene.url}"
-            raise NotificationServiceError(msg)
-
-        try:
-            bucket, key = parts
-            signed_url = self.s3_client.generate_presigned_url(
-                "get_object",
-                Params={"Bucket": bucket, "Key": key},
-                ExpiresIn=expiration,
-            )
-        except Exception as e:
-            user_id = (
-                scene.monitoring_aoi.monitoring.user_id
-                if scene.monitoring_aoi
-                else None
-            )
-            logger.exception(
-                "failed to generate signed url",
-                scene_id=str(scene.id),
-                url=scene.url,
-                user_id=str(user_id) if user_id else None,
-            )
-            raise NotificationServiceError(
-                f"Failed to generate signed URL for {scene.url}"
-            ) from e
-
-        return signed_url
+        return self.generate_signed_url(scene.url, expiration)
 
     def get_last_email_notification_time(
         self,

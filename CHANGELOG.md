@@ -10,9 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Sentinel-2 base map layer
 - Filter by AOI dropdown in scenes list
+- Smaller thumbnails for scenes
 
 ### Changed
 - Autofix self intersecting polygons in drawing mode
+- Use layer images from frontend
 
 ### Deprecated
 

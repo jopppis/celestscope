@@ -733,9 +733,9 @@ function ScenePanel({ scene }: { scene: ScenePublic }) {
       role="article"
       aria-label={`Scene from ${formattedDate}${scene.cloud_cover !== null && scene.cloud_cover !== undefined ? `, ${Math.round(scene.cloud_cover)}% cloud cover` : ""}`}
     >
-      {scene.signed_url ? (
+      {scene.signed_thumbnail_url || scene.signed_url ? (
         <Image
-          src={scene.signed_url}
+          src={(scene.signed_thumbnail_url || scene.signed_url) ?? undefined}
           alt={`Scene ${scene.id}`}
           width="100%"
           height="100%"

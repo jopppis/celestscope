@@ -461,6 +461,7 @@ export type RegistrationStatus = {
  */
 export type ScenePublic = {
     url?: (string | null);
+    thumbnail_url?: (string | null);
     cloud_cover?: (number | null);
     data_coverage?: (number | null);
     skipped?: boolean;
@@ -470,6 +471,7 @@ export type ScenePublic = {
     monitoring_aoi_id: string;
     geometry: (string | null);
     signed_url?: (string | null);
+    signed_thumbnail_url?: (string | null);
     created_at: string;
     updated_at: string;
 };
@@ -479,6 +481,7 @@ export type ScenePublic = {
  */
 export type ScenePublicWithRelations_Input = {
     url?: (string | null);
+    thumbnail_url?: (string | null);
     cloud_cover?: (number | null);
     data_coverage?: (number | null);
     skipped?: boolean;
@@ -488,6 +491,7 @@ export type ScenePublicWithRelations_Input = {
     monitoring_aoi_id: string;
     geometry: (string | null);
     signed_url?: (string | null);
+    signed_thumbnail_url?: (string | null);
     created_at: string;
     updated_at: string;
     interpretation?: (InterpretationPublic | null);
@@ -500,6 +504,7 @@ export type ScenePublicWithRelations_Input = {
  */
 export type ScenePublicWithRelations_Output = {
     url?: (string | null);
+    thumbnail_url?: (string | null);
     cloud_cover?: (number | null);
     data_coverage?: (number | null);
     skipped?: boolean;
@@ -509,6 +514,7 @@ export type ScenePublicWithRelations_Output = {
     monitoring_aoi_id: string;
     geometry: (string | null);
     signed_url?: (string | null);
+    signed_thumbnail_url?: (string | null);
     created_at: string;
     updated_at: string;
     interpretation?: (InterpretationPublic | null);
@@ -1208,6 +1214,18 @@ export type TilesGetSceneTilejsonData = {
 
 export type TilesGetSceneTilejsonResponse = ({
     [key: string]: unknown;
+});
+
+export type TilesGetSentinel2MosaicTileData = {
+    x: number;
+    y: number;
+    z: number;
+};
+
+export type TilesGetSentinel2MosaicTileResponse = (unknown);
+
+export type TilesGetSentinel2MosaicAvailabilityResponse = ({
+    [key: string]: boolean;
 });
 
 export type UsersGetRegistrationStatusResponse = (RegistrationStatus);
