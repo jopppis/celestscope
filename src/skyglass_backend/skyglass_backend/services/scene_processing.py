@@ -411,7 +411,12 @@ class SceneProcessingService:
         bottom = top + min_dim
 
         img_cropped = img.crop((left, top, right, bottom))
-        img_thumbnail = img_cropped.resize((size, size), Image.Resampling.LANCZOS)
+
+        # Only downscale, don't upscale small images
+        if min_dim > size:
+            img_thumbnail = img_cropped.resize((size, size), Image.Resampling.LANCZOS)
+        else:
+            img_thumbnail = img_cropped
 
         thumbnail_buffer = BytesIO()
         img_thumbnail.save(thumbnail_buffer, format="WEBP", quality=quality)
