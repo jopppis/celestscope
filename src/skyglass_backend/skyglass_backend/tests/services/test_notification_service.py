@@ -92,7 +92,7 @@ def test_generate_signed_scene_url_invalid_url(
         url="https://example.com/scene.jpg",
     )
 
-    with pytest.raises(NotificationServiceError, match="Unsupported scene URL format"):
+    with pytest.raises(NotificationServiceError, match="Unsupported URL format"):
         notification_service.generate_signed_scene_url(scene)
 
 

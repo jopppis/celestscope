@@ -3,7 +3,7 @@
 import uuid
 from collections.abc import Generator
 from io import BytesIO
-from unittest.mock import ANY, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
@@ -201,15 +201,17 @@ def test_process_scene_success(
             session=MagicMock(), monitoring=sample_monitoring, scene=scene
         )
 
-    # Verify S3 upload with exact parameters
-    mock_s3_client.put_object.assert_called_once_with(
-        Bucket="test-bucket",
-        Key=f"scenes/{sample_scene_id}.webp",
-        Body=ANY,
-        ContentType="image/webp",
-    )
+    # Verify S3 uploads (scene + thumbnail)
+    assert mock_s3_client.put_object.call_count == 2
+    calls = mock_s3_client.put_object.call_args_list
+    call_keys = [call.kwargs["Key"] for call in calls]
+    assert f"scenes/{sample_scene_id}.webp" in call_keys
+    assert f"scenes/{sample_scene_id}.thumb.webp" in call_keys
 
     assert scene.url == f"s3://test-bucket/scenes/{sample_scene_id}.webp"
+    assert (
+        scene.thumbnail_url == f"s3://test-bucket/scenes/{sample_scene_id}.thumb.webp"
+    )
     assert scene.geometry is not None
     assert scene.processed == True
     assert scene.cloud_cover is not None
@@ -310,74 +312,57 @@ def test_upload_to_s3_error(scene_processing_service, mock_s3_client):
         scene_processing_service._upload_to_s3(png_buffer, "test-path.tif")
 
 
-def test_resize_png_no_resize_needed(scene_processing_service):
-    """Test that PNG is not resized when it's already below max size."""
+def test_resize_image_no_resize_needed(scene_processing_service):
+    """Test that image is not resized when it's already below max size."""
     rng = np.random.default_rng()
     img_array = rng.integers(0, 255, (512, 512, 3), dtype=np.uint8)
     img = Image.fromarray(img_array)
 
-    png_buffer = BytesIO()
-    img.save(png_buffer, format="PNG")
-    png_buffer.seek(0)
-
     max_size = 1024
 
-    resized_buffer = scene_processing_service._resize_png(png_buffer, max_size)
+    resized_buffer = scene_processing_service._resize_image(img, max_size, format="PNG")
 
-    assert resized_buffer is png_buffer
     resized_img = Image.open(resized_buffer)
     assert resized_img.size == (512, 512)
 
 
-def test_resize_png_resize_height(scene_processing_service):
-    """Test that PNG is resized when height exceeds max size."""
+def test_resize_image_resize_height(scene_processing_service):
+    """Test that image is resized when height exceeds max size."""
     rng = np.random.default_rng()
     img_array = rng.integers(0, 255, (2048, 1024, 3), dtype=np.uint8)
     img = Image.fromarray(img_array)
 
-    png_buffer = BytesIO()
-    img.save(png_buffer, format="PNG")
-    png_buffer.seek(0)
-
     max_size = 1024
 
-    resized_buffer = scene_processing_service._resize_png(png_buffer, max_size)
+    resized_buffer = scene_processing_service._resize_image(img, max_size, format="PNG")
 
     resized_img = Image.open(resized_buffer)
     assert resized_img.size == (512, 1024)
 
 
-def test_resize_png_resize_width(scene_processing_service):
-    """Test that PNG is resized when width exceeds max size."""
+def test_resize_image_resize_width(scene_processing_service):
+    """Test that image is resized when width exceeds max size."""
     rng = np.random.default_rng()
     img_array = rng.integers(0, 255, (1024, 2048, 3), dtype=np.uint8)
     img = Image.fromarray(img_array)
 
-    png_buffer = BytesIO()
-    img.save(png_buffer, format="PNG")
-    png_buffer.seek(0)
-
     max_size = 1024
 
-    resized_buffer = scene_processing_service._resize_png(png_buffer, max_size)
+    resized_buffer = scene_processing_service._resize_image(img, max_size, format="PNG")
 
     resized_img = Image.open(resized_buffer)
     assert resized_img.size == (1024, 512)
 
 
-def test_resize_png_maintains_aspect_ratio(scene_processing_service):
-    """Test that PNG resizing maintains aspect ratio."""
+def test_resize_image_maintains_aspect_ratio(scene_processing_service):
+    """Test that image resizing maintains aspect ratio."""
     rng = np.random.default_rng()
     img_array = rng.integers(0, 255, (2048, 2048, 3), dtype=np.uint8)
     img = Image.fromarray(img_array)
 
-    png_buffer = BytesIO()
-    img.save(png_buffer, format="PNG")
-    png_buffer.seek(0)
-
     max_size = 1024
 
-    resized_buffer = scene_processing_service._resize_png(png_buffer, max_size)
+    resized_buffer = scene_processing_service._resize_image(img, max_size, format="PNG")
 
     resized_img = Image.open(resized_buffer)
     assert resized_img.size == (1024, 1024)
