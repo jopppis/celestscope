@@ -98,7 +98,7 @@ frontend-lint:
 	npm run lint --prefix src/skyglass_frontend
 
 frontend-type-check:
-	npm run type-check: --prefix src/skyglass_frontend
+	npm run type-check --prefix src/skyglass_frontend
 
 frontend-preview:
 	npm run preview --prefix src/skyglass_frontend
