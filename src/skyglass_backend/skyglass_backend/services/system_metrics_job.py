@@ -2,10 +2,14 @@
 
 import time
 
+import boto3
 from sqlmodel import Session, col, func, select
 
+from skyglass_backend.core.config import settings
 from skyglass_backend.core.logging import get_logger
 from skyglass_backend.core.metrics import (
+    S3_BUCKET_OBJECTS_TOTAL,
+    S3_BUCKET_SIZE_BYTES,
     SCHEDULER_JOB_DURATION_SECONDS,
     SCHEDULER_JOB_EXECUTIONS_TOTAL,
     USERS_TOTAL,
@@ -47,7 +51,57 @@ class SystemMetricsJobService:
 
     def _collect_metrics(self, session: Session) -> None:
         """Collect and update metrics."""
+        # User stats
         user_count = session.exec(select(func.count(col(User.id)))).one()
         USERS_TOTAL.set(user_count)
 
+        # S3 storage stats
+        self._collect_s3_metrics()
+
         logger.info("system metrics collected", user_count=user_count)
+
+    def _collect_s3_metrics(self) -> None:
+        """Collect S3 bucket usage metrics."""
+        if (
+            not settings.STORAGE_S3_ACCESS_KEY
+            or not settings.STORAGE_S3_SECRET_KEY
+            or not settings.STORAGE_S3_ENDPOINT
+        ):
+            logger.warning("S3 credentials not configured, skipping S3 metrics")
+            return
+
+        try:
+            s3 = boto3.client(
+                "s3",
+                endpoint_url=settings.STORAGE_S3_ENDPOINT,
+                aws_access_key_id=settings.STORAGE_S3_ACCESS_KEY,
+                aws_secret_access_key=settings.STORAGE_S3_SECRET_KEY,
+            )
+
+            total_size = 0
+            total_objects = 0
+
+            # Use paginator to handle buckets with many objects
+            paginator = s3.get_paginator("list_objects_v2")
+            for page in paginator.paginate(Bucket=settings.STORAGE_S3_BUCKET):
+                if "Contents" in page:
+                    for obj in page["Contents"]:
+                        total_size += obj["Size"]
+                        total_objects += 1
+
+            S3_BUCKET_SIZE_BYTES.labels(bucket_name=settings.STORAGE_S3_BUCKET).set(
+                total_size
+            )
+            S3_BUCKET_OBJECTS_TOTAL.labels(bucket_name=settings.STORAGE_S3_BUCKET).set(
+                total_objects
+            )
+
+            logger.info(
+                "s3 metrics collected",
+                bucket=settings.STORAGE_S3_BUCKET,
+                size_bytes=total_size,
+                object_count=total_objects,
+            )
+
+        except Exception:
+            logger.exception("Failed to collect S3 metrics")

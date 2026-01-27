@@ -110,3 +110,17 @@ DB_POOL_CHECKINS_TOTAL = Counter(
     "db_pool_checkins_total",
     "Total number of connection checkins to the pool",
 )
+
+
+# Storage Metrics
+S3_BUCKET_SIZE_BYTES = Gauge(
+    "s3_bucket_size_bytes",
+    "Total size of S3 bucket in bytes",
+    ["bucket_name"],
+)
+
+S3_BUCKET_OBJECTS_TOTAL = Gauge(
+    "s3_bucket_objects_total",
+    "Total number of objects in S3 bucket",
+    ["bucket_name"],
+)
