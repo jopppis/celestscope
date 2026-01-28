@@ -72,3 +72,72 @@ groups:
           description: 'Disk usage on {{ $labels.instance }} is {{ $values.B.Value | printf "%.1f" }}%'
         labels:
           severity: warning
+
+      - uid: s3-bucket-size-alert
+        title: S3 Bucket Size Warning
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: s3_bucket_size_bytes{bucket_name=~"skyglass.*"}
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: []
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: A
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1073741824
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: B
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: S3 Bucket Size is over 1GB
+          description: "S3 Bucket {{ $labels.bucket_name }} is {{ $values.B.Value | humanize1024 }}B"
+        labels:
+          severity: warning
