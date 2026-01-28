@@ -8,7 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- S3 metrics to dashboard
 
 ### Changed
 
@@ -17,9 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 ### Fixed
-- Prometheus multiprocessing setup
 
 ### Security
+
+## [0.2.1] - 2026-01-28
+### Added
+
+- S3 metrics to dashboard
+
+### Fixed
+
+- Prometheus multiprocessing setup
 
 ## [0.2.0] - 2026-01-26
 ### Added
@@ -157,7 +164,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/jopppis/skyglass/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/jopppis/skyglass/compare/v0.1.14...v0.2.0
 [0.1.14]: https://github.com/jopppis/skyglass/compare/v0.1.13...v0.1.14
 [0.1.13]: https://github.com/jopppis/skyglass/compare/v0.1.12...v0.1.13
