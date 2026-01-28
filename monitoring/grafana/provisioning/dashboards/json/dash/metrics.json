@@ -1963,7 +1963,7 @@
 						"type": "prometheus",
 						"uid": "prometheus"
 					},
-					"expr": "s3_bucket_size_bytes{bucket_name=~\"$env-.*\"}",
+					"expr": "s3_bucket_size_bytes{bucket_name=~\"skyglass.*\", env=~\"$env\"}",
 					"legendFormat": "{{bucket_name}}",
 					"refId": "A"
 				}
@@ -2056,7 +2056,7 @@
 						"type": "prometheus",
 						"uid": "prometheus"
 					},
-					"expr": "s3_bucket_objects_total{bucket_name=~\"$env-.*\"}",
+					"expr": "s3_bucket_objects_total{bucket_name=~\"skyglass.*\", env=~\"$env\"}",
 					"legendFormat": "{{bucket_name}}",
 					"refId": "A"
 				}
