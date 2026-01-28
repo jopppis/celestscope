@@ -42,4 +42,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=README.md,target=README.md \
     uv sync --locked
 
-CMD ["fastapi", "run", "--workers", "4", "/app/src/skyglass_backend/skyglass_backend/main.py"]
+# Prometheus multiprocess support
+RUN mkdir -p /tmp/prometheus_multiproc && chmod 777 /tmp/prometheus_multiproc
+ENV PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus_multiproc
+
+CMD ["/app/src/skyglass_backend/scripts/run.sh", "fastapi", "run", "--workers", "4", "/app/src/skyglass_backend/skyglass_backend/main.py"]

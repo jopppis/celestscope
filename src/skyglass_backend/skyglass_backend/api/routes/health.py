@@ -1,12 +1,19 @@
 """Health check and status endpoints."""
 
 import datetime
+import os
 
 import boto3
 import httpx
 from botocore.exceptions import ClientError, EndpointConnectionError
 from fastapi import APIRouter, HTTPException, Request, Response
-from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    REGISTRY,
+    CollectorRegistry,
+    generate_latest,
+    multiprocess,
+)
 from sqlmodel import Session, text
 
 from skyglass_backend import __version__
@@ -228,7 +235,13 @@ async def metrics() -> Response:
     Returns:
         Prometheus-format metrics as plain text.
     """
+    if "PROMETHEUS_MULTIPROC_DIR" in os.environ:
+        registry = CollectorRegistry()
+        multiprocess.MultiProcessCollector(registry)
+    else:
+        registry = REGISTRY
+
     return Response(
-        content=generate_latest(),
+        content=generate_latest(registry),
         media_type=CONTENT_TYPE_LATEST,
     )
