@@ -12,7 +12,8 @@
     "type-check": "tsc -p tsconfig.build.json --noEmit",
     "lint": "biome check --write --unsafe --no-errors-on-unmatched --files-ignore-unknown=true ./",
     "preview": "vite preview",
-    "generate-client": "openapi-ts"
+    "generate-client": "openapi-ts",
+    "test": "vitest run src/**/*.test.ts"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.8.0",
@@ -53,6 +54,7 @@
     "typescript": "^5.2.2",
     "vite": "^7.0.0",
     "vite-plugin-pwa": "^1.2.0",
+    "vitest": "^4.0.18",
     "workbox-window": "^7.4.0"
   }
 }

@@ -62,29 +62,21 @@ make generate-client
 
 Notice that everytime the backend changes (changing the OpenAPI schema), you should run this command to update the frontend client.
 
-## Using a Remote backend
+## Testing
 
-If you want to use a remote API, you can set the environment variable `VITE_API_URL` to the URL of the remote backend. For example, you can set it in the `src/skyglass_frontend/.env` file:
+### Unit Tests
 
-```env
-VITE_API_URL=https://api.my-domain.example.com
+We use [Vitest](https://vitest.dev/) for unit testing. To run the tests:
+
+```bash
+# Using Makefile (recommended)
+make frontend-test
+
+# Or using npm directly in frontend directory
+npm test
 ```
 
-Then, when you run the frontend, it will use that URL as the base URL for the API.
-
-## Code Structure
-
-The frontend code is structured as follows:
-
-* `src/skyglass_frontend/src` - The main frontend code.
-* `src/skyglass_frontend/src/assets` - Static assets.
-* `src/skyglass_frontend/src/client` - The generated OpenAPI client.
-* `src/skyglass_frontend/src/components` -  The different components of the frontend.
-* `src/skyglass_frontend/src/hooks` - Custom hooks.
-* `src/skyglass_frontend/src/routes` - The different routes of the frontend which include the pages.
-* `src/skyglass_frontend/src/theme.tsx` - The Chakra UI custom theme.
-
-## End-to-End Testing with Playwright
+### End-to-End Tests
 
 The frontend includes initial end-to-end tests using Playwright. To run the tests, you need to have the Docker Compose stack running. Start the stack with the following command:
 
@@ -107,3 +99,25 @@ npx playwright test --ui
 To update the tests, navigate to the tests directory and modify the existing test files or add new ones as needed.
 
 For more information on writing and running Playwright tests, refer to the official [Playwright documentation](https://playwright.dev/docs/intro).
+
+## Using a Remote backend
+
+If you want to use a remote API, you can set the environment variable `VITE_API_URL` to the URL of the remote backend. For example, you can set it in the `src/skyglass_frontend/.env` file:
+
+```env
+VITE_API_URL=https://api.my-domain.example.com
+```
+
+Then, when you run the frontend, it will use that URL as the base URL for the API.
+
+## Code Structure
+
+The frontend code is structured as follows:
+
+* `src/skyglass_frontend/src` - The main frontend code.
+* `src/skyglass_frontend/src/assets` - Static assets.
+* `src/skyglass_frontend/src/client` - The generated OpenAPI client.
+* `src/skyglass_frontend/src/components` -  The different components of the frontend.
+* `src/skyglass_frontend/src/hooks` - Custom hooks.
+* `src/skyglass_frontend/src/routes` - The different routes of the frontend which include the pages.
+* `src/skyglass_frontend/src/theme.tsx` - The Chakra UI custom theme.

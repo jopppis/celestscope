@@ -19,6 +19,7 @@ The Skyglass frontend is a React-based Progressive Web Application (PWA) that pr
 
 - Run lint with: `make frontend-lint`
 - Build with: `make frontend-build`
+- Run tests with: `make frontend-test`
 - Type check with: `make frontend-type-check`
 - Generate frontend client with: `make generate-client`. Do not manually generate the frontend client.
 - See [docs/frontend/styling-system.md](docs/frontend/styling-system.md) for the styling system.
@@ -113,7 +114,10 @@ See [docs/frontend/styling-system.md](docs/frontend/styling-system.md)
 
 ### Unit Tests
 
-- Not implemented at the moment.
+### Unit Tests
+
+- Implemented using **Vitest**.
+- Run with `make frontend-test`.
 
 ### E2E Tests (Playwright)
 

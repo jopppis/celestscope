@@ -99,6 +99,60 @@ export const EmailNotificationFrequencySchema = {
     description: 'Email notification frequency enumeration for user preferences.'
 } as const;
 
+export const GeocodingResultSchema = {
+    properties: {
+        place_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Place Id'
+        },
+        lat: {
+            type: 'string',
+            title: 'Lat'
+        },
+        lon: {
+            type: 'string',
+            title: 'Lon'
+        },
+        display_name: {
+            type: 'string',
+            title: 'Display Name'
+        },
+        type: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Type'
+        },
+        importance: {
+            anyOf: [
+                {
+                    type: 'number'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Importance'
+        }
+    },
+    type: 'object',
+    required: ['lat', 'lon', 'display_name'],
+    title: 'GeocodingResult',
+    description: 'A single geocoding search result.'
+} as const;
+
 export const HTTPValidationErrorSchema = {
     properties: {
         detail: {

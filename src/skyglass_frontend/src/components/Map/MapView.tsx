@@ -39,6 +39,7 @@ import {
   updateSatelliteImageryLayer,
   updateScenesLayer,
 } from "./MapLayers"
+import MapSearch from "./MapSearch"
 
 export interface MapViewRef {
   finalizeDrawing: () => void
@@ -1047,6 +1048,31 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
           showSatelliteImagery={showSatelliteImagery}
           onToggleSatelliteImagery={setShowSatelliteImagery}
           satelliteImagerySceneId={satelliteImagerySceneId}
+        />
+        <MapSearch
+          aois={aois}
+          onLocationSelect={(lat, lng, zoom, bounds) => {
+            if (map.current) {
+              if (bounds) {
+                map.current.fitBounds(
+                  [
+                    [bounds[0], bounds[1]],
+                    [bounds[2], bounds[3]],
+                  ],
+                  {
+                    padding: 50,
+                    maxZoom: 18,
+                  }
+                )
+              } else {
+                map.current.flyTo({
+                  center: [lng, lat],
+                  zoom: zoom || 14,
+                  essential: true,
+                })
+              }
+            }
+          }}
         />
         {children}
       </Box>

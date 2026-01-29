@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from skyglass_backend.api.routes import (
     admin,
     aois,
+    geocoding,
     health,
     interpretations,
     login,
@@ -29,6 +30,7 @@ api_router.include_router(monitoring_types.router)
 api_router.include_router(aois.router)
 api_router.include_router(scenes.router)
 api_router.include_router(tiles.router)
+api_router.include_router(geocoding.router)
 api_router.include_router(interpretations.router)
 api_router.include_router(notifications.router)
 api_router.include_router(admin.router)

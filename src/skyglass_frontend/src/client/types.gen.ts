@@ -29,6 +29,18 @@ export type DeliveryStatus = 'pending' | 'sent' | 'failed';
 export type EmailNotificationFrequency = 'IMMEDIATE' | 'DAILY_DIGEST' | 'WEEKLY_DIGEST';
 
 /**
+ * A single geocoding search result.
+ */
+export type GeocodingResult = {
+    place_id?: (number | null);
+    lat: string;
+    lon: string;
+    display_name: string;
+    type?: (string | null);
+    importance?: (number | null);
+};
+
+/**
  * Health check response model.
  */
 export type HealthCheckResponse = {
@@ -890,6 +902,15 @@ export type AoisDeleteAoiData = {
 };
 
 export type AoisDeleteAoiResponse = (Message);
+
+export type GeocodingSearchPlacesData = {
+    /**
+     * Search query
+     */
+    q: string;
+};
+
+export type GeocodingSearchPlacesResponse = (Array<GeocodingResult>);
 
 export type HealthHealthCheckResponse = (HealthCheckResponse);
 

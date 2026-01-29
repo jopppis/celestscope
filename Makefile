@@ -1,4 +1,4 @@
-.PHONY: help backend-install backend-pre-commit backend-lint backend-type-check backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-type-check frontend-preview email-templates sync-infra release-check release
+.PHONY: help backend-install backend-pre-commit backend-lint backend-type-check backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-type-check frontend-test frontend-preview email-templates sync-infra release-check release
 
 # Default target
 help:
@@ -13,6 +13,7 @@ help:
 	@echo "  frontend-build     Build frontend for production"
 	@echo "  frontend-lint      Run frontend linting (biome)"
 	@echo "  frontend-type-check Run frontend type checking (tsc)"
+	@echo "  frontend-test      Run frontend unit tests (vitest)"
 	@echo "  frontend-preview   Preview production build"
 	@echo "  email-templates 	Build MJML email templates to HTML"
 	@echo "  generate-client    Generate API client for frontend"
@@ -99,6 +100,9 @@ frontend-lint:
 
 frontend-type-check:
 	npm run type-check --prefix src/skyglass_frontend
+
+frontend-test:
+	npm run test --prefix src/skyglass_frontend
 
 frontend-preview:
 	npm run preview --prefix src/skyglass_frontend
