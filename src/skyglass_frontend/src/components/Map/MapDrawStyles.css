@@ -2,15 +2,16 @@
 /* Using Chakra UI CSS variables from theme */
 
 /* Rectangle button (line_string repurposed) - custom SVG icon */
-.maplibregl-ctrl-group button.mapbox-gl-draw_line {
+.maplibregl-map .maplibregl-ctrl-group button.mapbox-gl-draw_line {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='3' y='5' width='14' height='10' fill='none' stroke='%23333' stroke-width='2'/%3E%3C/svg%3E");
 }
 
 /* Base button styles - larger */
-.maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn {
-  width: 48px;
-  height: 48px;
-  background-size: 28px 28px;
+.maplibregl-map .maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn,
+.maplibregl-map .maplibregl-ctrl-group button {
+  width: 40px;
+  height: 40px;
+  background-size: 24px 24px; /* Slightly larger icons for standard controls too */
   background-position: center;
   border: none;
   cursor: pointer;
@@ -18,97 +19,118 @@
 }
 
 /* Control group container */
-.maplibregl-ctrl.maplibregl-ctrl-group:has(.mapbox-gl-draw_ctrl-draw-btn) {
-  border-radius: 12px;
+.maplibregl-map
+.maplibregl-ctrl.maplibregl-ctrl-group:has(.mapbox-gl-draw_ctrl-draw-btn),
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-group {
+  border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 158, 230, 0.15);
   overflow: hidden;
+  border: none;
 }
 
 /* Hover state */
-.maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn:hover {
+.maplibregl-map .maplibregl-ctrl-group
+  button.mapbox-gl-draw_ctrl-draw-btn:hover {
   background-color: var(--chakra-colors-orbital-electric-100);
 }
 
 /* Active/selected state - matches FAB accent button */
-.maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn.active {
+.maplibregl-map .maplibregl-ctrl-group
+  button.mapbox-gl-draw_ctrl-draw-btn.active {
   background-color: var(--chakra-colors-orbital-electric-500);
   box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
 }
 
 /* Active + hover - cyan like FAB hover */
-.maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn.active:hover {
+.maplibregl-map .maplibregl-ctrl-group
+  button.mapbox-gl-draw_ctrl-draw-btn.active:hover {
   background-color: var(--chakra-colors-orbital-cyan-500);
 }
 
 /* Trash button hover - red tint (higher specificity with both classes) */
-.maplibregl-ctrl-group
-button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash:hover {
+.maplibregl-map .maplibregl-ctrl-group
+  button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash:hover {
   background-color: var(--chakra-colors-red-100);
 }
 
 /* Trash button active - red with glow */
-.maplibregl-ctrl-group
-button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active {
+.maplibregl-map .maplibregl-ctrl-group
+  button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active {
   background-color: var(--chakra-colors-red-500);
   box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
 }
 
 /* Trash button active + hover */
-.maplibregl-ctrl-group
-button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active:hover {
+.maplibregl-map .maplibregl-ctrl-group
+  button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active:hover {
   background-color: var(--chakra-colors-red-400);
 }
 
 /* Dark mode support */
-[data-theme="dark"]
-  .maplibregl-ctrl.maplibregl-ctrl-group:has(.mapbox-gl-draw_ctrl-draw-btn),
-.dark
-  .maplibregl-ctrl.maplibregl-ctrl-group:has(.mapbox-gl-draw_ctrl-draw-btn) {
+/* Dark mode support */
+[data-theme="dark"] .maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-group,
+.dark .maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-group {
   background: var(--chakra-colors-ui-surface);
   box-shadow: 0 4px 12px rgba(0, 212, 255, 0.2);
 }
 
-[data-theme="dark"] .maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn,
-.dark .maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn {
+[data-theme="dark"] .maplibregl-map .maplibregl-ctrl-group button,
+.dark .maplibregl-map .maplibregl-ctrl-group button {
   filter: invert(0.9) hue-rotate(180deg);
 }
 
 [data-theme="dark"]
+  .maplibregl-map
   .maplibregl-ctrl-group
   button.mapbox-gl-draw_ctrl-draw-btn:hover,
-.dark .maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn:hover {
+.dark
+  .maplibregl-map
+  .maplibregl-ctrl-group
+  button.mapbox-gl-draw_ctrl-draw-btn:hover {
   background-color: var(--chakra-colors-ui-surfaceLight);
 }
 
 [data-theme="dark"]
+  .maplibregl-map
   .maplibregl-ctrl-group
   button.mapbox-gl-draw_ctrl-draw-btn.active,
-.dark .maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn.active {
+.dark
+  .maplibregl-map
+  .maplibregl-ctrl-group
+  button.mapbox-gl-draw_ctrl-draw-btn.active {
   background-color: var(--chakra-colors-orbital-electric-500);
   box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
   filter: none;
 }
 
 [data-theme="dark"]
+  .maplibregl-map
   .maplibregl-ctrl-group
   button.mapbox-gl-draw_ctrl-draw-btn.active:hover,
-.dark .maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn.active:hover {
+.dark
+  .maplibregl-map
+  .maplibregl-ctrl-group
+  button.mapbox-gl-draw_ctrl-draw-btn.active:hover {
   background-color: var(--chakra-colors-orbital-cyan-500);
 }
 
 [data-theme="dark"]
+  .maplibregl-map
   .maplibregl-ctrl-group
   button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash:hover,
 .dark
+  .maplibregl-map
   .maplibregl-ctrl-group
   button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash:hover {
   background-color: var(--chakra-colors-red-900);
 }
 
 [data-theme="dark"]
+  .maplibregl-map
   .maplibregl-ctrl-group
   button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active,
 .dark
+  .maplibregl-map
   .maplibregl-ctrl-group
   button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active {
   background-color: var(--chakra-colors-red-500);
@@ -117,9 +139,11 @@ button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active:hover {
 }
 
 [data-theme="dark"]
+  .maplibregl-map
   .maplibregl-ctrl-group
   button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active:hover,
 .dark
+  .maplibregl-map
   .maplibregl-ctrl-group
   button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active:hover {
   background-color: var(--chakra-colors-red-400);
@@ -128,9 +152,15 @@ button.mapbox-gl-draw_ctrl-draw-btn.mapbox-gl-draw_trash.active:hover {
 /* Mobile touch improvements */
 @media (hover: none) and (pointer: coarse) {
   /* Larger touch targets on mobile */
-  .maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn {
+  .maplibregl-map .maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn,
+  .maplibregl-map .maplibregl-ctrl-group button {
     width: 56px;
     height: 56px;
     background-size: 32px 32px;
   }
+}
+
+/* Push standard map controls down to make room for StyleSwitcher in top-right */
+.maplibregl-map .maplibregl-ctrl-top-right {
+  margin-top: 52px;
 }

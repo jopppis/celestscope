@@ -6,12 +6,11 @@ import { config } from "@/config"
 import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css"
 import "./MapDrawStyles.css"
 import type { Feature, Polygon } from "geojson"
-import { type StyleItem, StyleSwitcherControl } from "map-gl-style-switcher"
+import maplibregl from "maplibre-gl"
 import DirectSelectRectangle from "./DirectSelectRectangleMode"
 import DrawPolygon from "./DrawPolygonMode"
 import DrawRectangle from "./DrawRectangleMode"
-import "map-gl-style-switcher/dist/map-gl-style-switcher.css"
-import maplibregl from "maplibre-gl"
+import StyleSwitcher, { type StyleItem } from "./StyleSwitcher"
 import "maplibre-gl/dist/maplibre-gl.css"
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-csp-worker.js?url"
 
@@ -93,14 +92,12 @@ const baseMapStyles: StyleItem[] = [
     id: "osm",
     name: "OpenStreetMap",
     styleUrl: "osm",
-    image: "/assets/images/layers/osm.webp",
     description: "OpenStreetMap",
   },
   {
     id: "aerial",
     name: "Aerial",
     styleUrl: "aerial",
-    image: "/assets/images/layers/aerial.webp",
     description: "Satellite and aerial imagery from Esri",
   },
 ]
@@ -109,7 +106,6 @@ const sentinel2StyleItem: StyleItem = {
   id: "sentinel2",
   name: "Sentinel-2",
   styleUrl: "sentinel2",
-  image: "/assets/images/layers/s2.webp",
   description: "Sentinel-2 satellite imagery",
 }
 
@@ -781,53 +777,6 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
         "top-right"
       )
 
-      const styleSwitcher = new StyleSwitcherControl({
-        styles: mapStyles,
-        theme: "auto",
-        showLabels: true,
-        showImages: true,
-        activeStyleId: initialLayerRef.current,
-        onAfterStyleChange: (_from, to) => {
-          if (map.current) {
-            saveAndRemoveDrawControlRef.current?.()
-            const layerId = to.id as "osm" | "aerial" | "sentinel2"
-            const style = getStyleForLayer(layerId, resolvedTheme)
-            map.current.setStyle(style)
-
-            setCurrentLayer(layerId)
-
-            if (onLayerChangeRef.current) {
-              onLayerChangeRef.current(layerId)
-            }
-
-            map.current.once("idle", () => {
-              if (map.current) {
-                updateSatelliteImageryLayer(
-                  map.current,
-                  satelliteTileUrlRef.current,
-                  showSatelliteImageryRef.current
-                )
-                updateAOILayer(
-                  map.current,
-                  aoisRef.current,
-                  showAOIsRef.current
-                )
-                updateScenesLayer(
-                  map.current,
-                  showScenesLayerRef.current ? scenesRef.current : [],
-                  showScenesRef.current && showScenesLayerRef.current
-                )
-              }
-              if (drawingEnabledRef.current && !drawControl.current) {
-                addDrawControlRef.current?.()
-              }
-            })
-          }
-        },
-      })
-
-      map.current.addControl(styleSwitcher, "top-left")
-
       map.current.on("load", () => {
         if (map.current) {
           if (onMapLoadRef.current) {
@@ -891,7 +840,7 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
         map.current?.remove()
         map.current = null
       }
-    }, [resolvedTheme, sentinel2Available, mapStyles])
+    }, [resolvedTheme, sentinel2Available])
 
     useEffect(() => {
       if (map.current && resolvedTheme) {
@@ -1071,6 +1020,46 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
                   essential: true,
                 })
               }
+            }
+          }}
+        />
+        <StyleSwitcher
+          styles={mapStyles}
+          currentStyle={currentLayer}
+          onChange={(style) => {
+            if (map.current) {
+              saveAndRemoveDrawControl()
+              const layerId = style.id as "osm" | "aerial" | "sentinel2"
+              setCurrentLayer(layerId)
+              const newStyle = getStyleForLayer(layerId, resolvedTheme)
+              map.current.setStyle(newStyle)
+
+              if (onLayerChange) {
+                onLayerChange(layerId)
+              }
+
+              map.current.once("idle", () => {
+                if (map.current) {
+                  updateSatelliteImageryLayer(
+                    map.current,
+                    satelliteTileUrlRef.current,
+                    showSatelliteImageryRef.current
+                  )
+                  updateAOILayer(
+                    map.current,
+                    aoisRef.current,
+                    showAOIsRef.current
+                  )
+                  updateScenesLayer(
+                    map.current,
+                    showScenesLayerRef.current ? scenesRef.current : [],
+                    showScenesRef.current && showScenesLayerRef.current
+                  )
+                }
+                if (drawingEnabledRef.current && !drawControl.current) {
+                  addDrawControl()
+                }
+              })
             }
           }}
         />

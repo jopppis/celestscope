@@ -26,7 +26,6 @@
     "axios": "^1.13.2",
     "date-fns": "^4.1.0",
     "form-data": "4.0.5",
-    "map-gl-style-switcher": "^0.9.1",
     "maplibre-gl": "^5.13.0",
     "next-themes": "^0.4.6",
     "react": "^18.2.0",
