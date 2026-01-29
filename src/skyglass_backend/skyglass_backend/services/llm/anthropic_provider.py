@@ -73,7 +73,7 @@ class AnthropicLLMProvider:
             msg = "Anthropic API key not configured"
             raise AnthropicLLMError(msg)
 
-        self.model = model if model is not None else settings.ANTHROPIC_MODEL
+        self._model = model if model is not None else settings.ANTHROPIC_MODEL
         self.max_tokens = (
             max_tokens if max_tokens is not None else settings.ANTHROPIC_MAX_TOKENS
         )
@@ -82,6 +82,11 @@ class AnthropicLLMProvider:
         template_dir = Path(__file__).parent / "templates"
         env = Environment(loader=FileSystemLoader(template_dir), autoescape=True)
         self._template = env.get_template(f"{self.PROMPT_ID}.j2")
+
+    @property
+    def model(self) -> str:
+        """Name of the model being used."""
+        return self._model
 
     @property
     def client(self) -> anthropic.Anthropic:
@@ -188,4 +193,6 @@ class AnthropicLLMProvider:
             confidence=response.parsed_output.confidence,
             model_name=self.model,
             prompt_version=self.PROMPT_ID,
+            input_tokens=response.usage.input_tokens,
+            output_tokens=response.usage.output_tokens,
         )

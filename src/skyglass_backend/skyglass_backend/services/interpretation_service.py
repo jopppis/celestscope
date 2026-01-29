@@ -12,6 +12,7 @@ from sqlmodel import Session
 
 from skyglass_backend.core.config import settings
 from skyglass_backend.core.logging import get_logger
+from skyglass_backend.core.metrics import LLM_REQUESTS_TOTAL, LLM_TOKENS_TOTAL
 from skyglass_backend.models import Interpretation, Scene
 from skyglass_backend.models.interpretation import InterpretationCreate
 from skyglass_backend.services.llm.base import AllowedMediaType, LLMProvider
@@ -121,7 +122,20 @@ class InterpretationService:
             session.add(interpretation)
             session.flush()
 
+            # Record metrics
+            LLM_REQUESTS_TOTAL.labels(model=result.model_name, status="success").inc()
+            LLM_TOKENS_TOTAL.labels(model=result.model_name, type="input").inc(
+                result.input_tokens
+            )
+            LLM_TOKENS_TOTAL.labels(model=result.model_name, type="output").inc(
+                result.output_tokens
+            )
+
         except Exception as e:
+            LLM_REQUESTS_TOTAL.labels(
+                model=self.llm_provider.model,
+                status="failure",
+            ).inc()
             logger.exception(
                 "failed to interpret scene",
                 scene_id=str(scene.id),

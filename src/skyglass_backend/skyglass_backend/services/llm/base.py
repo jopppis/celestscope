@@ -20,6 +20,8 @@ class ImageAnalysisResult:
     confidence: float | None = None
     model_name: str = ""
     prompt_version: str = ""
+    input_tokens: int = 0
+    output_tokens: int = 0
 
 
 class LLMProvider(Protocol):
@@ -51,4 +53,9 @@ class LLMProvider(Protocol):
         Raises:
             Exception: If the analysis fails.
         """
+        ...
+
+    @property
+    def model(self) -> str:
+        """Name of the model being used."""
         ...

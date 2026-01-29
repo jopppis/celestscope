@@ -33,6 +33,19 @@ HTTP_REQUESTS_IN_PROGRESS = Gauge(
     ["method", "path"],
 )
 
+# LLM Metrics
+LLM_TOKENS_TOTAL = Counter(
+    "llm_tokens_total",
+    "Total number of LLM tokens used",
+    ["model", "type"],
+)
+
+LLM_REQUESTS_TOTAL = Counter(
+    "llm_requests_total",
+    "Total number of LLM requests",
+    ["model", "status"],
+)
+
 # Business Metrics - Notifications
 NOTIFICATIONS_SENT_TOTAL = Counter(
     "notifications_sent_total",
