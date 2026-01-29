@@ -241,11 +241,14 @@ const MapSearch = ({ onLocationSelect, aois = [] }: MapSearchProps) => {
         !containerRef.current.contains(e.target as Node)
       ) {
         setIsFocused(false)
+        if (!query) {
+          setIsExpanded(false)
+        }
       }
     }
     document.addEventListener("mousedown", handleClickOutside)
     return () => document.removeEventListener("mousedown", handleClickOutside)
-  }, [])
+  }, [query])
 
   // Live coordinate parsing (no API call, just local parsing)
   useEffect(() => {
@@ -290,6 +293,7 @@ const MapSearch = ({ onLocationSelect, aois = [] }: MapSearchProps) => {
     }
   }, [query, hasSearched, results])
 
+  const [isExpanded, setIsExpanded] = useState(false)
   const showResults = isFocused && (results.length > 0 || isLoading)
   const showNoResults =
     isFocused &&
@@ -297,6 +301,13 @@ const MapSearch = ({ onLocationSelect, aois = [] }: MapSearchProps) => {
     !isLoading &&
     results.length === 0 &&
     query.trim().length > 0
+
+  // Auto-expand if there's a query or results
+  useEffect(() => {
+    if (query || showResults || showNoResults) {
+      setIsExpanded(true)
+    }
+  }, [query, showResults, showNoResults])
 
   const getIconForType = (type: string) => {
     switch (type) {
@@ -336,11 +347,21 @@ const MapSearch = ({ onLocationSelect, aois = [] }: MapSearchProps) => {
       ref={containerRef}
       position="absolute"
       top="12px"
-      left="50%"
-      transform="translateX(-50%)"
-      width={{ base: "calc(100% - 24px)", md: "400px" }}
+      left="12px"
+      width={
+        isExpanded || isFocused
+          ? { base: "calc(100% - 80px)", md: "400px" }
+          : "40px"
+      }
       maxW="400px"
       zIndex="1001"
+      onMouseEnter={() => setIsExpanded(true)}
+      onMouseLeave={() => {
+        if (!isFocused && !query) {
+          setIsExpanded(false)
+        }
+      }}
+      transition="width 0.2s ease"
     >
       <Box
         bg="surface.glass"
@@ -360,20 +381,26 @@ const MapSearch = ({ onLocationSelect, aois = [] }: MapSearchProps) => {
             position="absolute"
             left="0"
             top="0"
-            height="100%"
-            width="3.5rem"
+            height="40px"
+            width="40px"
             display="flex"
             alignItems="center"
             justifyContent="center"
             zIndex={2}
-            pointerEvents="none"
+            pointerEvents={isExpanded ? "none" : "auto"}
+            onClick={() => {
+              if (!isExpanded) {
+                setIsExpanded(true)
+                setTimeout(() => inputRef.current?.focus(), 100)
+              }
+            }}
           >
             <Box
               as="button"
               onClick={handleSearchClick}
               color="fg.muted"
               cursor="pointer"
-              pointerEvents="auto"
+              pointerEvents={isExpanded ? "auto" : "none"} // Only actionable when expanded for search click
               _hover={{ color: "accent" }}
               transition="color 0.15s"
               aria-label="Search"
@@ -391,9 +418,14 @@ const MapSearch = ({ onLocationSelect, aois = [] }: MapSearchProps) => {
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => setIsFocused(true)}
+            onFocus={() => {
+              setIsFocused(true)
+              setIsExpanded(true)
+            }}
             onKeyDown={handleKeyDown}
-            placeholder="Search places, AOIs or coordinates..."
+            placeholder={
+              isExpanded ? "Search places, AOIs or coordinates..." : ""
+            }
             bg="transparent"
             border="none"
             _focus={{ boxShadow: "none", outline: "none" }}
@@ -401,19 +433,22 @@ const MapSearch = ({ onLocationSelect, aois = [] }: MapSearchProps) => {
             color="fg.DEFAULT"
             fontSize="sm"
             fontFamily="body"
-            height="48px"
-            pl="3.5rem"
-            pr={query ? "3.5rem" : "1rem"}
+            height="40px"
+            pl="40px" // Always space for the icon
+            pr={query ? "40px" : "1rem"}
             width="100%"
+            opacity={isExpanded ? 1 : 0}
+            pointerEvents={isExpanded ? "auto" : "none"}
+            transition="opacity 0.2s ease"
           />
 
           <Box
             position="absolute"
             right="0"
             top="0"
-            height="100%"
-            width="3.5rem"
-            display="flex"
+            height="40px"
+            width="40px"
+            display={isExpanded ? "flex" : "none"}
             alignItems="center"
             justifyContent="center"
             zIndex={2}
