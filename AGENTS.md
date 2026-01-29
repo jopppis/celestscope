@@ -15,18 +15,12 @@ Skyglass is a satellite-imagery powered monitoring platform that makes a whole s
 
 ### Basic Guidelines
 
+- When working with backend read `docs/agents/backend.md`
+- When working with frontend read `docs/agents/frontend.md`
 - Do not disable tests if they fail
-- Work by completing tasks from `docs/implementation_plan.md` one task at a time
-- Mark completed tasks in `docs/implementation_plan.md`
 - Add tests for any new functionality
-- Do not leave excessive comments, only extremely important information is permitted
-- Run tests and linters before committing code see `docs/agents/backend.md` and `docs/agents/frontend.md` for instructions.
-- Keep commit message first lines short and concise
-
-### Local Development
-
-- Build docker image with `docker compose build`
-- Start services with `docker compose watch`
+- Do not leave excessive comments, nor do not remove comments without a good reason
+- Run tests and linters before considering a task done. See `docs/agents/backend.md` and `docs/agents/frontend.md` for instructions.
 - Instructions to working with db migrations can be found from `docs/agents/backend.md`
 
 ### Testing Strategy
@@ -35,11 +29,7 @@ Skyglass is a satellite-imagery powered monitoring platform that makes a whole s
 - Integration tests for service interactions
 - End-to-end tests for user workflows
 - Performance testing under load
-
-## Core Services
-
-- Backend (`src/skyglass_backend/`) - see `docs/agents/backend.md`
-- Frontend (`src/skyglass_frontend/`) - see `docs/agents/frontend.md`
+- Frontend has no tests yet
 
 ## Key Configuration Files
 
