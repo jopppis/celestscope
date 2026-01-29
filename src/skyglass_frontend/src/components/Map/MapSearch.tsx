@@ -14,7 +14,7 @@ interface SearchResult {
   description: string
   lat: number
   lng: number
-  type: "coordinate" | "place" | "aoi"
+  type: string
   bounds?: [number, number, number, number] // [minX, minY, maxX, maxY]
 }
 
@@ -49,6 +49,7 @@ function getZoomForType(type: string): number {
     country: 5,
     state: 7,
     county: 9,
+    administrative: 10,
     city: 11,
     town: 12,
     village: 13,
@@ -155,7 +156,7 @@ const MapSearch = ({ onLocationSelect, aois = [] }: MapSearchProps) => {
             description,
             lat: Number.parseFloat(result.lat),
             lng: Number.parseFloat(result.lon),
-            type: "place",
+            type: (result.type as any) || "place",
           }
         })
 
