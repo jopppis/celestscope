@@ -440,6 +440,11 @@ const MapSearch = ({ onLocationSelect, aois = [] }: MapSearchProps) => {
             opacity={isExpanded ? 1 : 0}
             pointerEvents={isExpanded ? "auto" : "none"}
             transition="opacity 0.2s ease"
+            // Fix iOS Safari cursor positioning bug with transformed/blurred containers
+            css={{
+              transform: "translate3d(0,0,0)",
+              WebkitTransform: "translate3d(0,0,0)",
+            }}
           />
 
           <Box
