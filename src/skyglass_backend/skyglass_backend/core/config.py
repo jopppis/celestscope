@@ -45,7 +45,8 @@ class Settings(BaseSettings):
     LOG_FORMAT: Literal["json", "text"] = "text"
     SERVICE_NAME: Literal["backend", "scheduler"] = "backend"
     SECRET_KEY: str = secrets.token_urlsafe(32)
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 90
     LOGIN_RATE_LIMIT: str = "5/minute"
     ACCOUNT_LOCKOUT_THRESHOLD: int = 5
     ACCOUNT_LOCKOUT_DURATION_MINUTES: int = 15

@@ -22,6 +22,7 @@ class AuditEventType(str, enum.Enum):
     PASSWORD_RESET_REQUESTED = "PASSWORD_RESET_REQUESTED"  # noqa: S105
     EMAIL_VERIFIED = "EMAIL_VERIFIED"
     USER_REGISTERED = "USER_REGISTERED"
+    TOKEN_REUSE_DETECTED = "TOKEN_REUSE_DETECTED"  # noqa: S105
 
 
 class AuditOutcome(str, enum.Enum):
@@ -51,7 +52,12 @@ class AuditLog(AuditLogBase, table=True):
         sa_column=Column(DateTime(timezone=True), nullable=False, index=True),
         default_factory=lambda: datetime.now(UTC),
     )
-    user_id: uuid.UUID | None = Field(default=None, foreign_key="users.id", index=True)
+    user_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="users.id",
+        index=True,
+        ondelete="SET NULL",
+    )
 
     # Relationship to user (optional, for when user exists)
     user: Optional["User"] = Relationship()

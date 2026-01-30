@@ -464,7 +464,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Notification management
 - [ ] Data export flows
 - [ ] Error handling scenarios
-
+- [ ] Review refresh tokens with claude
 
 ## Development Guidelines
 

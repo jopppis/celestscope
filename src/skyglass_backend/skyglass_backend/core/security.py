@@ -3,6 +3,8 @@
 Initial version from https://github.com/fastapi/full-stack-fastapi-template
 """
 
+import hashlib
+import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -31,3 +33,13 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def get_password_hash(password: str) -> str:
     """Hash given password."""
     return password_hash.hash(password)
+
+
+def create_refresh_token() -> str:
+    """Create a new refresh token (opaque string)."""
+    return secrets.token_urlsafe(32)
+
+
+def get_token_hash(token: str) -> str:
+    """Hash a token using SHA256."""
+    return hashlib.sha256(token.encode()).hexdigest()

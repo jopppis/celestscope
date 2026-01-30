@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
 import {
-  type Body_login_login_access_token as AccessToken,
+  type Body_login_login as AccessToken,
   type ApiError,
   LoginService,
   type UserPublic,
@@ -46,10 +46,13 @@ const useAuth = () => {
 
   const login = async (data: AccessToken) => {
     queryClient.clear()
-    const response = await LoginService.loginAccessToken({
+    const response = await LoginService.login({
       formData: data,
     })
     localStorage.setItem("access_token", response.access_token)
+    if (response.refresh_token) {
+      localStorage.setItem("refresh_token", response.refresh_token)
+    }
   }
 
   const loginMutation = useMutation({
@@ -72,6 +75,7 @@ const useAuth = () => {
 
   const logout = () => {
     localStorage.removeItem("access_token")
+    localStorage.removeItem("refresh_token")
     queryClient.clear()
     navigate({ to: "/login" })
   }

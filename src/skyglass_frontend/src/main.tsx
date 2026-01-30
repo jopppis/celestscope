@@ -18,9 +18,70 @@ if (import.meta.env.DEV) {
   })
 }
 
+import { jwtDecode } from "jwt-decode"
+
+// Singleton promise to prevent multiple refresh requests
+let refreshPromise: Promise<string> | null = null
+
 OpenAPI.BASE = import.meta.env.VITE_API_URL || "http://localhost:8000"
 OpenAPI.TOKEN = async () => {
-  return localStorage.getItem("access_token") || ""
+  const accessToken = localStorage.getItem("access_token")
+  const refreshToken = localStorage.getItem("refresh_token")
+
+  if (!accessToken) return ""
+
+  try {
+    const decoded = jwtDecode<{ exp: number }>(accessToken)
+    const now = Date.now() / 1000
+    // Refresh 5 minutes before expiration
+    if (decoded.exp - now < 300 && refreshToken) {
+      if (refreshPromise) {
+        return await refreshPromise
+      }
+
+      refreshPromise = (async () => {
+        try {
+          // Use native fetch to avoid infinite loop with OpenAPI client
+          const response = await fetch(
+            `${OpenAPI.BASE}/api/v1/login/refresh-token`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ refresh_token: refreshToken }),
+            }
+          )
+
+          if (response.ok) {
+            const data = await response.json()
+            localStorage.setItem("access_token", data.access_token)
+            if (data.refresh_token) {
+              localStorage.setItem("refresh_token", data.refresh_token)
+            }
+            return data.access_token
+          } else {
+            // Refresh failed (expired/revoked), clear everything
+            localStorage.removeItem("access_token")
+            localStorage.removeItem("refresh_token")
+            window.location.href = "/login"
+            return ""
+          }
+        } catch {
+          return ""
+        } finally {
+          refreshPromise = null
+        }
+      })()
+
+      return await refreshPromise
+    }
+  } catch {
+    // Token invalid
+    return ""
+  }
+
+  return accessToken
 }
 
 const handleApiError = (error: Error) => {
@@ -30,6 +91,7 @@ const handleApiError = (error: Error) => {
       return
     }
     localStorage.removeItem("access_token")
+    localStorage.removeItem("refresh_token")
     window.location.href = "/login"
   }
 }

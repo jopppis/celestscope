@@ -3,9 +3,10 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlmodel import col, select
 
 from skyglass_backend import db, utils
 from skyglass_backend.api.deps import (
@@ -22,6 +23,7 @@ from skyglass_backend.db.user import AccountLockedError
 from skyglass_backend.models import Message
 from skyglass_backend.models.audit_log import AuditEventType, AuditOutcome
 from skyglass_backend.models.password import NewPassword
+from skyglass_backend.models.refresh_token import RefreshToken
 from skyglass_backend.models.token import Token
 from skyglass_backend.models.user import UserPublic
 from skyglass_backend.services.audit_service import AuditService
@@ -33,15 +35,17 @@ router = APIRouter(tags=["login"])
 
 @router.post("/login/access-token")
 @limiter.limit(settings.LOGIN_RATE_LIMIT)
-async def login_access_token(
+async def login(
     request: Request,
     session: SessionDep,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
-    """OAuth2 compatible token login, get an access token for future requests.
+    """OAuth2 compatible token login, get an access token and refresh token.
 
-    Authenticates a user with email and password, returning a JWT access token.
-    Rate limited based on LOGIN_RATE_LIMIT setting to prevent brute force attacks.
+    Authenticates a user with email and password, returning a JWT access token
+    and a long-lived refresh token.
+
+    Rate limited based on LOGIN_RATE_LIMIT setting.
 
     Args:
         request: FastAPI request object.
@@ -49,7 +53,7 @@ async def login_access_token(
         form_data: OAuth2 password request form containing username (email) and password.
 
     Returns:
-        Token: JWT access token with expiration time set to ACCESS_TOKEN_EXPIRE_MINUTES.
+        Token: Object containing access_token (JWT) and refresh_token (opaque).
 
     Raises:
         HTTPException: 401 if credentials are incorrect or email is not verified.
@@ -122,10 +126,117 @@ async def login_access_token(
         user_id=user.id,
     )
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+
+    # Generate Refresh Token
+    refresh_token = security.create_refresh_token()
+    refresh_token_hash = security.get_token_hash(refresh_token)
+
+    db_refresh_token = RefreshToken(
+        token_hash=refresh_token_hash,
+        user_id=user.id,
+        expires_at=datetime.now(UTC)
+        + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+    )
+    session.add(db_refresh_token)
+    session.commit()
+
     return Token(
         access_token=security.create_access_token(
             user.id, expires_delta=access_token_expires
+        ),
+        refresh_token=refresh_token,
+    )
+
+
+@router.post("/login/refresh-token")
+async def refresh_token(
+    request: Request,
+    session: SessionDep,
+    token: Annotated[str, Body(embed=True, alias="refresh_token")],
+) -> Token:
+    """Refresh access token using a refresh token.
+
+    Implements Refresh Token Rotation and Automatic Reuse Detection.
+    - If a valid unused refresh token is presented: rotates it (marks used, issues new one).
+    - If a used/revoked refresh token is presented: invalidates the entire token family (Reuse Detection).
+    """
+    token_hash = security.get_token_hash(token)
+
+    # 1. Find the token in the DB
+    query = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
+    db_token = session.exec(query).first()
+
+    if not db_token:
+        # Invalid token (doesn't exist)
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
+
+    # 2. Reuse Detection: If token is already used or revoked
+    if db_token.used_at is not None or db_token.revoked_at is not None:
+        logger.warning(
+            "Reuse detection triggered: used/revoked token presented",
+            family_id=str(db_token.family_id),
+            user_id=str(db_token.user_id),
         )
+
+        # Invalidate the entire family
+        family_tokens_query = select(RefreshToken).where(
+            RefreshToken.family_id == db_token.family_id,
+            col(RefreshToken.revoked_at).is_(None),
+        )
+        family_tokens = session.exec(family_tokens_query).all()
+
+        now = datetime.now(UTC)
+        for t in family_tokens:
+            t.revoked_at = now
+        session.add_all(family_tokens)
+        session.commit()
+
+        # Log security event
+        AuditService.log_event(
+            session=session,
+            event_type=AuditEventType.TOKEN_REUSE_DETECTED,
+            outcome=AuditOutcome.FAILURE,
+            request=request,
+            user_id=db_token.user_id,
+            details=f"Token family {db_token.family_id} invalidated due to reuse attempt",
+        )
+
+        raise HTTPException(
+            status_code=401, detail="Refresh token reused - session invalidated"
+        )
+
+    # 3. Check Expiration
+    if db_token.expires_at < datetime.now(UTC):
+        raise HTTPException(status_code=401, detail="Refresh token expired")
+
+    # 4. Token Rotation: Success path
+    # Mark current token as used
+    db_token.used_at = datetime.now(UTC)
+    session.add(db_token)
+
+    # Create new refresh token linked to the family
+    new_refresh_token = security.create_refresh_token()
+    new_refresh_token_hash = security.get_token_hash(new_refresh_token)
+
+    new_db_token = RefreshToken(
+        token_hash=new_refresh_token_hash,
+        user_id=db_token.user_id,
+        family_id=db_token.family_id,
+        parent_token_id=db_token.id,
+        expires_at=datetime.now(UTC)
+        + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+    )
+    session.add(new_db_token)
+    session.commit()
+
+    # Create new access token
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+
+    return Token(
+        access_token=security.create_access_token(
+            db_token.user_id, expires_delta=access_token_expires
+        ),
+        refresh_token=new_refresh_token,
     )
 
 
