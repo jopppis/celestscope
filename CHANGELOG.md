@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 ### Fixed
+- Overlapping map elements
+- Style switcher tap on outside
+- Map element sizes on mobile
+- Avoid search zoom on tap on ios
 
 ### Security
 
