@@ -432,7 +432,6 @@ const MapSearch = ({ onLocationSelect, aois = [] }: MapSearchProps) => {
             _focus={{ boxShadow: "none", outline: "none" }}
             _placeholder={{ color: "fg.subtle" }}
             color="fg.DEFAULT"
-            fontSize="sm"
             fontFamily="body"
             height="40px"
             pl="40px" // Always space for the icon
