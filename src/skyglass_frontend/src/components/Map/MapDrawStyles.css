@@ -151,12 +151,12 @@
 
 /* Mobile touch improvements */
 @media (hover: none) and (pointer: coarse) {
-  /* Larger touch targets on mobile */
+  /* Match button size with search bar and style switcher (40px) */
   .maplibregl-map .maplibregl-ctrl-group button.mapbox-gl-draw_ctrl-draw-btn,
   .maplibregl-map .maplibregl-ctrl-group button {
-    width: 56px;
-    height: 56px;
-    background-size: 32px 32px;
+    width: 40px;
+    height: 40px;
+    background-size: 24px 24px;
   }
 }
 
