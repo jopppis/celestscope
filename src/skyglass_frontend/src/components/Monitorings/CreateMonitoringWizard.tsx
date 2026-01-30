@@ -69,6 +69,7 @@ interface WizardFormData {
   aoi_name: string
   max_cloud_cover: number | null | undefined
   monitoring_start_time: string | null | undefined
+  monitoring_end_time: string | null | undefined
   email_notifications_enabled: boolean | null
   push_notifications_enabled: boolean | null
   email_notification_frequency: EmailNotificationFrequency | null
@@ -95,6 +96,7 @@ const getInitialValues = (): WizardFormData => ({
   aoi_name: "",
   max_cloud_cover: 50,
   monitoring_start_time: getTodayDateFormat(),
+  monitoring_end_time: null,
   email_notifications_enabled: null,
   push_notifications_enabled: null,
   email_notification_frequency: null,
@@ -174,6 +176,12 @@ const CreateMonitoringWizard = ({
               const [y, m, d] = data.monitoring_start_time
                 .split("-")
                 .map(Number)
+              return new Date(y, m - 1, d).toISOString()
+            })()
+          : null,
+        monitoring_end_time: data.monitoring_end_time
+          ? (() => {
+              const [y, m, d] = data.monitoring_end_time.split("-").map(Number)
               return new Date(y, m - 1, d).toISOString()
             })()
           : null,
@@ -641,6 +649,45 @@ const CreateMonitoringWizard = ({
                             )}
                           />
                         </Field>
+
+                        {currentUser?.role === "ADMIN" && (
+                          <Field
+                            label="Monitoring End Time"
+                            helperText="Optional. After this date the monitoring will be automatically inactivated after processing."
+                          >
+                            <Controller
+                              name="monitoring_end_time"
+                              control={control}
+                              render={({ field }) => (
+                                <Input
+                                  type="date"
+                                  {...field}
+                                  value={field.value ?? ""}
+                                  onClick={(e) => {
+                                    const rect =
+                                      e.currentTarget.getBoundingClientRect()
+                                    const isIconClick =
+                                      e.clientX > rect.right - 40
+                                    if (!isIconClick) {
+                                      const input =
+                                        e.currentTarget as HTMLInputElement
+                                      if (input.showPicker) {
+                                        input.showPicker()
+                                      }
+                                    }
+                                  }}
+                                  onChange={(e) => {
+                                    field.onChange(
+                                      e.target.value === ""
+                                        ? null
+                                        : e.target.value
+                                    )
+                                  }}
+                                />
+                              )}
+                            />
+                          </Field>
+                        )}
 
                         <Field label="Email Notification Frequency">
                           <Controller

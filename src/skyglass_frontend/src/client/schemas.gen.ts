@@ -646,6 +646,19 @@ export const MonitoringCreateSchema = {
             title: 'Monitoring Start Time',
             description: 'Earliest time to start monitoring'
         },
+        monitoring_end_time: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monitoring End Time',
+            description: 'End time after which monitoring will be inactivated'
+        },
         email_notifications_enabled: {
             anyOf: [
                 {
@@ -792,6 +805,19 @@ export const MonitoringPublicSchema = {
             title: 'Monitoring Start Time',
             description: 'Earliest time to start monitoring'
         },
+        monitoring_end_time: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monitoring End Time',
+            description: 'End time after which monitoring will be inactivated'
+        },
         email_notifications_enabled: {
             anyOf: [
                 {
@@ -919,6 +945,19 @@ export const MonitoringPublicWithRelationsSchema = {
             ],
             title: 'Monitoring Start Time',
             description: 'Earliest time to start monitoring'
+        },
+        monitoring_end_time: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monitoring End Time',
+            description: 'End time after which monitoring will be inactivated'
         },
         email_notifications_enabled: {
             anyOf: [
@@ -1176,6 +1215,18 @@ export const MonitoringUpdateSchema = {
                 }
             ],
             title: 'Max Cloud Cover'
+        },
+        monitoring_end_time: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Monitoring End Time'
         },
         email_notifications_enabled: {
             anyOf: [

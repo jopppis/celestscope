@@ -378,3 +378,100 @@ def test_reprocess_scene_image_only_monitoring(
     monitoring_job_service.scene_processing_service.process_scene.assert_called_once()
     monitoring_job_service.interpretation_service.interpret_scene.assert_not_called()
     monitoring_job_service.notification_service.schedule_ai_alert_notification.assert_not_called()
+
+
+def test_process_monitoring_limits_search_by_end_time(
+    monitoring_job_service: MonitoringJobService,
+    db_session: Session,
+):
+    """Test that monitoring_end_time limits the search end datetime."""
+    end_time = datetime(2023, 1, 5, tzinfo=UTC)
+    mock_aoi = Mock(scenes=[])
+    mock_monitoring = Mock(
+        aois=[mock_aoi],
+        monitoring_start_time=None,
+        monitoring_end_time=end_time,
+        created_at=datetime(2023, 1, 1, tzinfo=UTC),
+        active=True,
+    )
+
+    monitoring_job_service.stac_client.search_images.return_value = []
+
+    monitoring_job_service.process_monitoring(db_session, mock_monitoring)
+
+    # Verify search was called with end_time as end_datetime
+    call_args = monitoring_job_service.stac_client.search_images.call_args
+    assert call_args.kwargs["end_datetime"] == end_time
+
+
+def test_process_monitoring_auto_deactivates_when_end_time_passed(
+    monitoring_job_service: MonitoringJobService,
+    db_session: Session,
+):
+    """Test that monitoring is auto-deactivated when end time has passed."""
+    past_end_time = datetime.now(UTC) - timedelta(days=1)
+    mock_aoi = Mock(scenes=[])
+    mock_monitoring = Mock(
+        aois=[mock_aoi],
+        monitoring_start_time=None,
+        monitoring_end_time=past_end_time,
+        created_at=datetime.now(UTC) - timedelta(days=10),
+        active=True,
+    )
+
+    monitoring_job_service.stac_client.search_images.return_value = []
+
+    monitoring_job_service.process_monitoring(db_session, mock_monitoring)
+
+    assert mock_monitoring.active == False
+
+
+def test_process_monitoring_no_deactivation_when_end_time_future(
+    monitoring_job_service: MonitoringJobService,
+    db_session: Session,
+):
+    """Test that monitoring is not deactivated when end time is in the future."""
+    future_end_time = datetime.now(UTC) + timedelta(days=7)
+    mock_aoi = Mock(scenes=[])
+    mock_monitoring = Mock(
+        aois=[mock_aoi],
+        monitoring_start_time=None,
+        monitoring_end_time=future_end_time,
+        created_at=datetime.now(UTC) - timedelta(days=10),
+        active=True,
+    )
+
+    monitoring_job_service.stac_client.search_images.return_value = []
+
+    monitoring_job_service.process_monitoring(db_session, mock_monitoring)
+
+    # Should not change active status
+    assert mock_monitoring.active == True
+
+
+def test_process_monitoring_no_end_time_uses_current_datetime(
+    monitoring_job_service: MonitoringJobService,
+    db_session: Session,
+):
+    """Test that search uses current time when no end_time is set."""
+    mock_aoi = Mock(scenes=[])
+    mock_monitoring = Mock(
+        aois=[mock_aoi],
+        monitoring_start_time=None,
+        monitoring_end_time=None,
+        created_at=datetime.now(UTC) - timedelta(days=10),
+        active=True,
+    )
+
+    monitoring_job_service.stac_client.search_images.return_value = []
+
+    before_call = datetime.now(UTC)
+    monitoring_job_service.process_monitoring(db_session, mock_monitoring)
+    after_call = datetime.now(UTC)
+
+    # Verify search was called with current time (approximately)
+    call_args = monitoring_job_service.stac_client.search_images.call_args
+    search_end = call_args.kwargs["end_datetime"]
+    assert before_call <= search_end <= after_call
+    # Should not change active status
+    assert mock_monitoring.active == True

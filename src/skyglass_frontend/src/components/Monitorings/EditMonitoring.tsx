@@ -56,6 +56,7 @@ interface MonitoringUpdateForm {
   monitoring_definition?: string
   active: boolean
   max_cloud_cover: number | null | undefined
+  monitoring_end_time: string | null | undefined
   email_notifications_enabled: boolean | null
   push_notifications_enabled: boolean | null
   email_notification_frequency: EmailNotificationFrequency | null
@@ -86,6 +87,9 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
       monitoring_definition: monitoring.monitoring_definition ?? undefined,
       active: monitoring.active ?? true,
       max_cloud_cover: monitoring.max_cloud_cover ?? 100,
+      monitoring_end_time: monitoring.monitoring_end_time
+        ? monitoring.monitoring_end_time.slice(0, 10)
+        : null,
       email_notifications_enabled:
         monitoring.email_notifications_enabled === true
           ? null
@@ -118,6 +122,9 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
         monitoring_definition: monitoring.monitoring_definition ?? undefined,
         active: monitoring.active ?? true,
         max_cloud_cover: monitoring.max_cloud_cover ?? 100,
+        monitoring_end_time: monitoring.monitoring_end_time
+          ? monitoring.monitoring_end_time.slice(0, 10)
+          : null,
         email_notifications_enabled:
           monitoring.email_notifications_enabled === true
             ? null
@@ -144,6 +151,12 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
           : null,
         active: data.active,
         max_cloud_cover: data.max_cloud_cover ?? 100,
+        monitoring_end_time: data.monitoring_end_time
+          ? (() => {
+              const [y, m, d] = data.monitoring_end_time.split("-").map(Number)
+              return new Date(y, m - 1, d).toISOString()
+            })()
+          : null,
         email_notifications_enabled: data.email_notifications_enabled,
         push_notifications_enabled: data.push_notifications_enabled,
         email_notification_frequency: data.email_notification_frequency,
@@ -163,6 +176,7 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
         monitoring_definition: variables.monitoring_definition ?? undefined,
         active: variables.active,
         max_cloud_cover: variables.max_cloud_cover ?? 100,
+        monitoring_end_time: variables.monitoring_end_time ?? undefined,
         email_notifications_enabled: variables.email_notifications_enabled,
         push_notifications_enabled: variables.push_notifications_enabled,
         email_notification_frequency: variables.email_notification_frequency,
@@ -461,6 +475,42 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
                         )}
                       />
                     </Field>
+
+                    {currentUser?.role === "ADMIN" && (
+                      <Field
+                        label="Monitoring End Time"
+                        helperText="Optional. After this date the monitoring will be automatically inactivated after processing."
+                      >
+                        <Controller
+                          name="monitoring_end_time"
+                          control={control}
+                          render={({ field }) => (
+                            <Input
+                              type="date"
+                              {...field}
+                              value={field.value ?? ""}
+                              onClick={(e) => {
+                                const rect =
+                                  e.currentTarget.getBoundingClientRect()
+                                const isIconClick = e.clientX > rect.right - 40
+                                if (!isIconClick) {
+                                  const input =
+                                    e.currentTarget as HTMLInputElement
+                                  if (input.showPicker) {
+                                    input.showPicker()
+                                  }
+                                }
+                              }}
+                              onChange={(e) => {
+                                field.onChange(
+                                  e.target.value === "" ? null : e.target.value
+                                )
+                              }}
+                            />
+                          )}
+                        />
+                      </Field>
+                    )}
 
                     <Field label="Email Notification Frequency">
                       <Controller

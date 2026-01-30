@@ -38,6 +38,11 @@ class MonitoringBase(SQLModel):
         sa_column=Column(DateTime(timezone=True), nullable=True),
         description="Earliest time to start monitoring",
     )
+    monitoring_end_time: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+        description="End time after which monitoring will be inactivated",
+    )
     email_notifications_enabled: bool | None = Field(
         default=None,
         description="Override user's global email notification setting. None means use global setting.",
@@ -73,6 +78,7 @@ class MonitoringUpdate(SQLModel):
     monitoring_definition: str | None = Field(default=None, max_length=2000)
     active: bool | None = None
     max_cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
+    monitoring_end_time: datetime | None = None
     email_notifications_enabled: bool | None = None
     push_notifications_enabled: bool | None = None
     email_notification_frequency: EmailNotificationFrequency | None = None

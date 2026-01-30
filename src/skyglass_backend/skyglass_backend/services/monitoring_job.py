@@ -156,11 +156,29 @@ class MonitoringJobService:
 
         end_datetime = datetime.now(UTC)
 
+        # Limit search to monitoring_end_time if set and in the past
+        if (
+            monitoring.monitoring_end_time
+            and monitoring.monitoring_end_time < end_datetime
+        ):
+            end_datetime = monitoring.monitoring_end_time
+
         for aoi in monitoring.aois:
             start_datetime = self._get_search_start_datetime(
                 monitoring, aoi, end_datetime
             )
             self._process_aoi(session, monitoring, aoi, start_datetime, end_datetime)
+
+        # Auto-deactivate if end time has passed
+        if (
+            monitoring.monitoring_end_time
+            and monitoring.monitoring_end_time < datetime.now(UTC)
+        ):
+            monitoring.active = False
+            logger.info(
+                "monitoring auto-deactivated due to end time",
+                monitoring_id=str(monitoring.id),
+            )
 
     def _get_search_start_datetime(
         self, monitoring: Monitoring, aoi: MonitoringAOI, end_datetime: datetime

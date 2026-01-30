@@ -1150,3 +1150,116 @@ def test_validate_monitoring_start_time_future_start_time(
         json=data,
     )
     assert r.status_code == 200
+
+
+def test_create_monitoring_with_end_time(
+    client: TestClient, db_session: Session, superuser_token_headers: dict[str, str]
+) -> None:
+    """Test creating a monitoring with end time."""
+    user_query = select(User).where(User.role == UserRole.ADMIN)
+    admin = db_session.exec(user_query).first()
+    assert admin
+
+    end_time = datetime.now(UTC) + timedelta(days=30)
+    data = {
+        "user_id": str(admin.id),
+        "name": "Monitoring With End Time",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_end_time": end_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=superuser_token_headers,
+        json=data,
+    )
+    assert r.status_code == 200
+    created = r.json()
+    assert "monitoring_end_time" in created
+    assert created["monitoring_end_time"] is not None
+
+
+def test_update_monitoring_with_end_time(
+    client: TestClient, db_session: Session, test_user: User
+) -> None:
+    """Test updating a monitoring to add end time."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    monitoring = Monitoring(
+        user_id=test_user.id,
+        name="Test Monitoring",
+        monitoring_type=MonitoringType.SNOW_DETECTION,
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    end_time = datetime.now(UTC) + timedelta(days=14)
+    update_data = {"monitoring_end_time": end_time.isoformat()}
+    r = client.patch(
+        f"{settings.API_V1_STR}/monitorings/{monitoring.id}",
+        headers=headers,
+        json=update_data,
+    )
+    assert r.status_code == 200
+    updated = r.json()
+    assert updated["monitoring_end_time"] is not None
+
+
+def test_monitoring_end_time_returned_in_response(
+    client: TestClient, db_session: Session, test_user: User
+) -> None:
+    """Test that monitoring_end_time is included in GET response."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    end_time = datetime.now(UTC) + timedelta(days=7)
+    monitoring = Monitoring(
+        user_id=test_user.id,
+        name="Test Monitoring with End Time",
+        monitoring_type=MonitoringType.SNOW_DETECTION,
+        monitoring_end_time=end_time,
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    r = client.get(
+        f"{settings.API_V1_STR}/monitorings/{monitoring.id}",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert "monitoring_end_time" in data
+    assert data["monitoring_end_time"] is not None
+
+
+def test_create_monitoring_with_past_end_time(
+    client: TestClient, db_session: Session, superuser_token_headers: dict[str, str]
+) -> None:
+    """Test creating a monitoring with past end time (allowed for historical data)."""
+    user_query = select(User).where(User.role == UserRole.ADMIN)
+    admin = db_session.exec(user_query).first()
+    assert admin
+
+    past_end_time = datetime.now(UTC) - timedelta(days=30)
+    data = {
+        "user_id": str(admin.id),
+        "name": "Monitoring With Past End Time",
+        "monitoring_type": MonitoringType.SNOW_DETECTION.value,
+        "monitoring_end_time": past_end_time.isoformat(),
+        "active": True,
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/monitorings/",
+        headers=superuser_token_headers,
+        json=data,
+    )
+    assert r.status_code == 200
+    created = r.json()
+    assert created["monitoring_end_time"] is not None

@@ -166,6 +166,10 @@ export type MonitoringCreate = {
      */
     monitoring_start_time?: (string | null);
     /**
+     * End time after which monitoring will be inactivated
+     */
+    monitoring_end_time?: (string | null);
+    /**
      * Override user's global email notification setting. None means use global setting.
      */
     email_notifications_enabled?: (boolean | null);
@@ -208,6 +212,10 @@ export type MonitoringPublic = {
      */
     monitoring_start_time?: (string | null);
     /**
+     * End time after which monitoring will be inactivated
+     */
+    monitoring_end_time?: (string | null);
+    /**
      * Override user's global email notification setting. None means use global setting.
      */
     email_notifications_enabled?: (boolean | null);
@@ -242,6 +250,10 @@ export type MonitoringPublicWithRelations = {
      * Earliest time to start monitoring
      */
     monitoring_start_time?: (string | null);
+    /**
+     * End time after which monitoring will be inactivated
+     */
+    monitoring_end_time?: (string | null);
     /**
      * Override user's global email notification setting. None means use global setting.
      */
@@ -333,6 +345,7 @@ export type MonitoringUpdate = {
     monitoring_definition?: (string | null);
     active?: (boolean | null);
     max_cloud_cover?: (number | null);
+    monitoring_end_time?: (string | null);
     email_notifications_enabled?: (boolean | null);
     push_notifications_enabled?: (boolean | null);
     email_notification_frequency?: (EmailNotificationFrequency | null);
