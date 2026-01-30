@@ -10,16 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Changed
-- Relax monitoring name and definition constraints
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
-- Search bar cursor positioning
 
 ### Security
+
+## [0.4.2] - 2026-01-30
+### Changed
+
+- Relax monitoring name and definition constraints
+
+### Fixed
+
+- Search bar cursor positioning
 
 ## [0.4.1] - 2026-01-30
 ### Fixed
@@ -197,7 +204,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/jopppis/skyglass/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/jopppis/skyglass/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/jopppis/skyglass/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/jopppis/skyglass/compare/v0.3.0...v0.3.1
