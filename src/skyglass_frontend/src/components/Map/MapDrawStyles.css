@@ -164,3 +164,19 @@
 .maplibregl-map .maplibregl-ctrl-top-right {
   margin-top: 52px;
 }
+
+/* Push draw controls down to make room for MapSearch in top-left */
+/* Use same 52px margin as the right side for visual consistency */
+/* margin-left: 2px aligns with search bar (12px) since MapLibre default is 10px */
+.maplibregl-map .maplibregl-ctrl-top-left {
+  margin-top: 52px;
+  margin-left: 2px;
+}
+
+/* Make draw control group horizontal */
+.maplibregl-map .maplibregl-ctrl-top-left
+  .maplibregl-ctrl.maplibregl-ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
