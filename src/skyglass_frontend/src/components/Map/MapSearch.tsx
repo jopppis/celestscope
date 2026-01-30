@@ -440,6 +440,7 @@ const MapSearch = ({ onLocationSelect, aois = [] }: MapSearchProps) => {
             opacity={isExpanded ? 1 : 0}
             pointerEvents={isExpanded ? "auto" : "none"}
             transition="opacity 0.2s ease"
+            lineHeight="normal"
           />
 
           <Box
