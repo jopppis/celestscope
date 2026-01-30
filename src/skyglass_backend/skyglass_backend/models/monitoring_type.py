@@ -4,7 +4,7 @@ from enum import Enum
 
 from sqlmodel import SQLModel
 
-MIN_DEFINITION_LENGTH = 20
+MIN_DEFINITION_LENGTH = 3
 MAX_DEFINITION_LENGTH = 1000
 
 

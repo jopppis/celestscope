@@ -3,8 +3,8 @@
  */
 
 // Validation constants
-export const MIN_NAME_LENGTH = 3
-export const MIN_DEFINITION_LENGTH = 20
+export const MIN_NAME_LENGTH = 1
+export const MIN_DEFINITION_LENGTH = 3
 export const MAX_AOI_AREA_SQ_KM = 100
 
 // Monitoring start time limits (days in the past)
