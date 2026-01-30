@@ -25,6 +25,7 @@ export interface UseCase {
   title: string
   description: string
   tags: string[]
+  image: string
 }
 
 export interface ProcessStep {
@@ -101,24 +102,28 @@ export const useCases: UseCase[] = [
     description:
       "Keep an eye on your vacation home, cabin, or remote land. Get notified when something changes while you're away.",
     tags: ["Vacation Home", "Remote Property", "Peace of Mind"],
+    image: "/assets/images/use-cases/property.webp?v=2",
   },
   {
     title: "Track Your Build",
     description:
       "Building a new home? Watch construction progress from space and see updates every few days without visiting the site.",
     tags: ["New Home", "Construction", "Progress Updates"],
+    image: "/assets/images/use-cases/construction.webp?v=1",
   },
   {
     title: "Monitor Your Land",
     description:
       "Own forest, farmland, or undeveloped property? Spot unauthorized activity, track seasonal changes, or just enjoy the view.",
     tags: ["Forest", "Farmland", "Land Ownership"],
+    image: "/assets/images/use-cases/land.webp?v=3",
   },
   {
     title: "Follow Places You Love",
     description:
       "Watch your favorite beach, hiking trail, or that glacier you visited. See how places change over time.",
     tags: ["Travel", "Nature", "Curiosity"],
+    image: "/assets/images/use-cases/places.webp?v=2",
   },
 ]
 
