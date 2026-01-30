@@ -107,7 +107,7 @@ def test_create_monitoring_validation_error(
         "user_id": str(user.id),
         "name": "Test Monitoring",
         "monitoring_type": MonitoringType.NATURAL_LANGUAGE.value,
-        "monitoring_definition": "Short",  # too short
+        "monitoring_definition": "ab",  # too short (less than 3 chars)
         "active": True,
     }
     r = client.post(
@@ -472,7 +472,7 @@ def test_update_monitoring_validation_error(
 
     update_data = {
         "monitoring_type": MonitoringType.NATURAL_LANGUAGE.value,
-        "monitoring_definition": "Too short",
+        "monitoring_definition": "ab",  # too short (less than 3 chars)
     }
     r = client.patch(
         f"{settings.API_V1_STR}/monitorings/{monitoring.id}",
