@@ -422,6 +422,42 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
 
                 {showAdvanced && (
                   <VStack gap={4} align="stretch" mt={4}>
+                    {currentUser?.role === "ADMIN" && (
+                      <Field
+                        label="Monitoring End Time"
+                        helperText="Optional. After this date the monitoring will be automatically inactivated after processing."
+                      >
+                        <Controller
+                          name="monitoring_end_time"
+                          control={control}
+                          render={({ field }) => (
+                            <Input
+                              type="date"
+                              {...field}
+                              value={field.value ?? ""}
+                              onClick={(e) => {
+                                const rect =
+                                  e.currentTarget.getBoundingClientRect()
+                                const isIconClick = e.clientX > rect.right - 40
+                                if (!isIconClick) {
+                                  const input =
+                                    e.currentTarget as HTMLInputElement
+                                  if (input.showPicker) {
+                                    input.showPicker()
+                                  }
+                                }
+                              }}
+                              onChange={(e) => {
+                                field.onChange(
+                                  e.target.value === "" ? null : e.target.value
+                                )
+                              }}
+                            />
+                          )}
+                        />
+                      </Field>
+                    )}
+
                     <Field
                       invalid={!!errors.max_cloud_cover}
                       errorText={errors.max_cloud_cover?.message}
@@ -475,42 +511,6 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
                         )}
                       />
                     </Field>
-
-                    {currentUser?.role === "ADMIN" && (
-                      <Field
-                        label="Monitoring End Time"
-                        helperText="Optional. After this date the monitoring will be automatically inactivated after processing."
-                      >
-                        <Controller
-                          name="monitoring_end_time"
-                          control={control}
-                          render={({ field }) => (
-                            <Input
-                              type="date"
-                              {...field}
-                              value={field.value ?? ""}
-                              onClick={(e) => {
-                                const rect =
-                                  e.currentTarget.getBoundingClientRect()
-                                const isIconClick = e.clientX > rect.right - 40
-                                if (!isIconClick) {
-                                  const input =
-                                    e.currentTarget as HTMLInputElement
-                                  if (input.showPicker) {
-                                    input.showPicker()
-                                  }
-                                }
-                              }}
-                              onChange={(e) => {
-                                field.onChange(
-                                  e.target.value === "" ? null : e.target.value
-                                )
-                              }}
-                            />
-                          )}
-                        />
-                      </Field>
-                    )}
 
                     <Field label="Email Notification Frequency">
                       <Controller

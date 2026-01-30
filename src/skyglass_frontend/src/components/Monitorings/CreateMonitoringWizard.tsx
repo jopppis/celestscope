@@ -510,7 +510,7 @@ const CreateMonitoringWizard = ({
                           invalid={!!errors.monitoring_start_time}
                           errorText={errors.monitoring_start_time?.message}
                           label="Monitoring Start Time"
-                          helperText="The earliest time to start monitoring for changes. If not set, monitoring will start from now."
+                          helperText="The earliest time to start monitoring for changes."
                         >
                           <Controller
                             name="monitoring_start_time"
@@ -593,6 +593,45 @@ const CreateMonitoringWizard = ({
                           />
                         </Field>
 
+                        {currentUser?.role === "ADMIN" && (
+                          <Field
+                            label="Monitoring End Time"
+                            helperText="Optional. After this date the monitoring will be automatically inactivated after processing."
+                          >
+                            <Controller
+                              name="monitoring_end_time"
+                              control={control}
+                              render={({ field }) => (
+                                <Input
+                                  type="date"
+                                  {...field}
+                                  value={field.value ?? ""}
+                                  onClick={(e) => {
+                                    const rect =
+                                      e.currentTarget.getBoundingClientRect()
+                                    const isIconClick =
+                                      e.clientX > rect.right - 40
+                                    if (!isIconClick) {
+                                      const input =
+                                        e.currentTarget as HTMLInputElement
+                                      if (input.showPicker) {
+                                        input.showPicker()
+                                      }
+                                    }
+                                  }}
+                                  onChange={(e) => {
+                                    field.onChange(
+                                      e.target.value === ""
+                                        ? null
+                                        : e.target.value
+                                    )
+                                  }}
+                                />
+                              )}
+                            />
+                          </Field>
+                        )}
+
                         <Field
                           invalid={!!errors.max_cloud_cover}
                           errorText={errors.max_cloud_cover?.message}
@@ -649,45 +688,6 @@ const CreateMonitoringWizard = ({
                             )}
                           />
                         </Field>
-
-                        {currentUser?.role === "ADMIN" && (
-                          <Field
-                            label="Monitoring End Time"
-                            helperText="Optional. After this date the monitoring will be automatically inactivated after processing."
-                          >
-                            <Controller
-                              name="monitoring_end_time"
-                              control={control}
-                              render={({ field }) => (
-                                <Input
-                                  type="date"
-                                  {...field}
-                                  value={field.value ?? ""}
-                                  onClick={(e) => {
-                                    const rect =
-                                      e.currentTarget.getBoundingClientRect()
-                                    const isIconClick =
-                                      e.clientX > rect.right - 40
-                                    if (!isIconClick) {
-                                      const input =
-                                        e.currentTarget as HTMLInputElement
-                                      if (input.showPicker) {
-                                        input.showPicker()
-                                      }
-                                    }
-                                  }}
-                                  onChange={(e) => {
-                                    field.onChange(
-                                      e.target.value === ""
-                                        ? null
-                                        : e.target.value
-                                    )
-                                  }}
-                                />
-                              )}
-                            />
-                          </Field>
-                        )}
 
                         <Field label="Email Notification Frequency">
                           <Controller
