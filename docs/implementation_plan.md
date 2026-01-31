@@ -427,7 +427,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 
 - [ ] Allow marking notifications as read using push notifications
 - [ ] Add LLM rate limiting and cost tracking
-- [ ] Use high-quality satellite imagery examples in landing page
+- [x] Use high-quality satellite imagery examples in landing page
 - [ ] Test landing page load performance (target < 3 seconds)
 - [ ] Check tests in test_tiles.py
 - [ ] Add CAPTCHA for registration/login
