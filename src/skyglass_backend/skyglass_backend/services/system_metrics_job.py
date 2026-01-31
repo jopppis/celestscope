@@ -36,6 +36,8 @@ class SystemMetricsJobService:
         try:
             if session is None:
                 with Session(get_engine()) as context_session:
+                    # rollback to clear any stale transaction state from pooled connection
+                    context_session.rollback()
                     self._collect_metrics(context_session)
             else:
                 self._collect_metrics(session)

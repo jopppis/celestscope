@@ -166,8 +166,8 @@ def _run_single_monitoring(
     scheduler_service: SchedulerService, monitoring_id: uuid.UUID
 ) -> None:
     """Run a single monitoring in the background."""
-    try:
-        with Session(get_engine()) as session:
+    with Session(get_engine()) as session:
+        try:
             # rollback session in case it is stale
             session.rollback()
 
@@ -188,12 +188,13 @@ def _run_single_monitoring(
                 session, monitoring
             )
             session.commit()
-    except Exception:
-        logger.exception(
-            "error processing monitoring", monitoring_id=str(monitoring_id)
-        )
-    finally:
-        clear_context()
+        except Exception:
+            session.rollback()
+            logger.exception(
+                "error processing monitoring", monitoring_id=str(monitoring_id)
+            )
+        finally:
+            clear_context()
 
 
 @app.post("/trigger/scene/{scene_id}/reprocess")
@@ -216,8 +217,11 @@ def trigger_scene_reprocess(
 
 def _reprocess_scene(scheduler_service: SchedulerService, scene_id: uuid.UUID) -> None:
     """Reprocess a single scene in the background."""
-    try:
-        with Session(get_engine()) as session:
+    with Session(get_engine()) as session:
+        try:
+            # rollback session in case it is stale
+            session.rollback()
+
             scene = session.get(Scene, scene_id)
             if not scene:
                 logger.error("scene not found", scene_id=str(scene_id))
@@ -230,7 +234,8 @@ def _reprocess_scene(scheduler_service: SchedulerService, scene_id: uuid.UUID) -
             )
             scheduler_service.monitoring_job_service.reprocess_scene(session, scene)
             session.commit()
-    except Exception:
-        logger.exception("error reprocessing scene", scene_id=str(scene_id))
-    finally:
-        clear_context()
+        except Exception:
+            session.rollback()
+            logger.exception("error reprocessing scene", scene_id=str(scene_id))
+        finally:
+            clear_context()

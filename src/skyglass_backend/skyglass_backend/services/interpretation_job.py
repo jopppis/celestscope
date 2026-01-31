@@ -62,6 +62,8 @@ class InterpretationJobService:
         try:
             if session is None:
                 with Session(get_engine()) as context_session:
+                    # rollback to clear any stale transaction state from pooled connection
+                    context_session.rollback()
                     self._process_uninterpreted_scenes(context_session)
             else:
                 self._process_uninterpreted_scenes(session)

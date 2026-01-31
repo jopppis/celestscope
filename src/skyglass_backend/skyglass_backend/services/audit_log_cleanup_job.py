@@ -35,6 +35,8 @@ class AuditLogCleanupJobService:
         try:
             if session is None:
                 with Session(get_engine()) as new_session:
+                    # rollback to clear any stale transaction state from pooled connection
+                    new_session.rollback()
                     self._cleanup_old_logs(new_session)
             else:
                 self._cleanup_old_logs(session)
