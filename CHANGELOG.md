@@ -8,11 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Handle some stale sessions little better
 
 ### Changed
-- Improve use case texts
-- Use euros like proper people
 
 ### Deprecated
 
@@ -21,6 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+## [0.5.3] - 2026-01-31
+### Added
+
+- Handle some stale sessions little better
+
+### Changed
+
+- Improve use case texts
+- Use euros like proper people
 
 ## [0.5.2] - 2026-01-31
 ### Fixed
@@ -222,7 +229,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/jopppis/skyglass/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/jopppis/skyglass/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/jopppis/skyglass/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/jopppis/skyglass/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/jopppis/skyglass/compare/v0.4.2...v0.5.0
