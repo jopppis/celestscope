@@ -98,6 +98,13 @@ export const features: Feature[] = [
 
 export const useCases: UseCase[] = [
   {
+    title: "Monitor Lands You Care About",
+    description:
+      "Care about forest, farmland, or undeveloped property? Spot malicious activities, track changes, or just enjoy the view.",
+    tags: ["Forest", "Farmland", "Land Ownership"],
+    image: "/assets/images/use-cases/land.webp?v=3",
+  },
+  {
     title: "Watch Your Property",
     description:
       "Keep an eye on your vacation home, cabin, or remote land. Get notified when something changes while you're away.",
@@ -107,16 +114,9 @@ export const useCases: UseCase[] = [
   {
     title: "Track Your Build",
     description:
-      "Building a new home? Watch construction progress from space and see updates every few days without visiting the site.",
+      "Waiting for a construction to finish? Watch progress from space and see updates every few days without visiting the site.",
     tags: ["New Home", "Construction", "Progress Updates"],
     image: "/assets/images/use-cases/construction.webp?v=1",
-  },
-  {
-    title: "Monitor Your Land",
-    description:
-      "Own forest, farmland, or undeveloped property? Spot unauthorized activity, track seasonal changes, or just enjoy the view.",
-    tags: ["Forest", "Farmland", "Land Ownership"],
-    image: "/assets/images/use-cases/land.webp?v=3",
   },
   {
     title: "Follow Places You Love",
