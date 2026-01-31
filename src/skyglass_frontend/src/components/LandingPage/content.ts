@@ -157,7 +157,7 @@ export const processSteps: ProcessStep[] = [
 export const pricingPlans: PricingPlan[] = [
   {
     name: "FREE",
-    price: "$0",
+    price: "€0",
     description: "To get you started",
     features: [
       "1 AI monitoring area",
@@ -172,7 +172,7 @@ export const pricingPlans: PricingPlan[] = [
   },
   {
     name: "PRO",
-    price: "$5",
+    price: "€5",
     description: "For more complex monitoring needs",
     features: [
       "50 AI monitoring areas",

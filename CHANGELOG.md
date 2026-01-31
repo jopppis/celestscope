@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Improve use case texts
+- Use euros like proper people
 
 ### Deprecated
 
