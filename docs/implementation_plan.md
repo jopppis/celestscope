@@ -394,7 +394,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [x] Add performance dashboard
 
 4. **Alerting**
-- [ ] Configure alerting rules (high error rate, service down, etc.)
+- [x] Configure alerting rules (high error rate, service down, etc.)
 - [x] Set up notification channels (email, webhook)
 - [x] Test alert firing and notification delivery
 
