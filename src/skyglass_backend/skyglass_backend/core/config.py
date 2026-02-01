@@ -102,7 +102,7 @@ class Settings(BaseSettings):
     STORAGE_S3_ENDPOINT: str | None = None
     STORAGE_S3_ACCESS_KEY: str | None = None
     STORAGE_S3_SECRET_KEY: str | None = None
-    STORAGE_S3_BUCKET: str = "skyglass"
+    STORAGE_S3_BUCKET: str = "celestscope-production"
 
     # Email
     SMTP_TLS: bool = True
