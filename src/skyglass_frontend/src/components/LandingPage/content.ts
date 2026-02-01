@@ -100,7 +100,7 @@ export const useCases: UseCase[] = [
   {
     title: "Monitor Lands You Care About",
     description:
-      "Care about forest, farmland, or undeveloped property? Spot malicious activities, track changes, or just enjoy the view.",
+      "Care about forest, farmland, or undeveloped property? Spot malicious activities, unwanted logging, track changes, or just enjoy the view.",
     tags: ["Forest", "Farmland", "Land Ownership"],
     image: "/assets/images/use-cases/land.webp?v=3",
   },

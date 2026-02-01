@@ -10,6 +10,7 @@ import {
 import { useState } from "react"
 
 import {
+  DialogBackdrop,
   DialogBody,
   DialogCloseTrigger,
   DialogContent,
@@ -65,11 +66,11 @@ export default function UseCases() {
                 boxShadow: "0 20px 40px rgba(0, 212, 255, 0.2)",
                 "& .satellite-bg": {
                   transform: "scale(1.05)",
-                  filter: "brightness(0.5)",
+                  filter: "brightness(0.75)",
                 },
                 "& .card-overlay": {
                   background:
-                    "linear-gradient(to top, rgba(0, 5, 16, 0.85) 0%, rgba(0, 5, 16, 0.6) 50%, rgba(0, 5, 16, 0.4) 100%)",
+                    "linear-gradient(to top, rgba(0, 5, 16, 0.8) 0%, rgba(0, 5, 16, 0.4) 50%, rgba(0, 5, 16, 0.2) 100%)",
                 },
               }}
             >
@@ -82,7 +83,7 @@ export default function UseCases() {
                 backgroundSize="cover"
                 backgroundPosition="center"
                 transition="all 0.6s cubic-bezier(0.4, 0, 0.2, 1)"
-                filter="brightness(0.4)"
+                filter="brightness(0.6)"
               />
 
               {/* Gradient Overlay */}
@@ -90,7 +91,7 @@ export default function UseCases() {
                 className="card-overlay"
                 position="absolute"
                 inset="0"
-                background="linear-gradient(to top, rgba(0, 5, 16, 0.95) 0%, rgba(0, 5, 16, 0.7) 40%, rgba(0, 5, 16, 0.5) 100%)"
+                background="linear-gradient(to top, rgba(0, 5, 16, 0.9) 0%, rgba(0, 5, 16, 0.5) 40%, rgba(0, 5, 16, 0.3) 100%)"
                 transition="all 0.4s ease"
               />
 
@@ -165,7 +166,9 @@ export default function UseCases() {
           if (!open) setSelectedUseCase(null)
         }}
       >
+        <DialogBackdrop onPointerDown={() => setSelectedUseCase(null)} />
         <DialogContent
+          backdrop={false}
           bg="transparent"
           w="fit-content"
           maxW="85vw"
@@ -185,9 +188,13 @@ export default function UseCases() {
                   position="absolute"
                   top={2}
                   right={2}
-                  bg="blackAlpha.700"
+                  bg="rgba(0, 212, 255, 0.2)"
                   borderRadius="full"
-                  _hover={{ bg: "blackAlpha.800" }}
+                  borderWidth="1px"
+                  borderColor="rgba(0, 212, 255, 0.4)"
+                  color="orbital.electric.300"
+                  _hover={{ bg: "rgba(0, 212, 255, 0.5)" }}
+                  focusVisibleRing="none"
                   zIndex={1}
                 />
                 <Image
