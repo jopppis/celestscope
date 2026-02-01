@@ -118,7 +118,7 @@ email-templates:
 	@echo "✅ Email templates built successfully"
 
 sync-infra:
-	scripts/sync-infra.sh skyglass $(RESTART_CONTAINER)
+	scripts/sync-infra.sh celestscope $(RESTART_CONTAINER)
 
 release-check:
 ifndef VERSION
