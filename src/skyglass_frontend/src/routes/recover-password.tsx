@@ -89,7 +89,7 @@ function RecoverPassword() {
       >
         <RouterLink to="/">
           <Flex align="center" gap={3} mb={4} justifyContent="center">
-            <Image src={Logo} alt="Skyglass logo" height="64px" />
+            <Image src={Logo} alt="CelestScope logo" height="64px" />
             <Text
               as="h1"
               fontSize="3xl"
@@ -97,7 +97,7 @@ function RecoverPassword() {
               fontFamily="heading"
               color="fg"
             >
-              Skyglass
+              CelestScope
             </Text>
           </Flex>
         </RouterLink>

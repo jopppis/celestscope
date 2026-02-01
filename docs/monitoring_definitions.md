@@ -2,7 +2,7 @@
 
 ## Overview
 
-Skyglass uses monitoring definitions to analyze satellite imagery and detect events or conditions in your Areas of Interest (AOIs). There are three types of monitoring:
+CelestScope uses monitoring definitions to analyze satellite imagery and detect events or conditions in your Areas of Interest (AOIs). There are three types of monitoring:
 
 1. **AI Monitoring Types** - Pre-configured AI detection tasks with fixed prompts
 2. **Natural Language Monitoring** - Flexible, user-defined AI monitoring conditions
@@ -156,7 +156,7 @@ Alert if significant erosion is visible.
 
 For AI monitoring types (predefined and natural language):
 
-1. **Image Acquisition**: Skyglass fetches Sentinel-2 satellite imagery for your AOI
+1. **Image Acquisition**: CelestScope fetches Sentinel-2 satellite imagery for your AOI
 2. **Image Processing**: Images are preprocessed (cloud masking, clipping to AOI)
 3. **LLM Analysis**: The monitoring definition is used to prompt an AI vision model
 4. **Interpretation**: The AI analyzes the image and determines if the condition is met
@@ -164,7 +164,7 @@ For AI monitoring types (predefined and natural language):
 
 For Image Only monitoring:
 
-1. **Image Acquisition**: Skyglass fetches Sentinel-2 satellite imagery for your AOI
+1. **Image Acquisition**: CelestScope fetches Sentinel-2 satellite imagery for your AOI
 2. **Image Processing**: Images are preprocessed (cloud masking, clipping to AOI)
 3. **Notification**: If cloud cover is below your threshold, you receive a notification with the image
 

@@ -41,7 +41,7 @@ export default function Hero() {
 
         <Heading
           as="h1"
-          fontSize={{ base: "5xl", md: "7xl", lg: "8xl" }}
+          fontSize={{ base: "4xl", md: "6xl", lg: "7xl" }}
           fontWeight="700"
           lineHeight="1"
           maxW="5xl"
@@ -55,7 +55,7 @@ export default function Hero() {
             textShadow: "0 0 80px rgba(0, 212, 255, 0.3)",
           }}
         >
-          Sky as your spyglass
+          Celestial Scope: Global Monitoring on Autopilot
         </Heading>
 
         <Text

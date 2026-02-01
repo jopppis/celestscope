@@ -75,7 +75,7 @@ export const roleCollection = createListCollection({
   ],
 })
 
-const NAV_STACK_KEY = "skyglass_nav_stack"
+const NAV_STACK_KEY = "celestscope_nav_stack"
 const MAX_STACK_SIZE = 10
 
 interface NavStackEntry {

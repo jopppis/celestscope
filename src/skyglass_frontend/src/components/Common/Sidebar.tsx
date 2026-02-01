@@ -32,14 +32,14 @@ const Sidebar = ({ id }: SidebarProps) => {
     >
       <Link to="/">
         <Flex align="center" gap={3}>
-          <Image src={Logo} alt="Skyglass Logo" height="64px" />
+          <Image src={Logo} alt="CelestScope Logo" height="64px" />
           <Text
             fontSize="3xl"
             fontWeight="700"
             fontFamily="heading"
             color="white"
           >
-            Skyglass
+            CelestScope
           </Text>
         </Flex>
       </Link>

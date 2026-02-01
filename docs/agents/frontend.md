@@ -1,8 +1,8 @@
-# Skyglass Frontend Requirements
+# CelestScope Frontend Requirements
 
 ## Overview
 
-The Skyglass frontend is a React-based Progressive Web Application (PWA) that provides a user-friendly interface for satellite imagery monitoring. The application consists of a public landing page and an authenticated dashboard for monitoring management.
+The CelestScope frontend is a React-based Progressive Web Application (PWA) that provides a user-friendly interface for satellite imagery monitoring. The application consists of a public landing page and an authenticated dashboard for monitoring management.
 
 ## Technical Stack
 
@@ -28,7 +28,7 @@ The Skyglass frontend is a React-based Progressive Web Application (PWA) that pr
 
 ### Landing Page (Public)
 
-**Purpose**: Convince new visitors why they should use Skyglass
+**Purpose**: Convince new visitors why they should use CelestScope
 
 **Design Notes**:
 

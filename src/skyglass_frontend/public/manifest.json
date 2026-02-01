@@ -1,6 +1,6 @@
 {
-  "name": "Skyglass - Satellite Monitoring Platform",
-  "short_name": "Skyglass",
+  "name": "CelestScope - Satellite Monitoring Platform",
+  "short_name": "CelestScope",
   "description": "Satellite imagery monitoring using sky as your personal spyglass",
   "start_url": "/dashboard",
   "display": "standalone",

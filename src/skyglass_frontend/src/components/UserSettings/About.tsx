@@ -16,7 +16,7 @@ const About = () => {
   return (
     <Container maxW="full">
       <Heading as="h2" size="sm" py={4}>
-        About Skyglass
+        About CelestScope
       </Heading>
 
       <Stack gap={6}>

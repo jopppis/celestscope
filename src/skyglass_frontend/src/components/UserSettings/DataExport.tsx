@@ -31,7 +31,7 @@ const DataExport = () => {
     onSuccess: (data: UserDataExport) => {
       downloadJsonFile(
         data,
-        `skyglass-user-export-${new Date().toISOString().split("T")[0]}.json`
+        `celestscope-user-export-${new Date().toISOString().split("T")[0]}.json`
       )
       toaster.create({
         title: "Export successful",
@@ -53,7 +53,7 @@ const DataExport = () => {
     mutationFn: (monitoringId: string) =>
       MonitoringsService.exportMonitoringData({ monitoringId }),
     onSuccess: (data: MonitoringExport) => {
-      const filename = `skyglass-monitoring-${data.monitoring.name.replace(/\s+/g, "-").toLowerCase()}-${new Date().toISOString().split("T")[0]}.json`
+      const filename = `celestscope-monitoring-${data.monitoring.name.replace(/\s+/g, "-").toLowerCase()}-${new Date().toISOString().split("T")[0]}.json`
       downloadJsonFile(data, filename)
       toaster.create({
         title: "Monitoring exported",

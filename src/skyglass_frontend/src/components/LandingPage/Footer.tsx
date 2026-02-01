@@ -24,7 +24,7 @@ export default function Footer() {
             <Flex align="center" gap={2} mb={4}>
               <FiGlobe size={24} color="#33C1FF" />
               <Text fontSize="xl" fontWeight="700">
-                Skyglass
+                CelestScope
               </Text>
             </Flex>
             <Text fontSize="sm" color="whiteAlpha.800" lineHeight="1.7">
@@ -115,8 +115,8 @@ export default function Footer() {
           textAlign="center"
         >
           <Text fontSize="sm" color="whiteAlpha.600">
-            © {new Date().getFullYear()} Skyglass. All rights reserved. Powered
-            by Sentinel-2 satellite imagery.
+            © {new Date().getFullYear()} CelestScope. All rights reserved.
+            Powered by Sentinel-2 satellite imagery.
           </Text>
         </Box>
       </Container>

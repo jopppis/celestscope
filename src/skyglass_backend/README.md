@@ -1,4 +1,4 @@
-# Skyglass Backend
+# CelestScope Backend
 
 ## Requirements
 

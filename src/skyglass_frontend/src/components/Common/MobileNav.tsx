@@ -53,14 +53,14 @@ export const MobileNavBar = ({ onOpenMenu }: MobileNavBarProps) => {
 
       <Box flex="1" display="flex" justifyContent="center">
         <Flex align="center" gap={2}>
-          <Image src={Logo} alt="Skyglass Logo" height="32px" />
+          <Image src={Logo} alt="CelestScope Logo" height="32px" />
           <Text
             fontSize="lg"
             fontWeight="700"
             fontFamily="heading"
             color="white"
           >
-            Skyglass
+            CelestScope
           </Text>
         </Flex>
       </Box>
@@ -141,14 +141,14 @@ export const MobileNavDrawer = ({
             <Box>
               <Link to="/">
                 <Flex align="center" gap={3}>
-                  <Image src={Logo} alt="Skyglass Logo" height="48px" />
+                  <Image src={Logo} alt="CelestScope Logo" height="48px" />
                   <Text
                     fontSize="2xl"
                     fontWeight="700"
                     fontFamily="heading"
                     color="white"
                   >
-                    Skyglass
+                    CelestScope
                   </Text>
                 </Flex>
               </Link>

@@ -27,7 +27,7 @@ export default function Navigation() {
             <Flex align="center" gap={{ base: 2, md: 3 }} flexShrink={0}>
               <Image
                 src={Logo}
-                alt="Skyglass Logo"
+                alt="CelestScope Logo"
                 height={{ base: "40px", md: "64px" }}
               />
               <Text
@@ -37,7 +37,7 @@ export default function Navigation() {
                 color="white"
                 display={{ base: "none", sm: "block" }}
               >
-                Skyglass
+                CelestScope
               </Text>
             </Flex>
           </RouterLink>

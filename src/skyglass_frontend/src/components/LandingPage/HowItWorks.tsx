@@ -22,7 +22,7 @@ export default function HowItWorks() {
             fontWeight="800"
             textAlign="center"
           >
-            How Skyglass Works
+            How CelestScope Works
           </Heading>
         </Flex>
 

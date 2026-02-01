@@ -1,6 +1,6 @@
-# Skyglass Styling System
+# CelestScope Styling System
 
-This document describes the comprehensive styling system for the Skyglass frontend application. The system centralizes colors, typography, effects, and component styles into reusable theme tokens.
+This document describes the comprehensive styling system for the CelestScope frontend application. The system centralizes colors, typography, effects, and component styles into reusable theme tokens.
 
 ## Overview
 

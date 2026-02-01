@@ -66,7 +66,7 @@ self.addEventListener("push", (event) => {
 
   try {
     const data = event.data.json()
-    const title = data.title || "Skyglass Alert"
+    const title = data.title || "CelestScope Alert"
     const options: NotificationOptions & { image?: string } = {
       body: data.body || "New update available",
       icon: data.icon || "/pwa-192x192.png",

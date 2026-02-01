@@ -47,7 +47,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 
 app = FastAPI(
-    title="Skyglass Scheduler Worker",
+    title="CelestScope Scheduler Worker",
     lifespan=lifespan,
 )
 

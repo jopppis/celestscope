@@ -1,6 +1,6 @@
-# Skyglass Backend Development Guide
+# CelestScope Backend Development Guide
 
-Backend for Skyglass platform built with FastAPI, PostgreSQL, and various integrations. Code is in `src/skyglass_backend/`.
+Backend for CelestScope platform built with FastAPI, PostgreSQL, and various integrations. Code is in `src/skyglass_backend/`.
 
 ## Development Tips
 

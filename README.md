@@ -1,4 +1,4 @@
-# Skyglass
+# CelestScope
 
 [![CI](https://github.com/jopppis/skyglass/workflows/CI/badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/ci.yml)
 [![Backend tests](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml/badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml)
@@ -8,7 +8,7 @@ Satellite-imagery powered monitoring using sky as your personal spyglass.
 
 ## Overview
 
-Skyglass lets users monitor real world events using satellite imagery. Users can define an Area of Interest (AOI) and specify a thing to be monitored. The platform automatically fetches the newest satellite imagery (initially Sentinel-2, possibly commercial high-resolution sources in the future), processes it, and notifies the user whenever the defined event is detected.
+CelestScope lets users monitor real world events using satellite imagery. Users can define an Area of Interest (AOI) and specify a thing to be monitored. The platform automatically fetches the newest satellite imagery (initially Sentinel-2, possibly commercial high-resolution sources in the future), processes it, and notifies the user whenever the defined event is detected.
 
 Key objectives:
 

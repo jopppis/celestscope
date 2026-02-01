@@ -33,8 +33,8 @@ class GeocodingService:
         """Initialize the geocoding service."""
         self._cache: dict[str, tuple[float, list[GeocodingResult]]] = {}
         self._last_request_time: float = 0
-        self._lock = asyncio.Lock()
-        self._user_agent = f"Skyglass/1.0 ({settings.FRONTEND_HOST})"
+        self._lock: asyncio.Lock = asyncio.Lock()
+        self._user_agent: str = f"CelestScope/1.0 ({settings.FRONTEND_HOST})"
 
     def _get_cached(self, query: str) -> list[GeocodingResult] | None:
         """Get cached results if available and not expired."""

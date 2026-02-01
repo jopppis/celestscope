@@ -30,11 +30,11 @@ function About() {
             fontWeight="700"
             mb={4}
           >
-            About Skyglass
+            About CelestScope
           </Heading>
 
           <Text fontSize="xl" color="whiteAlpha.800" lineHeight="1.8">
-            Skyglass is built by <strong>Ville Joensuu</strong>.
+            CelestScope is built by <strong>Ville Joensuu</strong>.
           </Text>
 
           <Flex gap={6} mt={4}>

@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     """Settings for the application."""
 
     # Generic things
-    PROJECT_NAME: str = "Skyglass"
+    PROJECT_NAME: str = "CelestScope"
     model_config = SettingsConfigDict(
         env_file=(".env", ".env.local"),
         env_ignore_empty=True,
@@ -111,7 +111,7 @@ class Settings(BaseSettings):
     SMTP_USER: str | None = None
     SMTP_PASSWORD: str | None = None
     EMAILS_FROM_EMAIL: EmailStr | None = None
-    EMAILS_FROM_NAME: str | None = "Skyglass"
+    EMAILS_FROM_NAME: str | None = "CelestScope"
     EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 48
     EMAIL_RATE_LIMIT_MINUTES: int = 15
     NOTIFICATION_DEBOUNCE_MINUTES: int = 5

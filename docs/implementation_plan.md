@@ -1,8 +1,8 @@
-# Skyglass Implementation Plan
+# CelestScope Implementation Plan
 
 ## Overview
 
-This document outlines the phased implementation plan for Skyglass, a satellite-imagery powered monitoring platform. The plan is organized into milestones with specific tasks that should be completed sequentially.
+This document outlines the phased implementation plan for SkySpyglass, a satellite-imagery powered monitoring platform. The plan is organized into milestones with specific tasks that should be completed sequentially.
 
 > **Note**: For detailed frontend requirements, specifications, and design decisions, see [docs/agents/frontend.md](docs/agents/frontend.md). This document focuses on the implementation tasks and progress tracking.
 
@@ -433,6 +433,7 @@ This document outlines the phased implementation plan for Skyglass, a satellite-
 - [ ] Add CAPTCHA for registration/login
 - [ ] Add legal subpages (privacy policy, terms of service, etc.)
 - [ ] Reduce duplication of geometry validation and other code between CreateMonitoringWizard and MonitoringAOIs and DrawingModeCard
+- [ ] Rebrand backend and repository to GeoGaze
 
 ### Load Testing
 - [ ] Create load test scenarios
