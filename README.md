@@ -1,8 +1,8 @@
 # CelestScope
 
-[![CI](https://github.com/jopppis/skyglass/workflows/CI/badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/ci.yml)
-[![Backend tests](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml/badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml)
-[![Backend coverage](.github/badges/coverage-badge.svg)](https://github.com/jopppis/skyglass/actions/workflows/test_backend.yml)
+[![CI](https://github.com/jopppis/celestscope/workflows/CI/badge.svg)](https://github.com/jopppis/celestscope/actions/workflows/ci.yml)
+[![Backend tests](https://github.com/jopppis/celestscope/actions/workflows/test_backend.yml/badge.svg)](https://github.com/jopppis/celestscope/actions/workflows/test_backend.yml)
+[![Backend coverage](.github/badges/coverage-badge.svg)](https://github.com/jopppis/celestscope/actions/workflows/test_backend.yml)
 
 Satellite-imagery powered monitoring using sky as your personal spyglass.
 

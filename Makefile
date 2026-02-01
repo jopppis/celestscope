@@ -141,4 +141,4 @@ endif
 	@echo ""
 	@echo "🚀 Triggering release workflow..."
 	gh workflow run release.yml -f version=$(VERSION)
-	@echo "✅ Release workflow triggered. View at: https://github.com/jopppis/skyglass/actions/workflows/release.yml"
+	@echo "✅ Release workflow triggered. View at: https://github.com/jopppis/celestscope/actions/workflows/release.yml"

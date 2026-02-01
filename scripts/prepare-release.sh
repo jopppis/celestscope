@@ -261,16 +261,16 @@ awk -v empty="$EMPTY_UNRELEASED" -v new_ver="$NEW_VERSION_SECTION" '
 PREV_VERSION=$(grep '\[Unreleased\]:' CHANGELOG.md | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 | sed 's/^v//')
 
 # Update unreleased link to compare against new version
-sed -i "s|\[Unreleased\]: https://github.com/jopppis/skyglass/compare/v.*\.\.\.HEAD|\[Unreleased\]: https://github.com/jopppis/skyglass/compare/v$VERSION...HEAD|" CHANGELOG.md
+sed -i "s|\[Unreleased\]: https://github.com/jopppis/celestscope/compare/v.*\.\.\.HEAD|\[Unreleased\]: https://github.com/jopppis/celestscope/compare/v$VERSION...HEAD|" CHANGELOG.md
 
 # Add new version link if not exists
 if ! grep -q "^\[$VERSION\]:" CHANGELOG.md; then
     if [ -n "$PREV_VERSION" ]; then
         # Add link comparing to previous version
-        sed -i "/^\[Unreleased\]:/a [$VERSION]: https://github.com/jopppis/skyglass/compare/v$PREV_VERSION...v$VERSION" CHANGELOG.md
+        sed -i "/^\[Unreleased\]:/a [$VERSION]: https://github.com/jopppis/celestscope/compare/v$PREV_VERSION...v$VERSION" CHANGELOG.md
     else
         # First release, link to tag
-        sed -i "/^\[Unreleased\]:/a [$VERSION]: https://github.com/jopppis/skyglass/releases/tag/v$VERSION" CHANGELOG.md
+        sed -i "/^\[Unreleased\]:/a [$VERSION]: https://github.com/jopppis/celestscope/releases/tag/v$VERSION" CHANGELOG.md
     fi
 fi
 
