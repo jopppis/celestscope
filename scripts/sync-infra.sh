@@ -25,7 +25,7 @@ echo "Syncing traefik config..."
 rsync -a "$PROJECT_ROOT/docker-compose.traefik.yml" "$SERVER:/home/skyglass/traefik-public/docker-compose.yml"
 
 echo "Syncing monitoring stack..."
-rsync -a "$PROJECT_ROOT/monitoring/" "$SERVER:/home/skyglass/monitoring/"
+rsync -a --exclude '.env' "$PROJECT_ROOT/monitoring/" "$SERVER:/home/skyglass/monitoring/"
 
 if [ "$RESTART_CONTAINER" = "none" ]; then
     echo "Infra configuration synchronized."
