@@ -1,7 +1,7 @@
 {
   "name": "CelestScope - Satellite Monitoring Platform",
   "short_name": "CelestScope",
-  "description": "Satellite imagery monitoring using sky as your personal spyglass",
+  "description": "Satellite-based monitoring to track changes on the ground from space. Define areas of interest, receive intelligent alerts and never miss an event.",
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#ffffff",

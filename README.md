@@ -4,7 +4,7 @@
 [![Backend tests](https://github.com/jopppis/celestscope/actions/workflows/test_backend.yml/badge.svg)](https://github.com/jopppis/celestscope/actions/workflows/test_backend.yml)
 [![Backend coverage](.github/badges/coverage-badge.svg)](https://github.com/jopppis/celestscope/actions/workflows/test_backend.yml)
 
-Satellite-imagery powered monitoring using sky as your personal spyglass.
+Autopilot for global monitoring with satellite imagery.
 
 ## Overview
 

@@ -1,44 +1,50 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- PWA Meta Tags -->
-    <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#073C56" />
-    <meta name="description" content="Satellite imagery monitoring using sky as your personal spyglass" />
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- PWA Meta Tags -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#073C56" />
+  <meta name="description"
+    content="Satellite-based monitoring to track changes on the ground from space. Define areas of interest, receive intelligent alerts and never miss an event." />
 
-    <!-- Favicons -->
-    <link rel="icon" type="image/x-icon" href="/assets/images/favicon.ico?v=3" />
-    <link rel="apple-touch-icon" href="/assets/images/icon-192.png?v=3" />
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
 
-    <!-- iOS Meta Tags -->
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="CelestScope" />
+  <!-- Favicons -->
+  <link rel="icon" type="image/x-icon" href="/assets/images/favicon.ico?v=3" />
+  <link rel="apple-touch-icon" href="/assets/images/icon-192.png?v=3" />
 
-    <!-- Prevent mobile zoom on input focus -->
-    <style>
-      @media screen and (max-width: 767px) {
-        input,
-        textarea,
-        select {
-          font-size: 16px;
-        }
+  <!-- iOS Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="CelestScope" />
+
+  <!-- Prevent mobile zoom on input focus -->
+  <style>
+    @media screen and (max-width: 767px) {
+
+      input,
+      textarea,
+      select {
+        font-size: 16px;
       }
-    </style>
+    }
+  </style>
 
-    <title>CelestScope</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="./src/main.tsx"></script>
-  </body>
+  <title>CelestScope</title>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="./src/main.tsx"></script>
+</body>
+
 </html>

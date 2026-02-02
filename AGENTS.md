@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-CelestScope is a satellite-imagery powered monitoring platform that makes a whole sky you personal spyglass. Users can define Areas of Interest (AOIs) and get notifications when specified events are detected in satellite imagery.
+CelestScope is a satellite-imagery powered monitoring platform that operates as an autopilot for global monitoring. Users can define Areas of Interest (AOIs) and get notifications when specified events are detected in satellite imagery.
 
 ## Architecture
 

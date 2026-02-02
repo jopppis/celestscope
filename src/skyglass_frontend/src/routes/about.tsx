@@ -34,6 +34,12 @@ function About() {
           </Heading>
 
           <Text fontSize="xl" color="whiteAlpha.800" lineHeight="1.8">
+            CelestScope aims to make it easy and cheap to gather information
+            about the world using satellite imagery without compromising users
+            privacy.
+          </Text>
+
+          <Text fontSize="xl" color="whiteAlpha.800" lineHeight="1.8">
             CelestScope is built by <strong>Ville Joensuu</strong>.
           </Text>
 

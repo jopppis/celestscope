@@ -28,7 +28,7 @@ export default function Footer() {
               </Text>
             </Flex>
             <Text fontSize="sm" color="whiteAlpha.800" lineHeight="1.7">
-              Satellite imagery monitoring using sky as your personal spyglass.
+              Global Monitoring on Autopilot
             </Text>
           </Box>
 
