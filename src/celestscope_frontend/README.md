@@ -102,7 +102,7 @@ For more information on writing and running Playwright tests, refer to the offic
 
 ## Using a Remote backend
 
-If you want to use a remote API, you can set the environment variable `VITE_API_URL` to the URL of the remote backend. For example, you can set it in the `src/skyglass_frontend/.env` file:
+If you want to use a remote API, you can set the environment variable `VITE_API_URL` to the URL of the remote backend. For example, you can set it in the `src/celestscope_frontend/.env` file:
 
 ```env
 VITE_API_URL=https://api.my-domain.example.com
@@ -114,10 +114,10 @@ Then, when you run the frontend, it will use that URL as the base URL for the AP
 
 The frontend code is structured as follows:
 
-* `src/skyglass_frontend/src` - The main frontend code.
-* `src/skyglass_frontend/src/assets` - Static assets.
-* `src/skyglass_frontend/src/client` - The generated OpenAPI client.
-* `src/skyglass_frontend/src/components` -  The different components of the frontend.
-* `src/skyglass_frontend/src/hooks` - Custom hooks.
-* `src/skyglass_frontend/src/routes` - The different routes of the frontend which include the pages.
-* `src/skyglass_frontend/src/theme.tsx` - The Chakra UI custom theme.
+* `src/celestscope_frontend/src` - The main frontend code.
+* `src/celestscope_frontend/src/assets` - Static assets.
+* `src/celestscope_frontend/src/client` - The generated OpenAPI client.
+* `src/celestscope_frontend/src/components` -  The different components of the frontend.
+* `src/celestscope_frontend/src/hooks` - Custom hooks.
+* `src/celestscope_frontend/src/routes` - The different routes of the frontend which include the pages.
+* `src/celestscope_frontend/src/theme.tsx` - The Chakra UI custom theme.

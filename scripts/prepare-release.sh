@@ -188,7 +188,7 @@ echo "----------------------------------------"
 echo ""
 
 CURRENT_BACKEND_VERSION=$(grep '^version = ' pyproject.toml | sed 's/version = "\(.*\)"/\1/')
-CURRENT_FRONTEND_VERSION=$(grep '"version"' src/skyglass_frontend/package.json | head -1 | sed 's/.*"version": "\(.*\)".*/\1/')
+CURRENT_FRONTEND_VERSION=$(grep '"version"' src/celestscope_frontend/package.json | head -1 | sed 's/.*"version": "\(.*\)".*/\1/')
 
 echo "Current versions:"
 echo "  Backend (pyproject.toml):  $CURRENT_BACKEND_VERSION"
@@ -201,7 +201,7 @@ if [ "$DRY_RUN" = true ]; then
     echo -e "${YELLOW}[DRY RUN] Would make the following changes:${NC}"
     echo "  - Move [Unreleased] content to [$VERSION] - $TODAY"
     echo "  - Update pyproject.toml version to $VERSION"
-    echo "  - Update src/skyglass_frontend/package.json version to $VERSION"
+    echo "  - Update src/celestscope_frontend/package.json version to $VERSION"
     echo "  - Update CHANGELOG.md links"
     echo ""
     echo -e "${YELLOW}To apply changes, run without --dry-run${NC}"
@@ -281,7 +281,7 @@ echo "Syncing uv.lock..."
 uv lock
 
 echo "Updating package.json..."
-cd src/skyglass_frontend
+cd src/celestscope_frontend
 npm version "$VERSION" --no-git-tag-version
 cd "$PROJECT_ROOT"
 

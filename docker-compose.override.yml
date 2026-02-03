@@ -90,7 +90,7 @@ services:
     ports:
       - "5173:80"
     build:
-      context: src/skyglass_frontend
+      context: src/celestscope_frontend
       args:
         - VITE_API_URL=http://localhost:8000
         - NODE_ENV=development
@@ -115,8 +115,8 @@ services:
   #     - PLAYWRIGHT_HTML_HOST=0.0.0.0
   #     - CI=${CI}
   #   volumes:
-  #     - ./src/skyglass_frontend/blob-report:/app/blob-report
-  #     - ./src/skyglass_frontend/test-results:/app/test-results
+  #     - ./src/celestscope_frontend/blob-report:/app/blob-report
+  #     - ./src/celestscope_frontend/test-results:/app/test-results
   #   ports:
   #     - 9323:9323
 

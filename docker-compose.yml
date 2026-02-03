@@ -102,13 +102,13 @@ services:
     command: uvicorn skyglass_backend.scheduler_worker:app --host 0.0.0.0 --port 8001 --no-access-log
 
   frontend:
-    image: "skyglass_frontend:${STACK_NAME}"
+    image: "celestscope_frontend:${STACK_NAME}"
     restart: always
     networks:
       - traefik-public
       - default
     build:
-      context: src/skyglass_frontend
+      context: src/celestscope_frontend
       args:
         - VITE_API_URL=https://api.${DOMAIN?Variable not set}
         - VITE_ADMIN_EMAIL=${ADMIN_EMAIL:-}

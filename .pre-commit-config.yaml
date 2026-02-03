@@ -3,9 +3,9 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: ^src/skyglass_frontend/src/client/
+        exclude: ^src/celestscope_frontend/src/client/
       - id: end-of-file-fixer
-        exclude: ^src/skyglass_frontend/src/client/
+        exclude: ^src/celestscope_frontend/src/client/
       - id: check-merge-conflict
       - id: check-yaml
       - id: check-toml
@@ -50,17 +50,17 @@ repos:
     hooks:
       - id: biome-check
         additional_dependencies: ["@biomejs/biome@2.3.10"]
-        args: ["--config-path=src/skyglass_frontend/biome.json", "--unsafe"]
-        files: "^src/skyglass_frontend/.*\\.(jsx?|tsx?|json|css)$"
-        exclude: "^src/skyglass_frontend/(src/client/|src/routeTree\\.gen\\.ts)"
+        args: ["--config-path=src/celestscope_frontend/biome.json", "--unsafe"]
+        files: "^src/celestscope_frontend/.*\\.(jsx?|tsx?|json|css)$"
+        exclude: "^src/celestscope_frontend/(src/client/|src/routeTree\\.gen\\.ts)"
 
   - repo: local
     hooks:
       - id: typescript-check
         name: TypeScript Check
-        entry: bash -c 'cd src/skyglass_frontend && npx tsc -p tsconfig.build.json --noEmit'
+        entry: bash -c 'cd src/celestscope_frontend && npx tsc -p tsconfig.build.json --noEmit'
         language: system
-        files: "^src/skyglass_frontend/.*\\.(tsx?|json)$"
+        files: "^src/celestscope_frontend/.*\\.(tsx?|json)$"
         pass_filenames: false
 
 ci:

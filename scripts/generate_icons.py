@@ -5,7 +5,7 @@ Usage:
     python scripts/generate_icons.py <source_icon_path> [output_dir]
 
 Example:
-    python scripts/generate_icons.py resources/logo/logo.png src/skyglass_frontend/public/assets/images/
+    python scripts/generate_icons.py resources/logo/logo.png src/celestscope_frontend/public/assets/images/
 """
 
 import logging
@@ -69,7 +69,7 @@ def main() -> None:
     output_dir = Path(
         sys.argv[2]
         if len(sys.argv) > 2  # noqa: PLR2004
-        else "src/skyglass_frontend/public/assets/images"
+        else "src/celestscope_frontend/public/assets/images"
     )
 
     generate_icons(source_path, output_dir)

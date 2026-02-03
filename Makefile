@@ -60,8 +60,8 @@ backend-test-cov:
 
 generate-client:
 	uv run python -c "import skyglass_backend.main; import json; print(json.dumps(skyglass_backend.main.app.openapi()))" \
-	> src/skyglass_frontend/openapi.json
-	cd src/skyglass_frontend && npm run generate-client
+	> src/celestscope_frontend/openapi.json
+	cd src/celestscope_frontend && npm run generate-client
 
 clean:
 	@echo "🧹 Cleaning up..."
@@ -90,22 +90,22 @@ watch:
 rewatch: down build watch
 
 frontend-dev:
-	npm run dev --prefix src/skyglass_frontend
+	npm run dev --prefix src/celestscope_frontend
 
 frontend-build:
-	npm run build --prefix src/skyglass_frontend
+	npm run build --prefix src/celestscope_frontend
 
 frontend-lint:
-	npm run lint --prefix src/skyglass_frontend
+	npm run lint --prefix src/celestscope_frontend
 
 frontend-type-check:
-	npm run type-check --prefix src/skyglass_frontend
+	npm run type-check --prefix src/celestscope_frontend
 
 frontend-test:
-	npm run test --prefix src/skyglass_frontend
+	npm run test --prefix src/celestscope_frontend
 
 frontend-preview:
-	npm run preview --prefix src/skyglass_frontend
+	npm run preview --prefix src/celestscope_frontend
 
 email-templates:
 	@echo "📧 Building MJML email templates..."

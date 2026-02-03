@@ -11,8 +11,8 @@
     "[typescriptreact]": {
         "editor.defaultFormatter": "biomejs.biome"
     },
-    "biome.configurationPath": "src/skyglass_frontend/biome.json",
-    "biome.lsp.bin": "src/skyglass_frontend/node_modules/.bin/biome",
+    "biome.configurationPath": "src/celestscope_frontend/biome.json",
+    "biome.lsp.bin": "src/celestscope_frontend/node_modules/.bin/biome",
     "biome.requireConfiguration": true,
     "editor.codeActionsOnSave": {
         "source.organizeImports.biome": "explicit",
@@ -25,6 +25,6 @@
     "python.testing.pytestEnabled": true,
     "python.testing.unittestEnabled": false,
     "typescript.enablePromptUseWorkspaceTsdk": true,
-    "typescript.tsdk": "src/skyglass_frontend/node_modules/typescript/lib",
+    "typescript.tsdk": "src/celestscope_frontend/node_modules/typescript/lib",
     "python.languageServer": "None"
 }

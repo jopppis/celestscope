@@ -2,22 +2,22 @@ name: CI
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main, develop]
   pull_request:
 
 jobs:
   pre-commit:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-python@v6
-      with:
-        python-version: '3.13'
-    - uses: actions/setup-node@v6
-      with:
-        node-version: '24'
-        cache: 'npm'
-        cache-dependency-path: src/skyglass_frontend/package-lock.json
-    - name: Install frontend dependencies
-      run: cd src/skyglass_frontend && npm ci
-    - uses: pre-commit/action@v3.0.1
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: src/celestscope_frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: cd src/celestscope_frontend && npm ci
+      - uses: pre-commit/action@v3.0.1

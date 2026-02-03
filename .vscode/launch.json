@@ -47,7 +47,7 @@
             "request": "launch",
             "name": "Debug Frontend: Launch Chrome against http://localhost:5173",
             "url": "http://localhost:5173",
-            "webRoot": "${workspaceFolder}/src/skyglass_frontend",
+            "webRoot": "${workspaceFolder}/src/celestscope_frontend",
         },
     ]
 }

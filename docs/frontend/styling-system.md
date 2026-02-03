@@ -447,7 +447,7 @@ Or with custom composition:
 ## File Structure
 
 ```
-src/skyglass_frontend/src/
+src/celestscope_frontend/src/
 ├── theme.tsx                   # Main theme configuration
 └── theme/
     ├── index.ts               # Re-exports all theme modules

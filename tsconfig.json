@@ -1,6 +1,6 @@
 {
   "files": [],
   "references": [
-    { "path": "./src/skyglass_frontend" }
+    { "path": "./src/celestscope_frontend" }
   ]
 }
