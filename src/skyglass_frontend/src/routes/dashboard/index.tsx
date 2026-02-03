@@ -387,14 +387,30 @@ function Dashboard() {
           </Box>
 
           <Box>
-            <Box mb={4}>
-              <Text textStyle="label.subsection" color="accent.text">
-                Currently active
-              </Text>
-              <Heading as="h2" textStyle="heading.card" mt={1}>
-                Monitoring Status
-              </Heading>
-            </Box>
+            <Flex justify="space-between" align="center" mb={4}>
+              <Box>
+                <Text textStyle="label.subsection" color="accent.text">
+                  Currently active
+                </Text>
+                <Heading as="h2" textStyle="heading.card" mt={1}>
+                  Monitoring Status
+                </Heading>
+              </Box>
+              <RouterLink
+                to="/dashboard/monitorings"
+                search={{ page: 1, status: "active" }}
+              >
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  color="accent.text"
+                  fontFamily="heading"
+                  aria-label="View all monitorings"
+                >
+                  View All
+                </Button>
+              </RouterLink>
+            </Flex>
 
             <VStack gap={3} align="stretch">
               {monitoringsLoading ? (
