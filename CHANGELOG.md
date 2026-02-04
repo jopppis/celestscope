@@ -16,9 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 ### Fixed
-- g in Hero text being only partially visible
 
 ### Security
+
+## [0.6.6] - 2026-02-04
+### Fixed
+
+- g in Hero text being only partially visible
 
 ## [0.6.5] - 2026-02-04
 ### Changed
@@ -265,7 +269,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.6.5...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.6.6...HEAD
+[0.6.6]: https://github.com/jopppis/celestscope/compare/v0.6.5...v0.6.6
 [0.6.5]: https://github.com/jopppis/celestscope/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/jopppis/celestscope/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/jopppis/celestscope/compare/v0.6.2...v0.6.3
