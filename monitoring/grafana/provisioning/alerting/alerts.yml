@@ -83,7 +83,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: s3_bucket_size_bytes{bucket_name=~"skyglass.*"}
+              expr: s3_bucket_size_bytes{bucket_name=~"celestscope.*"}
               intervalMs: 1000
               maxDataPoints: 43200
               refId: A

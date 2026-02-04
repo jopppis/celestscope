@@ -1,5 +1,5 @@
 [project]
-name = "skyglass_backend"
+name = "celestscope_backend"
 version = "0.6.3"
 description = "Backend for CelestScope - satellite-imagery powered monitoring platform"
 readme = "README.md"
@@ -52,11 +52,11 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project.scripts]
-skyglass-backend-pre-start = "skyglass_backend.scripts.backend_pre_start:main"
-skyglass-initial-data = "skyglass_backend.scripts.initial_data:main"
+celestscope-backend-pre-start = "celestscope_backend.scripts.backend_pre_start:main"
+celestscope-initial-data = "celestscope_backend.scripts.initial_data:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/skyglass_backend/skyglass_backend"]
+packages = ["src/celestscope_backend/celestscope_backend"]
 
 [dependency-groups]
 dev = [
@@ -135,7 +135,7 @@ exclude = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["skyglass_backend"]
+known-first-party = ["celestscope_backend"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -161,6 +161,6 @@ omit = [
 
 [tool.pytest.ini_options]
 addopts = [
-    "--cov=skyglass_backend",
+    "--cov=celestscope_backend",
     "--cov-report=term-missing",
 ]

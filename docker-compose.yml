@@ -18,10 +18,10 @@ services:
       - POSTGRES_DB=${POSTGRES_DB?Variable not set}
 
   prestart:
-    image: "skyglass_backend:${STACK_NAME}"
+    image: "celestscope_backend:${STACK_NAME}"
     build:
       context: .
-      dockerfile: src/skyglass_backend/Dockerfile
+      dockerfile: src/celestscope_backend/Dockerfile
     networks:
       - traefik-public
       - default
@@ -30,12 +30,12 @@ services:
         condition: service_healthy
         restart: true
     working_dir: /app/
-    command: bash src/skyglass_backend/scripts/prestart.sh
+    command: bash src/celestscope_backend/scripts/prestart.sh
     env_file:
       - .env
 
   backend:
-    image: "skyglass_backend:${STACK_NAME}"
+    image: "celestscope_backend:${STACK_NAME}"
     restart: always
     networks:
       - traefik-public
@@ -64,7 +64,7 @@ services:
 
     build:
       context: .
-      dockerfile: src/skyglass_backend/Dockerfile
+      dockerfile: src/celestscope_backend/Dockerfile
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-public
@@ -85,7 +85,7 @@ services:
       - traefik.http.routers.${STACK_NAME}-backend-https.middlewares=security-headers
 
   scheduler:
-    image: "skyglass_backend:${STACK_NAME}"
+    image: "celestscope_backend:${STACK_NAME}"
     restart: always
     networks:
       - default
@@ -99,7 +99,7 @@ services:
       - .env
     environment:
       - SERVICE_NAME=scheduler
-    command: uvicorn skyglass_backend.scheduler_worker:app --host 0.0.0.0 --port 8001 --no-access-log
+    command: uvicorn celestscope_backend.scheduler_worker:app --host 0.0.0.0 --port 8001 --no-access-log
 
   frontend:
     image: "celestscope_frontend:${STACK_NAME}"

@@ -16,4 +16,4 @@
 **/.env
 
 # Tests
-**/src/skyglass_backend/skyglass_backend/tests
+**/src/celestscope_backend/celestscope_backend/tests

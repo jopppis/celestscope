@@ -45,7 +45,7 @@ backend-lint:
 
 backend-type-check:
 	@echo "🔍 Running type checking..."
-	mypy src/skyglass_backend
+	mypy src/celestscope_backend
 	@echo "✅ Type checking completed"
 
 backend-test:
@@ -59,7 +59,7 @@ backend-test-cov:
 	@echo "✅ Tests with coverage completed"
 
 generate-client:
-	uv run python -c "import skyglass_backend.main; import json; print(json.dumps(skyglass_backend.main.app.openapi()))" \
+	uv run python -c "import celestscope_backend.main; import json; print(json.dumps(celestscope_backend.main.app.openapi()))" \
 	> src/celestscope_frontend/openapi.json
 	cd src/celestscope_frontend && npm run generate-client
 
@@ -109,9 +109,9 @@ frontend-preview:
 
 email-templates:
 	@echo "📧 Building MJML email templates..."
-	@mkdir -p src/skyglass_backend/skyglass_backend/email-templates/build
-	for mjml_file in src/skyglass_backend/skyglass_backend/email-templates/src/*.mjml; do \
-		html_file="src/skyglass_backend/skyglass_backend/email-templates/build/$$(basename $$mjml_file .mjml).html"; \
+	@mkdir -p src/celestscope_backend/celestscope_backend/email-templates/build
+	for mjml_file in src/celestscope_backend/celestscope_backend/email-templates/src/*.mjml; do \
+		html_file="src/celestscope_backend/celestscope_backend/email-templates/build/$$(basename $$mjml_file .mjml).html"; \
 		echo "  Compiling $$(basename $$mjml_file)..."; \
 		npx mjml "$$mjml_file" -o "$$html_file"; \
 	done

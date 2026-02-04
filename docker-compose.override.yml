@@ -56,15 +56,15 @@ services:
       - fastapi
       - run
       - --reload
-      - "/app/src/skyglass_backend/skyglass_backend/main.py"
+      - "/app/src/celestscope_backend/celestscope_backend/main.py"
     develop:
       watch:
-        - path: src/skyglass_backend/skyglass_backend
+        - path: src/celestscope_backend/celestscope_backend
           action: sync
-          target: /app/src/skyglass_backend/skyglass_backend
+          target: /app/src/celestscope_backend/celestscope_backend
           ignore:
             - __pycache__/
-        - path: ./src/skyglass_backend/pyproject.toml
+        - path: ./src/celestscope_backend/pyproject.toml
           action: rebuild
     environment:
       SMTP_HOST: "mailcatcher"

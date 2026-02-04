@@ -10,10 +10,10 @@
             "request": "launch",
             "module": "uvicorn",
             "args": [
-                "skyglass_backend.main:app",
+                "celestscope_backend.main:app",
                 "--reload"
             ],
-            "cwd": "${workspaceFolder}/src/skyglass_backend",
+            "cwd": "${workspaceFolder}/src/celestscope_backend",
             "jinja": true,
             "envFile": "${workspaceFolder}/.env",
             "env": {
@@ -28,14 +28,14 @@
             "request": "launch",
             "module": "uvicorn",
             "args": [
-                "skyglass_backend.scheduler_worker:app",
+                "celestscope_backend.scheduler_worker:app",
                 "--reload",
                 "--host",
                 "0.0.0.0",
                 "--port",
                 "8001"
             ],
-            "cwd": "${workspaceFolder}/src/skyglass_backend",
+            "cwd": "${workspaceFolder}/src/celestscope_backend",
             "jinja": true,
             "envFile": "${workspaceFolder}/.env",
             "env": {

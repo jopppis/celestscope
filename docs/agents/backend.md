@@ -1,6 +1,6 @@
 # CelestScope Backend Development Guide
 
-Backend for CelestScope platform built with FastAPI, PostgreSQL, and various integrations. Code is in `src/skyglass_backend/`.
+Backend for CelestScope platform built with FastAPI, PostgreSQL, and various integrations. Code is in `src/celestscope_backend/`.
 
 ## Development Tips
 
@@ -14,11 +14,11 @@ Backend for CelestScope platform built with FastAPI, PostgreSQL, and various int
 
 - Run tests with `pytest` or `make backend-test`.
 - Run lint with `ruff check` or `make backend-lint`.
-- Run type checks with `mypy src/skyglass_backend/` or `make backend-type-check`.
+- Run type checks with `mypy src/celestscope_backend/` or `make backend-type-check`.
 - Create migration from SQLModel models with `alembic revision --autogenerate -m "Description"` in repo root
 - Apply migrations with `alembic upgrade head` in repo root
 - Undo migrations with `alembic downgrade -1` in repo root
-- Take a backup of the database with `docker compose exec db pg_dump -U postgres skyglass > backup.sql`
+- Take a backup of the database with `docker compose exec db pg_dump -U postgres celestscope > backup.sql`
 
 ### Testing Strategy
 
