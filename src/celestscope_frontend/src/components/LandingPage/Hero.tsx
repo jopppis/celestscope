@@ -43,7 +43,7 @@ export default function Hero() {
           as="h1"
           fontSize={{ base: "4xl", md: "6xl", lg: "7xl" }}
           fontWeight="700"
-          lineHeight="1"
+          lineHeight="1.15"
           maxW="5xl"
           letterSpacing="tight"
           css={{
