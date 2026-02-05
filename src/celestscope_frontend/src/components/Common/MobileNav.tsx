@@ -19,7 +19,7 @@ import {
   MenuTrigger,
 } from "@/components/ui/menu"
 import useAuth from "@/hooks/useAuth"
-import Logo from "/assets/images/logo.png"
+import Logo from "/assets/images/logo-64.webp"
 import SidebarItems from "./SidebarItems"
 
 interface MobileNavBarProps {

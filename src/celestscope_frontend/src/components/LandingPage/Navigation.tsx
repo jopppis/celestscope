@@ -3,7 +3,7 @@ import { Link as RouterLink } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import { isLoggedIn } from "@/hooks/useAuth"
-import Logo from "/assets/images/logo.png"
+import Logo from "/assets/images/logo-64.webp"
 
 export default function Navigation() {
   const loggedIn = isLoggedIn()

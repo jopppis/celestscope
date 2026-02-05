@@ -23,7 +23,7 @@ import { InputGroup } from "@/components/ui/input-group"
 import { isLoggedIn } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { emailPattern, handleError } from "@/utils"
-import Logo from "/assets/images/logo.png"
+import Logo from "/assets/images/logo-64.webp"
 
 interface FormData {
   email: string

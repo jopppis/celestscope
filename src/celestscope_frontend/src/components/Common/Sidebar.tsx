@@ -1,7 +1,7 @@
 import { Box, Flex, Image, Text } from "@chakra-ui/react"
 import { Link } from "@tanstack/react-router"
 
-import Logo from "/assets/images/logo.png"
+import Logo from "/assets/images/logo-64.webp"
 import SidebarItems from "./SidebarItems"
 import UserMenu from "./UserMenu"
 

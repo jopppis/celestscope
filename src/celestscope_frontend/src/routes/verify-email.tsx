@@ -22,7 +22,7 @@ import { type ApiError, LoginService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { isLoggedIn } from "@/hooks/useAuth"
 import { handleError } from "@/utils"
-import Logo from "/assets/images/logo.png"
+import Logo from "/assets/images/logo-64.webp"
 
 export const Route = createFileRoute("/verify-email")({
   component: VerifyEmail,
