@@ -12,9 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as VerifyEmailSentRouteImport } from './routes/verify-email-sent'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
+import { Route as TermsOfServiceRouteImport } from './routes/terms-of-service'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RecoverPasswordRouteImport } from './routes/recover-password'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as MonitoringUnsubscribeRouteImport } from './routes/monitoring-unsubscribe'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardRouteImport } from './routes/dashboard'
@@ -48,6 +50,11 @@ const UnsubscribeRoute = UnsubscribeRouteImport.update({
   path: '/unsubscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TermsOfServiceRoute = TermsOfServiceRouteImport.update({
+  id: '/terms-of-service',
+  path: '/terms-of-service',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
@@ -61,6 +68,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const RecoverPasswordRoute = RecoverPasswordRouteImport.update({
   id: '/recover-password',
   path: '/recover-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MonitoringUnsubscribeRoute = MonitoringUnsubscribeRouteImport.update({
@@ -160,9 +172,11 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/login': typeof LoginRoute
   '/monitoring-unsubscribe': typeof MonitoringUnsubscribeRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/verify-email': typeof VerifyEmailRoute
   '/verify-email-sent': typeof VerifyEmailSentRoute
@@ -184,9 +198,11 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/login': typeof LoginRoute
   '/monitoring-unsubscribe': typeof MonitoringUnsubscribeRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/verify-email': typeof VerifyEmailRoute
   '/verify-email-sent': typeof VerifyEmailSentRoute
@@ -207,9 +223,11 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/login': typeof LoginRoute
   '/monitoring-unsubscribe': typeof MonitoringUnsubscribeRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/verify-email': typeof VerifyEmailRoute
   '/verify-email-sent': typeof VerifyEmailSentRoute
@@ -234,9 +252,11 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/login'
     | '/monitoring-unsubscribe'
+    | '/privacy-policy'
     | '/recover-password'
     | '/reset-password'
     | '/signup'
+    | '/terms-of-service'
     | '/unsubscribe'
     | '/verify-email'
     | '/verify-email-sent'
@@ -258,9 +278,11 @@ export interface FileRouteTypes {
     | '/about'
     | '/login'
     | '/monitoring-unsubscribe'
+    | '/privacy-policy'
     | '/recover-password'
     | '/reset-password'
     | '/signup'
+    | '/terms-of-service'
     | '/unsubscribe'
     | '/verify-email'
     | '/verify-email-sent'
@@ -280,9 +302,11 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/login'
     | '/monitoring-unsubscribe'
+    | '/privacy-policy'
     | '/recover-password'
     | '/reset-password'
     | '/signup'
+    | '/terms-of-service'
     | '/unsubscribe'
     | '/verify-email'
     | '/verify-email-sent'
@@ -306,9 +330,11 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren
   LoginRoute: typeof LoginRoute
   MonitoringUnsubscribeRoute: typeof MonitoringUnsubscribeRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
+  TermsOfServiceRoute: typeof TermsOfServiceRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   VerifyEmailSentRoute: typeof VerifyEmailSentRoute
@@ -337,6 +363,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/terms-of-service': {
+      id: '/terms-of-service'
+      path: '/terms-of-service'
+      fullPath: '/terms-of-service'
+      preLoaderRoute: typeof TermsOfServiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signup': {
       id: '/signup'
       path: '/signup'
@@ -356,6 +389,13 @@ declare module '@tanstack/react-router' {
       path: '/recover-password'
       fullPath: '/recover-password'
       preLoaderRoute: typeof RecoverPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/monitoring-unsubscribe': {
@@ -549,9 +589,11 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   LoginRoute: LoginRoute,
   MonitoringUnsubscribeRoute: MonitoringUnsubscribeRoute,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
+  TermsOfServiceRoute: TermsOfServiceRoute,
   UnsubscribeRoute: UnsubscribeRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   VerifyEmailSentRoute: VerifyEmailSentRoute,

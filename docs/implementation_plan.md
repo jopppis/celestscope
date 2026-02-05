@@ -418,7 +418,7 @@ This document outlines the phased implementation plan for CelestScope, a satelli
 - [x] Optimize bundle size (configured build optimizations in vite.config.ts)
 - [x] Add image optimization (Chakra UI Image component has built-in lazy loading support)
 - [x] Implement service worker caching
-- [ ] Run lighthouse audits and fix issues
+- [x] Run lighthouse audits and fix issues
 
 
 ## Afterwards
@@ -426,12 +426,12 @@ This document outlines the phased implementation plan for CelestScope, a satelli
 - [ ] Allow marking notifications as read using push notifications
 - [ ] Add LLM rate limiting and cost tracking
 - [x] Use high-quality satellite imagery examples in landing page
-- [ ] Test landing page load performance (target < 3 seconds)
+- [x] Test landing page load performance (target < 3 seconds)
 - [ ] Check tests in test_tiles.py
 - [ ] Add CAPTCHA for registration/login
-- [ ] Add legal subpages (privacy policy, terms of service, etc.)
+- [x] Add legal subpages (privacy policy, terms of service, etc.)
 - [ ] Reduce duplication of geometry validation and other code between CreateMonitoringWizard and MonitoringAOIs and DrawingModeCard
-- [ ] Rebrand backend and repository to GeoGaze
+- [x] Rebrand backend and repository to CelestScope
 
 ### Load Testing
 - [ ] Create load test scenarios
@@ -464,20 +464,3 @@ This document outlines the phased implementation plan for CelestScope, a satelli
 - [ ] Data export flows
 - [ ] Error handling scenarios
 - [ ] Review refresh tokens with claude
-
-## Development Guidelines
-
-### Workflow
-
-1. Always work on one task at a time from this plan
-2. Create tests BEFORE implementing new features (TDD)
-3. Do NOT disable failing tests - fix the code or the test
-4. Run full test suite before marking a task complete
-5. Update this plan when discovering new tasks
-
-### Testing Requirements
-
-- Unit test coverage: >90%
-- Integration tests for all service interactions
-- End-to-end tests for critical user workflows
-- Performance tests

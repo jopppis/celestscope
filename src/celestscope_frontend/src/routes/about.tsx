@@ -1,10 +1,11 @@
 import { Box, Container, Flex, Heading, Link, Text } from "@chakra-ui/react"
-import { createFileRoute } from "@tanstack/react-router"
-import { FiGithub, FiLinkedin } from "react-icons/fi"
+import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
+import { FiArrowLeft, FiGithub, FiLinkedin } from "react-icons/fi"
 
 import BackgroundEffects from "@/components/LandingPage/BackgroundEffects"
 import Footer from "@/components/LandingPage/Footer"
 import Navigation from "@/components/LandingPage/Navigation"
+import { Button } from "@/components/ui/button"
 
 export const Route = createFileRoute("/about")({
   component: About,
@@ -23,6 +24,18 @@ function About() {
       <Navigation />
 
       <Container maxW="2xl" pt={32} pb={20} position="relative" zIndex="1">
+        <Box mb={8} display="flex" justifyContent="center">
+          <RouterLink to="/">
+            <Button
+              variant="ghost"
+              color="whiteAlpha.800"
+              _hover={{ color: "white", bg: "whiteAlpha.200" }}
+              gap={2}
+            >
+              <FiArrowLeft /> Back to Home
+            </Button>
+          </RouterLink>
+        </Box>
         <Flex direction="column" align="center" textAlign="center" gap={8}>
           <Heading
             as="h1"
