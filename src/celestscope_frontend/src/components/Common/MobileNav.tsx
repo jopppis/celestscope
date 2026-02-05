@@ -29,6 +29,7 @@ interface MobileNavBarProps {
 export const MobileNavBar = ({ onOpenMenu }: MobileNavBarProps) => {
   return (
     <Flex
+      as="nav"
       display={{ base: "flex", md: "none" }}
       align="center"
       justify="space-between"

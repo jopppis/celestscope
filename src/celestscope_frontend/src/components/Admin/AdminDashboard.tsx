@@ -202,9 +202,11 @@ const AdminDashboard = () => {
       <Card.Root>
         <Card.Header>
           <HStack gap={2}>
-            <Icon color="gray.600" _dark={{ color: "gray.400" }}>
-              <FiSettings />
-            </Icon>
+            <Icon
+              as={FiSettings}
+              color="gray.600"
+              _dark={{ color: "gray.400" }}
+            />
             <Heading as="h2" size="sm">
               System Settings
             </Heading>
@@ -234,6 +236,7 @@ const AdminDashboard = () => {
                   })
                 }
                 disabled={updateSettingsMutation.isPending}
+                aria-label="Allow user registration"
               />
             </Flex>
           )}
@@ -270,9 +273,7 @@ function StatCard({
             bg={`${color}.50`}
             _dark={{ bg: `${color}.900` }}
           >
-            <Icon fontSize="xl" color={`${color}.500`}>
-              <IconComponent />
-            </Icon>
+            <Icon as={IconComponent} fontSize="xl" color={`${color}.500`} />
           </Box>
         </Flex>
         {isLoading ? (
@@ -315,9 +316,11 @@ function StatRow({ icon: IconComponent, label, value }: StatRowProps) {
   return (
     <Flex justify="space-between" align="center">
       <HStack gap={2}>
-        <Icon color="gray.600" _dark={{ color: "gray.400" }}>
-          <IconComponent />
-        </Icon>
+        <Icon
+          as={IconComponent}
+          color="gray.600"
+          _dark={{ color: "gray.400" }}
+        />
         <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
           {label}
         </Text>
@@ -368,9 +371,7 @@ function JobCard({ job }: JobCardProps) {
         gap={3}
       >
         <HStack gap={1}>
-          <Icon>
-            <FiClock />
-          </Icon>
+          <Icon as={FiClock} />
           <Text>{nextRun}</Text>
         </HStack>
         {job.trigger && (

@@ -32,7 +32,7 @@ export default function HowItWorks() {
               <Text
                 fontSize="5xl"
                 fontWeight="900"
-                color="orbital.electric.400/20"
+                color="orbital.electric.400"
                 mb={4}
                 lineHeight="1"
               >

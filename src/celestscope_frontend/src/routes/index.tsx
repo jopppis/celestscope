@@ -26,63 +26,65 @@ function LandingPage() {
     >
       <BackgroundEffects />
       <Navigation />
-      <Hero />
-      <Box
-        as="hr"
-        border="none"
-        height="1px"
-        bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.2), transparent)"
-        my={0}
-        position="relative"
-        zIndex="1"
-      />
-      <Box id="features">
-        <Features />
+      <Box as="main">
+        <Hero />
+        <Box
+          as="hr"
+          border="none"
+          height="1px"
+          bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.2), transparent)"
+          my={0}
+          position="relative"
+          zIndex="1"
+        />
+        <Box id="features">
+          <Features />
+        </Box>
+        <Box
+          as="hr"
+          border="none"
+          height="1px"
+          bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
+          my={0}
+          position="relative"
+          zIndex="1"
+        />
+        <Box id="use-cases">
+          <UseCases />
+        </Box>
+        <Box
+          as="hr"
+          border="none"
+          height="1px"
+          bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
+          my={0}
+          position="relative"
+          zIndex="1"
+        />
+        <HowItWorks />
+        <Box
+          as="hr"
+          border="none"
+          height="1px"
+          bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
+          my={0}
+          position="relative"
+          zIndex="1"
+        />
+        <Box id="pricing">
+          <Pricing />
+        </Box>
+        <Box
+          as="hr"
+          border="none"
+          height="1px"
+          bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
+          my={0}
+          position="relative"
+          zIndex="1"
+        />
+        <CTA />
       </Box>
-      <Box
-        as="hr"
-        border="none"
-        height="1px"
-        bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
-        my={0}
-        position="relative"
-        zIndex="1"
-      />
-      <Box id="use-cases">
-        <UseCases />
-      </Box>
-      <Box
-        as="hr"
-        border="none"
-        height="1px"
-        bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
-        my={0}
-        position="relative"
-        zIndex="1"
-      />
-      <HowItWorks />
-      <Box
-        as="hr"
-        border="none"
-        height="1px"
-        bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
-        my={0}
-        position="relative"
-        zIndex="1"
-      />
-      <Box id="pricing">
-        <Pricing />
-      </Box>
-      <Box
-        as="hr"
-        border="none"
-        height="1px"
-        bg="linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.15), transparent)"
-        my={0}
-        position="relative"
-        zIndex="1"
-      />
-      <CTA />
       <Footer />
     </Box>
   )

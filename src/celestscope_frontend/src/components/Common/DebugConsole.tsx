@@ -103,6 +103,8 @@ const DebugConsole = () => {
   if (isMinimized) {
     return (
       <Box
+        as="aside"
+        aria-label="Debug Console Minimized"
         position="fixed"
         bottom="16px"
         right="16px"
@@ -125,6 +127,8 @@ const DebugConsole = () => {
 
   return (
     <Box
+      as="aside"
+      aria-label="Debug Console"
       position="fixed"
       bottom={0}
       left={0}

@@ -93,6 +93,7 @@ export default function BackgroundEffects() {
         bottom="0"
         zIndex="0"
         pointerEvents="none"
+        aria-hidden="true"
         css={{
           background: `
             radial-gradient(ellipse 100% 60% at 50% 0%, rgba(0, 212, 255, 0.12) 0%, transparent 50%),

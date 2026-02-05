@@ -6,6 +6,7 @@ import { footerLinks } from "./content"
 export default function Footer() {
   return (
     <Box
+      as="footer"
       py={12}
       position="relative"
       zIndex="1"

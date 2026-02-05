@@ -12,12 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Optimize page loading speed
 - Remove calls to google
+- Improve accessibility
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+- Fix console errors
 
 ### Security
 
