@@ -985,6 +985,7 @@ const MapView = forwardRef<MapViewRef, MapViewProps>(
           width="100%"
           borderRadius="md"
           overflow="hidden"
+          css={{ contain: "layout paint" }} // Isolate map layout to reduce reflow cost
         />
         <MapControls
           showAOIs={showAOIs}
