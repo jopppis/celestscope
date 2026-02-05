@@ -11,9 +11,6 @@ export default function BackgroundEffects() {
     const ctx = canvas.getContext("2d")
     if (!ctx) return
 
-    canvas.width = window.innerWidth
-    canvas.height = window.innerHeight
-
     const stars: Array<{
       x: number
       y: number
@@ -22,10 +19,11 @@ export default function BackgroundEffects() {
       speed: number
     }> = []
 
+    // Initialize stars (positions will be set correctly after resize)
     for (let i = 0; i < 200; i++) {
       stars.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
+        x: 0,
+        y: 0,
         size: Math.random() * 2,
         opacity: Math.random(),
         speed: Math.random() * 0.5 + 0.1,
@@ -56,7 +54,20 @@ export default function BackgroundEffects() {
       animationFrameId = requestAnimationFrame(animate)
     }
 
-    animate()
+    // Use requestAnimationFrame to avoid synchronous layout thrashing on mount
+    requestAnimationFrame(() => {
+      if (!canvas) return
+      canvas.width = window.innerWidth
+      canvas.height = window.innerHeight
+
+      // Randomize star positions now that we have dimensions
+      stars.forEach((star) => {
+        star.x = Math.random() * canvas.width
+        star.y = Math.random() * canvas.height
+      })
+
+      animate()
+    })
 
     const handleResize = () => {
       canvas.width = window.innerWidth
