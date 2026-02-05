@@ -11,13 +11,6 @@ import { ApiError, OpenAPI } from "./client"
 import { CustomProvider } from "./components/ui/provider"
 import { routeTree } from "./routeTree.gen"
 
-// Defer service worker registration to after page load (not critical for first paint)
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    import("./registerSW")
-  })
-}
-
 if (import.meta.env.DEV) {
   import("@axe-core/react").then((axe) => {
     axe.default(React, ReactDOM, 1000)
