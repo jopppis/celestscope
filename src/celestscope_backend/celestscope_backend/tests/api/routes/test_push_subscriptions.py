@@ -46,7 +46,7 @@ def test_subscribe_push(
     )
 
     subscription_data = {
-        "endpoint": "https://fcm.googleapis.com/fcm/send/test-endpoint",
+        "endpoint": "https://fcm.fakeapis.com/fcm/send/test-endpoint",
         "p256dh": "test-p256dh-key",
         "auth": "test-auth-key",
     }
@@ -85,7 +85,7 @@ def test_subscribe_push_updates_existing(
     # Create initial subscription
     subscription = PushSubscription(
         user_id=test_user.id,
-        endpoint="https://fcm.googleapis.com/fcm/send/test-endpoint-update",
+        endpoint="https://fcm.fakeapis.com/fcm/send/test-endpoint-update",
         p256dh="old-key",
         auth="old-auth",
     )
@@ -93,7 +93,7 @@ def test_subscribe_push_updates_existing(
     db_session.commit()
 
     new_data = {
-        "endpoint": "https://fcm.googleapis.com/fcm/send/test-endpoint-update",
+        "endpoint": "https://fcm.fakeapis.com/fcm/send/test-endpoint-update",
         "p256dh": "new-key",
         "auth": "new-auth",
     }
@@ -125,7 +125,7 @@ def test_unsubscribe_push(
         client=client, email=test_user.email, db_session=db_session
     )
 
-    endpoint = "https://fcm.googleapis.com/fcm/send/test-endpoint-delete"
+    endpoint = "https://fcm.fakeapis.com/fcm/send/test-endpoint-delete"
     subscription = PushSubscription(
         user_id=test_user.id,
         endpoint=endpoint,

@@ -57,15 +57,6 @@
       .mj-outlook-group-fix { width:100% !important; }
     </style>
     <![endif]-->
-  <!--[if !mso]><!-->
-  <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700" rel="stylesheet" type="text/css">
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" type="text/css">
-  <style type="text/css">
-    @import url(https://fonts.googleapis.com/css?family=Roboto:300,400,500,700);
-    @import url(https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap);
-
-  </style>
-  <!--<![endif]-->
   <style type="text/css">
     @media only screen and (min-width:480px) {
       .mj-column-per-100 {
@@ -110,7 +101,7 @@
                   <tbody>
                     <tr>
                       <td align="center" style="font-size:0px;padding:10px 25px;padding-bottom:0;word-break:break-word;">
-                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:28px;font-weight:700;line-height:1.6;text-align:center;color:#0F172A;">{{ project_name }}</div>
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:28px;font-weight:700;line-height:1.6;text-align:center;color:#0F172A;">{{ project_name }}</div>
                       </td>
                     </tr>
                     <tr>
@@ -142,12 +133,12 @@
                   <tbody>
                     <tr>
                       <td align="center" style="font-size:0px;padding:10px 25px;padding-bottom:8px;word-break:break-word;">
-                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:20px;font-weight:600;line-height:1.6;text-align:center;color:#FF9500;">{{ alert_count }} Alert{% if alert_count != 1 %}s{% endif %}</div>
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:20px;font-weight:600;line-height:1.6;text-align:center;color:#FF9500;">{{ alert_count }} Alert{% if alert_count != 1 %}s{% endif %}</div>
                       </td>
                     </tr>
                     <tr>
                       <td align="center" style="font-size:0px;padding:10px 25px;padding-bottom:20px;word-break:break-word;">
-                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:16px;line-height:1.6;text-align:center;color:#334155;">You have <strong style="color: #0F172A;">{{ alert_count }}</strong> alert{% if alert_count != 1 %}s{% endif %} from your monitorings.</div>
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:16px;line-height:1.6;text-align:center;color:#334155;">You have <strong style="color: #0F172A;">{{ alert_count }}</strong> alert{% if alert_count != 1 %}s{% endif %} from your monitorings.</div>
                       </td>
                     </tr>
                     <tr>
@@ -159,24 +150,24 @@
                       </td>
                     </tr> {% for alert in alerts %} <tr>
                       <td align="left" style="font-size:0px;padding:10px 25px;padding-top:24px;padding-bottom:4px;word-break:break-word;">
-                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:18px;font-weight:600;line-height:1.6;text-align:left;color:#009EE6;">{{ alert.monitoring_name }}</div>
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:18px;font-weight:600;line-height:1.6;text-align:left;color:#009EE6;">{{ alert.monitoring_name }}</div>
                       </td>
                     </tr>
                     <tr>
                       <td align="left" style="font-size:0px;padding:10px 25px;padding-top:2px;padding-bottom:4px;word-break:break-word;">
-                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:14px;line-height:1.6;text-align:left;color:#334155;">AOI: {{ alert.aoi_name }}</div>
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:14px;line-height:1.6;text-align:left;color:#334155;">AOI: {{ alert.aoi_name }}</div>
                       </td>
                     </tr> {% if alert.interpretation_text %} <tr>
                       <td align="left" style="font-size:0px;padding:10px 25px;padding-top:4px;word-break:break-word;">
-                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:15px;line-height:1.6;text-align:left;color:#334155;">{{ alert.interpretation_text }}</div>
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:15px;line-height:1.6;text-align:left;color:#334155;">{{ alert.interpretation_text }}</div>
                       </td>
                     </tr> {% else %} <tr>
                       <td align="left" style="font-size:0px;padding:10px 25px;padding-top:4px;word-break:break-word;">
-                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:15px;line-height:1.6;text-align:left;color:#334155;">New satellite image available for review.</div>
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:15px;line-height:1.6;text-align:left;color:#334155;">New satellite image available for review.</div>
                       </td>
                     </tr> {% endif %} <tr>
                       <td align="left" style="font-size:0px;padding:10px 25px;padding-top:8px;word-break:break-word;">
-                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:13px;line-height:1.6;text-align:left;color:#334155;">Acquisition Date: {{ alert.acquisition_date }}{% if alert.confidence %} | Confidence: {{ alert.confidence }}%{% endif %}{% if alert.cloud_cover %} | Cloud Cover: {{ alert.cloud_cover }}%{% endif %}</div>
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:13px;line-height:1.6;text-align:left;color:#334155;">Acquisition Date: {{ alert.acquisition_date }}{% if alert.confidence %} | Confidence: {{ alert.confidence }}%{% endif %}{% if alert.cloud_cover %} | Cloud Cover: {{ alert.cloud_cover }}%{% endif %}</div>
                       </td>
                     </tr>
                     <tr>
@@ -185,7 +176,7 @@
                           <tbody>
                             <tr>
                               <td align="center" bgcolor="#64748B" role="presentation" style="border:none;border-radius:8px;cursor:auto;mso-padding-alt:10px 25px;background:#64748B;" valign="middle">
-                                <a href="{{ alert.scene_link }}" style="display:inline-block;background:#64748B;color:#FFFFFF;font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:14px;font-weight:500;line-height:120%;margin:0;text-decoration:none;text-transform:none;padding:10px 25px;mso-padding-alt:0px;border-radius:8px;" target="_blank"> View Scene </a>
+                                <a href="{{ alert.scene_link }}" style="display:inline-block;background:#64748B;color:#FFFFFF;font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:14px;font-weight:500;line-height:120%;margin:0;text-decoration:none;text-transform:none;padding:10px 25px;mso-padding-alt:0px;border-radius:8px;" target="_blank"> View Scene </a>
                               </td>
                             </tr>
                           </tbody>
@@ -223,7 +214,7 @@
                           <tbody>
                             <tr>
                               <td align="center" bgcolor="#009EE6" role="presentation" style="border:none;border-radius:8px;cursor:auto;mso-padding-alt:10px 25px;background:#009EE6;" valign="middle">
-                                <a href="{{ dashboard_link }}" style="display:inline-block;background:#009EE6;color:#FFFFFF;font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:16px;font-weight:500;line-height:120%;margin:0;text-decoration:none;text-transform:none;padding:10px 25px;mso-padding-alt:0px;border-radius:8px;" target="_blank"> View All in Dashboard </a>
+                                <a href="{{ dashboard_link }}" style="display:inline-block;background:#009EE6;color:#FFFFFF;font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:16px;font-weight:500;line-height:120%;margin:0;text-decoration:none;text-transform:none;padding:10px 25px;mso-padding-alt:0px;border-radius:8px;" target="_blank"> View All in Dashboard </a>
                               </td>
                             </tr>
                           </tbody>
@@ -251,11 +242,11 @@
                   <tbody>
                     <tr>
                       <td align="center" style="font-size:0px;padding:10px 25px;word-break:break-word;">
-                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:12px;line-height:1.6;text-align:center;color:#64748B;">You received this digest because you created monitorings on {{ project_name }}.</div>
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:12px;line-height:1.6;text-align:center;color:#64748B;">You received this digest because you created monitorings on {{ project_name }}.</div>
                       </td>
                     </tr> {% if unsubscribe_link %} <tr>
                       <td align="center" style="font-size:0px;padding:10px 25px;padding-top:8px;word-break:break-word;">
-                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:11px;line-height:1.6;text-align:center;color:#94A3B8;"><a href="{{ unsubscribe_link }}" style="color: #94A3B8; text-decoration: underline;">Unsubscribe from all email notifications</a></div>
+                        <div style="font-family:'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;font-size:11px;line-height:1.6;text-align:center;color:#94A3B8;"><a href="{{ unsubscribe_link }}" style="color: #94A3B8; text-decoration: underline;">Unsubscribe from all email notifications</a></div>
                       </td>
                     </tr> {% endif %}
                   </tbody>

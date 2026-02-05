@@ -1000,7 +1000,7 @@ def test_send_push_notification_success(
     # Setup subscription
     subscription = PushSubscription(
         user_id=test_user.id,
-        endpoint="https://fcm.googleapis.com/fcm/send/test-endpoint",
+        endpoint="https://fcm.fakeapis.com/fcm/send/test-endpoint",
         p256dh="test-key",
         auth="test-auth",
     )
@@ -1082,7 +1082,7 @@ def test_send_push_notification_failure(
     """Test sending push notification when webpush fails."""
     subscription = PushSubscription(
         user_id=test_user.id,
-        endpoint="https://fcm.googleapis.com/fcm/send/test-endpoint-fail",
+        endpoint="https://fcm.fakeapis.com/fcm/send/test-endpoint-fail",
         p256dh="test-key",
         auth="test-auth",
     )

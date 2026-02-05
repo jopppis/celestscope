@@ -4,8 +4,6 @@
 
 This document outlines the phased implementation plan for CelestScope, a satellite-imagery powered monitoring platform. The plan is organized into milestones with specific tasks that should be completed sequentially.
 
-> **Note**: For detailed frontend requirements, specifications, and design decisions, see [docs/agents/frontend.md](docs/agents/frontend.md). This document focuses on the implementation tasks and progress tracking.
-
 
 ## Frontend Application ⏳
 
