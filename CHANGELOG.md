@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Privacy policy and terms of service pages
 
 ### Changed
 - Optimize page loading speed
