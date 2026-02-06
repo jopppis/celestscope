@@ -2,7 +2,6 @@ import { Box, Container, Heading, Text, VStack } from "@chakra-ui/react"
 import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import { FiArrowLeft } from "react-icons/fi"
 
-import BackgroundEffects from "@/components/LandingPage/BackgroundEffects"
 import Footer from "@/components/LandingPage/Footer"
 import Navigation from "@/components/LandingPage/Navigation"
 import { termsOfServiceContent } from "@/components/Legal/content"
@@ -23,7 +22,6 @@ function TermsOfService() {
       position="relative"
       overflow="hidden"
     >
-      <BackgroundEffects />
       <Navigation />
 
       <Container maxW="4xl" pt={32} pb={20} position="relative" zIndex="1">
