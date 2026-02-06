@@ -1,5 +1,6 @@
 """Tests for notification service."""
 
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
@@ -1032,6 +1033,14 @@ def test_send_push_notification_success(
         call_kwargs = mock_webpush.call_args.kwargs
         assert call_kwargs["subscription_info"]["endpoint"] == subscription.endpoint
         assert call_kwargs["vapid_private_key"] == "test-private-key"
+
+        # Verify payload structure
+        payload = json.loads(call_kwargs["data"])
+        assert (
+            payload["data"]["url"]
+            == f"/dashboard/scenes/{test_interpretation.scene_id}"
+        )
+        assert payload["data"]["notification_id"] == str(notification.id)
 
         db_session.refresh(notification)
         assert notification.push_delivery_status == DeliveryStatus.SENT

@@ -67,12 +67,20 @@ self.addEventListener("push", (event) => {
   try {
     const data = event.data.json()
     const title = data.title || "CelestScope Alert"
-    const options: NotificationOptions & { image?: string } = {
+    const options: any = {
       body: data.body || "New update available",
       icon: data.icon || "/pwa-192x192.png",
       image: data.image,
       badge: "/pwa-192x192.png",
       data: data.data || {},
+    }
+
+    if (data.data?.notification_id) {
+      if (!options.actions) options.actions = []
+      options.actions.push({
+        action: "mark_read",
+        title: "Mark as Read",
+      })
     }
 
     event.waitUntil(self.registration.showNotification(title, options))
@@ -84,6 +92,21 @@ self.addEventListener("push", (event) => {
 // Notification Click Event
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
+
+  if (event.action === "mark_read") {
+    const notificationId = event.notification.data?.notification_id
+    if (notificationId) {
+      // Mark as read in backend
+      event.waitUntil(
+        fetch(`/api/v1/notifications/${notificationId}/read`, {
+          method: "PATCH",
+        }).catch((err) => {
+          console.error("Failed to mark notification as read:", err)
+        })
+      )
+    }
+    return
+  }
 
   const url = event.notification.data?.url
 

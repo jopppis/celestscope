@@ -423,7 +423,7 @@ This document outlines the phased implementation plan for CelestScope, a satelli
 
 ## Afterwards
 
-- [ ] Allow marking notifications as read using push notifications
+- [x] Allow marking notifications as read using push notifications
 - [ ] Add LLM rate limiting and cost tracking
 - [x] Use high-quality satellite imagery examples in landing page
 - [x] Test landing page load performance (target < 3 seconds)

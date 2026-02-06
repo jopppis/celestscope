@@ -514,7 +514,10 @@ class NotificationService:
             "body": body,
             "icon": "/pwa-192x192.png",
             "image": signed_scene_image_url,
-            "data": {"url": f"/dashboard/scenes/{scene.id}"},
+            "data": {
+                "url": f"/dashboard/scenes/{scene.id}",
+                "notification_id": str(notification.id),
+            },
         }
 
     def _send_push_to_subscriptions(
