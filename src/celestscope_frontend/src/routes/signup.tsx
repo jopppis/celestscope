@@ -172,6 +172,23 @@ function SignUp() {
                 placeholder="Confirm Password"
                 errors={errors}
               />
+              <Text fontSize="xs" color="gray.500" textAlign="center" mt={2}>
+                By signing up, you agree to our{" "}
+                <RouterLink
+                  to="/terms-of-service"
+                  style={{ textDecoration: "underline" }}
+                >
+                  Terms of Service
+                </RouterLink>{" "}
+                and{" "}
+                <RouterLink
+                  to="/privacy-policy"
+                  style={{ textDecoration: "underline" }}
+                >
+                  Privacy Policy
+                </RouterLink>
+                .
+              </Text>
               <Button
                 variant={"accent" as any}
                 type="submit"

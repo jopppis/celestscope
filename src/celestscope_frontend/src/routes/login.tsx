@@ -111,6 +111,23 @@ function Login() {
         <RouterLink to="/recover-password" className="main-link">
           Forgot Password?
         </RouterLink>
+        <Text fontSize="xs" color="gray.500" textAlign="center" mt={2}>
+          By logging in, you agree to our{" "}
+          <RouterLink
+            to="/terms-of-service"
+            style={{ textDecoration: "underline" }}
+          >
+            Terms of Service
+          </RouterLink>{" "}
+          and{" "}
+          <RouterLink
+            to="/privacy-policy"
+            style={{ textDecoration: "underline" }}
+          >
+            Privacy Policy
+          </RouterLink>
+          .
+        </Text>
         <Button
           variant={"accent" as any}
           type="submit"
