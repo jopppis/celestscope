@@ -149,7 +149,7 @@ export const termsOfServiceContent = {
       title: "2. Use of Service",
       content: [
         "You agree to use the service for lawful purposes only and in a way that does not infringe the rights of, restrict or inhibit anyone else's use and enjoyment of the website. Prohibited behavior includes harassing or causing distress or inconvenience to any other user, transmitting obscene or offensive content or disrupting the normal flow of dialogue within our website.",
-        "System Abuse and API Limits: You agree not to misuse our system resources. This includes but is not limited to: employing automated scripts to scrape data, sending excessive API requests that degrade performance, or attempting to bypass rate limits. We reserve the right to throttle or suspend your access if your usage patterns significantly exceed average use or threaten the stability of our infrastructure.",
+        "System Abuse and API Limits: You agree not to misuse our system resources. This includes but is not limited to: employing automated scripts to scrape data, sending excessive API requests that degrade performance, or attempting to bypass rate limits. We reserve the right to throttle or suspend your access if your usage patterns explicitly exceed the quotas defined in your Subscription Plan or significantly exceed average use or threaten the stability of our infrastructure.",
       ],
     },
     {
@@ -192,6 +192,7 @@ export const termsOfServiceContent = {
       content: [
         "You acknowledge that the Service relies on satellite imagery provided by third parties. We do not guarantee that imagery will be available for all locations at all times, nor do we guarantee cloud-free coverage. The Service is provided 'AS IS' and 'AS AVAILABLE'.",
         "In no event shall CelestScope, nor its directors, employees, partners, agents, suppliers, or affiliates, be liable for any indirect, incidental, special, consequential or punitive damages, including without limitation, loss of profits, data, use, goodwill, or other intangible losses, resulting from (i) your access to or use of or inability to access or use the Service; (ii) any conduct or content of any third party on the Service; (iii) any content obtained from the Service; and (iv) unauthorized access, use or alteration of your transmissions or content, whether based on warranty, contract, tort (including negligence) or any other legal theory, whether or not we have been informed of the possibility of such damage, and even if a remedy set forth herein is found to have failed of its essential purpose.",
+        "In no event shall CelestScope's aggregate liability exceed the amount you paid to CelestScope in the past 12 months.",
       ],
     },
     {
