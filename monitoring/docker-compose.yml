@@ -19,7 +19,7 @@ services:
     image: grafana/grafana-oss:12.3.2
     restart: always
     volumes:
-      - grafana-data:/var/lib/grafana
+      - grafana-data-new:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
     environment:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
@@ -80,7 +80,7 @@ services:
 
 volumes:
   prometheus-data:
-  grafana-data:
+  grafana-data-new:
   loki-data:
 
 networks:
