@@ -3,14 +3,14 @@
 ## Afterwards
 
 - [x] Allow marking notifications as read using push notifications
-- [ ] Add LLM rate limiting and cost tracking
+- [x] Add LLM rate limiting and cost tracking
 - [x] Use high-quality satellite imagery examples in landing page
 - [x] Test landing page load performance (target < 3 seconds)
-- [ ] Check tests in test_tiles.py
-- [ ] Add CAPTCHA for registration/login
+- [x] Check tests in test_tiles.py
 - [x] Add legal subpages (privacy policy, terms of service, etc.)
-- [ ] Reduce duplication of geometry validation and other code between CreateMonitoringWizard and MonitoringAOIs and DrawingModeCard
 - [x] Rebrand backend and repository to CelestScope
+- [ ] Add CAPTCHA for registration/login
+- [ ] Reduce duplication of geometry validation and other code between CreateMonitoringWizard and MonitoringAOIs and DrawingModeCard
 
 ### Load Testing
 - [ ] Create load test scenarios

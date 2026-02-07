@@ -387,6 +387,102 @@ groups:
         labels:
           severity: critical
 
+      - uid: llm-budget-warning
+        title: LLM Budget Approaching Limit
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: llm_budget_used_cents / llm_budget_limit_cents
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.8
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: B
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: LLM Budget at 80%+ Usage
+          description: 'LLM budget usage is at {{ $values.B.Value | printf "%.0f" }}% of the monthly limit'
+        labels:
+          severity: warning
+
+      - uid: llm-budget-exceeded
+        title: LLM Budget Limit Reached
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: sum(increase(llm_budget_exceeded_requests_total[1h]))
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: B
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        annotations:
+          summary: LLM Budget Limit Reached
+          description: "{{ $values.B.Value }} interpretation(s) blocked due to budget limit in last hour"
+        labels:
+          severity: critical
+
       - uid: scheduler-job-failures
         title: Scheduler Job Failures
         condition: C

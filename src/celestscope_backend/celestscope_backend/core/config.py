@@ -18,6 +18,8 @@ from pydantic import (
 from pydantic_core import MultiHostUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+USD_TO_EUR = 0.86
+
 
 def parse_cors(v: str | list[str]) -> list[str] | str:
     """Parse CORS origins."""
@@ -97,6 +99,13 @@ class Settings(BaseSettings):
     ANTHROPIC_MODEL: str = "claude-sonnet-4-5"
     ANTHROPIC_MAX_TOKENS: int = 1024
     MAX_LLM_IMAGE_SIZE: int = 1024
+
+    # Global LLM Budget (monthly, in EUR cents)
+    LLM_MONTHLY_COST_LIMIT_CENTS: int = 500  # €5 default
+
+    # Token costs in EUR cents per 1M tokens (Anthropic USD rates * EUR conversion)
+    LLM_INPUT_TOKEN_COST_CENTS_PER_M: int = int(300 * USD_TO_EUR)
+    LLM_OUTPUT_TOKEN_COST_CENTS_PER_M: int = int(1500 * USD_TO_EUR)
 
     # S3 Storage for our assets (S3-compatible)
     STORAGE_S3_ENDPOINT: str | None = None

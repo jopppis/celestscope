@@ -7,6 +7,12 @@ from celestscope_backend.services.interpretation_service import (
     InterpretationError,
     InterpretationService,
 )
+from celestscope_backend.services.llm_usage_service import (
+    LLMBudgetExceededError,
+    check_global_budget,
+    get_monthly_system_usage,
+    record_usage,
+)
 from celestscope_backend.services.monitoring_job import MonitoringJobService
 from celestscope_backend.services.notification_service import (
     NotificationService,
@@ -32,6 +38,7 @@ __all__ = [
     "InterpretationError",
     "InterpretationJobService",
     "InterpretationService",
+    "LLMBudgetExceededError",
     "MissingAssetError",
     "MonitoringJobService",
     "NotificationService",
@@ -43,5 +50,8 @@ __all__ = [
     "SceneProcessingService",
     "ScheduledNotificationJobService",
     "SchedulerService",
+    "check_global_budget",
+    "get_monthly_system_usage",
     "llm",
+    "record_usage",
 ]

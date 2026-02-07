@@ -30,9 +30,11 @@ from celestscope_backend.models.admin import (
 )
 from celestscope_backend.models.base import Message
 from celestscope_backend.models.interpretation import InterpretationsPublic
+from celestscope_backend.models.llm_usage import SystemLLMUsage
 from celestscope_backend.models.monitoring import MonitoringsPublic
 from celestscope_backend.models.notification import NotificationsPublic
 from celestscope_backend.models.scene import ScenesPublic
+from celestscope_backend.services.llm_usage_service import get_monthly_system_usage
 
 router = APIRouter(
     prefix="/admin",
@@ -409,3 +411,14 @@ def update_system_settings(
     session.commit()
     session.refresh(settings_obj)
     return settings_obj
+
+
+@router.get("/llm-usage/summary")
+def get_llm_usage_summary(
+    session: SessionDep,
+) -> SystemLLMUsage:
+    """Get system-wide LLM usage summary (admin only).
+
+    Returns current month's token usage, costs, and budget status.
+    """
+    return get_monthly_system_usage(session)

@@ -10,6 +10,7 @@ from celestscope_backend.models import (
     health,
     image,
     interpretation,
+    llm_usage,
     monitoring,
     monitoring_aoi,
     monitoring_type,
@@ -26,6 +27,7 @@ from celestscope_backend.models.audit_log import AuditEventType, AuditLog, Audit
 from celestscope_backend.models.base import Message
 from celestscope_backend.models.image import Image
 from celestscope_backend.models.interpretation import Interpretation
+from celestscope_backend.models.llm_usage import LLMUsage
 from celestscope_backend.models.monitoring import Monitoring
 from celestscope_backend.models.monitoring_aoi import MonitoringAOI
 from celestscope_backend.models.monitoring_type import MonitoringType
@@ -43,6 +45,7 @@ __all__ = [
     "EmailNotificationFrequency",
     "Image",
     "Interpretation",
+    "LLMUsage",
     "Message",
     "Monitoring",
     "MonitoringAOI",
@@ -63,6 +66,7 @@ __all__ = [
     "health",
     "image",
     "interpretation",
+    "llm_usage",
     "monitoring",
     "monitoring_aoi",
     "monitoring_type",

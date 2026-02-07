@@ -8,6 +8,8 @@ from sqlmodel import Session, col, func, select
 from celestscope_backend.core.config import settings
 from celestscope_backend.core.logging import get_logger
 from celestscope_backend.core.metrics import (
+    LLM_BUDGET_LIMIT_CENTS,
+    LLM_BUDGET_USED_CENTS,
     S3_BUCKET_OBJECTS_TOTAL,
     S3_BUCKET_SIZE_BYTES,
     SCHEDULER_JOB_DURATION_SECONDS,
@@ -16,6 +18,9 @@ from celestscope_backend.core.metrics import (
 )
 from celestscope_backend.db.engine import get_engine
 from celestscope_backend.models import User
+from celestscope_backend.services.llm_usage_service import (
+    get_monthly_system_usage,
+)
 
 logger = get_logger(__name__)
 
@@ -57,10 +62,28 @@ class SystemMetricsJobService:
         user_count = session.exec(select(func.count(col(User.id)))).one()
         USERS_TOTAL.set(user_count)
 
+        # LLM budget stats
+        self._collect_llm_budget_metrics(session)
+
         # S3 storage stats
         self._collect_s3_metrics()
 
         logger.info("system metrics collected", user_count=user_count)
+
+    def _collect_llm_budget_metrics(self, session: Session) -> None:
+        """Collect LLM budget usage metrics."""
+        try:
+            usage = get_monthly_system_usage(session)
+            LLM_BUDGET_USED_CENTS.set(usage.estimated_cost_cents)
+            LLM_BUDGET_LIMIT_CENTS.set(usage.budget_limit_cents)
+
+            logger.info(
+                "llm budget metrics collected",
+                used_cents=usage.estimated_cost_cents,
+                limit_cents=usage.budget_limit_cents,
+            )
+        except Exception:
+            logger.exception("Failed to collect LLM budget metrics")
 
     def _collect_s3_metrics(self) -> None:
         """Collect S3 bucket usage metrics."""

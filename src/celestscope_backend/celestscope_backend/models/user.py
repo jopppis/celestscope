@@ -13,6 +13,7 @@ from celestscope_backend.constants import MIN_PASSWORD_LENGTH
 
 if TYPE_CHECKING:
     from celestscope_backend.models.export_audit import DataExport
+    from celestscope_backend.models.llm_usage import LLMUsage
     from celestscope_backend.models.monitoring import Monitoring
     from celestscope_backend.models.push_subscription import PushSubscription
 
@@ -124,6 +125,9 @@ class User(UserBase, table=True):
         back_populates="user", cascade_delete=True
     )
     push_subscriptions: list["PushSubscription"] = Relationship(
+        back_populates="user", cascade_delete=True
+    )
+    llm_usage_records: list["LLMUsage"] = Relationship(
         back_populates="user", cascade_delete=True
     )
 

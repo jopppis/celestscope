@@ -46,6 +46,21 @@ LLM_REQUESTS_TOTAL = Counter(
     ["model", "status"],
 )
 
+LLM_BUDGET_EXCEEDED_REQUESTS_TOTAL = Counter(
+    "llm_budget_exceeded_requests_total",
+    "Total number of LLM requests blocked due to budget limit",
+)
+
+LLM_BUDGET_USED_CENTS = Gauge(
+    "llm_budget_used_cents",
+    "Current month's LLM budget usage in EUR cents",
+)
+
+LLM_BUDGET_LIMIT_CENTS = Gauge(
+    "llm_budget_limit_cents",
+    "Monthly LLM budget limit in EUR cents",
+)
+
 # Business Metrics - Notifications
 NOTIFICATIONS_SENT_TOTAL = Counter(
     "notifications_sent_total",

@@ -8,6 +8,7 @@ from sqlalchemy import Column, DateTime, Index
 from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
+    from celestscope_backend.models.llm_usage import LLMUsage
     from celestscope_backend.models.notification import Notification
     from celestscope_backend.models.scene import Scene
 
@@ -48,6 +49,9 @@ class Interpretation(SQLModel, table=True):
     notification: Optional["Notification"] = Relationship(
         back_populates="interpretation",
         cascade_delete=True,
+    )
+    llm_usage: Optional["LLMUsage"] = Relationship(
+        back_populates="interpretation",
     )
 
 

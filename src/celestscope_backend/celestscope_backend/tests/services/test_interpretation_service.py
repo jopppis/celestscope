@@ -158,3 +158,24 @@ def test_interpret_scene_llm_error(
         pytest.raises(InterpretationError, match="Failed to interpret scene"),
     ):
         interpretation_service.interpret_scene(db_session, test_scene)
+
+
+def test_interpret_scene_budget_exceeded(
+    interpretation_service,
+    db_session: Session,
+    test_scene: Scene,
+):
+    """Test interpretation fails when global LLM budget is exceeded."""
+    from celestscope_backend.services.llm_usage_service import LLMBudgetExceededError
+
+    with (
+        patch(
+            "celestscope_backend.services.interpretation_service.check_global_budget",
+            return_value=False,
+        ),
+        pytest.raises(LLMBudgetExceededError, match="Monthly LLM budget exceeded"),
+    ):
+        interpretation_service.interpret_scene(db_session, test_scene)
+
+    # LLM provider should not be called when budget exceeded
+    interpretation_service.llm_provider.analyze_image.assert_not_called()

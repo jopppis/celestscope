@@ -12,10 +12,19 @@ from sqlmodel import Session
 
 from celestscope_backend.core.config import settings
 from celestscope_backend.core.logging import get_logger
-from celestscope_backend.core.metrics import LLM_REQUESTS_TOTAL, LLM_TOKENS_TOTAL
+from celestscope_backend.core.metrics import (
+    LLM_BUDGET_EXCEEDED_REQUESTS_TOTAL,
+    LLM_REQUESTS_TOTAL,
+    LLM_TOKENS_TOTAL,
+)
 from celestscope_backend.models import Interpretation, Scene
 from celestscope_backend.models.interpretation import InterpretationCreate
 from celestscope_backend.services.llm.base import AllowedMediaType, LLMProvider
+from celestscope_backend.services.llm_usage_service import (
+    LLMBudgetExceededError,
+    check_global_budget,
+    record_usage,
+)
 from celestscope_backend.services.monitoring_prompts import get_monitoring_prompt
 
 logger = get_logger(__name__)
@@ -91,6 +100,16 @@ class InterpretationService:
 
         monitoring_definition = get_monitoring_prompt(monitoring)
 
+        # Check global budget before making LLM call
+        if not check_global_budget(session):
+            LLM_BUDGET_EXCEEDED_REQUESTS_TOTAL.inc()
+            logger.warning(
+                "llm budget exceeded, skipping interpretation",
+                scene_id=str(scene.id),
+                user_id=str(monitoring.user_id),
+            )
+            raise LLMBudgetExceededError("Monthly LLM budget exceeded")
+
         try:
             # Download image from S3
             image_data, media_type = self._download_scene_image(scene)
@@ -129,6 +148,16 @@ class InterpretationService:
             )
             LLM_TOKENS_TOTAL.labels(model=result.model_name, type="output").inc(
                 result.output_tokens
+            )
+
+            # Record usage for cost tracking
+            record_usage(
+                session=session,
+                user_id=monitoring.user_id,
+                input_tokens=result.input_tokens,
+                output_tokens=result.output_tokens,
+                model_name=result.model_name,
+                interpretation_id=interpretation.id,
             )
 
         except Exception as e:
