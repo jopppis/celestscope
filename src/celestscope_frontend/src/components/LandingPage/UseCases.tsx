@@ -171,7 +171,7 @@ export default function UseCases() {
           backdrop={false}
           bg="transparent"
           w="fit-content"
-          maxW="85vw"
+          maxW={{ base: "95vw", md: "85vw" }}
           maxH="90vh"
           p={0}
           shadow="none"
@@ -200,7 +200,7 @@ export default function UseCases() {
                 <Image
                   src={selectedUseCase.image}
                   alt={selectedUseCase.title}
-                  w="55vw"
+                  w={{ base: "90vw", md: "55vw" }}
                   h="auto"
                   maxH="90vh"
                   objectFit="contain"
