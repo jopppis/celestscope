@@ -15,7 +15,6 @@
 - [x] Create load test scenarios
 - [x] Test with realistic user loads
 - [x] Identify bottlenecks
-- [ ] Test background job scaling
 - [x] Document performance benchmarks
 
 
@@ -51,3 +50,11 @@
 
 - [ ] Use redis for altcha salt storage
 - [ ] Use redis for other things
+
+### Performance improvements
+
+- [ ] DB pool to match worker thread pools
+- [ ] Indexes for long queries in load test chockepoints
+- [ ] Monitoring processing load testing
+- [ ] Bulk write sql for endpoints like mark all as read instead of individual updates
+- [ ] Convert API to async
