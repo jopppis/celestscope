@@ -45,8 +45,15 @@ class TestVerifyCaptcha:
     """Tests for CAPTCHA verification."""
 
     def setup_method(self) -> None:
-        """Clear salt cache before each test."""
+        """Clear salt cache and enable ALTCHA before each test."""
         _clear_salt_cache()
+        # Re-enable ALTCHA for these tests (disabled globally in conftest.py)
+        self._original_enabled = settings.ALTCHA_ENABLED
+        settings.ALTCHA_ENABLED = True
+
+    def teardown_method(self) -> None:
+        """Restore original ALTCHA setting after each test."""
+        settings.ALTCHA_ENABLED = self._original_enabled
 
     def test_verify_captcha_empty_payload(self) -> None:
         """Test that empty payload returns error."""
