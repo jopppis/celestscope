@@ -89,6 +89,9 @@ const handleApiError = (error: Error) => {
     if (detail === "Email not verified") {
       return
     }
+    if (window.location.pathname === "/login") {
+      return
+    }
     localStorage.removeItem("access_token")
     localStorage.removeItem("refresh_token")
     window.location.href = "/login"
