@@ -99,6 +99,7 @@ const handleApiError = (error: Error) => {
     if (error.status === 401) {
       localStorage.removeItem("access_token")
       localStorage.removeItem("refresh_token")
+      localStorage.setItem("logout_reason", "Session expired")
       window.location.href = "/login"
       return
     }
@@ -108,6 +109,7 @@ const handleApiError = (error: Error) => {
       if (detail === "Could not validate credentials") {
         localStorage.removeItem("access_token")
         localStorage.removeItem("refresh_token")
+        localStorage.setItem("logout_reason", "Session expired")
         window.location.href = "/login"
       }
       // Other 403s (e.g. Permission denied) -> Do nothing

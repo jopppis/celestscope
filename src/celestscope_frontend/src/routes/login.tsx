@@ -4,6 +4,7 @@ import {
   Link as RouterLink,
   redirect,
 } from "@tanstack/react-router"
+import { useEffect, useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 import { FiLock, FiMail } from "react-icons/fi"
 
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { InputGroup } from "@/components/ui/input-group"
 import { PasswordInput } from "@/components/ui/password-input"
+import { toaster } from "@/components/ui/toaster"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
 import Logo from "/assets/images/logo-64.webp"
 import { emailPattern, passwordRules } from "../utils"
@@ -29,6 +31,7 @@ export const Route = createFileRoute("/login")({
 
 function Login() {
   const { loginMutation, error, resetError } = useAuth()
+  const [logoutError, setLogoutError] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -42,10 +45,24 @@ function Login() {
     },
   })
 
+  useEffect(() => {
+    const logoutReason = localStorage.getItem("logout_reason")
+    if (logoutReason) {
+      toaster.create({
+        title: "Session Expired",
+        description: logoutReason,
+        type: "error",
+      })
+      setLogoutError(logoutReason)
+      localStorage.removeItem("logout_reason")
+    }
+  }, [])
+
   const onSubmit: SubmitHandler<AccessToken> = async (data) => {
     if (isSubmitting) return
 
     resetError()
+    setLogoutError(null)
 
     try {
       await loginMutation.mutateAsync(data)
@@ -86,8 +103,8 @@ function Login() {
           </Flex>
         </RouterLink>
         <Field
-          invalid={!!errors.username || !!error}
-          errorText={errors.username?.message || error}
+          invalid={!!errors.username || !!error || !!logoutError}
+          errorText={errors.username?.message || error || logoutError}
         >
           <InputGroup w="100%" startElement={<FiMail />}>
             <Input

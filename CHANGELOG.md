@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Improve login redirect error handling logic
+- Show logout reason in login page after logout
 
 ### Deprecated
 
