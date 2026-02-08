@@ -34,11 +34,10 @@ locust -f locustfile.py --host http://localhost:8000
 ### Against Production
 
 ```bash
-export LOAD_TEST_API_URL="https://api.celestscope.com"
 export LOAD_TEST_USER_EMAIL="your-test-user@example.com"
 export LOAD_TEST_USER_PASSWORD="your-password"
 cd tests/load
-locust -f locustfile.py
+locust -f locustfile.py --host https://api.celestscope.com
 ```
 
 ## User Classes

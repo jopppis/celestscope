@@ -12,8 +12,16 @@ from gevent.lock import Semaphore
 from locust import HttpUser, between, task
 
 _token_lock = Semaphore()
-_shared_access_token: str | None = None
-_shared_refresh_token: str | None = None
+
+
+class TokenCache:
+    """Simple cache for shared tokens."""
+
+    access_token: str | None = None
+    refresh_token: str | None = None
+
+
+_token_cache = TokenCache()
 
 
 class AuthenticatedUser(HttpUser):
@@ -27,25 +35,23 @@ class AuthenticatedUser(HttpUser):
 
     def on_start(self) -> None:
         """Login and obtain JWT tokens on user start."""
-        global _shared_access_token, _shared_refresh_token  # noqa: PLW0603
-
         # Optimistic check
-        if _shared_access_token:
-            self.access_token = _shared_access_token
-            self.refresh_token = _shared_refresh_token
+        if _token_cache.access_token:
+            self.access_token = _token_cache.access_token
+            self.refresh_token = _token_cache.refresh_token
             return
 
         with _token_lock:
             # Double check inside lock
-            if _shared_access_token:
-                self.access_token = _shared_access_token
-                self.refresh_token = _shared_refresh_token
+            if _token_cache.access_token:
+                self.access_token = _token_cache.access_token
+                self.refresh_token = _token_cache.refresh_token
                 return
 
             self.login()
             if self.access_token:
-                _shared_access_token = self.access_token
-                _shared_refresh_token = self.refresh_token
+                _token_cache.access_token = self.access_token
+                _token_cache.refresh_token = self.refresh_token
 
     def login(self) -> None:
         """Authenticate and store tokens."""
@@ -202,8 +208,8 @@ class SceneViewerUser(AuthenticatedUser):
     def list_all_user_scenes(self) -> None:
         """List all scenes across all user's monitorings."""
         self.authenticated_get(
-            f"{API_V1}/scenes/?skip=0&limit=20&include_relations=false",
-            name="/scenes/ [LIST ALL]",
+            f"{API_V1}/scenes?skip=0&limit=20&include_relations=false",
+            name="/scenes [LIST ALL]",
         )
 
 
@@ -221,8 +227,8 @@ class NotificationUser(AuthenticatedUser):
     def list_notifications(self) -> None:
         """List user's notifications."""
         response = self.authenticated_get(
-            f"{API_V1}/notifications/?skip=0&limit=20",
-            name="/notifications/ [LIST]",
+            f"{API_V1}/notifications?skip=0&limit=20",
+            name="/notifications [LIST]",
         )
         if response.status_code == HTTP_OK:
             data = response.json()
@@ -232,8 +238,8 @@ class NotificationUser(AuthenticatedUser):
     def check_unread_notifications(self) -> None:
         """Check for unread notifications."""
         self.authenticated_get(
-            f"{API_V1}/notifications/?read=false&limit=1",
-            name="/notifications/ [UNREAD COUNT]",
+            f"{API_V1}/notifications?read=false&limit=1",
+            name="/notifications [UNREAD COUNT]",
         )
 
     @task(1)
@@ -243,9 +249,8 @@ class NotificationUser(AuthenticatedUser):
             return
         notification_id = secrets.choice(self.notification_ids)
         self.authenticated_patch(
-            f"{API_V1}/notifications/{notification_id}",
-            name="/notifications/{id} [MARK READ]",
-            json={"is_read": True},
+            f"{API_V1}/notifications/{notification_id}/read",
+            name="/notifications/{id}/read [MARK READ]",
         )
 
 
@@ -316,8 +321,8 @@ class MixedWorkloadUser(AuthenticatedUser):
     def check_notifications(self) -> None:
         """Check notification count."""
         self.authenticated_get(
-            f"{API_V1}/notifications/?read=false&limit=1",
-            name="/notifications/ [UNREAD COUNT]",
+            f"{API_V1}/notifications?read=false&limit=1",
+            name="/notifications [UNREAD COUNT]",
         )
 
     @task(2)
