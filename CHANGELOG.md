@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - CAPTCHA
 - Show login error message in login page
+- Load testing framework
 
 ### Changed
 - Improve login redirect error handling logic
