@@ -64,6 +64,7 @@ class UserRegister(SQLModel):
     email: EmailStr = Field(max_length=255)
     password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=40)
     full_name: str | None = Field(default=None, max_length=255)
+    altcha_payload: str | None = Field(default=None)  # CAPTCHA verification payload
 
 
 class UserUpdate(UserBase):

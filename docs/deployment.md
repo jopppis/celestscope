@@ -204,6 +204,7 @@ And the following secrets are needed:
 * `SMTP_PASSWORD`
 * `VAPID_PRIVATE_KEY`
 * `STORAGE_S3_SECRET_KEY`
+* `ALTCHA_HMAC_KEY` (`openssl rand -hex 32`, optional—falls back to SECRET_KEY)
 * `ANTHROPIC_API_KEY`
 * `SENTINEL_HUB_INSTANCE_ID`
 

@@ -118,6 +118,15 @@ wheels = [
 ]
 
 [[package]]
+name = "altcha"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/fb/0e/ec05af090d38d74e9a6ea55ce606549a4b13c3d62e340387f772ffc634e4/altcha-1.0.0.tar.gz", hash = "sha256:33056826a60efdc3d9651d5a13d72d7c8ee1c7f4456b9c9db65838f47fac9082", size = 11244 }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/88/19/978dac535829b3e9175427d4d91a34b0ec6e120375a38fabd9840acf32ca/altcha-1.0.0-py3-none-any.whl", hash = "sha256:78cc0fd3ba907d069252e4ea47e0dd981d4d9bd41f360333cc76ca2ce2d2a46c", size = 9161 },
+]
+
+[[package]]
 name = "annotated-types"
 version = "0.7.0"
 source = { registry = "https://pypi.org/simple" }
@@ -325,6 +334,7 @@ version = "0.8.1"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
+    { name = "altcha" },
     { name = "anthropic" },
     { name = "apscheduler" },
     { name = "email-validator" },
@@ -379,6 +389,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.16.5" },
+    { name = "altcha", specifier = ">=1.0.0" },
     { name = "anthropic", specifier = ">=0.74.1" },
     { name = "apscheduler", specifier = ">=3.11.1" },
     { name = "email-validator", specifier = ">=2.3.0" },

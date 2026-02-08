@@ -9,8 +9,7 @@
 - [x] Check tests in test_tiles.py
 - [x] Add legal subpages (privacy policy, terms of service, etc.)
 - [x] Rebrand backend and repository to CelestScope
-- [ ] Add CAPTCHA for registration/login
-- [ ] Reduce duplication of geometry validation and other code between CreateMonitoringWizard and MonitoringAOIs and DrawingModeCard
+- [x] Add CAPTCHA for registration/login
 
 ### Load Testing
 - [ ] Create load test scenarios
@@ -47,3 +46,8 @@
 ### Change detection mode
 
 ### Super resolution
+
+### Redis
+
+- [ ] Use redis for altcha salt storage
+- [ ] Use redis for other things

@@ -23,6 +23,7 @@
     "@tanstack/react-query-devtools": "^5.74.9",
     "@tanstack/react-router": "^1.158.1",
     "@turf/turf": "^7.3.1",
+    "altcha": "^2.3.0",
     "axios": "^1.13.2",
     "date-fns": "^4.1.0",
     "form-data": "4.0.5",

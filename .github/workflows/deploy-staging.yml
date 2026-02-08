@@ -39,6 +39,7 @@ jobs:
           FIRST_SUPERUSER_PASSWORD=${{ secrets.FIRST_SUPERUSER_PASSWORD }}
           POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
           SECRET_KEY=${{ secrets.SECRET_KEY }}
+          ALTCHA_HMAC_KEY=${{ secrets.ALTCHA_HMAC_KEY }}
           SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
           SMTP_USER=${{ secrets.SMTP_USER }}
           VAPID_PRIVATE_KEY=${{ secrets.VAPID_PRIVATE_KEY }}

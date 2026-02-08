@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from celestscope_backend.api.routes import (
     admin,
     aois,
+    captcha,
     geocoding,
     health,
     interpretations,
@@ -34,6 +35,7 @@ api_router.include_router(geocoding.router)
 api_router.include_router(interpretations.router)
 api_router.include_router(notifications.router)
 api_router.include_router(admin.router)
+api_router.include_router(captcha.router)
 
 
 if settings.ENVIRONMENT == "local":

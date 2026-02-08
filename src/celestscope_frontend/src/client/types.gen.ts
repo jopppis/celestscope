@@ -14,6 +14,17 @@ export type Body_login_refresh_token = {
 };
 
 /**
+ * ALTCHA challenge response.
+ */
+export type ChallengeResponse = {
+    algorithm: string;
+    challenge: string;
+    maxnumber: number;
+    salt: string;
+    signature: string;
+};
+
+/**
  * Database health check response.
  */
 export type DBHealthResponse = {
@@ -620,6 +631,20 @@ export type StorageHealthResponse = {
 };
 
 /**
+ * System-wide LLM usage summary for admin dashboard.
+ */
+export type SystemLLMUsage = {
+    period_start: string;
+    period_end: string;
+    total_input_tokens: number;
+    total_output_tokens: number;
+    total_requests: number;
+    estimated_cost_cents: number;
+    budget_limit_cents: number;
+    budget_remaining_cents: number;
+};
+
+/**
  * Public view of system settings.
  */
 export type SystemSettingsPublic = {
@@ -750,6 +775,7 @@ export type UserRegister = {
     email: string;
     password: string;
     full_name?: (string | null);
+    altcha_payload?: (string | null);
 };
 
 /**
@@ -887,6 +913,8 @@ export type AdminUpdateSystemSettingsData = {
 
 export type AdminUpdateSystemSettingsResponse = (SystemSettingsPublic);
 
+export type AdminGetLlmUsageSummaryResponse = (SystemLLMUsage);
+
 export type AoisCreateAoiData = {
     monitoringId: string;
     requestBody: MonitoringAOICreate;
@@ -920,6 +948,8 @@ export type AoisDeleteAoiData = {
 };
 
 export type AoisDeleteAoiResponse = (Message);
+
+export type CaptchaGetCaptchaChallengeResponse = (ChallengeResponse);
 
 export type GeocodingSearchPlacesData = {
     /**

@@ -69,6 +69,35 @@ export const Body_login_refresh_tokenSchema = {
     title: 'Body_login-refresh_token'
 } as const;
 
+export const ChallengeResponseSchema = {
+    properties: {
+        algorithm: {
+            type: 'string',
+            title: 'Algorithm'
+        },
+        challenge: {
+            type: 'string',
+            title: 'Challenge'
+        },
+        maxnumber: {
+            type: 'integer',
+            title: 'Maxnumber'
+        },
+        salt: {
+            type: 'string',
+            title: 'Salt'
+        },
+        signature: {
+            type: 'string',
+            title: 'Signature'
+        }
+    },
+    type: 'object',
+    required: ['algorithm', 'challenge', 'maxnumber', 'salt', 'signature'],
+    title: 'ChallengeResponse',
+    description: 'ALTCHA challenge response.'
+} as const;
+
 export const DBHealthResponseSchema = {
     properties: {
         status: {
@@ -2623,6 +2652,49 @@ export const StorageHealthResponseSchema = {
     description: 'Storage health check response.'
 } as const;
 
+export const SystemLLMUsageSchema = {
+    properties: {
+        period_start: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Period Start'
+        },
+        period_end: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Period End'
+        },
+        total_input_tokens: {
+            type: 'integer',
+            title: 'Total Input Tokens'
+        },
+        total_output_tokens: {
+            type: 'integer',
+            title: 'Total Output Tokens'
+        },
+        total_requests: {
+            type: 'integer',
+            title: 'Total Requests'
+        },
+        estimated_cost_cents: {
+            type: 'integer',
+            title: 'Estimated Cost Cents'
+        },
+        budget_limit_cents: {
+            type: 'integer',
+            title: 'Budget Limit Cents'
+        },
+        budget_remaining_cents: {
+            type: 'integer',
+            title: 'Budget Remaining Cents'
+        }
+    },
+    type: 'object',
+    required: ['period_start', 'period_end', 'total_input_tokens', 'total_output_tokens', 'total_requests', 'estimated_cost_cents', 'budget_limit_cents', 'budget_remaining_cents'],
+    title: 'SystemLLMUsage',
+    description: 'System-wide LLM usage summary for admin dashboard.'
+} as const;
+
 export const SystemSettingsPublicSchema = {
     properties: {
         registration_enabled: {
@@ -3071,6 +3143,17 @@ export const UserRegisterSchema = {
                 }
             ],
             title: 'Full Name'
+        },
+        altcha_payload: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Altcha Payload'
         }
     },
     type: 'object',

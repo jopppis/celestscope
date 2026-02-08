@@ -64,6 +64,7 @@ def _database_setup() -> Generator[None]:
     settings.FIRST_SUPERUSER = "superuser@celestscope.com"
     settings.FIRST_SUPERUSER_PASSWORD = "secrettestpw"
     settings.SECRET_KEY = "secrettestkey"
+    settings.ALTCHA_ENABLED = False  # Disable CAPTCHA for tests
 
     # Run Alembic migrations to create tables and triggers
     engine = get_engine()

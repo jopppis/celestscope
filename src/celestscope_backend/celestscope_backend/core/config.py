@@ -175,6 +175,7 @@ class Settings(BaseSettings):
         self._check_default_secret(
             "FIRST_SUPERUSER_PASSWORD", self.FIRST_SUPERUSER_PASSWORD
         )
+        self._check_default_secret("ALTCHA_HMAC_KEY", self.ALTCHA_HMAC_KEY)
 
         return self
 
@@ -187,6 +188,18 @@ class Settings(BaseSettings):
 
     # Testing
     USE_PERSISTENT_TEST_DB_CONTAINER: bool = False
+
+    # ALTCHA CAPTCHA
+    ALTCHA_ENABLED: bool = True
+    ALTCHA_HMAC_KEY: str | None = None  # Falls back to SECRET_KEY if not set
+    ALTCHA_MAX_NUMBER: int = 1000000  # Proof-of-work complexity
+    ALTCHA_EXPIRE_MINUTES: int = 5  # Challenge expiration
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def altcha_hmac_key(self) -> str:
+        """Get ALTCHA HMAC key, falling back to SECRET_KEY."""
+        return self.ALTCHA_HMAC_KEY or self.SECRET_KEY
 
 
 settings = Settings()

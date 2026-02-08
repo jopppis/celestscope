@@ -13,11 +13,13 @@ import {
   Link as RouterLink,
   redirect,
 } from "@tanstack/react-router"
+import { useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 import { FiLock, FiUser } from "react-icons/fi"
 
 import type { UserRegister } from "@/client"
 import { UsersService } from "@/client"
+import { Captcha } from "@/components/Common/Captcha"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { InputGroup } from "@/components/ui/input-group"
@@ -43,6 +45,7 @@ interface UserRegisterForm extends UserRegister {
 
 function SignUp() {
   const { signUpMutation } = useAuth()
+  const [captchaPayload, setCaptchaPayload] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -65,7 +68,10 @@ function SignUp() {
   })
 
   const onSubmit: SubmitHandler<UserRegisterForm> = (data) => {
-    signUpMutation.mutate(data)
+    signUpMutation.mutate({
+      ...data,
+      altcha_payload: captchaPayload || undefined,
+    })
   }
 
   const registrationEnabled = registrationStatus?.registration_enabled ?? true
@@ -172,6 +178,10 @@ function SignUp() {
                 placeholder="Confirm Password"
                 errors={errors}
               />
+              <Captcha
+                onVerified={setCaptchaPayload}
+                onExpire={() => setCaptchaPayload(null)}
+              />
               <Text fontSize="xs" color="gray.500" textAlign="center" mt={2}>
                 By signing up, you agree to our{" "}
                 <RouterLink
@@ -193,6 +203,7 @@ function SignUp() {
                 variant={"accent" as any}
                 type="submit"
                 loading={isSubmitting}
+                disabled={!captchaPayload}
               >
                 Sign Up
               </Button>

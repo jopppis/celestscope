@@ -45,6 +45,7 @@ dependencies = [
     "pywebpush>=2.2.0",
     "structlog>=25.5.0",
     "prometheus-client>=0.24.1",
+    "altcha>=1.0.0",
 ]
 
 [build-system]

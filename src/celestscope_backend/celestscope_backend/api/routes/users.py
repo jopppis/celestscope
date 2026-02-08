@@ -1,12 +1,11 @@
 """User handling module."""
 
-# ruff: noqa ANN401
+# ruff: noqa: ANN401
 import uuid
-from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlmodel import col, delete, func, select
+from sqlmodel import col, func, select
 
 from celestscope_backend import db, utils
 from celestscope_backend.api.deps import (
@@ -49,6 +48,7 @@ from celestscope_backend.models.user import (
     UserUpdate,
     UserUpdateMe,
 )
+from celestscope_backend.services.altcha import verify_captcha
 from celestscope_backend.services.audit_service import AuditService
 
 logger = get_logger(__name__)
@@ -62,7 +62,7 @@ class RegistrationStatus(Message):
     registration_enabled: bool
 
 
-@router.get("/registration-status", response_model=RegistrationStatus)
+@router.get("/registration-status")
 def get_registration_status(session: SessionDep) -> RegistrationStatus:
     """Check if user registration is enabled (public endpoint)."""
     system_settings = session.get(SystemSettings, 1)
@@ -338,7 +338,7 @@ def get_user_monitorings_summary(session: SessionDep, current_user: CurrentUser)
     return UserMonitoringsSummary(data=summaries, count=len(summaries))
 
 
-@router.post("/signup", response_model=Message)
+@router.post("/signup")
 @limiter.limit(settings.LOGIN_RATE_LIMIT)
 async def register_user(
     request: Request, session: SessionDep, user_in: UserRegister
@@ -365,6 +365,14 @@ async def register_user(
         raise HTTPException(
             status_code=403,
             detail="Registration is currently disabled",
+        )
+
+    # Verify CAPTCHA before processing registration
+    is_valid, error = verify_captcha(user_in.altcha_payload or "")
+    if not is_valid:
+        raise HTTPException(
+            status_code=400,
+            detail=error or "CAPTCHA verification failed",
         )
 
     existing_user = db.user.get_user_by_email(session=session, email=user_in.email)
@@ -482,7 +490,7 @@ def update_user_preferences(
     return current_user
 
 
-@router.post("/unsubscribe/{token}", response_model=Message)
+@router.post("/unsubscribe/{token}")
 def unsubscribe_user(token: str, session: SessionDep) -> Message:
     """Unsubscribe user from all email notifications using a token.
 
@@ -517,7 +525,7 @@ def unsubscribe_user(token: str, session: SessionDep) -> Message:
     return Message(message="You have been unsubscribed from all email notifications")
 
 
-@router.post("/monitorings/unsubscribe/{token}", response_model=Message)
+@router.post("/monitorings/unsubscribe/{token}")
 def unsubscribe_monitoring(token: str, session: SessionDep) -> Message:
     """Unsubscribe user from email notifications for a specific monitoring using a token.
 
