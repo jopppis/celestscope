@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Show login error message in login page
 
 ### Changed
+- Improve login redirect error handling logic
 
 ### Deprecated
 

@@ -89,12 +89,29 @@ const handleApiError = (error: Error) => {
     if (detail === "Email not verified") {
       return
     }
+
+    // Prevent redirect loop/reload if already on login page
     if (window.location.pathname === "/login") {
       return
     }
-    localStorage.removeItem("access_token")
-    localStorage.removeItem("refresh_token")
-    window.location.href = "/login"
+
+    // 401: Unauthorized -> Always logout
+    if (error.status === 401) {
+      localStorage.removeItem("access_token")
+      localStorage.removeItem("refresh_token")
+      window.location.href = "/login"
+      return
+    }
+
+    // 403: Forbidden -> Logic depends on the reason
+    if (error.status === 403) {
+      if (detail === "Could not validate credentials") {
+        localStorage.removeItem("access_token")
+        localStorage.removeItem("refresh_token")
+        window.location.href = "/login"
+      }
+      // Other 403s (e.g. Permission denied) -> Do nothing
+    }
   }
 }
 const queryClient = new QueryClient({
