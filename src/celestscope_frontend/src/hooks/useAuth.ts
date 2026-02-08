@@ -67,9 +67,13 @@ const useAuth = () => {
           to: "/verify-email-sent",
           search: { email: variables.username },
         })
-      } else {
-        handleError(err)
+        return
       }
+
+      if (errorDetail) {
+        setError(errorDetail)
+      }
+      handleError(err)
     },
   })
 

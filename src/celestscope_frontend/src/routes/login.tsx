@@ -86,8 +86,8 @@ function Login() {
           </Flex>
         </RouterLink>
         <Field
-          invalid={!!errors.username}
-          errorText={errors.username?.message || !!error}
+          invalid={!!errors.username || !!error}
+          errorText={errors.username?.message || error}
         >
           <InputGroup w="100%" startElement={<FiMail />}>
             <Input
