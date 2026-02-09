@@ -294,9 +294,11 @@ class TestUUIDValidation:
     """Tests for UUID parameter validation to prevent injection."""
 
     def test_invalid_uuid_rejected_in_path(
-        self, client: TestClient, normal_user_token_headers: dict
+        self, client: TestClient, db_session: Session
     ) -> None:
         """Test that invalid UUIDs in path parameters are rejected."""
+        _, headers = create_test_user_with_token(client, db_session)
+
         invalid_uuids = [
             "not-a-uuid",
             "12345",
@@ -308,7 +310,7 @@ class TestUUIDValidation:
         for invalid_id in invalid_uuids:
             r = client.get(
                 f"{settings.API_V1_STR}/monitorings/{invalid_id}",
-                headers=normal_user_token_headers,
+                headers=headers,
             )
             # FastAPI may return 422 (validation) or 404 (not found due to path parsing)
             assert r.status_code in [404, 422], (
@@ -316,12 +318,14 @@ class TestUUIDValidation:
             )
 
     def test_random_uuid_returns_404(
-        self, client: TestClient, normal_user_token_headers: dict
+        self, client: TestClient, db_session: Session
     ) -> None:
         """Test that valid but non-existent UUIDs return 404."""
+        _, headers = create_test_user_with_token(client, db_session)
+
         random_id = uuid.uuid4()
         r = client.get(
             f"{settings.API_V1_STR}/monitorings/{random_id}",
-            headers=normal_user_token_headers,
+            headers=headers,
         )
         assert r.status_code == 404
