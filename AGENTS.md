@@ -22,6 +22,8 @@ CelestScope is a satellite-imagery powered monitoring platform that operates as 
 - Do not leave excessive comments, nor do not remove comments without a good reason
 - Run tests and linters before considering a task done. See `docs/agents/backend.md` and `docs/agents/frontend.md` for instructions.
 - Instructions to working with db migrations can be found from `docs/agents/backend.md`
+- Run dev tools without uv, just use pytest, mypy, alembic etc.
+- Do not add imports to functions unless it is necessary
 
 ### Testing Strategy
 
