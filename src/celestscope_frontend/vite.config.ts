@@ -47,7 +47,7 @@ export default defineConfig({
       srcDir: "src",
       filename: "sw.ts",
       registerType: "prompt",
-      injectRegister: "script-defer", // Use defer to keep registration out of critical path
+      injectRegister: null, // We handle registration manually in ReloadPrompt
       manifest: false,
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}"],
