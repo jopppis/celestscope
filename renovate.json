@@ -33,6 +33,14 @@
   ],
   "packageRules": [
     {
+      "description": "Group all uv version updates (GitHub Action + Docker image)",
+      "matchDepNames": [
+        "astral-sh/uv",
+        "ghcr.io/astral-sh/uv"
+      ],
+      "groupName": "uv updates"
+    },
+    {
       "description": "Group all Python version updates and pin to 3.13.x",
       "matchDepNames": [
         "python",
