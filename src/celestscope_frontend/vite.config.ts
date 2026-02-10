@@ -46,7 +46,7 @@ export default defineConfig({
       strategies: "injectManifest",
       srcDir: "src",
       filename: "sw.ts",
-      registerType: "autoUpdate",
+      registerType: "prompt",
       injectRegister: "script-defer", // Use defer to keep registration out of critical path
       manifest: false,
       injectManifest: {
