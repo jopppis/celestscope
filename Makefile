@@ -124,21 +124,23 @@ release-check:
 ifndef VERSION
 	$(error VERSION is required. Usage: make release-check VERSION=x.y.z)
 endif
-	@echo "🔍 Checking release v$(VERSION)..."
+	@echo "🔍 Checking release $(VERSION)..."
 	./scripts/prepare-release.sh $(VERSION) --dry-run
 
 release:
 ifndef VERSION
 	$(error VERSION is required. Usage: make release VERSION=x.y.z)
 endif
-	@echo "🚀 Preparing release v$(VERSION)..."
+	@echo "🚀 Preparing release $(VERSION)..."
 	./scripts/prepare-release.sh $(VERSION)
+	@# Capture the new version from pyproject.toml
+	$(eval NEW_VERSION := $(shell grep '^version = ' pyproject.toml | sed 's/version = "\(.*\)"/\1/'))
 	@echo ""
-	@echo "📝 Committing and pushing changes..."
+	@echo "📝 Committing and pushing changes for v$(NEW_VERSION)..."
 	git add -A
-	git commit -m "chore: release v$(VERSION)"
+	git commit -m "chore: release v$(NEW_VERSION)"
 	git push
 	@echo ""
 	@echo "🚀 Triggering release workflow..."
-	gh workflow run release.yml -f version=$(VERSION)
+	gh workflow run release.yml -f version=$(NEW_VERSION)
 	@echo "✅ Release workflow triggered. View at: https://github.com/jopppis/celestscope/actions/workflows/release.yml"

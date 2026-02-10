@@ -84,8 +84,43 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# Get current version from pyproject.toml
+CURRENT_VERSION=$(grep '^version = ' pyproject.toml | sed 's/version = "\(.*\)"/\1/')
+
+increment_version() {
+  local version=$1
+  local mode=$2
+
+  IFS='.' read -r -a parts <<< "$version"
+  local major="${parts[0]}"
+  local minor="${parts[1]}"
+  local patch="${parts[2]}"
+
+  case "$mode" in
+    major)
+      major=$((major + 1))
+      minor=0
+      patch=0
+      ;;
+    minor)
+      minor=$((minor + 1))
+      patch=0
+      ;;
+    patch)
+      patch=$((patch + 1))
+      ;;
+  esac
+  echo "$major.$minor.$patch"
+}
+
+if [[ "$VERSION" == "patch" || "$VERSION" == "minor" || "$VERSION" == "major" ]]; then
+    echo "Current version: $CURRENT_VERSION"
+    VERSION=$(increment_version "$CURRENT_VERSION" "$VERSION")
+    echo "Calculated next version: $VERSION"
+fi
+
 if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo -e "${RED}Error: Version must be in format X.Y.Z (e.g., 0.1.0, 1.0.0)${NC}" >&2
+    echo -e "${RED}Error: Version must be in format X.Y.Z (e.g., 0.1.0, 1.0.0) or patch/minor/major${NC}" >&2
     exit 1
 fi
 

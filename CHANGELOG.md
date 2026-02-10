@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Remove dev dependencies from production image
+- Improve release script with semantic versioning
 
 ### Deprecated
 
