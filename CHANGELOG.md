@@ -9,19 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-### Changed
-
-### Deprecated
-
-### Removed
-
-### Fixed
-
-### Security
-
-## [0.10.0] - 2026-02-10
-### Added
-
 - Update PWA prompt
 
 ### Changed
@@ -29,9 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Remove dev dependencies from production image
 - Improve release script with semantic versioning
 
-### Fixed
+### Deprecated
 
+### Removed
+
+### Fixed
 - Try to avoid PWA misbehaving after new release
+
+### Security
+
+## [0.10.0] - 2026-02-10
+
+Not released.
 
 ## [0.9.9] - 2026-02-10
 ### Changed

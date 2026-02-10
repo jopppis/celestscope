@@ -134,13 +134,13 @@ endif
 	@echo "🚀 Preparing release $(VERSION)..."
 	./scripts/prepare-release.sh $(VERSION)
 	@# Capture the new version from pyproject.toml
-	$(eval NEW_VERSION := $(shell grep '^version = ' pyproject.toml | sed 's/version = "\(.*\)"/\1/'))
-	@echo ""
-	@echo "📝 Committing and pushing changes for v$(NEW_VERSION)..."
-	git add -A
-	git commit -m "chore: release v$(NEW_VERSION)"
-	git push
-	@echo ""
-	@echo "🚀 Triggering release workflow..."
-	gh workflow run release.yml -f version=$(NEW_VERSION)
-	@echo "✅ Release workflow triggered. View at: https://github.com/jopppis/celestscope/actions/workflows/release.yml"
+	@NEW_VERSION=$$(grep '^version = ' pyproject.toml | sed 's/version = "\(.*\)"/\1/'); \
+	echo ""; \
+	echo "📝 Committing and pushing changes for v$$NEW_VERSION..."; \
+	git add -A; \
+	git commit -m "chore: release v$$NEW_VERSION"; \
+	git push; \
+	echo ""; \
+	echo "🚀 Triggering release workflow..."; \
+	gh workflow run release.yml -f version=$$NEW_VERSION; \
+	echo "✅ Release workflow triggered. View at: https://github.com/jopppis/celestscope/actions/workflows/release.yml"
