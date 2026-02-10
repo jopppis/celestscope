@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [0.10.2] - 2026-02-10
+### Changed
+
+- Dummy release to test pwa reloading
+
 ## [0.10.1] - 2026-02-10
 ### Added
 
@@ -377,7 +382,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/jopppis/celestscope/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/jopppis/celestscope/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/jopppis/celestscope/compare/v0.9.9...v0.10.0
 [0.9.9]: https://github.com/jopppis/celestscope/compare/v0.9.8...v0.9.9
