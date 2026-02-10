@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [0.10.1] - 2026-02-10
+### Added
+
 - Update PWA prompt
 
 ### Changed
@@ -16,14 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Remove dev dependencies from production image
 - Improve release script with semantic versioning
 
-### Deprecated
-
-### Removed
-
 ### Fixed
-- Try to avoid PWA misbehaving after new release
 
-### Security
+- Try to avoid PWA misbehaving after new release
 
 ## [0.10.0] - 2026-02-10
 
@@ -369,7 +377,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/jopppis/celestscope/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/jopppis/celestscope/compare/v0.9.9...v0.10.0
 [0.9.9]: https://github.com/jopppis/celestscope/compare/v0.9.8...v0.9.9
 [0.9.8]: https://github.com/jopppis/celestscope/compare/v0.9.7...v0.9.8
