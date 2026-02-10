@@ -33,12 +33,13 @@
   ],
   "packageRules": [
     {
-      "description": "Group all Python version updates",
+      "description": "Group all Python version updates and pin to 3.13.x",
       "matchDepNames": [
         "python",
         "/^python:.*/"
       ],
-      "groupName": "Python version updates"
+      "groupName": "Python version updates",
+      "allowedVersions": "<3.14.0"
     },
     {
       "description": "Group Python version in GitHub Actions setup-python",
