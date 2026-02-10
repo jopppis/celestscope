@@ -1,91 +1,63 @@
 {
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
-  ],
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "Detect Python version in .python-version file",
-      "managerFilePatterns": [
-        "/^\\.python-version$/"
-      ],
-      "matchStrings": [
-        "^(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)$"
-      ],
-      "datasourceTemplate": "docker",
-      "depNameTemplate": "python",
-      "versioningTemplate": "semver"
-    },
-    {
-      "customType": "regex",
-      "description": "Detect Python version in GitHub Actions workflows",
-      "managerFilePatterns": [
-        "^\\.github/workflows/[^/]+\\.ya?ml$"
-      ],
-      "matchStrings": [
-        "python-version:\\s*['\"]?(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)['\"]?"
-      ],
-      "datasourceTemplate": "docker",
-      "depNameTemplate": "python",
-      "versioningTemplate": "semver"
-    }
-  ],
-  "packageRules": [
-    {
-      "description": "Group all uv version updates (GitHub Action + Docker image)",
-      "matchDepNames": [
-        "astral-sh/uv",
-        "ghcr.io/astral-sh/uv"
-      ],
-      "groupName": "uv updates"
-    },
-    {
-      "description": "Group all Python version updates and pin to 3.13.x",
-      "matchDepNames": [
-        "python",
-        "/^python:.*/"
-      ],
-      "groupName": "Python version updates",
-      "allowedVersions": "<3.14.0"
-    },
-    {
-      "description": "Group Python version in GitHub Actions setup-python",
-      "matchManagers": [
-        "github-actions"
-      ],
-      "matchDepNames": [
-        "actions/setup-python"
-      ],
-      "groupName": "Python version updates"
-    },
-    {
-      "description": "Group all patch updates by default",
-      "matchUpdateTypes": [
-        "patch"
-      ],
-      "groupName": "other patch updates"
-    },
-    {
-      "description": "Group frontend patch updates",
-      "matchManagers": [
-        "npm"
-      ],
-      "matchUpdateTypes": [
-        "patch"
-      ],
-      "groupName": "frontend patch updates"
-    },
-    {
-      "description": "Group backend patch updates",
-      "matchManagers": [
-        "pep621",
-        "uv"
-      ],
-      "matchUpdateTypes": [
-        "patch"
-      ],
-      "groupName": "backend patch updates"
-    }
-  ]
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["config:recommended"],
+	"customManagers": [
+		{
+			"customType": "regex",
+			"description": "Detect Python version in .python-version file",
+			"managerFilePatterns": ["/^\\.python-version$/"],
+			"matchStrings": ["^(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)$"],
+			"datasourceTemplate": "docker",
+			"depNameTemplate": "python",
+			"versioningTemplate": "semver"
+		},
+		{
+			"customType": "regex",
+			"description": "Detect Python version in GitHub Actions workflows",
+			"managerFilePatterns": ["^\\.github/workflows/[^/]+\\.ya?ml$"],
+			"matchStrings": [
+				"python-version:\\s*['\"]?(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)['\"]?"
+			],
+			"datasourceTemplate": "docker",
+			"depNameTemplate": "python",
+			"versioningTemplate": "semver"
+		}
+	],
+	"packageRules": [
+		{
+			"description": "Group all uv version updates (GitHub Action + Docker image)",
+			"matchDepNames": ["astral-sh/uv", "ghcr.io/astral-sh/uv"],
+			"groupName": "uv updates"
+		},
+		{
+			"description": "Group all Python version updates and pin to 3.13.x",
+			"matchDepNames": ["python", "/^python:.*/"],
+			"groupName": "Python version updates",
+			"allowedVersions": "<3.14.0"
+		},
+		{
+			"description": "Group Python version in GitHub Actions setup-python",
+			"matchManagers": ["github-actions"],
+			"matchDepNames": ["actions/setup-python"],
+			"groupName": "Python version updates"
+		},
+		{
+			"description": "Group all patch updates by default",
+			"matchUpdateTypes": ["patch"],
+			"excludeDepNames": ["python"],
+			"groupName": "other patch updates"
+		},
+		{
+			"description": "Group frontend patch updates",
+			"matchManagers": ["npm"],
+			"matchUpdateTypes": ["patch"],
+			"groupName": "frontend patch updates"
+		},
+		{
+			"description": "Group backend patch updates",
+			"matchManagers": ["pep621", "uv"],
+			"matchUpdateTypes": ["patch"],
+			"groupName": "backend patch updates"
+		}
+	]
 }
