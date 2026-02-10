@@ -155,6 +155,22 @@ if git rev-parse "v$VERSION" >/dev/null 2>&1; then
 fi
 echo -e "${GREEN}✓${NC} Tag v$VERSION does not exist"
 
+# Check if local branch is up-to-date with remote
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+echo "Fetching from origin..."
+git fetch origin "$BRANCH" --quiet
+LOCAL=$(git rev-parse HEAD)
+REMOTE=$(git rev-parse "origin/$BRANCH")
+if [ "$LOCAL" != "$REMOTE" ]; then
+    BEHIND=$(git rev-list --count HEAD.."origin/$BRANCH")
+    if [ "$BEHIND" -gt 0 ]; then
+        echo -e "${RED}Error: Local branch '$BRANCH' is $BEHIND commit(s) behind origin/$BRANCH${NC}"
+        echo -e "Run ${YELLOW}git pull --rebase${NC} before releasing."
+        exit 1
+    fi
+fi
+echo -e "${GREEN}✓${NC} Branch $BRANCH is up-to-date with origin"
+
 # Check if version already exists in changelog
 if grep -q "## \[$VERSION\]" CHANGELOG.md; then
     echo -e "${RED}Error: Version $VERSION already exists in CHANGELOG.md${NC}"
