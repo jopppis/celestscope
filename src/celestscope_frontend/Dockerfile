@@ -1,11 +1,12 @@
 # Stage 0, "build-stage", based on Node.js, to build and compile the frontend
-FROM node:24 AS build-stage
+FROM node:24-slim AS build-stage
 
 WORKDIR /app
 
 COPY package*.json /app/
 
-RUN npm install
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci
 
 COPY ./ /app/
 

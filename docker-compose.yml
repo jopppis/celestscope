@@ -19,9 +19,6 @@ services:
 
   prestart:
     image: "celestscope_backend:${STACK_NAME}"
-    build:
-      context: .
-      dockerfile: src/celestscope_backend/Dockerfile
     networks:
       - traefik-public
       - default
