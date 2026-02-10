@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [0.9.5] - 2026-02-10
+### Changed
+
+- Dummy release to test pwa update
+
 ## [0.9.4] - 2026-02-09
 ### Fixed
 
@@ -334,7 +339,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.9.4...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.9.5...HEAD
+[0.9.5]: https://github.com/jopppis/celestscope/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/jopppis/celestscope/compare/v0.9.3...v0.9.4
 [0.9.3]: https://github.com/jopppis/celestscope/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/jopppis/celestscope/compare/v0.9.1...v0.9.2
