@@ -4,10 +4,9 @@ This module provides functionality to analyze processed satellite scenes using
 an LLM provider (Anthropic, OpenAI, etc.) based on monitoring definitions.
 """
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import boto3
-from mypy_boto3_s3 import S3Client
 from sqlmodel import Session
 
 from celestscope_backend.core.config import settings
@@ -27,6 +26,9 @@ from celestscope_backend.services.llm_usage_service import (
 )
 from celestscope_backend.services.monitoring_prompts import get_monitoring_prompt
 
+if TYPE_CHECKING:
+    from mypy_boto3_s3 import S3Client
+
 logger = get_logger(__name__)
 
 
@@ -45,7 +47,7 @@ class InterpretationService:
     def __init__(
         self,
         llm_provider: LLMProvider,
-        s3_client: S3Client | None = None,
+        s3_client: "S3Client | None" = None,
     ) -> None:
         """Initialize the interpretation service.
 
@@ -57,7 +59,7 @@ class InterpretationService:
         self._s3_client = s3_client
 
     @property
-    def s3_client(self) -> S3Client:
+    def s3_client(self) -> "S3Client":
         """Get or create S3 client for downloading scene files."""
         if self._s3_client is None:
             if not settings.STORAGE_S3_ACCESS_KEY or not settings.STORAGE_S3_SECRET_KEY:

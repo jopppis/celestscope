@@ -3,12 +3,11 @@
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import boto3
 from fastapi import status
-from mypy_boto3_s3 import S3Client
 from pywebpush import WebPushException, webpush
 from sqlmodel import Session, and_, col, or_, select
 
@@ -42,6 +41,9 @@ from celestscope_backend.utils.email import (
     send_email,
 )
 
+if TYPE_CHECKING:
+    from mypy_boto3_s3 import S3Client
+
 logger = get_logger(__name__)
 
 
@@ -68,7 +70,7 @@ class NotificationService:
 
     def __init__(
         self,
-        s3_client: S3Client | None = None,
+        s3_client: "S3Client | None" = None,
         storage_bucket: str | None = None,
     ) -> None:
         """Initialize the notification service.
@@ -83,7 +85,7 @@ class NotificationService:
         )
 
     @property
-    def s3_client(self) -> S3Client:
+    def s3_client(self) -> "S3Client":
         """Get or create S3 client for generating signed URLs."""
         if self._s3_client is None:
             if not settings.STORAGE_S3_ACCESS_KEY or not settings.STORAGE_S3_SECRET_KEY:

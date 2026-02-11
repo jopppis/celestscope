@@ -2,11 +2,11 @@
 
 from collections.abc import Generator
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
 from moto import mock_aws
-from mypy_boto3_s3 import S3Client
 from sqlmodel import Session
 
 from celestscope_backend.models import Scene
@@ -20,9 +20,12 @@ from celestscope_backend.tests.fixtures import (
     load_stac_item,
 )
 
+if TYPE_CHECKING:
+    from mypy_boto3_s3 import S3Client
+
 
 @pytest.fixture
-def s3_client() -> Generator[S3Client]:
+def s3_client() -> Generator["S3Client"]:
     """Mock S3 client using moto."""
     import boto3
 
@@ -54,7 +57,7 @@ def mock_stac_client():
 
 
 def test_scene_processing_workflow(
-    s3_client: S3Client,
+    s3_client: "S3Client",
     mock_stac_client: MockSTACClient,
     db_session: Session,
     test_monitoring: Monitoring,
@@ -137,7 +140,7 @@ def test_scene_processing_workflow(
 
 
 def test_scene_processing_skipped_due_to_cloud_cover(
-    s3_client: S3Client,
+    s3_client: "S3Client",
     mock_stac_client: MockSTACClient,
     db_session: Session,
     test_monitoring: Monitoring,

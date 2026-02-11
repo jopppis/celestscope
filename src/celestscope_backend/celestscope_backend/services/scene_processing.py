@@ -7,7 +7,7 @@ satellite pass. Scenes are stored in S3-compatible object storage (Hetzner).
 
 import uuid
 from io import BytesIO
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import boto3
 import numpy as np
@@ -17,7 +17,6 @@ import xarray as xr
 from affine import Affine
 from botocore.exceptions import ClientError
 from geoalchemy2.shape import from_shape
-from mypy_boto3_s3 import S3Client
 from PIL import Image, ImageDraw
 from pyproj import CRS, Transformer
 from shapely import box
@@ -39,6 +38,9 @@ from celestscope_backend.models import Monitoring, Scene
 from celestscope_backend.services.stac_client import STACClient
 from celestscope_backend.utils.projections import buffer_geom_in_meters
 from celestscope_backend.utils.stac_helpers import fetch_stac_items, load_mosaic
+
+if TYPE_CHECKING:
+    from mypy_boto3_s3 import S3Client
 
 logger = get_logger(__name__)
 
@@ -88,7 +90,7 @@ class SceneProcessingService:
 
     def __init__(
         self,
-        s3_client: S3Client | None = None,
+        s3_client: "S3Client | None" = None,
         storage_bucket: str | None = None,
         stac_client: STACClient | None = None,
     ) -> None:
@@ -103,7 +105,7 @@ class SceneProcessingService:
         )
 
     @property
-    def storage_s3_client(self) -> S3Client:
+    def storage_s3_client(self) -> "S3Client":
         """Get or create S3 client for storing scene files.
 
         Raises:
