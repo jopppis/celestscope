@@ -1,4 +1,9 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# dependencies = [
+#   "pillow"
+# ]
+# ///
 """Generate PWA icon files from a source icon image.
 
 Usage:
@@ -18,7 +23,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Icon sizes required for PWA manifest
-ICON_SIZES = [72, 96, 128, 144, 152, 192, 384, 512]
+ICON_SIZES = [72, 96, 128, 144, 152, 180, 192, 384, 512]
 
 
 def generate_icons(source_path: Path, output_dir: Path) -> None:
@@ -56,6 +61,24 @@ def generate_icons(source_path: Path, output_dir: Path) -> None:
 
     logger.info(
         f"\n✓ Successfully generated {len(ICON_SIZES)} icon files in {output_dir}"
+    )
+
+    # Generate additional specific logo files
+    additional_logos = [
+        ("logo-64.webp", 64, "WEBP"),
+        ("logo.png", 192, "PNG"),
+        ("logo.webp", 192, "WEBP"),
+    ]
+
+    for filename, size, fmt in additional_logos:
+        output_path = output_dir / filename
+        logger.info(f"Generating {filename} ({size}x{size}) -> {output_path}")
+
+        resized = img.resize((size, size), Image.Resampling.LANCZOS)
+        resized.save(output_path, format=fmt, optimize=True)
+
+    logger.info(
+        f"✓ Successfully generated {len(additional_logos)} additional logo files in {output_dir}"
     )
 
 

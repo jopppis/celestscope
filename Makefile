@@ -1,4 +1,4 @@
-.PHONY: help backend-install backend-pre-commit backend-lint backend-type-check backend-test backend-test-cov generate-client clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-type-check frontend-test frontend-preview email-templates sync-infra release-check release
+.PHONY: help backend-install backend-pre-commit backend-lint backend-type-check backend-test backend-test-cov generate-client generate-icons clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-type-check frontend-test frontend-preview email-templates sync-infra release-check release
 
 # Default target
 help:
@@ -17,6 +17,7 @@ help:
 	@echo "  frontend-preview   Preview production build"
 	@echo "  email-templates 	Build MJML email templates to HTML"
 	@echo "  generate-client    Generate API client for frontend"
+	@echo "  generate-icons     Generate PWA icons and logos"
 	@echo "  clean              Clean up generated files"
 	@echo "  down               Stop development environment"
 	@echo "  build              Build development environment"
@@ -62,6 +63,11 @@ generate-client:
 	uv run python -c "import celestscope_backend.main; import json; print(json.dumps(celestscope_backend.main.app.openapi()))" \
 	> src/celestscope_frontend/openapi.json
 	cd src/celestscope_frontend && npm run generate-client
+
+generate-icons:
+	@echo "🎨 Generating PWA icons..."
+	scripts/generate_icons.py resources/logo/logo.png src/celestscope_frontend/public/assets/images/
+	@echo "✅ Icons generated successfully"
 
 clean:
 	@echo "🧹 Cleaning up..."
