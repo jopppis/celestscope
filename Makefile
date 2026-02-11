@@ -110,7 +110,7 @@ frontend-type-check:
 frontend-test:
 	npm run test --prefix src/celestscope_frontend
 
-frontend-preview:
+frontend-preview: frontend-build
 	npm run preview --prefix src/celestscope_frontend
 
 email-templates:
