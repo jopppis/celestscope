@@ -89,9 +89,9 @@ build:
 	@echo "🏗️  Building development environment..."
 	docker compose build
 
-watch:
+watch: down
 	@echo "🚀 Starting development environment..."
-	docker compose watch
+	docker compose watch backend scheduler mailcatcher
 
 rewatch: down build watch
 
