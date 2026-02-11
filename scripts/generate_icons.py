@@ -59,7 +59,7 @@ def generate_icons(source_path: Path, output_dir: Path) -> None:
         resized = img.resize((size, size), Image.Resampling.LANCZOS)
 
         # Flatten with white background for iOS compatibility
-        background = Image.new("RGB", (size, size), (0, 5, 16))
+        background = Image.new("RGB", (size, size), (7, 60, 86))
         background.paste(resized, mask=resized.split()[3])  # Use alpha channel as mask
 
         background.save(output_path, format="PNG", optimize=True)
