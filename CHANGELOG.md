@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Changed
-- Use version queries in icons
 
 ### Deprecated
 
@@ -19,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+## [0.10.5] - 2026-02-11
+### Changed
+
+- Use version queries in icons
 
 ## [0.10.4] - 2026-02-11
 ### Changed
@@ -399,7 +403,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.10.4...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.10.5...HEAD
+[0.10.5]: https://github.com/jopppis/celestscope/compare/v0.10.4...v0.10.5
 [0.10.4]: https://github.com/jopppis/celestscope/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/jopppis/celestscope/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/jopppis/celestscope/compare/v0.10.1...v0.10.2
