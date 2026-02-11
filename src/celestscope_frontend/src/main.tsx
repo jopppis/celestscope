@@ -8,7 +8,6 @@ import { createRouter, RouterProvider } from "@tanstack/react-router"
 import React, { StrictMode } from "react"
 import ReactDOM from "react-dom/client"
 import { ApiError, OpenAPI } from "./client"
-import { ReloadPrompt } from "./components/ReloadPrompt"
 import { CustomProvider } from "./components/ui/provider"
 import { routeTree } from "./routeTree.gen"
 
@@ -17,6 +16,18 @@ if (import.meta.env.DEV) {
     axe.default(React, ReactDOM, 1000)
   })
 }
+
+// Global error handler for chunk loading failures (issue in SPA after deployment)
+window.addEventListener("error", (event) => {
+  if (
+    event.message &&
+    (event.message.includes("Failed to fetch dynamically imported module") ||
+      event.message.includes("Importing a module script failed"))
+  ) {
+    console.error("Chunk load failed, reloading page...", event.error)
+    window.location.reload()
+  }
+})
 
 import { jwtDecode } from "jwt-decode"
 
@@ -145,7 +156,6 @@ declare module "@tanstack/react-router" {
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <CustomProvider>
-      <ReloadPrompt />
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>

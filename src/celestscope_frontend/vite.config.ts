@@ -46,8 +46,8 @@ export default defineConfig({
       strategies: "injectManifest",
       srcDir: "src",
       filename: "sw.ts",
-      registerType: "prompt",
-      injectRegister: null, // We handle registration manually in ReloadPrompt
+      registerType: "autoUpdate",
+      injectRegister: "script-defer",
       manifest: false,
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}"],
