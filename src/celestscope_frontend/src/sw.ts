@@ -15,11 +15,7 @@ declare const self: ServiceWorkerGlobalScope & {
 
 cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST)
-self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
-    self.skipWaiting()
-  }
-})
+self.skipWaiting()
 clientsClaim()
 
 // SPA navigation fallback - only in production (dev mode doesn't have precached index.html)
