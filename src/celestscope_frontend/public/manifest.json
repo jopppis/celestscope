@@ -1,5 +1,5 @@
 {
-  "name": "CelestScope - Satellite Monitoring Platform",
+  "name": "CelestScope",
   "short_name": "CelestScope",
   "description": "Satellite-based monitoring to track changes on the ground from space. Define areas of interest, receive intelligent alerts and never miss an event.",
   "start_url": "/dashboard",
