@@ -376,7 +376,7 @@ wheels = [
 
 [[package]]
 name = "celestscope-backend"
-version = "0.10.2"
+version = "0.10.3"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
