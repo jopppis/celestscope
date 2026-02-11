@@ -10,9 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Changed
-- Try to autoreload on new deployment
-- Update icon bg color
-- Prefer favicon over apple touch icons
 
 ### Deprecated
 
@@ -21,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+## [0.10.4] - 2026-02-11
+### Changed
+
+- Try to autoreload on new deployment
+- Update icon bg color
+- Prefer favicon over apple touch icons
 
 ## [0.10.3] - 2026-02-11
 ### Changed
@@ -394,7 +398,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.10.3...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.10.4...HEAD
+[0.10.4]: https://github.com/jopppis/celestscope/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/jopppis/celestscope/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/jopppis/celestscope/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/jopppis/celestscope/compare/v0.10.0...v0.10.1
