@@ -17,18 +17,6 @@ if (import.meta.env.DEV) {
   })
 }
 
-// Global error handler for chunk loading failures (issue in SPA after deployment)
-window.addEventListener("error", (event) => {
-  if (
-    event.message &&
-    (event.message.includes("Failed to fetch dynamically imported module") ||
-      event.message.includes("Importing a module script failed"))
-  ) {
-    console.error("Chunk load failed, reloading page...", event.error)
-    window.location.reload()
-  }
-})
-
 import { jwtDecode } from "jwt-decode"
 
 // Singleton promise to prevent multiple refresh requests

@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 ### Fixed
+- Catch deployment caused chunk load failures in error boundary where they are handled
 
 ### Security
 

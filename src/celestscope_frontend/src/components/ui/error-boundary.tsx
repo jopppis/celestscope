@@ -22,6 +22,24 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("ErrorBoundary caught an error:", error, errorInfo)
+
+    // Check for dynamic import errors (chunk load failures)
+    if (
+      error.message &&
+      (error.message.includes("Failed to fetch dynamically imported module") ||
+        error.message.includes("Importing a module script failed"))
+    ) {
+      // Prevent infinite reload loops
+      const storageKey = "chunk_load_error_reload"
+      const lastReload = sessionStorage.getItem(storageKey)
+      const now = Date.now()
+
+      // If we haven't reloaded in the last 10 seconds, reload
+      if (!lastReload || now - Number(lastReload) > 10000) {
+        sessionStorage.setItem(storageKey, String(now))
+        window.location.reload()
+      }
+    }
   }
 
   private handleReset = () => {
