@@ -80,6 +80,7 @@ def sample_monitoring():
     """Create a mock monitoring for testing."""
     monitoring = MagicMock()
     monitoring.max_cloud_cover = None
+    monitoring.min_data_coverage = None
     return monitoring
 
 
@@ -251,6 +252,7 @@ def test_process_scene_skipped_high_cloud_cover(
 
     monitoring = MagicMock()
     monitoring.max_cloud_cover = 5.0  # Very low threshold
+    monitoring.min_data_coverage = None
 
     # Create SCL data with lots of clouds
     mock_ds = create_mock_xarray_dataset(bands=["B04", "B03", "B02", "SCL"])
@@ -405,6 +407,7 @@ class TestCloudCoverageFiltering:
 
         monitoring = MagicMock()
         monitoring.max_cloud_cover = 20.0
+        monitoring.min_data_coverage = None
 
         # Create SCL data with high cloud cover
         mock_ds = create_mock_xarray_dataset(bands=["B04", "B03", "B02", "SCL"])
@@ -451,6 +454,7 @@ class TestCloudCoverageFiltering:
 
         monitoring = MagicMock()
         monitoring.max_cloud_cover = 50.0
+        monitoring.min_data_coverage = None
 
         # Create SCL data with low cloud cover (mostly vegetation)
         mock_ds = create_mock_xarray_dataset(bands=["B04", "B03", "B02", "SCL"])
@@ -495,6 +499,7 @@ class TestCloudCoverageFiltering:
 
         monitoring = MagicMock()
         monitoring.max_cloud_cover = None
+        monitoring.min_data_coverage = None
 
         # Create dataset with high cloud cover but valid data coverage
         # Use value 4 (vegetation) for most pixels, but 80% clouds
@@ -516,3 +521,151 @@ class TestCloudCoverageFiltering:
         assert scene.processed is True
         assert scene.cloud_cover is not None
         assert scene.cloud_cover > 50  # Verify high cloud cover was calculated
+
+
+class TestDataCoverageFiltering:
+    """Tests for data coverage filtering feature."""
+
+    def test_scene_skipped_when_data_coverage_below_threshold(
+        self,
+        scene_processing_service,
+        sample_aoi_wkt,
+        sample_monitoring_aoi_id,
+        sample_scene_id,
+    ):
+        """Test that scene is marked as skipped when data coverage is below min_data_coverage."""
+        stac_item = load_stac_item()
+        geom = wkt.loads(sample_aoi_wkt)
+        scene = Scene(
+            id=sample_scene_id,
+            datatake_id=stac_item.properties["s2:datatake_id"],
+            monitoring_aoi_id=sample_monitoring_aoi_id,
+            url="https://example.com/image.tif",
+            geometry=from_shape(geom, srid=4326),
+        )
+
+        scene.monitoring_aoi = MagicMock()
+        scene.monitoring_aoi.geometry_shape = geom
+        mock_image = MagicMock()
+        mock_image.product_id = stac_item.id
+        scene.images = [mock_image]
+
+        scene_processing_service.stac_client._items = [stac_item]
+
+        monitoring = MagicMock()
+        monitoring.max_cloud_cover = None  # Disable cloud cover check
+        monitoring.min_data_coverage = 80.0
+
+        # Create SCL data with low data coverage
+        mock_ds = create_mock_xarray_dataset(bands=["B04", "B03", "B02", "SCL"])
+        # Set 50% to NO_DATA (value 0), keep 50% as vegetation (value 4)
+        mock_ds["SCL"].values[:, :50, :] = 0  # NO_DATA
+        mock_ds["SCL"].values[:, 50:, :] = 4  # Vegetation (valid data)
+
+        with patch("celestscope_backend.utils.stac_helpers.odc.stac.load") as mock_load:
+            mock_load.return_value = mock_ds
+
+            mock_session = MagicMock()
+            scene_processing_service.process_scene(
+                session=mock_session, monitoring=monitoring, scene=scene
+            )
+
+        assert scene.skipped is True
+        assert scene.processed is False
+        mock_session.flush.assert_called_once()
+
+    def test_scene_not_skipped_when_data_coverage_above_threshold(
+        self,
+        scene_processing_service,
+        mock_s3_client,
+        sample_aoi_wkt,
+        sample_monitoring_aoi_id,
+        sample_scene_id,
+    ):
+        """Test that scene is processed normally when data coverage is above threshold."""
+        stac_item = load_stac_item()
+        geom = wkt.loads(sample_aoi_wkt)
+        scene = Scene(
+            id=sample_scene_id,
+            datatake_id=stac_item.properties["s2:datatake_id"],
+            monitoring_aoi_id=sample_monitoring_aoi_id,
+            url="https://example.com/image.tif",
+            geometry=from_shape(geom, srid=4326),
+        )
+
+        scene.monitoring_aoi = MagicMock()
+        scene.monitoring_aoi.geometry_shape = geom
+        mock_image = MagicMock()
+        mock_image.product_id = stac_item.id
+        scene.images = [mock_image]
+
+        scene_processing_service.stac_client._items = [stac_item]
+
+        monitoring = MagicMock()
+        monitoring.max_cloud_cover = None
+        monitoring.min_data_coverage = 80.0
+
+        # Create SCL data with high data coverage (100% valid)
+        mock_ds = create_mock_xarray_dataset(bands=["B04", "B03", "B02", "SCL"])
+        mock_ds["SCL"].values[:] = 4  # Vegetation (valid data)
+
+        with patch("celestscope_backend.utils.stac_helpers.odc.stac.load") as mock_load:
+            mock_load.return_value = mock_ds
+
+            mock_session = MagicMock()
+            scene_processing_service.process_scene(
+                session=mock_session, monitoring=monitoring, scene=scene
+            )
+
+        assert scene.skipped is False
+        assert scene.processed is True
+
+    def test_scene_not_skipped_when_min_data_coverage_not_set(
+        self,
+        scene_processing_service,
+        mock_s3_client,
+        sample_aoi_wkt,
+        sample_monitoring_aoi_id,
+        sample_scene_id,
+    ):
+        """Test that scene is processed when min_data_coverage is None (no filtering)."""
+        stac_item = load_stac_item()
+        geom = wkt.loads(sample_aoi_wkt)
+        scene = Scene(
+            id=sample_scene_id,
+            datatake_id=stac_item.properties["s2:datatake_id"],
+            monitoring_aoi_id=sample_monitoring_aoi_id,
+            url="https://example.com/image.tif",
+            geometry=from_shape(geom, srid=4326),
+        )
+
+        scene.monitoring_aoi = MagicMock()
+        scene.monitoring_aoi.geometry_shape = geom
+        mock_image = MagicMock()
+        mock_image.product_id = stac_item.id
+        scene.images = [mock_image]
+
+        scene_processing_service.stac_client._items = [stac_item]
+
+        monitoring = MagicMock()
+        monitoring.max_cloud_cover = None
+        monitoring.min_data_coverage = None
+
+        # Create dataset with low data coverage
+        mock_ds = create_mock_xarray_dataset(bands=["B04", "B03", "B02", "SCL"])
+        # Set 90% to NO_DATA (value 0)
+        mock_ds["SCL"].values[:, :90, :] = 0
+        mock_ds["SCL"].values[:, 90:, :] = 4
+
+        with patch("celestscope_backend.utils.stac_helpers.odc.stac.load") as mock_load:
+            mock_load.return_value = mock_ds
+
+            mock_session = MagicMock()
+            scene_processing_service.process_scene(
+                session=mock_session, monitoring=monitoring, scene=scene
+            )
+
+        assert scene.skipped is False
+        assert scene.processed is True
+        assert scene.data_coverage is not None
+        assert scene.data_coverage < 20  # Verify low data coverage was calculated

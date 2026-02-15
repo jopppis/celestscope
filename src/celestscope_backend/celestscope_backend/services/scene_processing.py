@@ -507,6 +507,14 @@ class SceneProcessingService:
             else:
                 scene.skipped = False
 
+            # Check min data coverage threshold
+            if (
+                not scene.skipped
+                and monitoring.min_data_coverage is not None
+                and scene.data_coverage is not None
+            ):
+                scene.skipped = scene.data_coverage < monitoring.min_data_coverage
+
             if scene.skipped:
                 scene.processed = False
                 session.flush()

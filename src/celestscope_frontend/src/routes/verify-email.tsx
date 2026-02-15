@@ -71,7 +71,7 @@ function VerifyEmail() {
       setStatus("error")
       setMessage("Invalid verification link. No token provided.")
     }
-  }, [token, verifyMutation.mutate])
+  }, [token, verifyMutation.mutate, verifyMutation])
 
   const handleContinue = () => {
     navigate({ to: "/login" })

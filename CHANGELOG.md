@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Backup mechanism
+- Add minimum data coverage to monitoring
 
 ### Changed
 - Process monitorings every 15 min

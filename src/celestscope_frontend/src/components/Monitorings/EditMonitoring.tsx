@@ -56,6 +56,7 @@ interface MonitoringUpdateForm {
   monitoring_definition?: string
   active: boolean
   max_cloud_cover: number | null | undefined
+  min_data_coverage: number | null | undefined
   monitoring_end_time: string | null | undefined
   email_notifications_enabled: boolean | null
   push_notifications_enabled: boolean | null
@@ -87,6 +88,7 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
       monitoring_definition: monitoring.monitoring_definition ?? undefined,
       active: monitoring.active ?? true,
       max_cloud_cover: monitoring.max_cloud_cover ?? 100,
+      min_data_coverage: monitoring.min_data_coverage ?? 0,
       monitoring_end_time: monitoring.monitoring_end_time
         ? monitoring.monitoring_end_time.slice(0, 10)
         : null,
@@ -122,6 +124,7 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
         monitoring_definition: monitoring.monitoring_definition ?? undefined,
         active: monitoring.active ?? true,
         max_cloud_cover: monitoring.max_cloud_cover ?? 100,
+        min_data_coverage: monitoring.min_data_coverage ?? 0,
         monitoring_end_time: monitoring.monitoring_end_time
           ? monitoring.monitoring_end_time.slice(0, 10)
           : null,
@@ -151,6 +154,7 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
           : null,
         active: data.active,
         max_cloud_cover: data.max_cloud_cover ?? 100,
+        min_data_coverage: data.min_data_coverage ?? 0,
         monitoring_end_time: data.monitoring_end_time
           ? (() => {
               const [y, m, d] = data.monitoring_end_time.split("-").map(Number)
@@ -176,6 +180,7 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
         monitoring_definition: variables.monitoring_definition ?? undefined,
         active: variables.active,
         max_cloud_cover: variables.max_cloud_cover ?? 100,
+        min_data_coverage: variables.min_data_coverage ?? 0,
         monitoring_end_time: variables.monitoring_end_time ?? undefined,
         email_notifications_enabled: variables.email_notifications_enabled,
         push_notifications_enabled: variables.push_notifications_enabled,
@@ -462,7 +467,7 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
                       invalid={!!errors.max_cloud_cover}
                       errorText={errors.max_cloud_cover?.message}
                       label="Max Cloud Cover (%)"
-                      helperText="Maximum cloud cover percentage (0-100). Images exceeding this threshold will be skipped. Defaults to 100% if not set."
+                      helperText="Maximum cloud cover percentage (0-100). Images exceeding this threshold will be skipped."
                     >
                       <Controller
                         name="max_cloud_cover"
@@ -507,6 +512,62 @@ const EditMonitoring = ({ monitoring }: EditMonitoringProps) => {
                             }}
                             onBlur={field.onBlur}
                             placeholder="e.g., 50"
+                          />
+                        )}
+                      />
+                    </Field>
+
+                    <Field
+                      invalid={!!errors.min_data_coverage}
+                      errorText={errors.min_data_coverage?.message}
+                      label="Min Data Coverage (%)"
+                      helperText="Minimum percentage of valid pixels in the image. Scenes with low data coverage often have large 'no data' areas (black fill). Images below this threshold will be skipped."
+                    >
+                      <Controller
+                        name="min_data_coverage"
+                        control={control}
+                        rules={{
+                          validate: (value) => {
+                            if (value === undefined || value === null) {
+                              return true // Optional field
+                            }
+                            if (Number.isNaN(value)) {
+                              return "Please enter a valid number"
+                            }
+                            if (value < 0) {
+                              return "Data coverage must be at least 0%"
+                            }
+                            if (value > 100) {
+                              return "Data coverage must be at most 100%"
+                            }
+                            return true
+                          },
+                        }}
+                        render={({ field }) => (
+                          <Input
+                            id="min_data_coverage"
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="0.1"
+                            value={
+                              field.value === undefined || field.value === null
+                                ? ""
+                                : field.value
+                            }
+                            onChange={(e) => {
+                              const value =
+                                e.target.value === ""
+                                  ? null
+                                  : parseFloat(e.target.value)
+                              field.onChange(value)
+                              setTimeout(
+                                () => trigger("min_data_coverage"),
+                                300
+                              )
+                            }}
+                            onBlur={field.onBlur}
+                            placeholder="e.g., 80"
                           />
                         )}
                       />

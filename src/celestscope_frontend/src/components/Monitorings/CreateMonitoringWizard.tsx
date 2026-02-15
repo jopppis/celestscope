@@ -68,6 +68,7 @@ interface WizardFormData {
   monitoring_definition: string
   aoi_name: string
   max_cloud_cover: number | null | undefined
+  min_data_coverage: number | null | undefined
   monitoring_start_time: string | null | undefined
   monitoring_end_time: string | null | undefined
   email_notifications_enabled: boolean | null
@@ -95,6 +96,7 @@ const getInitialValues = (): WizardFormData => ({
   monitoring_definition: "",
   aoi_name: "",
   max_cloud_cover: 50,
+  min_data_coverage: 0,
   monitoring_start_time: getTodayDateFormat(),
   monitoring_end_time: null,
   email_notifications_enabled: null,
@@ -171,6 +173,7 @@ const CreateMonitoringWizard = ({
         active: true,
         user_id: currentUser.id,
         max_cloud_cover: data.max_cloud_cover ?? 50,
+        min_data_coverage: data.min_data_coverage ?? null,
         monitoring_start_time: data.monitoring_start_time
           ? (() => {
               const [y, m, d] = data.monitoring_start_time
@@ -260,7 +263,8 @@ const CreateMonitoringWizard = ({
           watch("name").trim().length >= MIN_NAME_LENGTH &&
           watch("name").length <= 100 &&
           !errors.name &&
-          !errors.max_cloud_cover
+          !errors.max_cloud_cover &&
+          !errors.min_data_coverage
         )
       case 1:
         if (selectedTypeInfo?.requires_definition) {
@@ -636,7 +640,7 @@ const CreateMonitoringWizard = ({
                           invalid={!!errors.max_cloud_cover}
                           errorText={errors.max_cloud_cover?.message}
                           label="Max Cloud Cover (%)"
-                          helperText="Maximum cloud cover percentage (0-100). Images exceeding this threshold will be skipped. Defaults to 50% if not set."
+                          helperText="Maximum cloud cover percentage (0-100). Images exceeding this threshold will be skipped."
                         >
                           <Controller
                             name="max_cloud_cover"
@@ -684,6 +688,62 @@ const CreateMonitoringWizard = ({
                                 }}
                                 onBlur={field.onBlur}
                                 placeholder="e.g., 50"
+                              />
+                            )}
+                          />
+                        </Field>
+
+                        <Field
+                          invalid={!!errors.min_data_coverage}
+                          errorText={errors.min_data_coverage?.message}
+                          label="Min Data Coverage (%)"
+                          helperText="Minimum percentage of valid pixels in the image. Scenes with low data coverage often have large 'no data' areas (black fill). Images below this threshold will be skipped."
+                        >
+                          <Controller
+                            name="min_data_coverage"
+                            control={control}
+                            rules={{
+                              validate: (value) => {
+                                if (value === undefined || value === null) {
+                                  return true // Optional field
+                                }
+                                if (Number.isNaN(value)) {
+                                  return "Please enter a valid number"
+                                }
+                                if (value < 0) {
+                                  return "Minimum data coverage must be at least 0%"
+                                }
+                                if (value > 100) {
+                                  return "Minimum data coverage must be at most 100%"
+                                }
+                                return true
+                              },
+                            }}
+                            render={({ field }) => (
+                              <Input
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="0.1"
+                                value={
+                                  field.value === undefined ||
+                                  field.value === null
+                                    ? ""
+                                    : field.value
+                                }
+                                onChange={(e) => {
+                                  const value =
+                                    e.target.value === ""
+                                      ? null
+                                      : parseFloat(e.target.value)
+                                  field.onChange(value)
+                                  setTimeout(
+                                    () => trigger("min_data_coverage"),
+                                    300
+                                  )
+                                }}
+                                onBlur={field.onBlur}
+                                placeholder="e.g., 80"
                               />
                             )}
                           />
@@ -894,6 +954,19 @@ const CreateMonitoringWizard = ({
                             MAX CLOUD COVER
                           </Text>
                           <Text>{formValues.max_cloud_cover}%</Text>
+                        </Box>
+                      )}
+
+                      {formValues.min_data_coverage != null && (
+                        <Box>
+                          <Text
+                            fontSize="xs"
+                            color="fg.subtle"
+                            fontWeight="semibold"
+                          >
+                            MIN DATA COVERAGE
+                          </Text>
+                          <Text>{formValues.min_data_coverage}%</Text>
                         </Box>
                       )}
 

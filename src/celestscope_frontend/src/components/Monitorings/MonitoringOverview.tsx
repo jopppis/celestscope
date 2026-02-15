@@ -272,6 +272,21 @@ const MonitoringOverview = ({
                   : "100%"}
               </Text>
             </Box>
+            <Box>
+              <Text
+                fontSize="sm"
+                color="gray.600"
+                _dark={{ color: "gray.400" }}
+              >
+                Min Data Coverage
+              </Text>
+              <Text fontWeight="medium">
+                {monitoring.min_data_coverage !== null &&
+                monitoring.min_data_coverage !== undefined
+                  ? `${Math.round(monitoring.min_data_coverage)}%`
+                  : "Not set"}
+              </Text>
+            </Box>
             {monitoring.monitoring_start_time && (
               <Box>
                 <Text

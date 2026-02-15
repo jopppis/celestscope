@@ -61,6 +61,7 @@ function MonitoringUnsubscribe() {
     unsubscribeMutation.isPending,
     unsubscribeMutation.isSuccess,
     unsubscribeMutation.mutate,
+    unsubscribeMutation,
   ])
 
   return (

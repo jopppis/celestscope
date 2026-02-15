@@ -173,6 +173,10 @@ export type MonitoringCreate = {
      */
     max_cloud_cover?: (number | null);
     /**
+     * Minimum data coverage percentage (0-100) to filter images
+     */
+    min_data_coverage?: (number | null);
+    /**
      * Earliest time to start monitoring
      */
     monitoring_start_time?: (string | null);
@@ -219,6 +223,10 @@ export type MonitoringPublic = {
      */
     max_cloud_cover?: (number | null);
     /**
+     * Minimum data coverage percentage (0-100) to filter images
+     */
+    min_data_coverage?: (number | null);
+    /**
      * Earliest time to start monitoring
      */
     monitoring_start_time?: (string | null);
@@ -257,6 +265,10 @@ export type MonitoringPublicWithRelations = {
      * Maximum cloud cover percentage (0-100) to filter images
      */
     max_cloud_cover?: (number | null);
+    /**
+     * Minimum data coverage percentage (0-100) to filter images
+     */
+    min_data_coverage?: (number | null);
     /**
      * Earliest time to start monitoring
      */
@@ -356,6 +368,7 @@ export type MonitoringUpdate = {
     monitoring_definition?: (string | null);
     active?: (boolean | null);
     max_cloud_cover?: (number | null);
+    min_data_coverage?: (number | null);
     monitoring_end_time?: (string | null);
     email_notifications_enabled?: (boolean | null);
     push_notifications_enabled?: (boolean | null);

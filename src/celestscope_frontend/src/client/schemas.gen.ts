@@ -662,6 +662,20 @@ export const MonitoringCreateSchema = {
             title: 'Max Cloud Cover',
             description: 'Maximum cloud cover percentage (0-100) to filter images'
         },
+        min_data_coverage: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Min Data Coverage',
+            description: 'Minimum data coverage percentage (0-100) to filter images'
+        },
         monitoring_start_time: {
             anyOf: [
                 {
@@ -821,6 +835,20 @@ export const MonitoringPublicSchema = {
             title: 'Max Cloud Cover',
             description: 'Maximum cloud cover percentage (0-100) to filter images'
         },
+        min_data_coverage: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Min Data Coverage',
+            description: 'Minimum data coverage percentage (0-100) to filter images'
+        },
         monitoring_start_time: {
             anyOf: [
                 {
@@ -961,6 +989,20 @@ export const MonitoringPublicWithRelationsSchema = {
             ],
             title: 'Max Cloud Cover',
             description: 'Maximum cloud cover percentage (0-100) to filter images'
+        },
+        min_data_coverage: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Min Data Coverage',
+            description: 'Minimum data coverage percentage (0-100) to filter images'
         },
         monitoring_start_time: {
             anyOf: [
@@ -1244,6 +1286,19 @@ export const MonitoringUpdateSchema = {
                 }
             ],
             title: 'Max Cloud Cover'
+        },
+        min_data_coverage: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Min Data Coverage'
         },
         monitoring_end_time: {
             anyOf: [

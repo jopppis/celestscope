@@ -33,6 +33,12 @@ class MonitoringBase(SQLModel):
         le=100.0,
         description="Maximum cloud cover percentage (0-100) to filter images",
     )
+    min_data_coverage: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=100.0,
+        description="Minimum data coverage percentage (0-100) to filter images",
+    )
     monitoring_start_time: datetime | None = Field(
         default=None,
         sa_column=Column(DateTime(timezone=True), nullable=True),
@@ -78,6 +84,7 @@ class MonitoringUpdate(SQLModel):
     monitoring_definition: str | None = Field(default=None, max_length=2000)
     active: bool | None = None
     max_cloud_cover: float | None = Field(default=None, ge=0.0, le=100.0)
+    min_data_coverage: float | None = Field(default=None, ge=0.0, le=100.0)
     monitoring_end_time: datetime | None = None
     email_notifications_enabled: bool | None = None
     push_notifications_enabled: bool | None = None

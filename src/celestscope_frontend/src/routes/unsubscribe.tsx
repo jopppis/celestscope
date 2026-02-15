@@ -58,6 +58,7 @@ function Unsubscribe() {
     unsubscribeMutation.isPending,
     unsubscribeMutation.isSuccess,
     unsubscribeMutation.mutate,
+    unsubscribeMutation,
   ])
 
   return (
