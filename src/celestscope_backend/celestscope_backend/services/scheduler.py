@@ -10,7 +10,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from sqlmodel import Session
 
-from celestscope_backend.constants import IMAGERY_FETCHING_INTERVAL_HOURS
+from celestscope_backend.constants import IMAGERY_FETCHING_INTERVAL_MINUTES
 from celestscope_backend.core.logging import get_logger
 from celestscope_backend.services.audit_log_cleanup_job import AuditLogCleanupJobService
 from celestscope_backend.services.digest_job import DigestJobService
@@ -72,7 +72,7 @@ class SchedulerService:
         self.scheduler.add_job(
             self.monitoring_job_service.run,
             trigger=IntervalTrigger(
-                hours=IMAGERY_FETCHING_INTERVAL_HOURS,
+                minutes=IMAGERY_FETCHING_INTERVAL_MINUTES,
                 start_date=datetime.now(UTC),
                 timezone=UTC,
             ),
