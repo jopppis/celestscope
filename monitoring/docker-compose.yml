@@ -16,7 +16,7 @@ services:
       - traefik-public
 
   grafana:
-    image: grafana/grafana-oss:12.3.2
+    image: grafana/grafana-oss:12.3.3
     restart: always
     volumes:
       - grafana-data-new:/var/lib/grafana
@@ -43,7 +43,7 @@ services:
       - traefik.http.routers.grafana-https.middlewares=vpn-allowlist,security-headers
 
   loki:
-    image: grafana/loki:3.6.4
+    image: grafana/loki:3.6.5
     restart: always
     volumes:
       - ./loki-config.yml:/etc/loki/config.yaml:ro
@@ -53,7 +53,7 @@ services:
       - monitoring
 
   promtail:
-    image: grafana/promtail:3.6.4
+    image: grafana/promtail:3.6.5
     restart: always
     volumes:
       - ./promtail-config.yml:/etc/promtail/config.yml:ro
