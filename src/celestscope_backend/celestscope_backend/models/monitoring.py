@@ -141,7 +141,8 @@ class Monitoring(MonitoringBase, table=True):
         """Title to use for monitoring type."""
         return self.monitoring_type.value.replace("_", " ").title()
 
-    def get_effective_email_notifications_enabled(self) -> bool:
+    @property
+    def effective_email_notifications_enabled(self) -> bool:
         """Get effective email notifications enabled setting.
 
         Returns monitoring-specific setting if set, otherwise falls back to user's global setting.
@@ -156,7 +157,8 @@ class Monitoring(MonitoringBase, table=True):
             return self.email_notifications_enabled
         return self.user.email_notifications_enabled
 
-    def get_effective_push_notifications_enabled(self) -> bool:
+    @property
+    def effective_push_notifications_enabled(self) -> bool:
         """Get effective push notifications enabled setting.
 
         Returns monitoring-specific setting if set, otherwise falls back to user's global setting.
@@ -171,7 +173,8 @@ class Monitoring(MonitoringBase, table=True):
             return self.push_notifications_enabled
         return self.user.push_notifications_enabled
 
-    def get_effective_email_notification_frequency(self) -> EmailNotificationFrequency:
+    @property
+    def effective_email_notification_frequency(self) -> EmailNotificationFrequency:
         """Get effective email notification frequency setting.
 
         Returns monitoring-specific setting if set, otherwise falls back to user's global setting.
@@ -191,6 +194,9 @@ class MonitoringPublic(MonitoringBase):
     user_id: uuid.UUID
     created_at: datetime
     updated_at: datetime
+    effective_email_notifications_enabled: bool
+    effective_push_notifications_enabled: bool
+    effective_email_notification_frequency: EmailNotificationFrequency
 
 
 class MonitoringPublicWithRelations(MonitoringPublic):

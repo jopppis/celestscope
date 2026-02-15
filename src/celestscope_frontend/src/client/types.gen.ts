@@ -250,6 +250,9 @@ export type MonitoringPublic = {
     user_id: string;
     created_at: string;
     updated_at: string;
+    effective_email_notifications_enabled: boolean;
+    effective_push_notifications_enabled: boolean;
+    effective_email_notification_frequency: EmailNotificationFrequency;
 };
 
 /**
@@ -293,6 +296,9 @@ export type MonitoringPublicWithRelations = {
     user_id: string;
     created_at: string;
     updated_at: string;
+    effective_email_notifications_enabled: boolean;
+    effective_push_notifications_enabled: boolean;
+    effective_email_notification_frequency: EmailNotificationFrequency;
     aois: Array<MonitoringAOIPublic>;
 };
 

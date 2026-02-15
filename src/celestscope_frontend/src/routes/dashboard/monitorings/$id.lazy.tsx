@@ -334,8 +334,7 @@ function MonitoringDetail() {
             <HStack gap={1}>
               <Badge
                 bg={
-                  user?.email_notifications_enabled &&
-                  (monitoring.email_notifications_enabled ?? true)
+                  monitoring.effective_email_notifications_enabled
                     ? "blue.600"
                     : "gray.500"
                 }
@@ -344,15 +343,13 @@ function MonitoringDetail() {
                 px={2}
                 fontWeight="600"
                 title={`Email Notifications: ${
-                  user?.email_notifications_enabled &&
-                  (monitoring.email_notifications_enabled ?? true)
+                  monitoring.effective_email_notifications_enabled
                     ? "Enabled"
                     : "Disabled"
                 }`}
               >
                 <HStack gap={1}>
-                  {user?.email_notifications_enabled &&
-                  (monitoring.email_notifications_enabled ?? true) ? (
+                  {monitoring.effective_email_notifications_enabled ? (
                     <FiBell />
                   ) : (
                     <FiBellOff />
@@ -363,8 +360,7 @@ function MonitoringDetail() {
 
               <Badge
                 bg={
-                  user?.push_notifications_enabled &&
-                  (monitoring.push_notifications_enabled ?? true)
+                  monitoring.effective_push_notifications_enabled
                     ? "purple.600"
                     : "gray.500"
                 }
@@ -373,15 +369,13 @@ function MonitoringDetail() {
                 px={2}
                 fontWeight="600"
                 title={`Push Notifications: ${
-                  user?.push_notifications_enabled &&
-                  (monitoring.push_notifications_enabled ?? true)
+                  monitoring.effective_push_notifications_enabled
                     ? "Enabled"
                     : "Disabled"
                 }`}
               >
                 <HStack gap={1}>
-                  {user?.push_notifications_enabled &&
-                  (monitoring.push_notifications_enabled ?? true) ? (
+                  {monitoring.effective_push_notifications_enabled ? (
                     <FiBell />
                   ) : (
                     <FiBellOff />

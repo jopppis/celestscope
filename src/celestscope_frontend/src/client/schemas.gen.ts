@@ -929,10 +929,21 @@ export const MonitoringPublicSchema = {
             type: 'string',
             format: 'date-time',
             title: 'Updated At'
+        },
+        effective_email_notifications_enabled: {
+            type: 'boolean',
+            title: 'Effective Email Notifications Enabled'
+        },
+        effective_push_notifications_enabled: {
+            type: 'boolean',
+            title: 'Effective Push Notifications Enabled'
+        },
+        effective_email_notification_frequency: {
+            '$ref': '#/components/schemas/EmailNotificationFrequency'
         }
     },
     type: 'object',
-    required: ['name', 'monitoring_type', 'id', 'user_id', 'created_at', 'updated_at'],
+    required: ['name', 'monitoring_type', 'id', 'user_id', 'created_at', 'updated_at', 'effective_email_notifications_enabled', 'effective_push_notifications_enabled', 'effective_email_notification_frequency'],
     title: 'MonitoringPublic',
     description: 'Monitoring public API response model.'
 } as const;
@@ -1085,6 +1096,17 @@ export const MonitoringPublicWithRelationsSchema = {
             format: 'date-time',
             title: 'Updated At'
         },
+        effective_email_notifications_enabled: {
+            type: 'boolean',
+            title: 'Effective Email Notifications Enabled'
+        },
+        effective_push_notifications_enabled: {
+            type: 'boolean',
+            title: 'Effective Push Notifications Enabled'
+        },
+        effective_email_notification_frequency: {
+            '$ref': '#/components/schemas/EmailNotificationFrequency'
+        },
         aois: {
             items: {
                 '$ref': '#/components/schemas/MonitoringAOIPublic'
@@ -1094,7 +1116,7 @@ export const MonitoringPublicWithRelationsSchema = {
         }
     },
     type: 'object',
-    required: ['name', 'monitoring_type', 'id', 'user_id', 'created_at', 'updated_at', 'aois'],
+    required: ['name', 'monitoring_type', 'id', 'user_id', 'created_at', 'updated_at', 'effective_email_notifications_enabled', 'effective_push_notifications_enabled', 'effective_email_notification_frequency', 'aois'],
     title: 'MonitoringPublicWithRelations',
     description: 'Monitoring public API response model with related data.'
 } as const;
