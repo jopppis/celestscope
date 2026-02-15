@@ -1,4 +1,4 @@
-.PHONY: help backend-install backend-pre-commit backend-lint backend-type-check backend-test backend-test-cov generate-client generate-icons clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-type-check frontend-test frontend-preview email-templates sync-infra release-check release
+.PHONY: help backend-install backend-pre-commit backend-lint backend-type-check backend-test backend-test-cov generate-client generate-icons clean down build watch rewatch frontend-dev frontend-build frontend-lint frontend-type-check frontend-test frontend-preview email-templates backup backup-list backup-restore sync-infra release-check release
 
 # Default target
 help:
@@ -23,7 +23,10 @@ help:
 	@echo "  build              Build development environment"
 	@echo "  watch              Start watching development environment"
 	@echo "  rewatch            Rebuild and restart development environment"
-	@echo "  sync-infra         Sync and restart infra (RESTART_CONTAINER=all|grafana|prometheus|traefik)"
+	@echo "  backup             Run backup (ENV=local|remote)"
+	@echo "  backup-list        List snapshots (ENV=local|remote|local-s3|remote-s3)"
+	@echo "  backup-restore     Restore a snapshot (ENV=local|remote|local-s3|remote-s3, SNAPSHOT=<id>)"
+	@echo "  sync-infra         Sync and restart infra (RESTART_CONTAINER=all|grafana|prometheus|traefik|backup)"
 	@echo "  release-check      Preview release changes (VERSION=x.y.z)"
 	@echo "  release            Create and deploy a release (VERSION=x.y.z)"
 
@@ -122,6 +125,69 @@ email-templates:
 		npx mjml "$$mjml_file" -o "$$html_file"; \
 	done
 	@echo "✅ Email templates built successfully"
+
+# Backup targets — ENV controls where to run and which restic repo to use
+#   local      = local container volume
+#   remote     = remote server container volume
+#   local-s3   = S3 repo from local
+#   remote-s3  = S3 repo from remote server
+
+backup:
+ifndef ENV
+	$(error ENV is required. Usage: make backup ENV=local|remote)
+endif
+ifeq ($(ENV),remote)
+	@echo "💾 Running backup on remote server..."
+	ssh celestscope "cd /home/celestscope/backup && docker compose exec backup backup.sh"
+else ifeq ($(ENV),local)
+	@echo "💾 Running backup locally (skipping S3)..."
+	cd backup && docker compose exec backup backup.sh --skip-s3
+else
+	$(error backup only supports ENV=local|remote. Backup always writes to both container volume and S3.)
+endif
+
+backup-list:
+ifndef ENV
+	$(error ENV is required. Usage: make backup-list ENV=local|remote|local-s3|remote-s3)
+endif
+ifeq ($(ENV),remote-s3)
+	@echo "📋 Listing backup snapshots from S3 (remote)..."
+	ssh celestscope "cd /home/celestscope/backup && docker compose exec backup restic-s3.sh snapshots"
+else ifeq ($(ENV),local-s3)
+	@echo "📋 Listing backup snapshots from S3 (local)..."
+	cd backup && docker compose exec backup restic-s3.sh snapshots
+else ifeq ($(ENV),remote)
+	@echo "📋 Listing backup snapshots on remote server..."
+	ssh celestscope "cd /home/celestscope/backup && docker compose exec backup restic snapshots"
+else ifeq ($(ENV),local)
+	@echo "📋 Listing backup snapshots locally..."
+	cd backup && docker compose exec backup restic snapshots
+else
+	$(error backup-list only supports ENV=local|remote|local-s3|remote-s3)
+endif
+
+backup-restore:
+ifndef ENV
+	$(error ENV is required. Usage: make backup-restore ENV=local|remote|local-s3|remote-s3 SNAPSHOT=<id>)
+endif
+ifndef SNAPSHOT
+	$(error SNAPSHOT is required. Usage: make backup-restore ENV=local|remote|local-s3|remote-s3 SNAPSHOT=<id>)
+endif
+ifeq ($(ENV),remote-s3)
+	@echo "♻️  Restoring snapshot $(SNAPSHOT) from S3 (remote)..."
+	ssh celestscope "cd /home/celestscope/backup && docker compose exec backup restore.sh --s3 $(SNAPSHOT)"
+else ifeq ($(ENV),local-s3)
+	@echo "♻️  Restoring snapshot $(SNAPSHOT) from S3 (local)..."
+	cd backup && docker compose exec backup restore.sh --s3 $(SNAPSHOT)
+else ifeq ($(ENV),remote)
+	@echo "♻️  Restoring snapshot $(SNAPSHOT) on remote..."
+	ssh celestscope "cd /home/celestscope/backup && docker compose exec backup restore.sh $(SNAPSHOT)"
+else ifeq ($(ENV),local)
+	@echo "♻️  Restoring snapshot $(SNAPSHOT) locally..."
+	cd backup && docker compose exec backup restore.sh $(SNAPSHOT)
+else
+	$(error backup-restore only supports ENV=local|remote|local-s3|remote-s3)
+endif
 
 sync-infra:
 	scripts/sync-infra.sh celestscope $(RESTART_CONTAINER)

@@ -238,6 +238,102 @@ groups:
         labels:
           severity: warning
 
+      - uid: backup-missing
+        title: Backup Missing
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 90000
+              to: 0
+            datasourceUid: loki
+            model:
+              expr: count_over_time({service="backup"} |= "Backup process completed" [25h])
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: B
+              refId: C
+              type: threshold
+        noDataState: Alerting
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: No successful backup in the last 25 hours
+          description: "No 'Backup process completed' log found from the backup container in the last 25 hours."
+        labels:
+          severity: critical
+
+      - uid: backup-failure
+        title: Backup Failure
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki
+            model:
+              expr: count_over_time({service="backup"} |= "failed" [5m])
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: B
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: Backup Failed
+          description: "Backup failure detected in logs."
+        labels:
+          severity: critical
+
   - orgId: 1
     name: Application
     folder: Alerts

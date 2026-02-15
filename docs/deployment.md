@@ -95,7 +95,7 @@ cd /home/github/actions-runner
 
 You can read more about it in the official guide: [Configuring the self-hosted runner application as a service](https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners/configuring-the-self-hosted-runner-application-as-a-service).
 
-## Public Traefik
+## Traefik
 
 We need a Traefik proxy to handle incoming connections and HTTPS certificates.
 
@@ -238,16 +238,10 @@ This is required and should be created on the server before the traefik stack ca
 
 ### Sync Monitoring Files
 
-Use the sync script to copy both Traefik and monitoring configs:
+Use the sync script to copy Traefik, monitoring and backup configs:
 
 ```bash
-./scripts/sync-infra.sh user@your-server.example.com
-```
-
-Or copy just the monitoring folder:
-
-```bash
-rsync -a monitoring/ your-server.example.com:/home/celestscope/monitoring/
+make sync-infra RESTART_CONTAINER=none
 ```
 
 ### Monitoring Environment Variables
@@ -279,7 +273,48 @@ After starting the monitoring stack, redeploy the application via GitHub Actions
 
 ### Grafana Dashboard
 
-Grafana: `https://grafana.domain.com`
+Grafana: `https://grafana.celestscope.com`
+
+## Backups
+
+The project includes an automatic backup system that runs daily. It backs up the Postgres database using `pg_dump`, stores snapshots using Restic, and mirrors the repository to Hetzner S3.
+
+### Setup
+
+First make sure the configurations are available on the remote server:
+
+```bash
+make sync-infra RESTART_CONTAINER=backup
+```
+
+Then add `.env` file to `/home/celestscope/backup/` by copying and modifying the `backup/.env.example` file.
+
+### Manual Backup
+
+```bash
+make backup ENV=remote     # on remote server
+make backup ENV=local      # locally (dev)
+```
+
+### List Snapshots
+
+```bash
+make backup-list ENV=remote       # remote container volume
+make backup-list ENV=local        # local container volume
+make backup-list ENV=remote-s3    # S3 repo from remote server
+make backup-list ENV=local-s3     # S3 repo from local
+```
+
+### Restore
+
+```bash
+make backup-restore SNAPSHOT=<id> ENV=remote       # remote container volume
+make backup-restore SNAPSHOT=<id> ENV=local        # local container volume
+make backup-restore SNAPSHOT=<id> ENV=remote-s3    # S3 repo from remote server
+make backup-restore SNAPSHOT=<id> ENV=local-s3     # S3 repo from local
+```
+
+This extracts the dump from restic and restores it directly to the database using `pg_restore --clean --if-exists`.
 
 ## Releasing
 
@@ -302,6 +337,8 @@ Releases follow [Semantic Versioning](https://semver.org/) and are documented in
 2. **Create the release**:
 
    ```bash
+   make release VERSION=minor
+   # or specific version
    make release VERSION=0.2.0
    ```
 
@@ -318,9 +355,9 @@ Releases follow [Semantic Versioning](https://semver.org/) and are documented in
 To see what would be released without making changes:
 
 ```bash
-make release-check VERSION=0.2.0
+make release-check VERSION=minor
 ```
 
 ### Production Deployment
 
-Production deployments are triggered automatically when a GitHub release is published. The `deploy-production.yml` workflow handles the deployment to the production server
+Production deployments are triggered automatically when a GitHub release is published. The `deploy-production.yml` workflow handles the deployment to the production server.

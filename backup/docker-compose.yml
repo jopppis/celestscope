@@ -1,0 +1,30 @@
+services:
+  backup:
+    build:
+      context: .
+    image: celestscope_backup
+    restart: always
+    stop_grace_period: 2s
+    volumes:
+      - backup-data:/backup-repo
+    environment:
+      - POSTGRES_HOST=db
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - RESTIC_REPOSITORY=/backup-repo
+      - RESTIC_PASSWORD=${RESTIC_PASSWORD?Variable not set}
+      - STORAGE_S3_ACCESS_KEY=${STORAGE_S3_ACCESS_KEY?Variable not set}
+      - STORAGE_S3_SECRET_KEY=${STORAGE_S3_SECRET_KEY?Variable not set}
+      - STORAGE_S3_ENDPOINT=${STORAGE_S3_ENDPOINT?Variable not set}
+      - STORAGE_S3_BACKUP_BUCKET=${STORAGE_S3_BACKUP_BUCKET?Variable not set}
+    networks:
+      - default
+
+volumes:
+  backup-data:
+
+networks:
+  default:
+    external: true
+    name: ${NETWORK_NAME?Variable not set}
