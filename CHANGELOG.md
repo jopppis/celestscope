@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Process monitorings every 15 min
+- Mark notifications as read when viewing scene details
 
 ### Deprecated
 

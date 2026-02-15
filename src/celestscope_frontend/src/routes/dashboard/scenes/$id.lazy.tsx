@@ -19,6 +19,7 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router"
+import { useEffect, useRef } from "react"
 import { FiArrowLeft } from "react-icons/fi"
 
 import type { ScenePublicWithRelations_Output } from "@/client"
@@ -126,6 +127,19 @@ function SceneDetail() {
       markAsUnreadMutation.mutate(notification.id)
     }
   }
+
+  // Automatically mark notification as read on initial page load only
+  const hasAutoMarkedRef = useRef(false)
+  useEffect(() => {
+    if (notification?.id && !isRead && !hasAutoMarkedRef.current) {
+      hasAutoMarkedRef.current = true
+      NotificationsService.markNotificationAsRead({
+        notificationId: notification.id,
+      }).then(() => {
+        queryClient.invalidateQueries({ queryKey: ["notifications"] })
+      })
+    }
+  }, [notification?.id, isRead, queryClient])
 
   const handleBack = () => {
     const stackUrl = popFromNavStack()
