@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -eo pipefail
 
 # Cleanup prometheus multiprocess directory if it exists
 # This is needed e.g. for docker compose restart commands
