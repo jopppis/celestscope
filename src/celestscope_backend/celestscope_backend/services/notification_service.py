@@ -375,15 +375,15 @@ class NotificationService:
         notification = Notification.model_validate(notification_create)
 
         if (
-            monitoring.get_effective_email_notifications_enabled()
-            and monitoring.get_effective_email_notification_frequency()
+            monitoring.effective_email_notifications_enabled
+            and monitoring.effective_email_notification_frequency
             == EmailNotificationFrequency.IMMEDIATE
         ):
             notification.scheduled_send_at = datetime.now(UTC) + timedelta(
                 minutes=settings.NOTIFICATION_DEBOUNCE_MINUTES
             )
 
-        if not monitoring.get_effective_email_notifications_enabled():
+        if not monitoring.effective_email_notifications_enabled:
             notification.email_delivery_status = None
         else:
             notification.email_delivery_status = DeliveryStatus.PENDING
@@ -391,7 +391,7 @@ class NotificationService:
         session.add(notification)
         session.flush()
 
-        if monitoring.get_effective_push_notifications_enabled():
+        if monitoring.effective_push_notifications_enabled:
             notification.push_delivery_status = DeliveryStatus.PENDING
             self._send_push_notification(session, notification)
         else:

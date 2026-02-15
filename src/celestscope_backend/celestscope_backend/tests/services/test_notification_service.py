@@ -751,7 +751,7 @@ def test_monitoring_email_settings_override_user_settings(
     db_session.commit()
     db_session.refresh(test_monitoring)
 
-    assert test_monitoring.get_effective_email_notifications_enabled() == False
+    assert test_monitoring.effective_email_notifications_enabled == False
 
 
 def test_monitoring_email_settings_fallback_to_user_settings(
@@ -770,9 +770,9 @@ def test_monitoring_email_settings_fallback_to_user_settings(
     db_session.commit()
     db_session.refresh(test_monitoring)
 
-    assert test_monitoring.get_effective_email_notifications_enabled() == True
+    assert test_monitoring.effective_email_notifications_enabled == True
     assert (
-        test_monitoring.get_effective_email_notification_frequency()
+        test_monitoring.effective_email_notification_frequency
         == EmailNotificationFrequency.DAILY_DIGEST
     )
 
@@ -791,7 +791,7 @@ def test_monitoring_email_disabled_when_user_disabled(
     db_session.commit()
     db_session.refresh(test_monitoring)
 
-    assert test_monitoring.get_effective_email_notifications_enabled() is False
+    assert test_monitoring.effective_email_notifications_enabled is False
 
 
 def test_monitoring_email_notification_frequency_override(
@@ -813,7 +813,7 @@ def test_monitoring_email_notification_frequency_override(
     db_session.refresh(test_monitoring)
 
     assert (
-        test_monitoring.get_effective_email_notification_frequency()
+        test_monitoring.effective_email_notification_frequency
         == EmailNotificationFrequency.WEEKLY_DIGEST
     )
 

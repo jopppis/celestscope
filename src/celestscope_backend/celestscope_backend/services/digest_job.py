@@ -183,9 +183,7 @@ class DigestJobService:
 
                 for notification in pending_notifications:
                     monitoring = notification.scene.monitoring_aoi.monitoring
-                    effective_freq = (
-                        monitoring.get_effective_email_notification_frequency()
-                    )
+                    effective_freq = monitoring.effective_email_notification_frequency
 
                     if effective_freq != frequency:
                         continue
