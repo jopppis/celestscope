@@ -22,6 +22,8 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   FiArrowLeft,
+  FiBell,
+  FiBellOff,
   FiChevronLeft,
   FiChevronRight,
   FiDownload,
@@ -327,6 +329,67 @@ function MonitoringDetail() {
             >
               {monitoring.active ? "Active" : "Inactive"}
             </Badge>
+
+            {/* Effective Notification Settings Badges */}
+            <HStack gap={1}>
+              <Badge
+                bg={
+                  user?.email_notifications_enabled &&
+                  (monitoring.email_notifications_enabled ?? true)
+                    ? "blue.600"
+                    : "gray.500"
+                }
+                color="white"
+                fontSize="xs"
+                px={2}
+                fontWeight="600"
+                title={`Email Notifications: ${
+                  user?.email_notifications_enabled &&
+                  (monitoring.email_notifications_enabled ?? true)
+                    ? "Enabled"
+                    : "Disabled"
+                }`}
+              >
+                <HStack gap={1}>
+                  {user?.email_notifications_enabled &&
+                  (monitoring.email_notifications_enabled ?? true) ? (
+                    <FiBell />
+                  ) : (
+                    <FiBellOff />
+                  )}
+                  <Text>Email</Text>
+                </HStack>
+              </Badge>
+
+              <Badge
+                bg={
+                  user?.push_notifications_enabled &&
+                  (monitoring.push_notifications_enabled ?? true)
+                    ? "purple.600"
+                    : "gray.500"
+                }
+                color="white"
+                fontSize="xs"
+                px={2}
+                fontWeight="600"
+                title={`Push Notifications: ${
+                  user?.push_notifications_enabled &&
+                  (monitoring.push_notifications_enabled ?? true)
+                    ? "Enabled"
+                    : "Disabled"
+                }`}
+              >
+                <HStack gap={1}>
+                  {user?.push_notifications_enabled &&
+                  (monitoring.push_notifications_enabled ?? true) ? (
+                    <FiBell />
+                  ) : (
+                    <FiBellOff />
+                  )}
+                  <Text>Push</Text>
+                </HStack>
+              </Badge>
+            </HStack>
           </Flex>
           {monitoring.description && (
             <Text color="gray.600" _dark={{ color: "gray.400" }}>
