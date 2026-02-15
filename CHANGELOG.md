@@ -8,12 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Backup mechanism
-- Add minimum data coverage to monitoring
 
 ### Changed
-- Process monitorings every 15 min
-- Mark notifications as read when viewing scene details
 
 ### Deprecated
 
@@ -22,6 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+## [0.11.0] - 2026-02-15
+### Added
+
+- Backup mechanism
+- Add minimum data coverage to monitoring
+
+### Changed
+
+- Process monitorings every 15 min
+- Mark notifications as read when viewing scene details
 
 ## [0.10.5] - 2026-02-11
 ### Changed
@@ -407,7 +414,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.10.5...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/jopppis/celestscope/compare/v0.10.5...v0.11.0
 [0.10.5]: https://github.com/jopppis/celestscope/compare/v0.10.4...v0.10.5
 [0.10.4]: https://github.com/jopppis/celestscope/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/jopppis/celestscope/compare/v0.10.2...v0.10.3
