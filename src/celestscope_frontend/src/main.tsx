@@ -19,6 +19,17 @@ if (import.meta.env.DEV) {
 
 import { jwtDecode } from "jwt-decode"
 
+// Reload the page when the service worker controller changes
+// This happens when a new service worker is activated and takes control of the page
+// ensuring that the user gets the latest version immediately and prevents white screens
+let refreshing = false
+navigator.serviceWorker?.addEventListener("controllerchange", () => {
+  if (!refreshing) {
+    refreshing = true
+    window.location.reload()
+  }
+})
+
 // Singleton promise to prevent multiple refresh requests
 let refreshPromise: Promise<string> | null = null
 
@@ -90,6 +101,7 @@ const handleApiError = (error: Error) => {
       return
     }
 
+    // Global error handler for chunk loading failures (issue in SPA after deployment)
     // Prevent redirect loop/reload if already on login page
     if (window.location.pathname === "/login") {
       return
