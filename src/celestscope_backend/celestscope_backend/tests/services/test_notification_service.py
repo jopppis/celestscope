@@ -6,7 +6,6 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
-from botocore.exceptions import ClientError
 from sqlmodel import Session
 
 from celestscope_backend.models import (
@@ -26,94 +25,24 @@ from celestscope_backend.services.notification_service import (
     NotificationService,
     NotificationServiceError,
 )
+from celestscope_backend.services.storage_service import StorageService
 from celestscope_backend.utils.email import DeliveryStatus
 
 
 @pytest.fixture
-def mock_s3_client() -> MagicMock:
-    """Create a mock S3 client."""
-    mock_client = MagicMock()
-    mock_client.generate_presigned_url.return_value = (
+def mock_storage_service() -> MagicMock:
+    """Create a mock StorageService."""
+    mock_service = MagicMock(spec=StorageService)
+    mock_service.generate_signed_scene_url.return_value = (
         "https://signed-url.example.com/scene.jpg"
     )
-    return mock_client
+    return mock_service
 
 
 @pytest.fixture
-def notification_service(mock_s3_client: MagicMock) -> NotificationService:
-    """Create a notification service with mocked S3 client."""
-    return NotificationService(s3_client=mock_s3_client, storage_bucket="test-bucket")
-
-
-def test_generate_signed_scene_url(
-    notification_service: NotificationService, db_session: Session
-) -> None:
-    """Test generating a signed URL for a scene."""
-    scene = Scene(
-        id=uuid.uuid4(),
-        datatake_id="test_datatake_signed_url",
-        monitoring_aoi_id=uuid.uuid4(),
-        url="s3://test-bucket/scenes/test-scene.jpg",
-    )
-
-    signed_url = notification_service.generate_signed_scene_url(scene)
-
-    assert signed_url is not None
-    assert signed_url.startswith("https://")
-    notification_service.s3_client.generate_presigned_url.assert_called_once_with(
-        "get_object",
-        Params={"Bucket": "test-bucket", "Key": "scenes/test-scene.jpg"},
-        ExpiresIn=604800,
-    )
-
-
-def test_generate_signed_scene_url_no_url(
-    notification_service: NotificationService,
-) -> None:
-    """Test generating a signed URL for a scene without URL."""
-    scene = Scene(
-        id=uuid.uuid4(),
-        datatake_id="test_datatake_no_url",
-        monitoring_aoi_id=uuid.uuid4(),
-    )
-
-    signed_url = notification_service.generate_signed_scene_url(scene)
-
-    assert signed_url is None
-
-
-def test_generate_signed_scene_url_invalid_url(
-    notification_service: NotificationService,
-) -> None:
-    """Test generating a signed URL with invalid URL format."""
-    scene = Scene(
-        id=uuid.uuid4(),
-        datatake_id="test_datatake_invalid_url",
-        monitoring_aoi_id=uuid.uuid4(),
-        url="https://example.com/scene.jpg",
-    )
-
-    with pytest.raises(NotificationServiceError, match="Unsupported URL format"):
-        notification_service.generate_signed_scene_url(scene)
-
-
-def test_generate_signed_scene_url_s3_error(
-    notification_service: NotificationService,
-) -> None:
-    """Test generating a signed URL when S3 client raises an error."""
-    scene = Scene(
-        id=uuid.uuid4(),
-        datatake_id="test_datatake_s3_error",
-        monitoring_aoi_id=uuid.uuid4(),
-        url="s3://test-bucket/scenes/test-scene.jpg",
-    )
-
-    notification_service.s3_client.generate_presigned_url.side_effect = ClientError(
-        {"Error": {"Code": "NoSuchKey", "Message": "Key not found"}}, "GetObject"
-    )
-
-    with pytest.raises(NotificationServiceError, match="Failed to generate signed URL"):
-        notification_service.generate_signed_scene_url(scene)
+def notification_service(mock_storage_service: MagicMock) -> NotificationService:
+    """Create a notification service with mocked storage service."""
+    return NotificationService(storage_service=mock_storage_service)
 
 
 def test_schedule_ai_alert_notification(

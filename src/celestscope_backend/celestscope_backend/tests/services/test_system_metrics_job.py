@@ -1,6 +1,6 @@
 """Tests for the system metrics job service."""
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 from sqlmodel import Session
@@ -10,94 +10,67 @@ from celestscope_backend.core.metrics import (
     S3_BUCKET_SIZE_BYTES,
     USERS_TOTAL,
 )
+from celestscope_backend.services.storage_service import (
+    StorageService,
+    StorageServiceError,
+)
 from celestscope_backend.services.system_metrics_job import SystemMetricsJobService
 
 
 @pytest.fixture
-def service():
-    return SystemMetricsJobService()
+def mock_storage_service() -> MagicMock:
+    service = MagicMock(spec=StorageService)
+    service.storage_bucket = "test-bucket"
+    service.get_storage_metrics.return_value = (600, 3)
+    return service
 
 
-def test_collect_metrics_success(service, db_session: Session):
+@pytest.fixture
+def service(mock_storage_service: MagicMock) -> SystemMetricsJobService:
+    return SystemMetricsJobService(storage_service=mock_storage_service)
+
+
+def test_collect_metrics_success(
+    service: SystemMetricsJobService,
+    mock_storage_service: MagicMock,
+    db_session: Session,
+) -> None:
     """Test successful collection of system metrics including S3."""
-    # Mock settings
-    with (
-        patch(
-            "celestscope_backend.services.system_metrics_job.settings"
-        ) as mock_settings,
-        patch("celestscope_backend.services.system_metrics_job.boto3") as mock_boto3,
-    ):
-        # Configure settings
-        mock_settings.STORAGE_S3_ACCESS_KEY = "dummy-key"
-        mock_settings.STORAGE_S3_SECRET_KEY = "dummy-secret"
-        mock_settings.STORAGE_S3_ENDPOINT = "http://localhost:9000"
-        mock_settings.STORAGE_S3_BUCKET = "test-bucket"
+    service.run(session=db_session)
 
-        # Mock S3 client and paginator
-        mock_s3 = MagicMock()
-        mock_boto3.client.return_value = mock_s3
+    # check user count
+    assert USERS_TOTAL.collect()[0].samples[0].value >= 0
 
-        paginator = MagicMock()
-        mock_s3.get_paginator.return_value = paginator
+    # Check S3 metrics
+    assert (
+        S3_BUCKET_SIZE_BYTES.labels(bucket_name="test-bucket")
+        .collect()[0]
+        .samples[0]
+        .value
+        == 600
+    )
+    assert (
+        S3_BUCKET_OBJECTS_TOTAL.labels(bucket_name="test-bucket")
+        .collect()[0]
+        .samples[0]
+        .value
+        == 3
+    )
 
-        # Mock pages response
-        paginator.paginate.return_value = [
-            {
-                "Contents": [
-                    {"Key": "file1.txt", "Size": 100},
-                    {"Key": "file2.txt", "Size": 200},
-                ]
-            },
-            {
-                "Contents": [
-                    {"Key": "file3.txt", "Size": 300},
-                ]
-            },
-        ]
-
-        service.run(session=db_session)
-
-        # check user count
-        assert USERS_TOTAL.collect()[0].samples[0].value >= 0
-
-        # Check S3 metrics
-        assert (
-            S3_BUCKET_SIZE_BYTES.labels(bucket_name="test-bucket")
-            .collect()[0]
-            .samples[0]
-            .value
-            == 600
-        )
-        assert (
-            S3_BUCKET_OBJECTS_TOTAL.labels(bucket_name="test-bucket")
-            .collect()[0]
-            .samples[0]
-            .value
-            == 3
-        )
-
-        mock_boto3.client.assert_called_once_with(
-            "s3",
-            endpoint_url="http://localhost:9000",
-            aws_access_key_id="dummy-key",
-            aws_secret_access_key="dummy-secret",
-        )
-        mock_s3.get_paginator.assert_called_once_with("list_objects_v2")
-        paginator.paginate.assert_called_once_with(Bucket="test-bucket")
+    mock_storage_service.get_storage_metrics.assert_called_once()
 
 
-def test_collect_metrics_s3_not_configured(service, db_session: Session):
-    """Test metrics collection when S3 is not configured."""
-    with (
-        patch(
-            "celestscope_backend.services.system_metrics_job.settings"
-        ) as mock_settings,
-        patch("celestscope_backend.services.system_metrics_job.boto3") as mock_boto3,
-    ):
-        # Configure settings to miss credentials
-        mock_settings.STORAGE_S3_ACCESS_KEY = None
+def test_collect_metrics_storage_error(
+    service: SystemMetricsJobService,
+    mock_storage_service: MagicMock,
+    db_session: Session,
+) -> None:
+    """Test metrics collection when storage service fails."""
+    mock_storage_service.get_storage_metrics.side_effect = StorageServiceError("Error")
 
-        service.run(session=db_session)
+    service.run(session=db_session)
 
-        # Should NOT call boto3
-        mock_boto3.client.assert_not_called()
+    # Should handle error gracefully
+    mock_storage_service.get_storage_metrics.assert_called_once()
+    # Metrics should probably not be set or updated for this run, but prometheus keeps last value
+    # We just ensure it doesn't crash

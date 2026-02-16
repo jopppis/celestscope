@@ -30,8 +30,11 @@ from celestscope_backend.utils.email import DeliveryStatus
 @pytest.fixture
 def scheduled_job_service() -> ScheduledNotificationJobService:
     """Create a scheduled notification job service with mocked dependencies."""
-    notification_service = NotificationService(s3_client=Mock())
-    notification_service.generate_signed_scene_url = Mock()
+    storage_service = Mock()
+    storage_service.generate_signed_scene_url = Mock(
+        return_value="https://example.com/signed-url"
+    )
+    notification_service = NotificationService(storage_service=storage_service)
 
     return ScheduledNotificationJobService(notification_service=notification_service)
 

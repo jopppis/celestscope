@@ -2,12 +2,14 @@
 
 import uuid
 from datetime import UTC, datetime
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
+from celestscope_backend.api.deps import get_storage_service
 from celestscope_backend.core.config import settings
+from celestscope_backend.main import app
 from celestscope_backend.models import (
     Image,
     Interpretation,
@@ -161,9 +163,7 @@ def test_read_all_scenes_for_user_with_pagination(
     assert len(data["data"]) <= 1
 
 
-@patch("celestscope_backend.api.routes.scenes.NotificationService")
 def test_read_scene(
-    mock_service_class: Mock,
     client: TestClient,
     db_session: Session,
     test_scene: Scene,
@@ -173,25 +173,27 @@ def test_read_scene(
     headers = authentication_token_from_email(
         client=client, email=test_user.email, db_session=db_session
     )
-    mock_service = Mock()
-    mock_service.generate_signed_scene_url.return_value = (
+
+    mock_storage_service = Mock()
+    mock_storage_service.generate_signed_scene_url.return_value = (
         "https://signed-url.example.com"
     )
-    mock_service_class.return_value = mock_service
 
-    r = client.get(
-        f"{settings.API_V1_STR}/scenes/{test_scene.id}",
-        headers=headers,
-    )
-    assert r.status_code == 200
-    data = r.json()
-    assert data["id"] == str(test_scene.id)
-    assert data["signed_url"] == "https://signed-url.example.com"
+    app.dependency_overrides[get_storage_service] = lambda: mock_storage_service
+    try:
+        r = client.get(
+            f"{settings.API_V1_STR}/scenes/{test_scene.id}",
+            headers=headers,
+        )
+        assert r.status_code == 200
+        data = r.json()
+        assert data["id"] == str(test_scene.id)
+        assert data["signed_url"] == "https://signed-url.example.com"
+    finally:
+        app.dependency_overrides = {}
 
 
-@patch("celestscope_backend.api.routes.scenes.NotificationService")
 def test_read_scene_without_signed_url(
-    mock_service_class: Mock,
     client: TestClient,
     db_session: Session,
     test_scene: Scene,
@@ -404,9 +406,7 @@ def test_read_scenes_for_monitoring_with_relations(
     assert scene_data["monitoring_aoi"] is not None
 
 
-@patch("celestscope_backend.api.routes.scenes.NotificationService")
 def test_read_scenes_for_monitoring_with_relations_and_signed_url(
-    mock_service_class: Mock,
     client: TestClient,
     db_session: Session,
     test_monitoring: Monitoring,
@@ -418,24 +418,28 @@ def test_read_scenes_for_monitoring_with_relations_and_signed_url(
     headers = authentication_token_from_email(
         client=client, email=test_user.email, db_session=db_session
     )
-    mock_service = Mock()
-    mock_service.generate_signed_scene_url.return_value = (
+
+    mock_storage_service = Mock()
+    mock_storage_service.generate_signed_scene_url.return_value = (
         "https://signed-url.example.com"
     )
-    mock_service_class.return_value = mock_service
 
-    r = client.get(
-        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/scenes?include_relations=true&include_signed_url=true",
-        headers=headers,
-    )
-    assert r.status_code == 200
-    data = r.json()
-    assert data["count"] == 1
-    scene_data = data["data"][0]
-    assert scene_data["id"] == str(test_scene.id)
-    assert scene_data["signed_url"] == "https://signed-url.example.com"
-    assert "interpretation" in scene_data
-    assert scene_data["interpretation"] is not None
+    app.dependency_overrides[get_storage_service] = lambda: mock_storage_service
+    try:
+        r = client.get(
+            f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/scenes?include_relations=true&include_signed_url=true",
+            headers=headers,
+        )
+        assert r.status_code == 200
+        data = r.json()
+        assert data["count"] == 1
+        scene_data = data["data"][0]
+        assert scene_data["id"] == str(test_scene.id)
+        assert scene_data["signed_url"] == "https://signed-url.example.com"
+        assert "interpretation" in scene_data
+        assert scene_data["interpretation"] is not None
+    finally:
+        app.dependency_overrides = {}
 
 
 def test_read_all_scenes_with_relations(
@@ -464,9 +468,7 @@ def test_read_all_scenes_with_relations(
     assert scene_data["interpretation"]["id"] == str(test_interpretation.id)
 
 
-@patch("celestscope_backend.api.routes.scenes.NotificationService")
 def test_read_scene_with_relations(
-    mock_service_class: Mock,
     client: TestClient,
     db_session: Session,
     test_scene: Scene,
@@ -477,28 +479,32 @@ def test_read_scene_with_relations(
     headers = authentication_token_from_email(
         client=client, email=test_user.email, db_session=db_session
     )
-    mock_service = Mock()
-    mock_service.generate_signed_scene_url.return_value = (
+
+    mock_storage_service = Mock()
+    mock_storage_service.generate_signed_scene_url.return_value = (
         "https://signed-url.example.com"
     )
-    mock_service_class.return_value = mock_service
 
-    r = client.get(
-        f"{settings.API_V1_STR}/scenes/{test_scene.id}?include_relations=true",
-        headers=headers,
-    )
-    assert r.status_code == 200
-    data = r.json()
-    assert data["id"] == str(test_scene.id)
-    assert data["signed_url"] == "https://signed-url.example.com"
-    assert "interpretation" in data
-    assert data["interpretation"] is not None
-    assert data["interpretation"]["id"] == str(test_interpretation.id)
-    assert "images" in data
-    assert data["images"] is not None
-    assert len(data["images"]) == 1
-    assert "monitoring_aoi" in data
-    assert data["monitoring_aoi"] is not None
+    app.dependency_overrides[get_storage_service] = lambda: mock_storage_service
+    try:
+        r = client.get(
+            f"{settings.API_V1_STR}/scenes/{test_scene.id}?include_relations=true",
+            headers=headers,
+        )
+        assert r.status_code == 200
+        data = r.json()
+        assert data["id"] == str(test_scene.id)
+        assert data["signed_url"] == "https://signed-url.example.com"
+        assert "interpretation" in data
+        assert data["interpretation"] is not None
+        assert data["interpretation"]["id"] == str(test_interpretation.id)
+        assert "images" in data
+        assert data["images"] is not None
+        assert len(data["images"]) == 1
+        assert "monitoring_aoi" in data
+        assert data["monitoring_aoi"] is not None
+    finally:
+        app.dependency_overrides = {}
 
 
 def test_read_scenes_for_aoi_with_relations(

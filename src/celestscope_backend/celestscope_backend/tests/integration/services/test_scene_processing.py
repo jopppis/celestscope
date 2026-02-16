@@ -2,7 +2,6 @@
 
 from collections.abc import Generator
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
@@ -14,40 +13,45 @@ from celestscope_backend.models.image import Image
 from celestscope_backend.models.monitoring import Monitoring, MonitoringAOI
 from celestscope_backend.models.scene_image import SceneImage
 from celestscope_backend.services import SceneProcessingService
+from celestscope_backend.services.storage_service import StorageService
 from celestscope_backend.tests.fixtures import (
     MockSTACClient,
     create_mock_xarray_dataset,
     load_stac_item,
 )
 
-if TYPE_CHECKING:
-    from mypy_boto3_s3 import S3Client
-
 
 @pytest.fixture
-def s3_client() -> Generator["S3Client"]:
-    """Mock S3 client using moto."""
+def storage_service() -> Generator[StorageService]:
+    """Create StorageService with mocked S3 backend."""
     import boto3
 
     with mock_aws():
-        mocked_s3_client = boto3.client(
+        # Setup mock S3
+        s3 = boto3.client(
             "s3",
             region_name="us-east-1",
             aws_access_key_id="test-key",
             aws_secret_access_key="test-secret",
         )
-        mocked_s3_client.create_bucket(Bucket="test-bucket")
+        s3.create_bucket(Bucket="test-bucket")
 
-        with patch(
-            "celestscope_backend.services.scene_processing.settings"
-        ) as mock_settings:
+        with (
+            patch(
+                "celestscope_backend.services.scene_processing.settings"
+            ) as mock_settings,
+            patch(
+                "celestscope_backend.services.storage_service.settings", mock_settings
+            ),
+        ):
             mock_settings.STORAGE_S3_ENDPOINT = None
             mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
             mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
             mock_settings.STORAGE_S3_BUCKET = "test-bucket"
             mock_settings.MAX_LLM_IMAGE_SIZE = 1024
 
-            yield mocked_s3_client
+            service = StorageService()
+            yield service
 
 
 @pytest.fixture
@@ -57,7 +61,7 @@ def mock_stac_client():
 
 
 def test_scene_processing_workflow(
-    s3_client: "S3Client",
+    storage_service: StorageService,
     mock_stac_client: MockSTACClient,
     db_session: Session,
     test_monitoring: Monitoring,
@@ -115,7 +119,7 @@ def test_scene_processing_workflow(
     db_session.refresh(scene)
 
     processing_service = SceneProcessingService(
-        s3_client, storage_bucket="test-bucket", stac_client=mock_stac_client
+        storage_service=storage_service, stac_client=mock_stac_client
     )
 
     mock_ds = create_mock_xarray_dataset(bands=["B04", "B03", "B02", "SCL"])
@@ -135,12 +139,13 @@ def test_scene_processing_workflow(
 
     # Verify file was uploaded to S3
     s3_key = scene.url.replace("s3://test-bucket/", "")
-    response = s3_client.get_object(Bucket="test-bucket", Key=s3_key)
+    # Use the storage_service's client to verify
+    response = storage_service.s3_client.get_object(Bucket="test-bucket", Key=s3_key)
     assert response["Body"] is not None
 
 
 def test_scene_processing_skipped_due_to_cloud_cover(
-    s3_client: "S3Client",
+    storage_service: StorageService,
     mock_stac_client: MockSTACClient,
     db_session: Session,
     test_monitoring: Monitoring,
@@ -190,7 +195,7 @@ def test_scene_processing_skipped_due_to_cloud_cover(
     db_session.refresh(scene)
 
     processing_service = SceneProcessingService(
-        s3_client, storage_bucket="test-bucket", stac_client=mock_stac_client
+        storage_service=storage_service, stac_client=mock_stac_client
     )
 
     # Create SCL data with high cloud cover

@@ -33,6 +33,7 @@ from celestscope_backend.services.llm.anthropic_provider import AnthropicLLMProv
 from celestscope_backend.services.notification_service import NotificationService
 from celestscope_backend.services.scene_processing import SceneProcessingService
 from celestscope_backend.services.stac_client import STACClient
+from celestscope_backend.services.storage_service import StorageService
 from celestscope_backend.utils.monitoring import (
     add_or_get_image,
     add_or_get_scene_for_datatake,
@@ -59,6 +60,7 @@ class MonitoringJobService:
         scene_processing_service: SceneProcessingService | None = None,
         interpretation_service: InterpretationService | None = None,
         notification_service: NotificationService | None = None,
+        storage_service: StorageService | None = None,
     ) -> None:
         """Initialize the monitoring job service.
 
@@ -67,18 +69,24 @@ class MonitoringJobService:
             scene_processing_service: Service for processing scenes.
             interpretation_service: Service for interpreting scenes.
             notification_service: Service for sending notifications.
+            storage_service: Service for storage operations.
         """
+        self.storage_service = storage_service or StorageService()
         self.stac_client = stac_client or STACClient(
             api_url=PLANETARY_COMPUTER_STAC_API_URL,
             collection_id=PLANETARY_COMPUTER_S2_COLLECTION,
         )
         self.scene_processing_service = (
-            scene_processing_service or SceneProcessingService()
+            scene_processing_service
+            or SceneProcessingService(storage_service=self.storage_service)
         )
         self.interpretation_service = interpretation_service or InterpretationService(
-            llm_provider=AnthropicLLMProvider()
+            llm_provider=AnthropicLLMProvider(),
+            storage_service=self.storage_service,
         )
-        self.notification_service = notification_service or NotificationService()
+        self.notification_service = notification_service or NotificationService(
+            storage_service=self.storage_service
+        )
 
     def run(self, session: Session | None = None) -> None:
         """Process all active monitorings by fetching new images and creating scenes.

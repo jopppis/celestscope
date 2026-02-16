@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import col, func, select
 
-from celestscope_backend.api.deps import CurrentUser, SessionDep
+from celestscope_backend.api.deps import CurrentUser, SessionDep, StorageServiceDep
 from celestscope_backend.models import MonitoringAOI, Scene
 from celestscope_backend.models.base import Message
 from celestscope_backend.models.image import ImagePublic
@@ -20,19 +20,20 @@ from celestscope_backend.models.scene import (
     ScenesPublic,
     ScenesPublicWithRelations,
 )
-from celestscope_backend.services.notification_service import (
-    NotificationService,
-    NotificationServiceError,
+from celestscope_backend.services.storage_service import (
+    StorageService,
+    StorageServiceError,
 )
 
 router = APIRouter(tags=["scenes"])
 
 
-def _get_signed_url(scene: Scene) -> str | None:
+def _get_signed_url(scene: Scene, storage_service: StorageService) -> str | None:
     """Generate signed URL for a scene.
 
     Args:
         scene: Scene to generate URL for.
+        storage_service: Injected storage service.
 
     Returns:
         Signed URL or None if scene has no URL.
@@ -40,18 +41,20 @@ def _get_signed_url(scene: Scene) -> str | None:
     if not scene.url:
         return None
 
-    notification_service = NotificationService()
     try:
-        return notification_service.generate_signed_scene_url(scene)
-    except NotificationServiceError:
+        return storage_service.generate_signed_scene_url(scene)
+    except StorageServiceError:
         return None
 
 
-def _get_signed_thumbnail_url(scene: Scene) -> str | None:
+def _get_signed_thumbnail_url(
+    scene: Scene, storage_service: StorageService
+) -> str | None:
     """Generate signed URL for a scene thumbnail.
 
     Args:
         scene: Scene to generate thumbnail URL for.
+        storage_service: Injected storage service.
 
     Returns:
         Signed URL or None if scene has no thumbnail URL.
@@ -59,10 +62,9 @@ def _get_signed_thumbnail_url(scene: Scene) -> str | None:
     if not scene.thumbnail_url:
         return None
 
-    notification_service = NotificationService()
     try:
-        return notification_service.generate_signed_url(scene.thumbnail_url)
-    except NotificationServiceError:
+        return storage_service.generate_signed_url(scene.thumbnail_url)
+    except StorageServiceError:
         return None
 
 
@@ -70,6 +72,7 @@ def _get_signed_thumbnail_url(scene: Scene) -> str | None:
 def read_scenes_for_monitoring(  # noqa: PLR0912
     *,
     session: SessionDep,
+    storage_service: StorageServiceDep,
     monitoring_id: uuid.UUID,
     current_user: CurrentUser,
     skip: int = 0,
@@ -91,6 +94,7 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
 
     Args:
         session: Database session dependency.
+        storage_service: Storage service dependency.
         monitoring_id: UUID of the monitoring.
         current_user: Authenticated user.
         skip: Number of records to skip for pagination (default: 0).
@@ -166,8 +170,10 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
                     scene.monitoring_aoi
                 )
             if include_signed_url:
-                scene_public.signed_url = _get_signed_url(scene)
-                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
+                scene_public.signed_url = _get_signed_url(scene, storage_service)
+                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(
+                    scene, storage_service
+                )
             scene_data_with_relations.append(scene_public)
         return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
 
@@ -175,8 +181,10 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
         scene_data_with_url: list[ScenePublic] = []
         for scene in scenes:
             scene_with_url = ScenePublic.model_validate(scene)
-            scene_with_url.signed_url = _get_signed_url(scene)
-            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
+            scene_with_url.signed_url = _get_signed_url(scene, storage_service)
+            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(
+                scene, storage_service
+            )
             scene_data_with_url.append(scene_with_url)
         return ScenesPublic(data=scene_data_with_url, count=count)
 
@@ -187,6 +195,7 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
 def read_all_scenes_for_user(  # noqa: PLR0912
     *,
     session: SessionDep,
+    storage_service: StorageServiceDep,
     current_user: CurrentUser,
     skip: int = 0,
     limit: int = 100,
@@ -256,8 +265,10 @@ def read_all_scenes_for_user(  # noqa: PLR0912
                     scene.monitoring_aoi
                 )
             if include_signed_url:
-                scene_public.signed_url = _get_signed_url(scene)
-                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
+                scene_public.signed_url = _get_signed_url(scene, storage_service)
+                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(
+                    scene, storage_service
+                )
             scene_data_with_relations.append(scene_public)
         return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
 
@@ -265,8 +276,10 @@ def read_all_scenes_for_user(  # noqa: PLR0912
         scene_data_with_url: list[ScenePublic] = []
         for scene in scenes:
             scene_with_url = ScenePublic.model_validate(scene)
-            scene_with_url.signed_url = _get_signed_url(scene)
-            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
+            scene_with_url.signed_url = _get_signed_url(scene, storage_service)
+            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(
+                scene, storage_service
+            )
             scene_data_with_url.append(scene_with_url)
         return ScenesPublic(data=scene_data_with_url, count=count)
 
@@ -277,6 +290,7 @@ def read_all_scenes_for_user(  # noqa: PLR0912
 def read_scene(
     scene_id: uuid.UUID,
     session: SessionDep,
+    storage_service: StorageServiceDep,
     current_user: CurrentUser,
     include_signed_url: Annotated[
         bool, Query(description="Include signed URL for scene")
@@ -294,6 +308,7 @@ def read_scene(
     Args:
         scene_id: UUID of the scene to retrieve.
         session: Database session dependency.
+        storage_service: Storage service dependency.
         current_user: Authenticated user.
         include_signed_url: Whether to generate signed URL for imagery download (default: True).
         include_relations: Include interpretations, image, and monitoring AOI data (default: False).
@@ -333,15 +348,19 @@ def read_scene(
                 scene.monitoring_aoi
             )
         if include_signed_url:
-            scene_public.signed_url = _get_signed_url(scene)
-            scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
+            scene_public.signed_url = _get_signed_url(scene, storage_service)
+            scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(
+                scene, storage_service
+            )
         return scene_public
 
     scene_data = ScenePublic.model_validate(scene)
 
     if include_signed_url:
-        scene_data.signed_url = _get_signed_url(scene)
-        scene_data.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
+        scene_data.signed_url = _get_signed_url(scene, storage_service)
+        scene_data.signed_thumbnail_url = _get_signed_thumbnail_url(
+            scene, storage_service
+        )
 
     return scene_data
 
@@ -389,6 +408,7 @@ def delete_scene(
 def read_scenes_for_aoi(  # noqa: PLR0912
     *,
     session: SessionDep,
+    storage_service: StorageServiceDep,
     aoi_id: uuid.UUID,
     current_user: CurrentUser,
     skip: int = 0,
@@ -455,8 +475,10 @@ def read_scenes_for_aoi(  # noqa: PLR0912
                     scene.monitoring_aoi
                 )
             if include_signed_url:
-                scene_public.signed_url = _get_signed_url(scene)
-                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
+                scene_public.signed_url = _get_signed_url(scene, storage_service)
+                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(
+                    scene, storage_service
+                )
             scene_data_with_relations.append(scene_public)
         return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
 
@@ -464,8 +486,10 @@ def read_scenes_for_aoi(  # noqa: PLR0912
         scene_data_with_url: list[ScenePublic] = []
         for scene in scenes:
             scene_with_url = ScenePublic.model_validate(scene)
-            scene_with_url.signed_url = _get_signed_url(scene)
-            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(scene)
+            scene_with_url.signed_url = _get_signed_url(scene, storage_service)
+            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(
+                scene, storage_service
+            )
             scene_data_with_url.append(scene_with_url)
         return ScenesPublic(data=scene_data_with_url, count=count)
 

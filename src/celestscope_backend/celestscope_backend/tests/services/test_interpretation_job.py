@@ -16,8 +16,11 @@ from celestscope_backend.services import (
 @pytest.fixture
 def interpretation_job_service() -> InterpretationJobService:
     """Create an interpretation job service with mocked dependencies."""
-    notification_service = NotificationService(s3_client=Mock())
-    notification_service.generate_signed_scene_url = Mock()
+    storage_service = Mock()
+    storage_service.generate_signed_scene_url = Mock(
+        return_value="https://example.com/signed-url"
+    )
+    notification_service = NotificationService(storage_service=storage_service)
 
     return InterpretationJobService(
         interpretation_service=Mock(),

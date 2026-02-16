@@ -3,10 +3,9 @@
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import UUID
 
-import boto3
 from fastapi import status
 from pywebpush import WebPushException, webpush
 from sqlmodel import Session, and_, col, or_, select
@@ -31,6 +30,10 @@ from celestscope_backend.models.notification import (
     NotificationCreate,
 )
 from celestscope_backend.models.user import EmailNotificationFrequency
+from celestscope_backend.services.storage_service import (
+    StorageService,
+    StorageServiceError,
+)
 from celestscope_backend.utils import token as token_utils
 from celestscope_backend.utils.email import (
     DeliveryStatus,
@@ -40,9 +43,6 @@ from celestscope_backend.utils.email import (
     generate_notification_digest_email,
     send_email,
 )
-
-if TYPE_CHECKING:
-    from mypy_boto3_s3 import S3Client
 
 logger = get_logger(__name__)
 
@@ -70,92 +70,14 @@ class NotificationService:
 
     def __init__(
         self,
-        s3_client: "S3Client | None" = None,
-        storage_bucket: str | None = None,
+        storage_service: StorageService | None = None,
     ) -> None:
         """Initialize the notification service.
 
         Args:
-            s3_client: S3 client for generating signed URLs.
-            storage_bucket: S3 bucket name for scene storage.
+            storage_service: Service for handling file storage and URLs.
         """
-        self._s3_client = s3_client
-        self.storage_bucket = (
-            storage_bucket if storage_bucket is not None else settings.STORAGE_S3_BUCKET
-        )
-
-    @property
-    def s3_client(self) -> "S3Client":
-        """Get or create S3 client for generating signed URLs."""
-        if self._s3_client is None:
-            if not settings.STORAGE_S3_ACCESS_KEY or not settings.STORAGE_S3_SECRET_KEY:
-                msg = "S3 credentials not configured"
-                raise NotificationServiceError(msg)
-
-            self._s3_client = boto3.client(
-                "s3",
-                endpoint_url=settings.STORAGE_S3_ENDPOINT,
-                aws_access_key_id=settings.STORAGE_S3_ACCESS_KEY,
-                aws_secret_access_key=settings.STORAGE_S3_SECRET_KEY,
-            )
-        return self._s3_client
-
-    def generate_signed_url(
-        self, s3_url: str | None, expiration: int = 604800
-    ) -> str | None:
-        """Generate a signed URL for an S3 path.
-
-        Args:
-            s3_url: S3 URL in format s3://bucket/key.
-            expiration: URL expiration time in seconds (default: 7 days).
-
-        Returns:
-            Signed URL or None if URL is empty/None.
-
-        Raises:
-            NotificationServiceError: If URL generation fails.
-        """
-        if not s3_url:
-            return None
-
-        if not s3_url.startswith("s3://"):
-            msg = f"Unsupported URL format: {s3_url}"
-            raise NotificationServiceError(msg)
-
-        parts = s3_url[5:].split("/", 1)
-        if len(parts) != 2:  # noqa: PLR2004
-            msg = f"Invalid S3 URL: {s3_url}"
-            raise NotificationServiceError(msg)
-
-        try:
-            bucket, key = parts
-            return self.s3_client.generate_presigned_url(
-                "get_object",
-                Params={"Bucket": bucket, "Key": key},
-                ExpiresIn=expiration,
-            )
-        except Exception as e:
-            logger.exception("failed to generate signed url", url=s3_url)
-            raise NotificationServiceError(
-                f"Failed to generate signed URL for {s3_url}"
-            ) from e
-
-    def generate_signed_scene_url(
-        self, scene: Scene, expiration: int = 604800
-    ) -> str | None:
-        """Generate a signed URL for a scene image.
-
-        Args:
-            scene: Scene with URL to image.
-            expiration: URL expiration time in seconds (default: 7 days).
-
-        Returns:
-            Signed URL or None if scene has no URL.
-
-        Raises:
-            NotificationServiceError: If URL generation fails.
-        """
-        return self.generate_signed_url(scene.url, expiration)
+        self.storage_service = storage_service or StorageService()
 
     def get_last_email_notification_time(
         self,
@@ -502,8 +424,10 @@ class NotificationService:
                 )
 
         try:
-            signed_scene_image_url = self.generate_signed_scene_url(scene)
-        except NotificationServiceError:
+            signed_scene_image_url = self.storage_service.generate_signed_scene_url(
+                scene
+            )
+        except StorageServiceError:
             logger.warning(
                 "failed to generate signed url, continuing without image",
                 scene_id=str(scene.id),
@@ -599,8 +523,10 @@ class NotificationService:
         user = monitoring.user
 
         try:
-            signed_scene_image_url = self.generate_signed_scene_url(scene)
-        except NotificationServiceError:
+            signed_scene_image_url = self.storage_service.generate_signed_scene_url(
+                scene
+            )
+        except StorageServiceError:
             logger.warning(
                 "failed to generate signed url, continuing without image",
                 scene_id=str(scene.id),
@@ -798,10 +724,10 @@ class NotificationService:
         digest_data.included_notifications.append(notification)
 
         try:
-            digest_data.signed_scene_urls[scene.id] = self.generate_signed_scene_url(
-                scene
+            digest_data.signed_scene_urls[scene.id] = (
+                self.storage_service.generate_signed_scene_url(scene)
             )
-        except NotificationServiceError:
+        except StorageServiceError:
             logger.warning(
                 "failed to generate signed url, continuing without image",
                 scene_id=str(scene.id),
@@ -833,10 +759,10 @@ class NotificationService:
         digest_data.included_notifications.append(notification)
 
         try:
-            digest_data.signed_scene_urls[scene.id] = self.generate_signed_scene_url(
-                scene
+            digest_data.signed_scene_urls[scene.id] = (
+                self.storage_service.generate_signed_scene_url(scene)
             )
-        except NotificationServiceError:
+        except StorageServiceError:
             logger.warning(
                 "failed to generate signed url, continuing without image",
                 scene_id=str(scene.id),

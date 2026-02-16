@@ -2,10 +2,8 @@
 
 import time
 
-import boto3
 from sqlmodel import Session, col, func, select
 
-from celestscope_backend.core.config import settings
 from celestscope_backend.core.logging import get_logger
 from celestscope_backend.core.metrics import (
     LLM_BUDGET_LIMIT_CENTS,
@@ -21,12 +19,20 @@ from celestscope_backend.models import User
 from celestscope_backend.services.llm_usage_service import (
     get_monthly_system_usage,
 )
+from celestscope_backend.services.storage_service import (
+    StorageService,
+    StorageServiceError,
+)
 
 logger = get_logger(__name__)
 
 
 class SystemMetricsJobService:
     """Service for collecting system-wide metrics periodically."""
+
+    def __init__(self, storage_service: StorageService | None = None) -> None:
+        """Initialize the system metrics job service."""
+        self.storage_service = storage_service or StorageService()
 
     def run(self, session: Session | None = None) -> None:
         """Run the system metrics collection job.
@@ -87,46 +93,21 @@ class SystemMetricsJobService:
 
     def _collect_s3_metrics(self) -> None:
         """Collect S3 bucket usage metrics."""
-        if (
-            not settings.STORAGE_S3_ACCESS_KEY
-            or not settings.STORAGE_S3_SECRET_KEY
-            or not settings.STORAGE_S3_ENDPOINT
-        ):
-            logger.warning("S3 credentials not configured, skipping S3 metrics")
-            return
-
         try:
-            s3 = boto3.client(
-                "s3",
-                endpoint_url=settings.STORAGE_S3_ENDPOINT,
-                aws_access_key_id=settings.STORAGE_S3_ACCESS_KEY,
-                aws_secret_access_key=settings.STORAGE_S3_SECRET_KEY,
-            )
+            total_size, total_objects = self.storage_service.get_storage_metrics()
+            bucket_name = self.storage_service.storage_bucket
 
-            total_size = 0
-            total_objects = 0
-
-            # Use paginator to handle buckets with many objects
-            paginator = s3.get_paginator("list_objects_v2")
-            for page in paginator.paginate(Bucket=settings.STORAGE_S3_BUCKET):
-                if "Contents" in page:
-                    for obj in page["Contents"]:
-                        total_size += obj["Size"]
-                        total_objects += 1
-
-            S3_BUCKET_SIZE_BYTES.labels(bucket_name=settings.STORAGE_S3_BUCKET).set(
-                total_size
-            )
-            S3_BUCKET_OBJECTS_TOTAL.labels(bucket_name=settings.STORAGE_S3_BUCKET).set(
-                total_objects
-            )
+            S3_BUCKET_SIZE_BYTES.labels(bucket_name=bucket_name).set(total_size)
+            S3_BUCKET_OBJECTS_TOTAL.labels(bucket_name=bucket_name).set(total_objects)
 
             logger.info(
                 "s3 metrics collected",
-                bucket=settings.STORAGE_S3_BUCKET,
+                bucket=bucket_name,
                 size_bytes=total_size,
                 object_count=total_objects,
             )
 
+        except StorageServiceError:
+            logger.warning("Failed to collect S3 metrics")
         except Exception:
-            logger.exception("Failed to collect S3 metrics")
+            logger.exception("Unexpected error collecting S3 metrics")

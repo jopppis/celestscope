@@ -1,7 +1,7 @@
 """Dependency injection for the API."""
 
 from collections.abc import Generator
-from typing import Annotated
+from typing import Annotated, cast
 
 import jwt
 from fastapi import Depends, HTTPException, Request, status
@@ -16,6 +16,7 @@ from celestscope_backend.db import get_engine
 from celestscope_backend.models.token import TokenPayload
 from celestscope_backend.models.user import User
 from celestscope_backend.services.stac_client import STACClient
+from celestscope_backend.services.storage_service import StorageService
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token"
@@ -32,12 +33,20 @@ SessionDep = Annotated[Session, Depends(get_db)]
 TokenDep = Annotated[str, Depends(reusable_oauth2)]
 
 
-def get_stac_client(request: Request) -> STACClient | None:
+def get_stac_client(request: Request) -> STACClient:
     """Get the STAC client from app state."""
-    return getattr(request.app.state, "stac_client", None)
+    return cast(STACClient, request.app.state.stac_client)
 
 
 STACClientDep = Annotated[STACClient | None, Depends(get_stac_client)]
+
+
+def get_storage_service(request: Request) -> StorageService:
+    """Get the storage service from app state."""
+    return cast(StorageService, request.app.state.storage_service)
+
+
+StorageServiceDep = Annotated[StorageService, Depends(get_storage_service)]
 
 
 def get_current_user(session: SessionDep, token: TokenDep) -> User:

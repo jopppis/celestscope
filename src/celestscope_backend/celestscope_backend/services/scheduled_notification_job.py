@@ -21,6 +21,7 @@ from celestscope_backend.models import (
     User,
 )
 from celestscope_backend.services.notification_service import NotificationService
+from celestscope_backend.services.storage_service import StorageService
 from celestscope_backend.utils.email import DeliveryStatus
 
 logger = get_logger(__name__)
@@ -39,13 +40,18 @@ class ScheduledNotificationJobService:
     def __init__(
         self,
         notification_service: NotificationService | None = None,
+        storage_service: StorageService | None = None,
     ) -> None:
         """Initialize the scheduled notification job service.
 
         Args:
             notification_service: Service for sending notifications.
+            storage_service: Service for storage operations.
         """
-        self.notification_service = notification_service or NotificationService()
+        storage = storage_service or StorageService()
+        self.notification_service = notification_service or NotificationService(
+            storage_service=storage
+        )
 
     def run(self, session: Session | None = None) -> None:
         """Process scheduled notifications that are ready to send.

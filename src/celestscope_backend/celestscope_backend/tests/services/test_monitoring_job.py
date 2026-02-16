@@ -24,8 +24,11 @@ from celestscope_backend.tests.testing_utils.constants import TEST_GEOMETRY
 @pytest.fixture
 def monitoring_job_service() -> MonitoringJobService:
     """Create a monitoring job service with mocked dependencies."""
-    notification_service = NotificationService(s3_client=Mock())
-    notification_service.generate_signed_scene_url = Mock()
+    storage_service = Mock()
+    storage_service.generate_signed_scene_url = Mock(
+        return_value="https://example.com/signed-url"
+    )
+    notification_service = NotificationService(storage_service=storage_service)
     notification_service.schedule_ai_alert_notification = Mock()
     notification_service.schedule_image_notification = Mock()
 

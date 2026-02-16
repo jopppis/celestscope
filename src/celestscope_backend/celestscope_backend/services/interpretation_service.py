@@ -4,12 +4,10 @@ This module provides functionality to analyze processed satellite scenes using
 an LLM provider (Anthropic, OpenAI, etc.) based on monitoring definitions.
 """
 
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
-import boto3
 from sqlmodel import Session
 
-from celestscope_backend.core.config import settings
 from celestscope_backend.core.logging import get_logger
 from celestscope_backend.core.metrics import (
     LLM_BUDGET_EXCEEDED_REQUESTS_TOTAL,
@@ -25,9 +23,10 @@ from celestscope_backend.services.llm_usage_service import (
     record_usage,
 )
 from celestscope_backend.services.monitoring_prompts import get_monitoring_prompt
-
-if TYPE_CHECKING:
-    from mypy_boto3_s3 import S3Client
+from celestscope_backend.services.storage_service import (
+    StorageService,
+    StorageServiceError,
+)
 
 logger = get_logger(__name__)
 
@@ -47,32 +46,16 @@ class InterpretationService:
     def __init__(
         self,
         llm_provider: LLMProvider,
-        s3_client: "S3Client | None" = None,
+        storage_service: StorageService | None = None,
     ) -> None:
         """Initialize the interpretation service.
 
         Args:
             llm_provider: LLM provider for analyzing images.
-            s3_client: S3 client for downloading scene images.
+            storage_service: Service for downloading scene images.
         """
         self.llm_provider = llm_provider
-        self._s3_client = s3_client
-
-    @property
-    def s3_client(self) -> "S3Client":
-        """Get or create S3 client for downloading scene files."""
-        if self._s3_client is None:
-            if not settings.STORAGE_S3_ACCESS_KEY or not settings.STORAGE_S3_SECRET_KEY:
-                msg = "S3 credentials for accessing assets not configured"
-                raise InterpretationError(msg)
-
-            self._s3_client = boto3.client(
-                "s3",
-                endpoint_url=settings.STORAGE_S3_ENDPOINT,
-                aws_access_key_id=settings.STORAGE_S3_ACCESS_KEY,
-                aws_secret_access_key=settings.STORAGE_S3_SECRET_KEY,
-            )
-        return self._s3_client
+        self.storage_service = storage_service or StorageService()
 
     def interpret_scene(
         self,
@@ -192,21 +175,9 @@ class InterpretationService:
             msg = f"Scene {scene.id} has no URL"
             raise InterpretationError(msg)
 
-        if not scene.url.startswith("s3://"):
-            msg = f"Unsupported scene URL format: {scene.url}"
-            raise InterpretationError(msg)
-
-        # Parse S3 URL: s3://bucket/key
-        parts = scene.url[5:].split("/", 1)
-        if len(parts) != 2:  # noqa: PLR2004
-            msg = f"Invalid S3 URL: {scene.url}"
-            raise InterpretationError(msg)
-
         try:
-            bucket, key = parts
-            response = self.s3_client.get_object(Bucket=bucket, Key=key)
-            return response["Body"].read(), response["ContentType"]
-        except Exception as e:
+            return self.storage_service.download_file(scene.url)
+        except StorageServiceError as e:
             msg = f"Failed to download scene image from {scene.url}"
             logger.exception(
                 "failed to download scene image",

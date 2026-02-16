@@ -7,15 +7,13 @@ satellite pass. Scenes are stored in S3-compatible object storage (Hetzner).
 
 import uuid
 from io import BytesIO
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
-import boto3
 import numpy as np
 import rasterio
 import rioxarray as rxr
 import xarray as xr
 from affine import Affine
-from botocore.exceptions import ClientError
 from geoalchemy2.shape import from_shape
 from PIL import Image, ImageDraw
 from pyproj import CRS, Transformer
@@ -36,11 +34,12 @@ from celestscope_backend.core.config import settings
 from celestscope_backend.core.logging import get_logger
 from celestscope_backend.models import Monitoring, Scene
 from celestscope_backend.services.stac_client import STACClient
+from celestscope_backend.services.storage_service import (
+    StorageService,
+    StorageServiceError,
+)
 from celestscope_backend.utils.projections import buffer_geom_in_meters
 from celestscope_backend.utils.stac_helpers import fetch_stac_items, load_mosaic
-
-if TYPE_CHECKING:
-    from mypy_boto3_s3 import S3Client
 
 logger = get_logger(__name__)
 
@@ -90,39 +89,15 @@ class SceneProcessingService:
 
     def __init__(
         self,
-        s3_client: "S3Client | None" = None,
-        storage_bucket: str | None = None,
+        storage_service: StorageService | None = None,
         stac_client: STACClient | None = None,
     ) -> None:
         """Initialize the scene processing service."""
-        self._storage_s3_client = s3_client
-        self.storage_bucket = (
-            storage_bucket if storage_bucket is not None else settings.STORAGE_S3_BUCKET
-        )
+        self.storage_service = storage_service or StorageService()
         self.stac_client = stac_client or STACClient(
             api_url=PLANETARY_COMPUTER_STAC_API_URL,
             collection_id=PLANETARY_COMPUTER_S2_COLLECTION,
         )
-
-    @property
-    def storage_s3_client(self) -> "S3Client":
-        """Get or create S3 client for storing scene files.
-
-        Raises:
-            S3StorageError: If S3 credentials are not configured.
-        """
-        if self._storage_s3_client is None:
-            if not settings.STORAGE_S3_ACCESS_KEY or not settings.STORAGE_S3_SECRET_KEY:
-                msg = "S3 credentials for storing assets not configured"
-                raise S3StorageError(msg)
-
-            self._storage_s3_client = boto3.client(
-                "s3",
-                endpoint_url=settings.STORAGE_S3_ENDPOINT,
-                aws_access_key_id=settings.STORAGE_S3_ACCESS_KEY,
-                aws_secret_access_key=settings.STORAGE_S3_SECRET_KEY,
-            )
-        return self._storage_s3_client
 
     def _buffer_geometry(
         self, geometry: Polygon, buffer_meters: float = SCENE_BUFFER_METERS
@@ -586,16 +561,7 @@ class SceneProcessingService:
             S3StorageError: If upload fails.
         """
         try:
-            file_buffer.seek(0)
-            self.storage_s3_client.put_object(
-                Bucket=self.storage_bucket,
-                Key=s3_path,
-                Body=file_buffer.read(),
-                ContentType=content_type,
-            )
-
-        except ClientError as e:
+            return self.storage_service.upload_file(file_buffer, s3_path, content_type)
+        except StorageServiceError as e:
             msg = f"Failed to upload scene to S3: {e!s}"
             raise S3StorageError(msg) from e
-
-        return f"s3://{self.storage_bucket}/{s3_path}"

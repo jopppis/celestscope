@@ -7,7 +7,6 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
-from botocore.exceptions import ClientError
 from geoalchemy2.shape import from_shape
 from PIL import Image
 from shapely import wkt
@@ -19,6 +18,10 @@ from celestscope_backend.services import (
     SceneProcessingError,
     SceneProcessingService,
 )
+from celestscope_backend.services.storage_service import (
+    StorageService,
+    StorageServiceError,
+)
 from celestscope_backend.tests.fixtures import (
     MockSTACClient,
     create_mock_xarray_dataset,
@@ -27,11 +30,16 @@ from celestscope_backend.tests.fixtures import (
 
 
 @pytest.fixture
-def mock_s3_client():
-    """Create a mock S3 client."""
-    client = MagicMock()
-    client.put_object.return_value = {"ETag": "test-etag"}
-    return client
+def mock_storage_service():
+    """Create a mock StorageService."""
+    service = MagicMock(spec=StorageService)
+
+    # Default behavior for upload_file: return a fake S3 URL
+    def upload_side_effect(file_obj, path, content_type):
+        return f"s3://test-bucket/{path}"
+
+    service.upload_file.side_effect = upload_side_effect
+    return service
 
 
 @pytest.fixture
@@ -42,19 +50,17 @@ def mock_stac_client():
 
 @pytest.fixture
 def scene_processing_service(
-    mock_s3_client, mock_stac_client
+    mock_storage_service, mock_stac_client
 ) -> Generator[SceneProcessingService]:
     """Create a SceneProcessingService instance with mocked dependencies."""
     with patch(
         "celestscope_backend.services.scene_processing.settings"
     ) as mock_settings:
-        mock_settings.STORAGE_S3_ENDPOINT = "https://s3.example.com"
-        mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
-        mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
-        mock_settings.STORAGE_S3_BUCKET = "test-bucket"
         mock_settings.MAX_LLM_IMAGE_SIZE = 1024
 
-        yield SceneProcessingService(mock_s3_client, "test-bucket", mock_stac_client)
+        yield SceneProcessingService(
+            storage_service=mock_storage_service, stac_client=mock_stac_client
+        )
 
 
 @pytest.fixture
@@ -84,52 +90,19 @@ def sample_monitoring():
     return monitoring
 
 
-def test_s3_client_initialization(monkeypatch):
-    """Test S3 client initialization."""
-    with patch(
-        "celestscope_backend.services.scene_processing.settings"
-    ) as mock_settings:
-        mock_settings.STORAGE_S3_ENDPOINT = "https://s3.example.com"
-        mock_settings.STORAGE_S3_ACCESS_KEY = "test-key"
-        mock_settings.STORAGE_S3_SECRET_KEY = "test-secret"
-        mock_settings.STORAGE_S3_BUCKET = "test-bucket"
-
+def test_initialization_defaults():
+    """Test service initialization with defaults."""
+    with (
+        patch(
+            "celestscope_backend.services.scene_processing.StorageService"
+        ) as mock_storage,
+        patch("celestscope_backend.services.scene_processing.STACClient") as mock_stac,
+    ):
         service = SceneProcessingService()
-
-        with patch("boto3.client") as mock_boto3_client:
-            mock_client = MagicMock()
-            mock_boto3_client.return_value = mock_client
-
-            client1 = service.storage_s3_client
-
-            mock_boto3_client.assert_called_once_with(
-                "s3",
-                endpoint_url="https://s3.example.com",
-                aws_access_key_id="test-key",
-                aws_secret_access_key="test-secret",
-            )
-
-            assert client1 is mock_client
-
-            client2 = service.storage_s3_client
-            assert client2 is client1
-            assert mock_boto3_client.call_count == 1
-
-
-def test_s3_client_no_credentials():
-    """Test S3 client raises error when credentials are missing."""
-    with patch(
-        "celestscope_backend.services.scene_processing.settings"
-    ) as mock_settings:
-        mock_settings.STORAGE_S3_ACCESS_KEY = None
-        mock_settings.STORAGE_S3_SECRET_KEY = None
-
-        service = SceneProcessingService()
-
-        with pytest.raises(
-            S3StorageError, match="S3 credentials for storing assets not configured"
-        ):
-            _ = service.storage_s3_client
+        assert service.storage_service is not None
+        assert service.stac_client is not None
+        mock_storage.assert_called_once()
+        mock_stac.assert_called_once()
 
 
 def test_buffer_geometry(scene_processing_service, sample_aoi_wkt):
@@ -172,7 +145,7 @@ def test_generate_s3_path(scene_processing_service, sample_scene_id):
 
 def test_process_scene_success(
     scene_processing_service,
-    mock_s3_client,
+    mock_storage_service,
     sample_aoi_wkt,
     sample_monitoring_aoi_id,
     sample_scene_id,
@@ -209,9 +182,9 @@ def test_process_scene_success(
         )
 
     # Verify S3 uploads (scene + thumbnail)
-    assert mock_s3_client.put_object.call_count == 2
-    calls = mock_s3_client.put_object.call_args_list
-    call_keys = [call.kwargs["Key"] for call in calls]
+    assert mock_storage_service.upload_file.call_count == 2
+    calls = mock_storage_service.upload_file.call_args_list
+    call_keys = [call.args[1] for call in calls]  # s3_path is 2nd arg
     assert f"scenes/{sample_scene_id}.webp" in call_keys
     assert f"scenes/{sample_scene_id}.thumb.webp" in call_keys
 
@@ -307,12 +280,9 @@ def test_process_scene_odc_stac_error(
             )
 
 
-def test_upload_to_s3_error(scene_processing_service, mock_s3_client):
+def test_upload_to_s3_error(scene_processing_service, mock_storage_service):
     """Test S3 upload error handling."""
-    mock_s3_client.put_object.side_effect = ClientError(
-        {"Error": {"Code": "NoSuchBucket", "Message": "Bucket not found"}},
-        "put_object",
-    )
+    mock_storage_service.upload_file.side_effect = StorageServiceError("Upload failed")
 
     png_buffer = BytesIO(b"test-data")
 
@@ -428,7 +398,7 @@ class TestCloudCoverageFiltering:
     def test_scene_not_skipped_when_cloud_cover_below_threshold(
         self,
         scene_processing_service,
-        mock_s3_client,
+        mock_storage_service,
         sample_aoi_wkt,
         sample_monitoring_aoi_id,
         sample_scene_id,
@@ -473,7 +443,7 @@ class TestCloudCoverageFiltering:
     def test_scene_not_skipped_when_max_cloud_cover_not_set(
         self,
         scene_processing_service,
-        mock_s3_client,
+        mock_storage_service,
         sample_aoi_wkt,
         sample_monitoring_aoi_id,
         sample_scene_id,
@@ -577,7 +547,7 @@ class TestDataCoverageFiltering:
     def test_scene_not_skipped_when_data_coverage_above_threshold(
         self,
         scene_processing_service,
-        mock_s3_client,
+        mock_storage_service,
         sample_aoi_wkt,
         sample_monitoring_aoi_id,
         sample_scene_id,
@@ -623,7 +593,7 @@ class TestDataCoverageFiltering:
     def test_scene_not_skipped_when_min_data_coverage_not_set(
         self,
         scene_processing_service,
-        mock_s3_client,
+        mock_storage_service,
         sample_aoi_wkt,
         sample_monitoring_aoi_id,
         sample_scene_id,

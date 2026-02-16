@@ -21,6 +21,7 @@ from celestscope_backend.core.logging import configure_logging, get_logger
 from celestscope_backend.middleware.timing import TimingMiddleware
 from celestscope_backend.middleware.user_context import UserContextMiddleware
 from celestscope_backend.services.stac_client import STACClient
+from celestscope_backend.services.storage_service import StorageService
 
 configure_logging()
 logger = get_logger(__name__)
@@ -34,11 +35,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         api_url=PLANETARY_COMPUTER_STAC_API_URL,
         collection_id=PLANETARY_COMPUTER_S2_COLLECTION,
     )
+    app.state.storage_service = StorageService()
 
     yield
 
     logger.info("shutting down application")
     app.state.stac_client = None
+    app.state.storage_service = None
 
 
 def custom_generate_unique_id(route: APIRoute) -> str:
