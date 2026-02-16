@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Changed
+- Avoid initializing S3 client on every request
+- Move S3 operations to storage service
 
 ### Deprecated
 
