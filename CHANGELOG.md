@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Changed
-- Try to force page reload on new service worker deployment
 
 ### Deprecated
 
@@ -19,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+## [0.12.4] - 2026-02-16
+### Changed
+
+- Try to force page reload on new service worker deployment
 
 ## [0.12.3] - 2026-02-16
 ### Changed
@@ -440,7 +444,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.12.3...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.12.4...HEAD
+[0.12.4]: https://github.com/jopppis/celestscope/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/jopppis/celestscope/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/jopppis/celestscope/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/jopppis/celestscope/compare/v0.12.0...v0.12.1
