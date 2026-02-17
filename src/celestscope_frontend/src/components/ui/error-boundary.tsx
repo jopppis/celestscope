@@ -27,7 +27,9 @@ export class ErrorBoundary extends Component<Props, State> {
     if (
       error.message &&
       (error.message.includes("Failed to fetch dynamically imported module") ||
-        error.message.includes("Importing a module script failed"))
+        error.message.includes("Importing a module script failed") ||
+        error.message.includes("Unable to preload CSS") ||
+        error.message.includes("Loading chunk"))
     ) {
       // Prevent infinite reload loops
       const storageKey = "chunk_load_error_reload"
