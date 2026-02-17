@@ -10,16 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Changed
-- Use eager loading for scenes
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
-- Handle css preloading errors after new deployment
 
 ### Security
+
+## [0.12.5] - 2026-02-18
+### Changed
+
+- Use eager loading for scenes
+
+### Fixed
+
+- Handle css preloading errors after new deployment
 
 ## [0.12.4] - 2026-02-16
 ### Changed
@@ -446,7 +453,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.12.4...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.12.5...HEAD
+[0.12.5]: https://github.com/jopppis/celestscope/compare/v0.12.4...v0.12.5
 [0.12.4]: https://github.com/jopppis/celestscope/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/jopppis/celestscope/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/jopppis/celestscope/compare/v0.12.1...v0.12.2
