@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy.orm import selectinload
 from sqlmodel import col, func, select
 
 from celestscope_backend.api.deps import CurrentUser, SessionDep, StorageServiceDep
@@ -141,6 +142,14 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
         .join(MonitoringAOI)
         .where(MonitoringAOI.monitoring_id == monitoring_id)
     )
+
+    if include_relations:
+        statement = statement.options(
+            selectinload(Scene.interpretation),  # type: ignore[arg-type]
+            selectinload(Scene.images),  # type: ignore[arg-type]
+            selectinload(Scene.monitoring_aoi),  # type: ignore[arg-type]
+        )
+
     if processed is not None:
         statement = statement.where(Scene.processed == processed)
     if start_date is not None:
@@ -234,6 +243,14 @@ def read_all_scenes_for_user(  # noqa: PLR0912
         .join(Monitoring)
         .where(Monitoring.user_id == current_user.id)
     )
+
+    if include_relations:
+        statement = statement.options(
+            selectinload(Scene.interpretation),  # type: ignore[arg-type]
+            selectinload(Scene.images),  # type: ignore[arg-type]
+            selectinload(Scene.monitoring_aoi),  # type: ignore[arg-type]
+        )
+
     if processed is not None:
         statement = statement.where(Scene.processed == processed)
     if skipped is not None:
@@ -320,7 +337,15 @@ def read_scene(
         HTTPException: 404 if scene not found.
         HTTPException: 403 if user doesn't own the associated monitoring.
     """
-    scene = session.get(Scene, scene_id)
+    statement = select(Scene).where(Scene.id == scene_id)
+    if include_relations:
+        statement = statement.options(
+            selectinload(Scene.interpretation),  # type: ignore[arg-type]
+            selectinload(Scene.images),  # type: ignore[arg-type]
+            selectinload(Scene.monitoring_aoi).selectinload(MonitoringAOI.monitoring),  # type: ignore[arg-type]
+        )
+
+    scene = session.exec(statement).first()
     if not scene:
         raise HTTPException(status_code=404, detail="Scene not found")
 
@@ -446,6 +471,14 @@ def read_scenes_for_aoi(  # noqa: PLR0912
     count = session.exec(count_statement).one()
 
     statement = select(Scene).where(Scene.monitoring_aoi_id == aoi_id)
+
+    if include_relations:
+        statement = statement.options(
+            selectinload(Scene.interpretation),  # type: ignore[arg-type]
+            selectinload(Scene.images),  # type: ignore[arg-type]
+            selectinload(Scene.monitoring_aoi),  # type: ignore[arg-type]
+        )
+
     if processed is not None:
         statement = statement.where(Scene.processed == processed)
     if start_date is not None:
