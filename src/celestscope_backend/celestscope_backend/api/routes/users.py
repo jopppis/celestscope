@@ -272,64 +272,74 @@ def get_user_stats(session: SessionDep, current_user: CurrentUser) -> Any:
 @router.get("/me/monitorings/summary", response_model=UserMonitoringsSummary)
 def get_user_monitorings_summary(session: SessionDep, current_user: CurrentUser) -> Any:
     """Get summary of all user monitorings with statistics."""
-    monitorings = session.exec(
+    # Define subqueries for counts and dates to avoid N+1 problem
+    scene_count_subquery = (
+        select(func.count(col(Scene.id)))
+        .join(MonitoringAOI)
+        .where(MonitoringAOI.monitoring_id == Monitoring.id, Scene.skipped == False)
+        .scalar_subquery()
+    )
+
+    alert_count_subquery = (
+        select(func.count(col(Interpretation.id)))
+        .join(Scene)
+        .join(MonitoringAOI)
+        .where(
+            MonitoringAOI.monitoring_id == Monitoring.id,
+            Interpretation.alert_triggered == True,
+        )
+        .scalar_subquery()
+    )
+
+    last_scene_date_subquery = (
+        select(func.max(Scene.created_at))
+        .join(MonitoringAOI)
+        .where(MonitoringAOI.monitoring_id == Monitoring.id)
+        .scalar_subquery()
+    )
+
+    last_alert_date_subquery = (
+        select(func.max(Interpretation.created_at))
+        .join(Scene)
+        .join(MonitoringAOI)
+        .where(
+            MonitoringAOI.monitoring_id == Monitoring.id,
+            Interpretation.alert_triggered == True,
+        )
+        .scalar_subquery()
+    )
+
+    statement = (
         select(Monitoring)
-        .where(Monitoring.user_id == current_user.id)
+        .add_columns(
+            scene_count_subquery.label("scene_count"),
+            alert_count_subquery.label("alert_count"),
+            last_scene_date_subquery.label("last_scene_date"),
+            last_alert_date_subquery.label("last_alert_date"),
+        )
+        .where(col(Monitoring.user_id) == current_user.id)
         .order_by(col(Monitoring.created_at).desc())
-    ).all()
+    )
+
+    results = session.exec(statement).all()  # type: ignore[call-overload]
 
     summaries = []
-    for monitoring in monitorings:
-        scene_count_stmt = (
-            select(func.count())
-            .select_from(Scene)
-            .join(MonitoringAOI)
-            .where(MonitoringAOI.monitoring_id == monitoring.id, Scene.skipped == False)
-        )
-        scene_count = session.exec(scene_count_stmt).one()
-
-        alert_count_stmt = (
-            select(func.count())
-            .select_from(Interpretation)
-            .join(Scene)
-            .join(MonitoringAOI)
-            .where(
-                MonitoringAOI.monitoring_id == monitoring.id,
-                Interpretation.alert_triggered == True,
-            )
-        )
-        alert_count = session.exec(alert_count_stmt).one()
-
-        last_scene_date_stmt = (
-            select(Scene.created_at)
-            .join(MonitoringAOI)
-            .where(MonitoringAOI.monitoring_id == monitoring.id)
-            .order_by(col(Scene.created_at).desc())
-            .limit(1)
-        )
-        last_scene_date = session.exec(last_scene_date_stmt).first()
-
-        last_alert_date_stmt = (
-            select(Interpretation.created_at)
-            .join(Scene)
-            .join(MonitoringAOI)
-            .where(
-                MonitoringAOI.monitoring_id == monitoring.id,
-                Interpretation.alert_triggered == True,
-            )
-            .order_by(col(Interpretation.created_at).desc())
-            .limit(1)
-        )
-        last_alert_date = session.exec(last_alert_date_stmt).first()
-
+    # SQLModel returns a list of tuples when selecting multiple things
+    for (
+        monitoring,
+        scene_count,
+        alert_count,
+        last_scene_date,
+        last_alert_date,
+    ) in results:
         summaries.append(
             MonitoringSummary(
                 id=monitoring.id,
                 name=monitoring.name,
                 active=monitoring.active,
                 monitoring_type=monitoring.monitoring_type.value,
-                scene_count=scene_count,
-                alert_count=alert_count,
+                scene_count=scene_count or 0,
+                alert_count=alert_count or 0,
                 last_scene_date=last_scene_date,
                 last_alert_date=last_alert_date,
             )

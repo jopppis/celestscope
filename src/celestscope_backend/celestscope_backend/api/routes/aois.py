@@ -6,6 +6,7 @@ import httpx
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from shapely import wkt
 from shapely.geometry import Polygon
+from sqlalchemy.orm import selectinload
 from sqlmodel import func, select
 
 from celestscope_backend.api.deps import CurrentUser, SessionDep
@@ -305,7 +306,11 @@ def read_aoi(
         HTTPException: 404 if AOI not found.
         HTTPException: 403 if user doesn't own the associated monitoring.
     """
-    aoi = session.get(MonitoringAOI, aoi_id)
+    aoi = session.exec(
+        select(MonitoringAOI)
+        .where(MonitoringAOI.id == aoi_id)
+        .options(selectinload(MonitoringAOI.monitoring))  # type: ignore[arg-type]
+    ).first()
     if not aoi:
         raise HTTPException(status_code=404, detail="AOI not found")
 
@@ -345,7 +350,11 @@ def update_aoi(
         HTTPException: 403 if user doesn't own the associated monitoring.
         HTTPException: 400 if new geometry is invalid or too large.
     """
-    aoi = session.get(MonitoringAOI, aoi_id)
+    aoi = session.exec(
+        select(MonitoringAOI)
+        .where(MonitoringAOI.id == aoi_id)
+        .options(selectinload(MonitoringAOI.monitoring))  # type: ignore[arg-type]
+    ).first()
     if not aoi:
         raise HTTPException(status_code=404, detail="AOI not found")
 
@@ -389,7 +398,11 @@ def delete_aoi(
         HTTPException: 404 if AOI not found.
         HTTPException: 403 if user doesn't own the associated monitoring.
     """
-    aoi = session.get(MonitoringAOI, aoi_id)
+    aoi = session.exec(
+        select(MonitoringAOI)
+        .where(MonitoringAOI.id == aoi_id)
+        .options(selectinload(MonitoringAOI.monitoring))  # type: ignore[arg-type]
+    ).first()
     if not aoi:
         raise HTTPException(status_code=404, detail="AOI not found")
 

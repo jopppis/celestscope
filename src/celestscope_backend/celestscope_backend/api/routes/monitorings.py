@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy.orm import selectinload
 from sqlmodel import col, func, select
 
 from celestscope_backend.api.deps import CurrentUser, SessionDep
@@ -149,6 +150,11 @@ def read_monitorings(
     statement = (
         statement.offset(skip).limit(limit).order_by(col(Monitoring.created_at).desc())
     )
+    statement = statement.options(selectinload(Monitoring.user))  # type: ignore[arg-type]
+
+    if include_aois:
+        statement = statement.options(selectinload(Monitoring.aois))  # type: ignore[arg-type]
+
     monitorings = session.exec(statement).all()
 
     if include_aois:
@@ -180,8 +186,11 @@ def read_monitoring(
     """
     monitoring = session.exec(
         select(Monitoring)
-        .join(MonitoringAOI, isouter=True)
         .where(Monitoring.id == monitoring_id)
+        .options(
+            selectinload(Monitoring.user),  # type: ignore[arg-type]
+            selectinload(Monitoring.aois),  # type: ignore[arg-type]
+        )
     ).first()
     if not monitoring:
         raise HTTPException(status_code=404, detail="Monitoring not found")

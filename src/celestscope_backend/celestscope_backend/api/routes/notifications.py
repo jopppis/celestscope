@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy.orm import selectinload
 from sqlmodel import col, func, select
 
 from celestscope_backend.api.deps import CurrentUser, SessionDep
@@ -37,8 +38,6 @@ def _get_notification_owner_user_id(notification: Notification) -> uuid.UUID | N
 
     Handles both AI notifications (via interpretation) and non-AI notifications (via scene).
     """
-    if notification.interpretation:
-        return notification.interpretation.scene.monitoring_aoi.monitoring.user_id
     if notification.scene:
         return notification.scene.monitoring_aoi.monitoring.user_id
     return None
@@ -177,6 +176,14 @@ def read_all_notifications_for_user(  # noqa: PLR0912
         .order_by(col(Notification.created_at).desc())
     )
 
+    if include_relations:
+        statement = statement.options(
+            selectinload(Notification.scene).selectinload(Scene.images),  # type: ignore[arg-type]
+            selectinload(Notification.scene).selectinload(Scene.interpretation),  # type: ignore[arg-type]
+            selectinload(Notification.scene).selectinload(Scene.monitoring_aoi),  # type: ignore[arg-type]
+            selectinload(Notification.interpretation),  # type: ignore[arg-type]
+        )
+
     notifications = session.exec(statement).all()
 
     if include_relations:
@@ -221,7 +228,20 @@ def read_notification(
         HTTPException: 404 if notification not found.
         HTTPException: 403 if user doesn't have access to this notification.
     """
-    notification = session.get(Notification, notification_id)
+    statement = select(Notification).where(Notification.id == notification_id)
+    # Always load relations needed for permission checks
+    statement = statement.options(
+        selectinload(Notification.scene)  # type: ignore[arg-type]
+        .selectinload(Scene.monitoring_aoi)  # type: ignore[arg-type]
+        .selectinload(MonitoringAOI.monitoring),  # type: ignore[arg-type]
+    )
+    if include_relations:
+        statement = statement.options(
+            selectinload(Notification.scene).selectinload(Scene.images),  # type: ignore[arg-type]
+            selectinload(Notification.scene).selectinload(Scene.interpretation),  # type: ignore[arg-type]
+            selectinload(Notification.interpretation),  # type: ignore[arg-type]
+        )
+    notification = session.exec(statement).first()
     if not notification:
         raise HTTPException(status_code=404, detail="Notification not found")
 
@@ -327,6 +347,14 @@ def read_notifications_for_monitoring(  # noqa: PLR0912
         .order_by(col(Notification.created_at).desc())
     )
 
+    if include_relations:
+        statement = statement.options(
+            selectinload(Notification.scene).selectinload(Scene.images),  # type: ignore[arg-type]
+            selectinload(Notification.scene).selectinload(Scene.interpretation),  # type: ignore[arg-type]
+            selectinload(Notification.scene).selectinload(Scene.monitoring_aoi),  # type: ignore[arg-type]
+            selectinload(Notification.interpretation),  # type: ignore[arg-type]
+        )
+
     notifications = session.exec(statement).all()
 
     if include_relations:
@@ -356,7 +384,15 @@ def mark_notification_as_read(
     current_user: CurrentUser,
 ) -> Notification:
     """Mark notification as read."""
-    notification = session.get(Notification, notification_id)
+    notification = session.exec(
+        select(Notification)
+        .where(Notification.id == notification_id)
+        .options(
+            selectinload(Notification.scene)  # type: ignore[arg-type]
+            .selectinload(Scene.monitoring_aoi)  # type: ignore[arg-type]
+            .selectinload(MonitoringAOI.monitoring),  # type: ignore[arg-type]
+        )
+    ).first()
     if not notification:
         raise HTTPException(status_code=404, detail="Notification not found")
 
@@ -385,7 +421,15 @@ def mark_notification_as_unread(
     current_user: CurrentUser,
 ) -> Notification:
     """Mark notification as unread."""
-    notification = session.get(Notification, notification_id)
+    notification = session.exec(
+        select(Notification)
+        .where(Notification.id == notification_id)
+        .options(
+            selectinload(Notification.scene)  # type: ignore[arg-type]
+            .selectinload(Scene.monitoring_aoi)  # type: ignore[arg-type]
+            .selectinload(MonitoringAOI.monitoring)  # type: ignore[arg-type]
+        )
+    ).first()
     if not notification:
         raise HTTPException(status_code=404, detail="Notification not found")
 
@@ -439,7 +483,15 @@ def delete_notification(
     current_user: CurrentUser,
 ) -> Message:
     """Delete single notification."""
-    notification = session.get(Notification, notification_id)
+    notification = session.exec(
+        select(Notification)
+        .where(Notification.id == notification_id)
+        .options(
+            selectinload(Notification.scene)  # type: ignore[arg-type]
+            .selectinload(Scene.monitoring_aoi)  # type: ignore[arg-type]
+            .selectinload(MonitoringAOI.monitoring)  # type: ignore[arg-type]
+        )
+    ).first()
     if not notification:
         raise HTTPException(status_code=404, detail="Notification not found")
 

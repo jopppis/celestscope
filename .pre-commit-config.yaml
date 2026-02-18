@@ -44,6 +44,7 @@ repos:
           - "types-pillow==10.2.0.20240822"
           - "slowapi==0.1.9"
           - "rio-tiler[xarray]==8.0.4"
+          - "prometheus-client==0.24.1"
 
   - repo: https://github.com/biomejs/pre-commit
     rev: "v0.6.0"

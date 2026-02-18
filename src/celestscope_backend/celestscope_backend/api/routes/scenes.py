@@ -338,11 +338,14 @@ def read_scene(
         HTTPException: 403 if user doesn't own the associated monitoring.
     """
     statement = select(Scene).where(Scene.id == scene_id)
+    # Always load relations needed for permission checks
+    statement = statement.options(
+        selectinload(Scene.monitoring_aoi).selectinload(MonitoringAOI.monitoring),  # type: ignore[arg-type]
+    )
     if include_relations:
         statement = statement.options(
             selectinload(Scene.interpretation),  # type: ignore[arg-type]
             selectinload(Scene.images),  # type: ignore[arg-type]
-            selectinload(Scene.monitoring_aoi).selectinload(MonitoringAOI.monitoring),  # type: ignore[arg-type]
         )
 
     scene = session.exec(statement).first()
@@ -410,7 +413,13 @@ def delete_scene(
         HTTPException: 404 if scene not found.
         HTTPException: 403 if user doesn't own the associated monitoring.
     """
-    scene = session.get(Scene, scene_id)
+    scene = session.exec(
+        select(Scene)
+        .where(Scene.id == scene_id)
+        .options(
+            selectinload(Scene.monitoring_aoi).selectinload(MonitoringAOI.monitoring),  # type: ignore[arg-type]
+        )
+    ).first()
     if not scene:
         raise HTTPException(status_code=404, detail="Scene not found")
 

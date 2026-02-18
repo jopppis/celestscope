@@ -15,6 +15,14 @@
 - [x] Test injection vulnerabilities
 - [x] Document security findings and fixes
 
+## Filter lists in backend
+- [ ] Implement monitoring filtering in backend
+- [ ] Implement scene filtering in backend
+- [ ] Implement notification filtering in backend
+- [ ] Implement user filtering in backend
+- [ ] Convert frontend filtering to backend filtering
+
+
 ## End-to-End Testing
 
 - [x] Login flow (existing)

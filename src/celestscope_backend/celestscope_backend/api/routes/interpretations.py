@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException
+from sqlalchemy.orm import selectinload
 from sqlmodel import col, func, select
 
 from celestscope_backend.api.deps import CurrentUser, SessionDep
@@ -35,7 +36,13 @@ def read_interpretation_for_scene(
         HTTPException: 404 if scene not found or no interpretation exists.
         HTTPException: 403 if user doesn't have access to this scene.
     """
-    scene = session.get(Scene, scene_id)
+    scene = session.exec(
+        select(Scene)
+        .where(Scene.id == scene_id)
+        .options(
+            selectinload(Scene.monitoring_aoi).selectinload(MonitoringAOI.monitoring)  # type: ignore[arg-type]
+        )
+    ).first()
     if not scene:
         raise HTTPException(status_code=404, detail="Scene not found")
 
@@ -185,7 +192,15 @@ def read_interpretation(
     current_user: CurrentUser,
 ) -> Interpretation:
     """Get single interpretation."""
-    interpretation = session.get(Interpretation, interpretation_id)
+    interpretation = session.exec(
+        select(Interpretation)
+        .where(Interpretation.id == interpretation_id)
+        .options(
+            selectinload(Interpretation.scene)  # type: ignore[arg-type]
+            .selectinload(Scene.monitoring_aoi)  # type: ignore[arg-type]
+            .selectinload(MonitoringAOI.monitoring)  # type: ignore[arg-type]
+        )
+    ).first()
     if not interpretation:
         raise HTTPException(status_code=404, detail="Interpretation not found")
 

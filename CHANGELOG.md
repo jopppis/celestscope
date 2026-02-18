@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Changed
+- Use eager loading for notifications
+- Use eager loading for monitorings
+- Use eager loading for interpretations
+- Avoid n+1 queries for monitorings summary
 
 ### Deprecated
 
