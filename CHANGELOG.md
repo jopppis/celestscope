@@ -10,10 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Changed
-- Use eager loading for notifications
-- Use eager loading for monitorings
-- Use eager loading for interpretations
-- Avoid n+1 queries for monitorings summary
 
 ### Deprecated
 
@@ -22,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+## [0.12.6] - 2026-02-18
+### Changed
+
+- Use eager loading for notifications
+- Use eager loading for monitorings
+- Use eager loading for interpretations
+- Avoid n+1 queries for monitorings summary
 
 ## [0.12.5] - 2026-02-18
 ### Changed
@@ -457,7 +461,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.12.5...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.12.6...HEAD
+[0.12.6]: https://github.com/jopppis/celestscope/compare/v0.12.5...v0.12.6
 [0.12.5]: https://github.com/jopppis/celestscope/compare/v0.12.4...v0.12.5
 [0.12.4]: https://github.com/jopppis/celestscope/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/jopppis/celestscope/compare/v0.12.2...v0.12.3
