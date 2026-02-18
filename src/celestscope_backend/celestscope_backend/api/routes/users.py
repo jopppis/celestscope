@@ -310,8 +310,8 @@ def get_user_monitorings_summary(session: SessionDep, current_user: CurrentUser)
     )
 
     statement = (
-        select(Monitoring)
-        .add_columns(
+        select(  # type: ignore[call-overload]
+            Monitoring,
             scene_count_subquery.label("scene_count"),
             alert_count_subquery.label("alert_count"),
             last_scene_date_subquery.label("last_scene_date"),
@@ -320,8 +320,7 @@ def get_user_monitorings_summary(session: SessionDep, current_user: CurrentUser)
         .where(col(Monitoring.user_id) == current_user.id)
         .order_by(col(Monitoring.created_at).desc())
     )
-
-    results = session.exec(statement).all()  # type: ignore[call-overload]
+    results = session.exec(statement).all()
 
     summaries = []
     # SQLModel returns a list of tuples when selecting multiple things

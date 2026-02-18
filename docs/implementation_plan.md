@@ -16,6 +16,7 @@
 - [x] Document security findings and fixes
 
 ## Filter lists in backend
+- [ ] Use acquisition time in recent scenes view
 - [ ] Implement monitoring filtering in backend
 - [ ] Implement scene filtering in backend
 - [ ] Implement notification filtering in backend
