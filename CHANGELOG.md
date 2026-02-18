@@ -16,9 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 ### Fixed
-- Monitoring stats calculation
 
 ### Security
+
+## [0.12.7] - 2026-02-18
+### Fixed
+
+- Monitoring stats calculation
 
 ## [0.12.6] - 2026-02-18
 ### Changed
@@ -462,7 +466,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.12.6...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.12.7...HEAD
+[0.12.7]: https://github.com/jopppis/celestscope/compare/v0.12.6...v0.12.7
 [0.12.6]: https://github.com/jopppis/celestscope/compare/v0.12.5...v0.12.6
 [0.12.5]: https://github.com/jopppis/celestscope/compare/v0.12.4...v0.12.5
 [0.12.4]: https://github.com/jopppis/celestscope/compare/v0.12.3...v0.12.4
