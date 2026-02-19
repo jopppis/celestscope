@@ -10,7 +10,7 @@ import ReactDOM from "react-dom/client"
 import { ApiError, OpenAPI } from "./client"
 import { CustomProvider } from "./components/ui/provider"
 import { routeTree } from "./routeTree.gen"
-import { isChunkLoadError, reloadAppWithCooldown } from "./utils/pwaRecovery"
+import { reloadAppWithCooldown } from "./utils/pwaRecovery"
 
 if (import.meta.env.DEV) {
   import("@axe-core/react").then((axe) => {
@@ -32,10 +32,11 @@ navigator.serviceWorker?.addEventListener("controllerchange", () => {
 })
 
 window.addEventListener("vite:preloadError", (event) => {
-  if (isChunkLoadError(event.payload)) {
-    // Prevent Vite from throwing after we trigger a hard reload.
+  // Any vite:preloadError means a failed asset/module preload, usually after deployment.
+  // Prevent Vite from throwing only when we actually trigger a hard reload.
+  const didReload = reloadAppWithCooldown()
+  if (didReload) {
     event.preventDefault()
-    reloadAppWithCooldown()
   }
 })
 
