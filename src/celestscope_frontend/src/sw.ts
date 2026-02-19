@@ -1,12 +1,8 @@
 /// <reference lib="webworker" />
 import { clientsClaim } from "workbox-core"
 import { ExpirationPlugin } from "workbox-expiration"
-import {
-  cleanupOutdatedCaches,
-  createHandlerBoundToURL,
-  precacheAndRoute,
-} from "workbox-precaching"
-import { NavigationRoute, registerRoute } from "workbox-routing"
+import { cleanupOutdatedCaches, precacheAndRoute } from "workbox-precaching"
+import { registerRoute } from "workbox-routing"
 import { CacheFirst, NetworkFirst } from "workbox-strategies"
 
 declare const self: ServiceWorkerGlobalScope & {
@@ -17,13 +13,6 @@ cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST)
 self.skipWaiting()
 clientsClaim()
-
-// SPA navigation fallback - only in production (dev mode doesn't have precached index.html)
-if (import.meta.env.PROD) {
-  const navigationHandler = createHandlerBoundToURL("/index.html")
-  const navigationRoute = new NavigationRoute(navigationHandler)
-  registerRoute(navigationRoute)
-}
 
 // Cache API requests
 // Matches: localhost/api/v1/*, api.example.com/*, api.staging.example.com/*

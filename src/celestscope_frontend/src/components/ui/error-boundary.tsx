@@ -1,5 +1,6 @@
 import { Box, Button, Text, VStack } from "@chakra-ui/react"
 import { Component, type ErrorInfo, type ReactNode } from "react"
+import { isChunkLoadError, reloadAppWithCooldown } from "@/utils/pwaRecovery"
 
 interface Props {
   children: ReactNode
@@ -23,24 +24,9 @@ export class ErrorBoundary extends Component<Props, State> {
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("ErrorBoundary caught an error:", error, errorInfo)
 
-    // Check for dynamic import errors (chunk load failures)
-    if (
-      error.message &&
-      (error.message.includes("Failed to fetch dynamically imported module") ||
-        error.message.includes("Importing a module script failed") ||
-        error.message.includes("Unable to preload CSS") ||
-        error.message.includes("Loading chunk"))
-    ) {
-      // Prevent infinite reload loops
-      const storageKey = "chunk_load_error_reload"
-      const lastReload = sessionStorage.getItem(storageKey)
-      const now = Date.now()
-
-      // If we haven't reloaded in the last 10 seconds, reload
-      if (!lastReload || now - Number(lastReload) > 10000) {
-        sessionStorage.setItem(storageKey, String(now))
-        window.location.reload()
-      }
+    // Force a guarded reload when stale deployed chunks break dynamic imports.
+    if (isChunkLoadError(error)) {
+      reloadAppWithCooldown()
     }
   }
 

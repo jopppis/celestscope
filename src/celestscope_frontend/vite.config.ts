@@ -50,7 +50,7 @@ export default defineConfig({
       injectRegister: "script-defer",
       manifest: false,
       injectManifest: {
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}"],
+        globPatterns: ["**/*.{js,css,ico,png,svg,woff,woff2}"],
       },
       devOptions: {
         enabled: true,

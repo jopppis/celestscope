@@ -10,6 +10,7 @@ import ReactDOM from "react-dom/client"
 import { ApiError, OpenAPI } from "./client"
 import { CustomProvider } from "./components/ui/provider"
 import { routeTree } from "./routeTree.gen"
+import { isChunkLoadError, reloadAppWithCooldown } from "./utils/pwaRecovery"
 
 if (import.meta.env.DEV) {
   import("@axe-core/react").then((axe) => {
@@ -27,6 +28,14 @@ navigator.serviceWorker?.addEventListener("controllerchange", () => {
   if (!refreshing) {
     refreshing = true
     window.location.reload()
+  }
+})
+
+window.addEventListener("vite:preloadError", (event) => {
+  if (isChunkLoadError(event.payload)) {
+    // Prevent Vite from throwing after we trigger a hard reload.
+    event.preventDefault()
+    reloadAppWithCooldown()
   }
 })
 
@@ -101,8 +110,7 @@ const handleApiError = (error: Error) => {
       return
     }
 
-    // Global error handler for chunk loading failures (issue in SPA after deployment)
-    // Prevent redirect loop/reload if already on login page
+    // Prevent redirect loops if already on login page.
     if (window.location.pathname === "/login") {
       return
     }

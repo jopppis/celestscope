@@ -1,27 +1,15 @@
 import { Box, Button, Container, Heading, Text, VStack } from "@chakra-ui/react"
 import type { ErrorComponentProps } from "@tanstack/react-router"
 import { useEffect } from "react"
+import { isChunkLoadError, reloadAppWithCooldown } from "@/utils/pwaRecovery"
 
 export default function GlobalErrorComponent({
   error,
   reset,
 }: ErrorComponentProps) {
   useEffect(() => {
-    // Check for dynamic import errors (chunk load failures)
-    if (
-      error instanceof TypeError &&
-      error.message.includes("dynamically imported module")
-    ) {
-      // Prevent infinite reload loops
-      const storageKey = "chunk_load_error_reload"
-      const lastReload = sessionStorage.getItem(storageKey)
-      const now = Date.now()
-
-      // If we haven't reloaded in the last 10 seconds, reload
-      if (!lastReload || now - Number(lastReload) > 10000) {
-        sessionStorage.setItem(storageKey, String(now))
-        window.location.reload()
-      }
+    if (isChunkLoadError(error)) {
+      reloadAppWithCooldown()
     }
   }, [error])
 
@@ -34,7 +22,7 @@ export default function GlobalErrorComponent({
           refresh fixes it.
         </Text>
 
-        {process.env.NODE_ENV === "development" && (
+        {import.meta.env.DEV && (
           <Box
             p={4}
             bg="red.50"
