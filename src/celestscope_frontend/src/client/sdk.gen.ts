@@ -3,7 +3,7 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { AdminListAllMonitoringsData, AdminListAllMonitoringsResponse, AdminListAllScenesData, AdminListAllScenesResponse, AdminListAllInterpretationsData, AdminListAllInterpretationsResponse, AdminListAllNotificationsData, AdminListAllNotificationsResponse, AdminGetSystemStatsResponse, AdminListSchedulerJobsResponse, AdminRunSchedulerJobData, AdminRunSchedulerJobResponse, AdminPauseSchedulerJobData, AdminPauseSchedulerJobResponse, AdminResumeSchedulerJobData, AdminResumeSchedulerJobResponse, AdminReprocessSceneData, AdminReprocessSceneResponse, AdminTriggerMonitoringProcessingData, AdminTriggerMonitoringProcessingResponse, AdminGetSystemSettingsResponse, AdminUpdateSystemSettingsData, AdminUpdateSystemSettingsResponse, AdminGetLlmUsageSummaryResponse, AoisCreateAoiData, AoisCreateAoiResponse, AoisReadAoisForMonitoringData, AoisReadAoisForMonitoringResponse, AoisReadAoiData, AoisReadAoiResponse, AoisUpdateAoiData, AoisUpdateAoiResponse, AoisDeleteAoiData, AoisDeleteAoiResponse, CaptchaGetCaptchaChallengeResponse, GeocodingSearchPlacesData, GeocodingSearchPlacesResponse, HealthHealthCheckResponse, HealthHealthCheckDbResponse, HealthHealthCheckStorageResponse, HealthHealthCheckSchedulerResponse, HealthSystemStatusResponse, HealthMetricsResponse, InterpretationsReadInterpretationForSceneData, InterpretationsReadInterpretationForSceneResponse, InterpretationsReadInterpretationsForMonitoringData, InterpretationsReadInterpretationsForMonitoringResponse, InterpretationsReadAllInterpretationsForUserData, InterpretationsReadAllInterpretationsForUserResponse, InterpretationsReadInterpretationData, InterpretationsReadInterpretationResponse, LoginLoginData, LoginLoginResponse, LoginRefreshTokenData, LoginRefreshTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, LoginVerifyEmailData, LoginVerifyEmailResponse, LoginResendVerificationEmailData, LoginResendVerificationEmailResponse, MonitoringsCreateMonitoringData, MonitoringsCreateMonitoringResponse, MonitoringsReadMonitoringsData, MonitoringsReadMonitoringsResponse, MonitoringsReadMonitoringData, MonitoringsReadMonitoringResponse, MonitoringsUpdateMonitoringData, MonitoringsUpdateMonitoringResponse, MonitoringsDeleteMonitoringData, MonitoringsDeleteMonitoringResponse, MonitoringsExportMonitoringDataData, MonitoringsExportMonitoringDataResponse, MonitoringTypesListMonitoringTypesResponse, MonitoringTypesGetMonitoringTypeData, MonitoringTypesGetMonitoringTypeResponse, NotificationsGetPushConfigResponse, NotificationsSubscribePushData, NotificationsSubscribePushResponse, NotificationsUnsubscribePushData, NotificationsUnsubscribePushResponse, NotificationsReadAllNotificationsForUserData, NotificationsReadAllNotificationsForUserResponse, NotificationsReadNotificationData, NotificationsReadNotificationResponse, NotificationsDeleteNotificationData, NotificationsDeleteNotificationResponse, NotificationsReadNotificationsForMonitoringData, NotificationsReadNotificationsForMonitoringResponse, NotificationsMarkNotificationAsReadData, NotificationsMarkNotificationAsReadResponse, NotificationsMarkNotificationAsUnreadData, NotificationsMarkNotificationAsUnreadResponse, NotificationsMarkAllNotificationsAsReadResponse, NotificationsBulkDeleteNotificationsData, NotificationsBulkDeleteNotificationsResponse, PrivateCreateUserData, PrivateCreateUserResponse, ScenesReadScenesForMonitoringData, ScenesReadScenesForMonitoringResponse, ScenesReadAllScenesForUserData, ScenesReadAllScenesForUserResponse, ScenesReadSceneData, ScenesReadSceneResponse, ScenesDeleteSceneData, ScenesDeleteSceneResponse, ScenesReadScenesForAoiData, ScenesReadScenesForAoiResponse, TilesGetTileTokenData, TilesGetTileTokenResponse, TilesGetSceneTileData, TilesGetSceneTileResponse, TilesGetSceneTilejsonData, TilesGetSceneTilejsonResponse, TilesGetSentinel2MosaicTileData, TilesGetSentinel2MosaicTileResponse, TilesGetSentinel2MosaicAvailabilityResponse, UsersGetRegistrationStatusResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersGetUserStatsResponse, UsersGetUserMonitoringsSummaryResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UsersUpdateUserPreferencesData, UsersUpdateUserPreferencesResponse, UsersUnsubscribeUserData, UsersUnsubscribeUserResponse, UsersUnsubscribeMonitoringData, UsersUnsubscribeMonitoringResponse, UsersExportUserDataResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+import type { AdminListAllMonitoringsData, AdminListAllMonitoringsResponse, AdminListAllScenesData, AdminListAllScenesResponse, AdminListAllInterpretationsData, AdminListAllInterpretationsResponse, AdminListAllNotificationsData, AdminListAllNotificationsResponse, AdminGetSystemStatsResponse, AdminListSchedulerJobsResponse, AdminRunSchedulerJobData, AdminRunSchedulerJobResponse, AdminPauseSchedulerJobData, AdminPauseSchedulerJobResponse, AdminResumeSchedulerJobData, AdminResumeSchedulerJobResponse, AdminReprocessSceneData, AdminReprocessSceneResponse, AdminTriggerMonitoringProcessingData, AdminTriggerMonitoringProcessingResponse, AdminGetSystemSettingsResponse, AdminUpdateSystemSettingsData, AdminUpdateSystemSettingsResponse, AdminGetLlmUsageSummaryResponse, AoisCreateAoiData, AoisCreateAoiResponse, AoisReadAoisForMonitoringData, AoisReadAoisForMonitoringResponse, AoisReadAoiData, AoisReadAoiResponse, AoisUpdateAoiData, AoisUpdateAoiResponse, AoisDeleteAoiData, AoisDeleteAoiResponse, CaptchaGetCaptchaChallengeResponse, GeocodingSearchPlacesData, GeocodingSearchPlacesResponse, HealthHealthCheckResponse, HealthHealthCheckDbResponse, HealthHealthCheckStorageResponse, HealthHealthCheckSchedulerResponse, HealthSystemStatusResponse, HealthMetricsResponse, InterpretationsReadInterpretationForSceneData, InterpretationsReadInterpretationForSceneResponse, InterpretationsReadInterpretationsForMonitoringData, InterpretationsReadInterpretationsForMonitoringResponse, InterpretationsReadAllInterpretationsForUserData, InterpretationsReadAllInterpretationsForUserResponse, InterpretationsReadInterpretationData, InterpretationsReadInterpretationResponse, LoginLoginData, LoginLoginResponse, LoginRefreshTokenData, LoginRefreshTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, LoginVerifyEmailData, LoginVerifyEmailResponse, LoginResendVerificationEmailData, LoginResendVerificationEmailResponse, MonitoringsCreateMonitoringData, MonitoringsCreateMonitoringResponse, MonitoringsReadMonitoringsData, MonitoringsReadMonitoringsResponse, MonitoringsReadMonitoringData, MonitoringsReadMonitoringResponse, MonitoringsUpdateMonitoringData, MonitoringsUpdateMonitoringResponse, MonitoringsDeleteMonitoringData, MonitoringsDeleteMonitoringResponse, MonitoringsExportMonitoringDataData, MonitoringsExportMonitoringDataResponse, MonitoringTypesListMonitoringTypesResponse, MonitoringTypesGetMonitoringTypeData, MonitoringTypesGetMonitoringTypeResponse, NotificationsGetPushConfigResponse, NotificationsSubscribePushData, NotificationsSubscribePushResponse, NotificationsUnsubscribePushData, NotificationsUnsubscribePushResponse, NotificationsReadAllNotificationsForUserData, NotificationsReadAllNotificationsForUserResponse, NotificationsReadNotificationData, NotificationsReadNotificationResponse, NotificationsDeleteNotificationData, NotificationsDeleteNotificationResponse, NotificationsReadNotificationsForMonitoringData, NotificationsReadNotificationsForMonitoringResponse, NotificationsMarkNotificationAsReadData, NotificationsMarkNotificationAsReadResponse, NotificationsMarkNotificationAsUnreadData, NotificationsMarkNotificationAsUnreadResponse, NotificationsMarkAllNotificationsAsReadResponse, NotificationsBulkDeleteNotificationsData, NotificationsBulkDeleteNotificationsResponse, PrivateCreateUserData, PrivateCreateUserResponse, ScenesReadScenesForMonitoringData, ScenesReadScenesForMonitoringResponse, ScenesReadAllScenesForUserData, ScenesReadAllScenesForUserResponse, ScenesReadSceneData, ScenesReadSceneResponse, ScenesDeleteSceneData, ScenesDeleteSceneResponse, ScenesReadScenesForAoiData, ScenesReadScenesForAoiResponse, TilesGetTileTokenData, TilesGetTileTokenResponse, TilesGetSceneTileData, TilesGetSceneTileResponse, TilesGetSceneTilejsonData, TilesGetSceneTilejsonResponse, TilesGetSentinel2MosaicTileData, TilesGetSentinel2MosaicTileResponse, TilesGetSentinel2MosaicAvailabilityResponse, UsersGetRegistrationStatusResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersGetUserStatsResponse, UsersGetSatellitePlatformsResponse, UsersGetUserMonitoringsSummaryResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UsersUpdateUserPreferencesData, UsersUpdateUserPreferencesResponse, UsersUnsubscribeUserData, UsersUnsubscribeUserResponse, UsersUnsubscribeMonitoringData, UsersUnsubscribeMonitoringResponse, UsersExportUserDataResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
 
 export class AdminService {
     /**
@@ -14,6 +14,9 @@ export class AdminService {
      * @param data.limit
      * @param data.userId
      * @param data.active
+     * @param data.search
+     * @param data.sortBy
+     * @param data.sortOrder
      * @returns MonitoringsPublic Successful Response
      * @throws ApiError
      */
@@ -25,7 +28,10 @@ export class AdminService {
                 skip: data.skip,
                 limit: data.limit,
                 user_id: data.userId,
-                active: data.active
+                active: data.active,
+                search: data.search,
+                sort_by: data.sortBy,
+                sort_order: data.sortOrder
             },
             errors: {
                 422: 'Validation Error'
@@ -40,6 +46,9 @@ export class AdminService {
      * @param data.skip
      * @param data.limit
      * @param data.processed
+     * @param data.skipped
+     * @param data.search
+     * @param data.sortOrder
      * @param data.startDate
      * @param data.endDate
      * @returns ScenesPublic Successful Response
@@ -53,6 +62,9 @@ export class AdminService {
                 skip: data.skip,
                 limit: data.limit,
                 processed: data.processed,
+                skipped: data.skipped,
+                search: data.search,
+                sort_order: data.sortOrder,
                 start_date: data.startDate,
                 end_date: data.endDate
             },
@@ -1123,6 +1135,10 @@ export class MonitoringsService {
      * skip: Number of records to skip for pagination (default: 0).
      * limit: Maximum number of records to return (default: 100).
      * active: Filter by active status. None returns all monitorings.
+     * search: Case-insensitive search term for monitoring names.
+     * monitoring_type: Filter by monitoring type identifier.
+     * sort_by: Field to sort by (`created` or `name`).
+     * sort_order: Sort direction (`asc` or `desc`).
      * include_aois: Include AOIs for each monitoring (default: False).
      *
      * Returns:
@@ -1131,6 +1147,10 @@ export class MonitoringsService {
      * @param data.skip
      * @param data.limit
      * @param data.active
+     * @param data.search
+     * @param data.monitoringType
+     * @param data.sortBy
+     * @param data.sortOrder
      * @param data.includeAois Include AOIs for each monitoring
      * @returns unknown Successful Response
      * @throws ApiError
@@ -1143,6 +1163,10 @@ export class MonitoringsService {
                 skip: data.skip,
                 limit: data.limit,
                 active: data.active,
+                search: data.search,
+                monitoring_type: data.monitoringType,
+                sort_by: data.sortBy,
+                sort_order: data.sortOrder,
                 include_aois: data.includeAois
             },
             errors: {
@@ -1424,13 +1448,21 @@ export class NotificationsService {
      *
      * Args:
      * session: Database session dependency.
+     * storage_service: Storage service dependency for signed scene URLs.
      * current_user: Authenticated user.
      * skip: Number of records to skip for pagination (default: 0).
      * limit: Maximum number of records to return (default: 100).
      * read: Filter by read status (True/False/None for all).
+     * monitoring_id: Filter notifications to a specific monitoring.
+     * satellite_platform: Filter notifications by scene satellite platform.
+     * is_image_notification: Filter by image notification type.
+     * search: Case-insensitive search term for scene/AOI/monitoring identifiers.
+     * sort_by: Field to sort by (`created`, `acquisition_time`, `cloud_cover`, `aoi_name`, `monitoring_name`).
+     * sort_order: Sort direction (`asc` or `desc`).
      * start_date: Filter notifications created after this date.
      * end_date: Filter notifications created before this date.
      * include_relations: Include interpretation data for each notification (default: False).
+     * include_signed_url: Include signed scene URLs when relations are requested.
      *
      * Returns:
      * NotificationsPublic | NotificationsPublicWithRelations: Paginated list of notifications.
@@ -1438,9 +1470,16 @@ export class NotificationsService {
      * @param data.skip
      * @param data.limit
      * @param data.read
+     * @param data.monitoringId
+     * @param data.satellitePlatform
+     * @param data.isImageNotification
+     * @param data.search
+     * @param data.sortBy
+     * @param data.sortOrder
      * @param data.startDate
      * @param data.endDate
      * @param data.includeRelations Include interpretation data for each notification
+     * @param data.includeSignedUrl Include signed URLs for scene images
      * @returns unknown Successful Response
      * @throws ApiError
      */
@@ -1452,9 +1491,16 @@ export class NotificationsService {
                 skip: data.skip,
                 limit: data.limit,
                 read: data.read,
+                monitoring_id: data.monitoringId,
+                satellite_platform: data.satellitePlatform,
+                is_image_notification: data.isImageNotification,
+                search: data.search,
+                sort_by: data.sortBy,
+                sort_order: data.sortOrder,
                 start_date: data.startDate,
                 end_date: data.endDate,
-                include_relations: data.includeRelations
+                include_relations: data.includeRelations,
+                include_signed_url: data.includeSignedUrl
             },
             errors: {
                 422: 'Validation Error'
@@ -1679,11 +1725,19 @@ export class ScenesService {
      *
      * Args:
      * session: Database session dependency.
+     * storage_service: Storage service dependency.
      * monitoring_id: UUID of the monitoring.
      * current_user: Authenticated user.
      * skip: Number of records to skip for pagination (default: 0).
      * limit: Maximum number of records to return (default: 100).
      * processed: Filter by processing status (True/False/None for all).
+     * skipped: Filter by skipped status (True/False/None for all).
+     * monitoring_aoi_id: Filter scenes to a specific monitoring AOI.
+     * alert_triggered: Filter scenes by interpretation alert status.
+     * satellite_platform: Filter scenes by image satellite platform.
+     * search: Case-insensitive search term for AOI/scene/datatake identifiers.
+     * sort_by: Field to sort by (`created`, `acquisition_time`, `cloud_cover`, `data_coverage`).
+     * sort_order: Sort direction (`asc` or `desc`).
      * start_date: Filter scenes created after this date.
      * end_date: Filter scenes created before this date.
      * include_relations: Include interpretations and image data for each scene (default: False).
@@ -1700,6 +1754,13 @@ export class ScenesService {
      * @param data.skip
      * @param data.limit
      * @param data.processed
+     * @param data.skipped
+     * @param data.monitoringAoiId
+     * @param data.alertTriggered
+     * @param data.satellitePlatform
+     * @param data.search
+     * @param data.sortBy
+     * @param data.sortOrder
      * @param data.startDate
      * @param data.endDate
      * @param data.includeRelations Include interpretations and image data for each scene
@@ -1718,6 +1779,13 @@ export class ScenesService {
                 skip: data.skip,
                 limit: data.limit,
                 processed: data.processed,
+                skipped: data.skipped,
+                monitoring_aoi_id: data.monitoringAoiId,
+                alert_triggered: data.alertTriggered,
+                satellite_platform: data.satellitePlatform,
+                search: data.search,
+                sort_by: data.sortBy,
+                sort_order: data.sortOrder,
                 start_date: data.startDate,
                 end_date: data.endDate,
                 include_relations: data.includeRelations,
@@ -1737,6 +1805,14 @@ export class ScenesService {
      * @param data.limit
      * @param data.processed
      * @param data.skipped
+     * @param data.monitoringId
+     * @param data.monitoringAoiId
+     * @param data.alertTriggered
+     * @param data.isImageNotification
+     * @param data.satellitePlatform
+     * @param data.search
+     * @param data.sortBy
+     * @param data.sortOrder
      * @param data.startDate
      * @param data.endDate
      * @param data.includeRelations Include interpretations and image data for each scene
@@ -1753,6 +1829,14 @@ export class ScenesService {
                 limit: data.limit,
                 processed: data.processed,
                 skipped: data.skipped,
+                monitoring_id: data.monitoringId,
+                monitoring_aoi_id: data.monitoringAoiId,
+                alert_triggered: data.alertTriggered,
+                is_image_notification: data.isImageNotification,
+                satellite_platform: data.satellitePlatform,
+                search: data.search,
+                sort_by: data.sortBy,
+                sort_order: data.sortOrder,
                 start_date: data.startDate,
                 end_date: data.endDate,
                 include_relations: data.includeRelations,
@@ -1774,6 +1858,7 @@ export class ScenesService {
      * Args:
      * scene_id: UUID of the scene to retrieve.
      * session: Database session dependency.
+     * storage_service: Storage service dependency.
      * current_user: Authenticated user.
      * include_signed_url: Whether to generate signed URL for imagery download (default: True).
      * include_relations: Include interpretations, image, and monitoring AOI data (default: False).
@@ -2027,6 +2112,11 @@ export class UsersService {
      * @param data The data for the request.
      * @param data.skip
      * @param data.limit
+     * @param data.search
+     * @param data.role
+     * @param data.isActive
+     * @param data.sortBy
+     * @param data.sortOrder
      * @returns UsersPublic Successful Response
      * @throws ApiError
      */
@@ -2036,7 +2126,12 @@ export class UsersService {
             url: '/api/v1/users/',
             query: {
                 skip: data.skip,
-                limit: data.limit
+                limit: data.limit,
+                search: data.search,
+                role: data.role,
+                is_active: data.isActive,
+                sort_by: data.sortBy,
+                sort_order: data.sortOrder
             },
             errors: {
                 422: 'Validation Error'
@@ -2158,6 +2253,19 @@ export class UsersService {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/users/me/stats'
+        });
+    }
+    
+    /**
+     * Get Satellite Platforms
+     * Get globally available satellite platforms.
+     * @returns string Successful Response
+     * @throws ApiError
+     */
+    public static getSatellitePlatforms(): CancelablePromise<UsersGetSatellitePlatformsResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/users/me/satellite-platforms'
         });
     }
     

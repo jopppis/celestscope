@@ -99,22 +99,50 @@ class StorageService:
                 f"Failed to generate signed URL for {s3_url}"
             ) from e
 
-    def generate_signed_scene_url(
+    def try_generate_signed_url(
+        self, s3_url: str | None, expiration: int = 604800
+    ) -> str | None:
+        """Generate a signed URL and return None when generation fails.
+
+        Args:
+            s3_url: S3 URL in format s3://bucket/key.
+            expiration: URL expiration time in seconds (default: 7 days).
+
+        Returns:
+            Signed URL or None when URL is missing/invalid or signing fails.
+        """
+        try:
+            return self.generate_signed_url(s3_url, expiration)
+        except StorageServiceError:
+            return None
+
+    def try_generate_signed_scene_url(
         self, scene: Scene, expiration: int = 604800
     ) -> str | None:
-        """Generate a signed URL for a scene image.
+        """Generate a signed scene image URL and return None on failure.
 
         Args:
             scene: Scene with URL to image.
             expiration: URL expiration time in seconds (default: 7 days).
 
         Returns:
-            Signed URL or None if scene has no URL.
-
-        Raises:
-            StorageServiceError: If URL generation fails.
+            Signed URL or None when scene has no URL or signing fails.
         """
-        return self.generate_signed_url(scene.url, expiration)
+        return self.try_generate_signed_url(scene.url, expiration)
+
+    def try_generate_signed_scene_thumbnail_url(
+        self, scene: Scene, expiration: int = 604800
+    ) -> str | None:
+        """Generate a signed scene thumbnail URL and return None on failure.
+
+        Args:
+            scene: Scene with thumbnail URL.
+            expiration: URL expiration time in seconds (default: 7 days).
+
+        Returns:
+            Signed thumbnail URL or None when scene has no thumbnail URL or signing fails.
+        """
+        return self.try_generate_signed_url(scene.thumbnail_url, expiration)
 
     def upload_file(
         self,

@@ -32,6 +32,7 @@ CelestScope is a satellite-imagery powered monitoring platform that operates as 
 - End-to-end tests for user workflows
 - Performance testing under load
 - Frontend has no tests yet
+- Each test function should verify one behavior only; use parametrisation for multiple related input/output cases instead of combining several behaviors in one test.
 
 ## Key Configuration Files
 

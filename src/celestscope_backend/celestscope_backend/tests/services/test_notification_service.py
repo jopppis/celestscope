@@ -33,7 +33,7 @@ from celestscope_backend.utils.email import DeliveryStatus
 def mock_storage_service() -> MagicMock:
     """Create a mock StorageService."""
     mock_service = MagicMock(spec=StorageService)
-    mock_service.generate_signed_scene_url.return_value = (
+    mock_service.try_generate_signed_scene_url.return_value = (
         "https://signed-url.example.com/scene.jpg"
     )
     return mock_service

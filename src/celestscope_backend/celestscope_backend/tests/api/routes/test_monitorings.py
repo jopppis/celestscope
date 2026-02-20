@@ -226,6 +226,86 @@ def test_read_monitorings_filter_by_active(
     assert data["data"][0]["name"] == "Inactive Monitoring"
 
 
+def _create_searchable_monitorings_for_user(
+    db_session: Session, test_user: User
+) -> None:
+    alpha_monitoring = Monitoring(
+        user_id=test_user.id,
+        name="Alpha Monitoring",
+        monitoring_type=MonitoringType.NATURAL_LANGUAGE,
+        monitoring_definition="Check alpha",
+        active=True,
+    )
+    zulu_monitoring = Monitoring(
+        user_id=test_user.id,
+        name="Zulu Monitoring",
+        monitoring_type=MonitoringType.WILDFIRE_DETECTION,
+        active=True,
+    )
+    db_session.add(alpha_monitoring)
+    db_session.add(zulu_monitoring)
+    db_session.commit()
+
+
+def test_read_monitorings_search(
+    client: TestClient, db_session: Session, test_user: User
+) -> None:
+    """Test monitorings search filter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    _create_searchable_monitorings_for_user(db_session, test_user)
+
+    search_response = client.get(
+        f"{settings.API_V1_STR}/monitorings/?search=alpha",
+        headers=headers,
+    )
+    assert search_response.status_code == 200
+    search_data = search_response.json()
+    assert search_data["count"] == 1
+    assert search_data["data"][0]["name"] == "Alpha Monitoring"
+
+
+def test_read_monitorings_filter_by_type(
+    client: TestClient, db_session: Session, test_user: User
+) -> None:
+    """Test monitorings type filter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    _create_searchable_monitorings_for_user(db_session, test_user)
+
+    type_response = client.get(
+        f"{settings.API_V1_STR}/monitorings/?monitoring_type={MonitoringType.WILDFIRE_DETECTION.value}",
+        headers=headers,
+    )
+    assert type_response.status_code == 200
+    type_data = type_response.json()
+    assert type_data["count"] == 1
+    assert type_data["data"][0]["name"] == "Zulu Monitoring"
+
+
+def test_read_monitorings_sort_by_name(
+    client: TestClient, db_session: Session, test_user: User
+) -> None:
+    """Test monitorings sorting by name."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    _create_searchable_monitorings_for_user(db_session, test_user)
+
+    sort_response = client.get(
+        f"{settings.API_V1_STR}/monitorings/?sort_by=name&sort_order=desc",
+        headers=headers,
+    )
+    assert sort_response.status_code == 200
+    sort_data = sort_response.json()
+    assert sort_data["data"][0]["name"] == "Zulu Monitoring"
+
+
 def test_read_monitorings_only_returns_user_monitorings(
     client: TestClient, db_session: Session, test_user: User
 ) -> None:

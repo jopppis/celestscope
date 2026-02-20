@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy.orm import selectinload
@@ -115,6 +115,10 @@ def read_monitorings(
     skip: int = 0,
     limit: int = 100,
     active: bool | None = None,
+    search: str | None = None,
+    monitoring_type: str | None = None,
+    sort_by: Literal["created", "name"] = "created",
+    sort_order: Literal["asc", "desc"] = "desc",
     include_aois: Annotated[
         bool, Query(description="Include AOIs for each monitoring")
     ] = False,
@@ -130,6 +134,10 @@ def read_monitorings(
         skip: Number of records to skip for pagination (default: 0).
         limit: Maximum number of records to return (default: 100).
         active: Filter by active status. None returns all monitorings.
+        search: Case-insensitive search term for monitoring names.
+        monitoring_type: Filter by monitoring type identifier.
+        sort_by: Field to sort by (`created` or `name`).
+        sort_order: Sort direction (`asc` or `desc`).
         include_aois: Include AOIs for each monitoring (default: False).
 
     Returns:
@@ -142,14 +150,38 @@ def read_monitorings(
     )
     if active is not None:
         count_statement = count_statement.where(Monitoring.active == active)
+    if search:
+        search_term = f"%{search.strip()}%"
+        count_statement = count_statement.where(col(Monitoring.name).ilike(search_term))
+    if monitoring_type:
+        count_statement = count_statement.where(
+            col(Monitoring.monitoring_type) == monitoring_type
+        )
     count = session.exec(count_statement).one()
 
     statement = select(Monitoring).where(Monitoring.user_id == current_user.id)
     if active is not None:
         statement = statement.where(Monitoring.active == active)
-    statement = (
-        statement.offset(skip).limit(limit).order_by(col(Monitoring.created_at).desc())
-    )
+    if search:
+        search_term = f"%{search.strip()}%"
+        statement = statement.where(col(Monitoring.name).ilike(search_term))
+    if monitoring_type:
+        statement = statement.where(col(Monitoring.monitoring_type) == monitoring_type)
+
+    statement = statement.offset(skip).limit(limit)
+    if sort_by == "name":
+        statement = statement.order_by(
+            col(Monitoring.name).asc()
+            if sort_order == "asc"
+            else col(Monitoring.name).desc()
+        )
+    else:
+        created_order_column = func.coalesce(Monitoring.created_at, datetime.min)
+        statement = statement.order_by(
+            created_order_column.asc()
+            if sort_order == "asc"
+            else created_order_column.desc()
+        )
     statement = statement.options(selectinload(Monitoring.user))  # type: ignore[arg-type]
 
     if include_aois:

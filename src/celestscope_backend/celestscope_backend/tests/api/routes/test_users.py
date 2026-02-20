@@ -1,6 +1,7 @@
 """Tests for user API routes."""
 
 import uuid
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 import pytest
@@ -11,15 +12,21 @@ from celestscope_backend import db
 from celestscope_backend.core.config import settings
 from celestscope_backend.core.security import verify_password
 from celestscope_backend.models import (
+    Image,
     Interpretation,
     Monitoring,
     MonitoringAOI,
+    MonitoringType,
     Notification,
     Scene,
+    SceneImage,
 )
 from celestscope_backend.models.export_audit import DataExport, ExportType
 from celestscope_backend.models.user import User, UserCreate, UserRole
-from celestscope_backend.tests.testing_utils.constants import EMAIL_TEST_USER
+from celestscope_backend.tests.testing_utils.constants import (
+    EMAIL_TEST_USER,
+    TEST_GEOMETRY,
+)
 from celestscope_backend.tests.testing_utils.user import (
     authentication_token_from_email,
 )
@@ -49,6 +56,140 @@ def test_get_users_normal_user_me(
     assert current_user["is_active"]
     assert current_user["role"] == UserRole.FREE.value
     assert current_user["email"] == EMAIL_TEST_USER
+
+
+def _create_scene_with_platform_for_user(
+    db_session: Session, *, user_id: uuid.UUID, satellite_platform: str
+) -> None:
+    monitoring = Monitoring(
+        user_id=user_id,
+        monitoring_type=MonitoringType.IMAGE_ONLY,
+        name=f"Platform Monitoring {random_lower_string()}",
+        active=True,
+    )
+    db_session.add(monitoring)
+    db_session.commit()
+    db_session.refresh(monitoring)
+
+    aoi = MonitoringAOI(
+        monitoring_id=monitoring.id,
+        name=f"Platform AOI {random_lower_string()}",
+        geometry=TEST_GEOMETRY,
+    )
+    db_session.add(aoi)
+    db_session.commit()
+    db_session.refresh(aoi)
+
+    scene = Scene(
+        datatake_id=f"PLATFORM-DATAKE-{random_lower_string()}",
+        monitoring_aoi_id=aoi.id,
+        processed=True,
+    )
+    db_session.add(scene)
+    db_session.flush()
+
+    image = Image(
+        product_id=f"PLATFORM-IMAGE-{random_lower_string()}",
+        acquisition_datetime=datetime.now(UTC),
+        geometry=TEST_GEOMETRY,
+        url="https://example.com/platform_image.tif",
+        satellite_platform=satellite_platform,
+    )
+    db_session.add(image)
+    db_session.flush()
+
+    db_session.add(SceneImage(scene_id=scene.id, image_id=image.id))
+    db_session.commit()
+
+
+def _create_user_scene_with_platform(
+    db_session: Session, *, satellite_platform: str
+) -> None:
+    user = db.user.get_user_by_email(session=db_session, email=EMAIL_TEST_USER)
+    assert user is not None
+    _create_scene_with_platform_for_user(
+        db_session, user_id=user.id, satellite_platform=satellite_platform
+    )
+
+
+def test_get_satellite_platforms_returns_sorted_unique_values(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db_session: Session,
+) -> None:
+    """Test user satellite platform list is unique and sorted."""
+    _create_user_scene_with_platform(db_session, satellite_platform="sentinel-2b")
+    _create_user_scene_with_platform(db_session, satellite_platform="landsat-8")
+
+    response = client.get(
+        f"{settings.API_V1_STR}/users/me/satellite-platforms",
+        headers=normal_user_token_headers,
+    )
+    assert response.status_code == 200
+    assert response.json() == ["landsat-8", "sentinel-2b"]
+
+
+def test_get_satellite_platforms_includes_unlinked_images(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db_session: Session,
+) -> None:
+    """Test user satellite platform list excludes images not linked to user scenes."""
+    _create_user_scene_with_platform(db_session, satellite_platform="sentinel-2b")
+
+    image = Image(
+        product_id=f"GLOBAL-PLATFORM-{random_lower_string()}",
+        acquisition_datetime=datetime.now(UTC),
+        geometry=TEST_GEOMETRY,
+        url="https://example.com/global_platform.tif",
+        satellite_platform="radarsat-2",
+    )
+    db_session.add(image)
+    db_session.commit()
+
+    response = client.get(
+        f"{settings.API_V1_STR}/users/me/satellite-platforms",
+        headers=normal_user_token_headers,
+    )
+    assert response.status_code == 200
+    assert "sentinel-2b" in response.json()
+    assert "radarsat-2" not in response.json()
+
+
+def test_get_satellite_platforms_excludes_other_users_platforms(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db_session: Session,
+) -> None:
+    """Test user satellite platform list excludes platforms from other users."""
+    user = db.user.get_user_by_email(session=db_session, email=EMAIL_TEST_USER)
+    assert user is not None
+
+    _create_scene_with_platform_for_user(
+        db_session, user_id=user.id, satellite_platform="sentinel-2b"
+    )
+
+    other_user = User(
+        email=random_email(),
+        hashed_password=random_lower_string(),
+        role=UserRole.FREE,
+        is_verified=True,
+    )
+    db_session.add(other_user)
+    db_session.commit()
+    db_session.refresh(other_user)
+
+    _create_scene_with_platform_for_user(
+        db_session, user_id=other_user.id, satellite_platform="other-user-platform"
+    )
+
+    response = client.get(
+        f"{settings.API_V1_STR}/users/me/satellite-platforms",
+        headers=normal_user_token_headers,
+    )
+    assert response.status_code == 200
+    assert "sentinel-2b" in response.json()
+    assert "other-user-platform" not in response.json()
 
 
 def test_create_user_new_email(
@@ -190,6 +331,113 @@ def test_retrieve_users(
     assert "count" in all_users
     for item in all_users["data"]:
         assert "email" in item
+
+
+def _create_users_for_list_filters(db_session: Session) -> tuple[str, dict[str, User]]:
+    token = random_lower_string()
+    user_creates = {
+        "alpha_free_active": UserCreate(
+            email=f"{token}-alpha@example.com",
+            password=random_lower_string(),
+            role=UserRole.FREE,
+            full_name=f"Filter {token} Alpha",
+            is_active=True,
+        ),
+        "bravo_admin_active": UserCreate(
+            email=f"{token}-bravo@example.com",
+            password=random_lower_string(),
+            role=UserRole.ADMIN,
+            full_name=f"Filter {token} Bravo",
+            is_active=True,
+        ),
+        "charlie_admin_inactive": UserCreate(
+            email=f"{token}-charlie@example.com",
+            password=random_lower_string(),
+            role=UserRole.ADMIN,
+            full_name=f"Filter {token} Charlie",
+            is_active=False,
+        ),
+    }
+    created_users = {
+        key: db.user.create_user(session=db_session, user_create=user_create)
+        for key, user_create in user_creates.items()
+    }
+    return token, created_users
+
+
+def test_retrieve_users_filter_by_search(
+    client: TestClient, superuser_token_headers: dict[str, str], db_session: Session
+) -> None:
+    """Test users listing filtered by search term."""
+    token, created_users = _create_users_for_list_filters(db_session)
+
+    search_response = client.get(
+        f"{settings.API_V1_STR}/users/?search={token}-alpha",
+        headers=superuser_token_headers,
+    )
+    assert search_response.status_code == 200
+    search_data = search_response.json()
+    assert search_data["count"] == 1
+    assert search_data["data"][0]["id"] == str(created_users["alpha_free_active"].id)
+
+
+def test_retrieve_users_filter_by_role(
+    client: TestClient, superuser_token_headers: dict[str, str], db_session: Session
+) -> None:
+    """Test users listing filtered by role."""
+    token, created_users = _create_users_for_list_filters(db_session)
+
+    role_response = client.get(
+        f"{settings.API_V1_STR}/users/?search={token}&role=ADMIN",
+        headers=superuser_token_headers,
+    )
+    assert role_response.status_code == 200
+    role_data = role_response.json()
+    assert role_data["count"] == 2
+    assert all(user["role"] == "ADMIN" for user in role_data["data"])
+    assert {user["id"] for user in role_data["data"]} == {
+        str(created_users["bravo_admin_active"].id),
+        str(created_users["charlie_admin_inactive"].id),
+    }
+
+
+def test_retrieve_users_filter_by_is_active(
+    client: TestClient, superuser_token_headers: dict[str, str], db_session: Session
+) -> None:
+    """Test users listing filtered by active status."""
+    token, created_users = _create_users_for_list_filters(db_session)
+
+    status_response = client.get(
+        f"{settings.API_V1_STR}/users/?search={token}&is_active=false",
+        headers=superuser_token_headers,
+    )
+    assert status_response.status_code == 200
+    status_data = status_response.json()
+    assert status_data["count"] == 1
+    assert all(not user["is_active"] for user in status_data["data"])
+    assert status_data["data"][0]["id"] == str(
+        created_users["charlie_admin_inactive"].id
+    )
+
+
+def test_retrieve_users_sort_by_full_name(
+    client: TestClient, superuser_token_headers: dict[str, str], db_session: Session
+) -> None:
+    """Test users listing sorted by full name."""
+    token, _ = _create_users_for_list_filters(db_session)
+
+    sort_response = client.get(
+        f"{settings.API_V1_STR}/users/?search={token}&sort_by=full_name&sort_order=asc",
+        headers=superuser_token_headers,
+    )
+    assert sort_response.status_code == 200
+    sort_data = sort_response.json()
+    names = [user["full_name"] for user in sort_data["data"]]
+    assert names == [
+        f"Filter {token} Alpha",
+        f"Filter {token} Bravo",
+        f"Filter {token} Charlie",
+    ]
 
 
 def test_update_user_me(

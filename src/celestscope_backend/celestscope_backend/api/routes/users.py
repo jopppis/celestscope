@@ -2,7 +2,7 @@
 
 # ruff: noqa: ANN401
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import col, func, select
@@ -18,12 +18,14 @@ from celestscope_backend.core.limiter import limiter
 from celestscope_backend.core.logging import get_logger
 from celestscope_backend.core.security import get_password_hash, verify_password
 from celestscope_backend.models import (
+    Image,
     Interpretation,
     Message,
     Monitoring,
     MonitoringAOI,
     Notification,
     Scene,
+    SceneImage,
     SystemSettings,
 )
 from celestscope_backend.models.audit_log import AuditEventType, AuditOutcome
@@ -43,6 +45,7 @@ from celestscope_backend.models.user import (
     UserPreferencesUpdate,
     UserPublic,
     UserRegister,
+    UserRole,
     UsersPublic,
     UserStats,
     UserUpdate,
@@ -78,12 +81,55 @@ def get_registration_status(session: SessionDep) -> RegistrationStatus:
     dependencies=[Depends(get_current_active_superuser)],
     response_model=UsersPublic,
 )
-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
+def read_users(
+    session: SessionDep,
+    skip: int = 0,
+    limit: int = 100,
+    search: str | None = None,
+    role: UserRole | None = None,
+    is_active: bool | None = None,
+    sort_by: Literal["full_name", "email", "role"] = "full_name",
+    sort_order: Literal["asc", "desc"] = "asc",
+) -> Any:
     """Retrieve users."""
     count_statement = select(func.count()).select_from(User)
+    statement = select(User)
+
+    if search:
+        search_term = f"%{search.strip()}%"
+        count_statement = count_statement.where(
+            col(User.email).ilike(search_term) | col(User.full_name).ilike(search_term)
+        )
+        statement = statement.where(
+            col(User.email).ilike(search_term) | col(User.full_name).ilike(search_term)
+        )
+
+    if role is not None:
+        count_statement = count_statement.where(User.role == role)
+        statement = statement.where(User.role == role)
+
+    if is_active is not None:
+        count_statement = count_statement.where(User.is_active == is_active)
+        statement = statement.where(User.is_active == is_active)
+
     count = session.exec(count_statement).one()
 
-    statement = select(User).offset(skip).limit(limit)
+    statement = statement.offset(skip).limit(limit)
+    if sort_by == "email":
+        statement = statement.order_by(
+            col(User.email).asc() if sort_order == "asc" else col(User.email).desc()
+        )
+    elif sort_by == "role":
+        statement = statement.order_by(
+            col(User.role).asc() if sort_order == "asc" else col(User.role).desc()
+        )
+    else:
+        full_name_order_column = func.coalesce(User.full_name, "")
+        statement = statement.order_by(
+            full_name_order_column.asc()
+            if sort_order == "asc"
+            else full_name_order_column.desc()
+        )
     users = session.exec(statement).all()
 
     return UsersPublic(
@@ -267,6 +313,27 @@ def get_user_stats(session: SessionDep, current_user: CurrentUser) -> Any:
         total_alerts=total_alerts,
         total_notifications=total_notifications,
     )
+
+
+@router.get("/me/satellite-platforms")
+def get_satellite_platforms(
+    session: SessionDep, current_user: CurrentUser
+) -> list[str]:
+    """Get satellite platforms available in current user's scenes."""
+    statement = (
+        select(col(Image.satellite_platform))
+        .select_from(Image)
+        .join(SceneImage)
+        .join(Scene)
+        .join(MonitoringAOI)
+        .join(Monitoring)
+        .where(Monitoring.user_id == current_user.id)
+        .distinct()
+        .where(col(Image.satellite_platform).isnot(None))
+        .order_by(col(Image.satellite_platform).asc())
+    )
+    platforms = session.exec(statement).all()
+    return [platform for platform in platforms if platform is not None]
 
 
 @router.get("/me/monitorings/summary", response_model=UserMonitoringsSummary)

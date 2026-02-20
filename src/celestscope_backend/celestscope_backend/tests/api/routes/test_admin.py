@@ -5,11 +5,14 @@ from unittest.mock import Mock, patch
 
 import httpx
 from fastapi.testclient import TestClient
+from sqlmodel import Session
 
 from celestscope_backend.core.config import settings
 from celestscope_backend.models import (
     Interpretation,
     Monitoring,
+    MonitoringAOI,
+    MonitoringType,
     Notification,
     Scene,
     User,
@@ -77,6 +80,82 @@ def test_list_all_monitorings_with_filters(
         assert monitoring["active"] == False
 
 
+def test_list_all_monitorings_with_search(
+    client: TestClient,
+    db_session: Session,
+    superuser_token_headers: dict[str, str],
+    test_user: User,
+) -> None:
+    """Test admin monitoring search filter."""
+    monitorings = [
+        Monitoring(
+            user_id=test_user.id,
+            name="Alpha Admin Monitoring",
+            monitoring_type=MonitoringType.NATURAL_LANGUAGE,
+            monitoring_definition="alpha",
+            active=True,
+        ),
+        Monitoring(
+            user_id=test_user.id,
+            name="Zulu Admin Monitoring",
+            monitoring_type=MonitoringType.WILDFIRE_DETECTION,
+            active=True,
+        ),
+    ]
+    db_session.add_all(monitorings)
+    db_session.commit()
+
+    search_response = client.get(
+        f"{settings.API_V1_STR}/admin/monitorings?search=alpha admin",
+        headers=superuser_token_headers,
+    )
+    assert search_response.status_code == 200
+    search_data = search_response.json()
+    assert search_data["count"] == 1
+    assert search_data["data"][0]["name"] == "Alpha Admin Monitoring"
+
+
+def test_list_all_monitorings_with_name_sort(
+    client: TestClient,
+    db_session: Session,
+    superuser_token_headers: dict[str, str],
+    test_user: User,
+) -> None:
+    """Test admin monitoring sorting by name."""
+    monitorings = [
+        Monitoring(
+            user_id=test_user.id,
+            name="Gamma Admin Monitoring",
+            monitoring_type=MonitoringType.WILDFIRE_DETECTION,
+            active=True,
+        ),
+        Monitoring(
+            user_id=test_user.id,
+            name="Alpha Admin Monitoring",
+            monitoring_type=MonitoringType.NATURAL_LANGUAGE,
+            monitoring_definition="alpha",
+            active=True,
+        ),
+        Monitoring(
+            user_id=test_user.id,
+            name="Zulu Admin Monitoring",
+            monitoring_type=MonitoringType.WILDFIRE_DETECTION,
+            active=True,
+        ),
+    ]
+    db_session.add_all(monitorings)
+    db_session.commit()
+
+    sort_response = client.get(
+        f"{settings.API_V1_STR}/admin/monitorings?sort_by=name&sort_order=asc",
+        headers=superuser_token_headers,
+    )
+    assert sort_response.status_code == 200
+    sort_data = sort_response.json()
+    assert sort_data["data"][0]["name"] <= sort_data["data"][1]["name"]
+    assert sort_data["data"][1]["name"] <= sort_data["data"][2]["name"]
+
+
 def test_list_all_scenes_admin_only(
     client: TestClient,
     superuser_token_headers: dict[str, str],
@@ -123,6 +202,65 @@ def test_list_all_scenes_with_filters(
     data = response.json()
     for scene in data["data"]:
         assert scene["processed"] == False
+
+
+def test_list_all_scenes_with_skipped_filter(
+    client: TestClient,
+    db_session: Session,
+    superuser_token_headers: dict[str, str],
+    test_monitoring_aoi: MonitoringAOI,
+) -> None:
+    """Test admin scenes skipped filter."""
+    unskipped_scene = Scene(
+        datatake_id="ADMIN-UNSKIPPED-DATAKE",
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        skipped=False,
+        processed=False,
+    )
+    db_session.add(unskipped_scene)
+    skipped_scene = Scene(
+        datatake_id="ADMIN-SKIPPED-DATAKE",
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        skipped=True,
+        processed=False,
+    )
+    db_session.add(skipped_scene)
+    db_session.commit()
+
+    skipped_response = client.get(
+        f"{settings.API_V1_STR}/admin/scenes?skipped=true",
+        headers=superuser_token_headers,
+    )
+    assert skipped_response.status_code == 200
+    skipped_data = skipped_response.json()
+    assert any(scene["id"] == str(skipped_scene.id) for scene in skipped_data["data"])
+    assert all(scene["id"] != str(unskipped_scene.id) for scene in skipped_data["data"])
+
+
+def test_list_all_scenes_with_search_filter(
+    client: TestClient,
+    db_session: Session,
+    superuser_token_headers: dict[str, str],
+    test_monitoring_aoi: MonitoringAOI,
+) -> None:
+    """Test admin scenes search filter."""
+    skipped_scene = Scene(
+        datatake_id="ADMIN-SKIPPED-DATAKE",
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        skipped=True,
+        processed=False,
+    )
+    db_session.add(skipped_scene)
+    db_session.commit()
+
+    search_response = client.get(
+        f"{settings.API_V1_STR}/admin/scenes?search=ADMIN-SKIPPED-DATAKE",
+        headers=superuser_token_headers,
+    )
+    assert search_response.status_code == 200
+    search_data = search_response.json()
+    assert search_data["count"] == 1
+    assert search_data["data"][0]["id"] == str(skipped_scene.id)
 
 
 def test_list_all_scenes_with_date_filters(

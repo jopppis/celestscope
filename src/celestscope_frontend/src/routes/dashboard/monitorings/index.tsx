@@ -17,11 +17,11 @@ import {
   getRouteApi,
   useNavigate,
 } from "@tanstack/react-router"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { FiChevronDown, FiChevronUp, FiSearch } from "react-icons/fi"
 import { z } from "zod"
 
-import { MonitoringsService } from "@/client"
+import { MonitoringsService, MonitoringTypesService } from "@/client"
 import { MonitoringActionsMenu } from "@/components/Monitorings/MonitoringActionsMenu"
 import PendingMonitorings from "@/components/Pending/PendingMonitorings"
 import {
@@ -33,7 +33,6 @@ import {
 import { TableContainer } from "@/components/ui/table-container"
 import { useDebounce } from "@/hooks/useDebounce"
 import { pushToNavStack } from "@/utils"
-import { getMonitoringTypeName } from "@/utils/monitoring"
 
 const monitoringsSearchSchema = z.object({
   page: z.number().catch(1),
@@ -46,14 +45,42 @@ const monitoringsSearchSchema = z.object({
 
 const PER_PAGE = 10
 
-function getMonitoringsQueryOptions() {
+function getMonitoringsQueryOptions({
+  page,
+  searchQuery,
+  statusFilter,
+  typeFilter,
+  sortBy,
+  sortOrder,
+}: {
+  page: number
+  searchQuery: string
+  statusFilter: string
+  typeFilter: string
+  sortBy: "name" | "created"
+  sortOrder: "asc" | "desc"
+}) {
   return {
     queryFn: () =>
       MonitoringsService.readMonitorings({
-        skip: 0,
-        limit: 1000,
+        skip: (page - 1) * PER_PAGE,
+        limit: PER_PAGE,
+        active: statusFilter === "all" ? null : statusFilter === "active",
+        monitoringType: typeFilter !== "all" ? typeFilter : null,
+        search: searchQuery || null,
+        sortBy,
+        sortOrder,
       }),
-    queryKey: ["monitorings", "all"],
+    queryKey: [
+      "monitorings",
+      "table",
+      page,
+      searchQuery,
+      statusFilter,
+      typeFilter,
+      sortBy,
+      sortOrder,
+    ],
   }
 }
 
@@ -85,6 +112,7 @@ function MonitoringsTable() {
       navigate({
         search: (prev) => ({
           ...prev,
+          page: 1,
           search: debouncedSearchQuery || undefined,
         }),
       })
@@ -97,7 +125,19 @@ function MonitoringsTable() {
   }, [searchQuery])
 
   const { data, isLoading } = useQuery({
-    ...getMonitoringsQueryOptions(),
+    ...getMonitoringsQueryOptions({
+      page,
+      searchQuery,
+      statusFilter,
+      typeFilter,
+      sortBy,
+      sortOrder,
+    }),
+  })
+  const { data: monitoringTypesData } = useQuery({
+    queryFn: () => MonitoringTypesService.listMonitoringTypes(),
+    queryKey: ["monitoring-types", "list"],
+    staleTime: 5 * 60 * 1000,
   })
 
   const updateFilters = (updates: Partial<typeof search>) => {
@@ -108,67 +148,15 @@ function MonitoringsTable() {
 
   const setPage = (page: number) => updateFilters({ page })
 
-  const allMonitorings = data?.data ?? []
-
-  // Get unique monitoring types for filter dropdown
-  const uniqueTypes = useMemo(() => {
-    const types = new Set(allMonitorings.map((m) => m.monitoring_type))
-    return Array.from(types).sort()
-  }, [allMonitorings])
-
-  // Filter and sort monitorings
-  const filteredAndSortedMonitorings = useMemo(() => {
-    let filtered = allMonitorings
-
-    // Filter by search query (name)
-    if (searchQuery) {
-      filtered = filtered.filter((monitoring) =>
-        monitoring.name.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    }
-
-    // Filter by status
-    if (statusFilter !== "all") {
-      if (statusFilter === "active") {
-        filtered = filtered.filter((monitoring) => monitoring.active)
-      } else if (statusFilter === "inactive") {
-        filtered = filtered.filter((monitoring) => !monitoring.active)
-      }
-    }
-
-    // Filter by type
-    if (typeFilter !== "all") {
-      filtered = filtered.filter(
-        (monitoring) => monitoring.monitoring_type === typeFilter
-      )
-    }
-
-    // Sort
-    const sorted = [...filtered].sort((a, b) => {
-      if (sortBy === "name") {
-        return sortOrder === "asc"
-          ? a.name.localeCompare(b.name)
-          : b.name.localeCompare(a.name)
-      }
-      if (sortBy === "created") {
-        const dateA = new Date(a.created_at).getTime()
-        const dateB = new Date(b.created_at).getTime()
-        return sortOrder === "asc" ? dateA - dateB : dateB - dateA
-      }
-      return 0
-    })
-
-    return sorted
-  }, [allMonitorings, searchQuery, statusFilter, typeFilter, sortBy, sortOrder])
-
-  // Paginate filtered results
-  const paginatedMonitorings = useMemo(() => {
-    const startIndex = (page - 1) * PER_PAGE
-    return filteredAndSortedMonitorings.slice(startIndex, startIndex + PER_PAGE)
-  }, [filteredAndSortedMonitorings, page])
-
-  const monitorings = paginatedMonitorings
-  const count = filteredAndSortedMonitorings.length
+  const monitorings = data?.data ?? []
+  const count = data?.count ?? 0
+  const monitoringTypes = monitoringTypesData?.data ?? []
+  const monitoringTypeNameByType = new Map(
+    monitoringTypes.map((monitoringType) => [
+      monitoringType.type,
+      monitoringType.name,
+    ])
+  )
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString(undefined, {
@@ -211,6 +199,7 @@ function MonitoringsTable() {
             value={statusFilter}
             onChange={(e) =>
               updateFilters({
+                page: 1,
                 status: e.target.value !== "all" ? e.target.value : undefined,
               })
             }
@@ -231,6 +220,7 @@ function MonitoringsTable() {
             value={typeFilter}
             onChange={(e) =>
               updateFilters({
+                page: 1,
                 type: e.target.value !== "all" ? e.target.value : undefined,
               })
             }
@@ -243,16 +233,19 @@ function MonitoringsTable() {
             }}
           >
             <option value="all">All Types</option>
-            {uniqueTypes.map((type) => (
-              <option key={type} value={type}>
-                {getMonitoringTypeName(type)}
+            {monitoringTypes.map((monitoringType) => (
+              <option key={monitoringType.type} value={monitoringType.type}>
+                {monitoringType.name}
               </option>
             ))}
           </select>
         </HStack>
       </VStack>
 
-      {allMonitorings.length === 0 ? (
+      {count === 0 &&
+      !searchQuery &&
+      statusFilter === "all" &&
+      typeFilter === "all" ? (
         <EmptyState.Root>
           <EmptyState.Content>
             <EmptyState.Indicator>
@@ -268,7 +261,7 @@ function MonitoringsTable() {
             </VStack>
           </EmptyState.Content>
         </EmptyState.Root>
-      ) : monitorings.length === 0 ? (
+      ) : count === 0 ? (
         <EmptyState.Root>
           <EmptyState.Content>
             <EmptyState.Indicator>
@@ -334,7 +327,9 @@ function MonitoringsTable() {
                       {monitoring.name}
                     </Table.Cell>
                     <Table.Cell truncate maxW="sm">
-                      {getMonitoringTypeName(monitoring.monitoring_type)}
+                      {monitoringTypeNameByType.get(
+                        monitoring.monitoring_type
+                      ) ?? monitoring.monitoring_type}
                     </Table.Cell>
                     <Table.Cell>
                       <Badge

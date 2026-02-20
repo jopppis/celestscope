@@ -854,7 +854,10 @@ export type ValidationError = {
 export type AdminListAllMonitoringsData = {
     active?: (boolean | null);
     limit?: number;
+    search?: (string | null);
     skip?: number;
+    sortBy?: 'created' | 'name' | 'user_id';
+    sortOrder?: 'asc' | 'desc';
     userId?: (string | null);
 };
 
@@ -864,7 +867,10 @@ export type AdminListAllScenesData = {
     endDate?: (string | null);
     limit?: number;
     processed?: (boolean | null);
+    search?: (string | null);
     skip?: number;
+    skipped?: (boolean | null);
+    sortOrder?: 'asc' | 'desc';
     startDate?: (string | null);
 };
 
@@ -1081,7 +1087,11 @@ export type MonitoringsReadMonitoringsData = {
      */
     includeAois?: boolean;
     limit?: number;
+    monitoringType?: (string | null);
+    search?: (string | null);
     skip?: number;
+    sortBy?: 'created' | 'name';
+    sortOrder?: 'asc' | 'desc';
 };
 
 export type MonitoringsReadMonitoringsResponse = ((MonitoringsPublic | MonitoringsPublicWithAOIs_Output));
@@ -1139,9 +1149,19 @@ export type NotificationsReadAllNotificationsForUserData = {
      * Include interpretation data for each notification
      */
     includeRelations?: boolean;
+    /**
+     * Include signed URLs for scene images
+     */
+    includeSignedUrl?: boolean;
+    isImageNotification?: (boolean | null);
     limit?: number;
+    monitoringId?: (string | null);
     read?: (boolean | null);
+    satellitePlatform?: (string | null);
+    search?: (string | null);
     skip?: number;
+    sortBy?: 'created' | 'acquisition_time' | 'cloud_cover' | 'aoi_name' | 'monitoring_name';
+    sortOrder?: 'asc' | 'desc';
     startDate?: (string | null);
 };
 
@@ -1205,6 +1225,7 @@ export type PrivateCreateUserData = {
 export type PrivateCreateUserResponse = (UserPublic);
 
 export type ScenesReadScenesForMonitoringData = {
+    alertTriggered?: (boolean | null);
     endDate?: (string | null);
     /**
      * Include interpretations and image data for each scene
@@ -1215,15 +1236,22 @@ export type ScenesReadScenesForMonitoringData = {
      */
     includeSignedUrl?: boolean;
     limit?: number;
+    monitoringAoiId?: (string | null);
     monitoringId: string;
     processed?: (boolean | null);
+    satellitePlatform?: (string | null);
+    search?: (string | null);
     skip?: number;
+    skipped?: (boolean | null);
+    sortBy?: 'acquisition_time' | 'cloud_cover' | 'data_coverage' | 'created';
+    sortOrder?: 'asc' | 'desc';
     startDate?: (string | null);
 };
 
 export type ScenesReadScenesForMonitoringResponse = ((ScenesPublic | ScenesPublicWithRelations_Output));
 
 export type ScenesReadAllScenesForUserData = {
+    alertTriggered?: (boolean | null);
     endDate?: (string | null);
     /**
      * Include interpretations and image data for each scene
@@ -1233,10 +1261,17 @@ export type ScenesReadAllScenesForUserData = {
      * Include signed URLs for scene images
      */
     includeSignedUrl?: boolean;
+    isImageNotification?: (boolean | null);
     limit?: number;
+    monitoringAoiId?: (string | null);
+    monitoringId?: (string | null);
     processed?: (boolean | null);
+    satellitePlatform?: (string | null);
+    search?: (string | null);
     skip?: number;
     skipped?: (boolean | null);
+    sortBy?: 'acquisition_time' | 'cloud_cover' | 'data_coverage' | 'monitoring_name' | 'aoi_name' | 'created';
+    sortOrder?: 'asc' | 'desc';
     startDate?: (string | null);
 };
 
@@ -1325,8 +1360,13 @@ export type TilesGetSentinel2MosaicAvailabilityResponse = ({
 export type UsersGetRegistrationStatusResponse = (RegistrationStatus);
 
 export type UsersReadUsersData = {
+    isActive?: (boolean | null);
     limit?: number;
+    role?: (UserRole | null);
+    search?: (string | null);
     skip?: number;
+    sortBy?: 'full_name' | 'email' | 'role';
+    sortOrder?: 'asc' | 'desc';
 };
 
 export type UsersReadUsersResponse = (UsersPublic);
@@ -1354,6 +1394,8 @@ export type UsersUpdatePasswordMeData = {
 export type UsersUpdatePasswordMeResponse = (Message);
 
 export type UsersGetUserStatsResponse = (UserStats);
+
+export type UsersGetSatellitePlatformsResponse = (Array<string>);
 
 export type UsersGetUserMonitoringsSummaryResponse = (UserMonitoringsSummary);
 

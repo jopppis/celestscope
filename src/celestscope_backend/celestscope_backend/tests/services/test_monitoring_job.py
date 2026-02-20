@@ -25,7 +25,7 @@ from celestscope_backend.tests.testing_utils.constants import TEST_GEOMETRY
 def monitoring_job_service() -> MonitoringJobService:
     """Create a monitoring job service with mocked dependencies."""
     storage_service = Mock()
-    storage_service.generate_signed_scene_url = Mock(
+    storage_service.try_generate_signed_scene_url = Mock(
         return_value="https://example.com/signed-url"
     )
     notification_service = NotificationService(storage_service=storage_service)

@@ -78,6 +78,25 @@ def test_generate_signed_url_s3_error(storage_service, mock_s3_client):
         storage_service.generate_signed_url("s3://test-bucket/test-key")
 
 
+def test_try_generate_signed_url_returns_none_on_error(storage_service):
+    url = storage_service.try_generate_signed_url("http://invalid-url")
+    assert url is None
+
+
+def test_try_generate_signed_scene_url_returns_none_on_error(storage_service):
+    scene = Mock(url="http://invalid-url")
+    url = storage_service.try_generate_signed_scene_url(scene)
+    assert url is None
+
+
+def test_try_generate_signed_scene_thumbnail_url_returns_none_on_error(
+    storage_service,
+):
+    scene = Mock(thumbnail_url="http://invalid-url")
+    url = storage_service.try_generate_signed_scene_thumbnail_url(scene)
+    assert url is None
+
+
 def test_upload_file(storage_service, mock_s3_client):
     from io import BytesIO
 

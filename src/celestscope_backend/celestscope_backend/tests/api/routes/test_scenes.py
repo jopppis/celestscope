@@ -53,7 +53,7 @@ def test_read_scenes_for_monitoring_with_filters(
     test_monitoring_aoi: MonitoringAOI,
     test_user: User,
 ) -> None:
-    """Test listing scenes with processed filter."""
+    """Test processed filter returns only processed scenes."""
     headers = authentication_token_from_email(
         client=client, email=test_user.email, db_session=db_session
     )
@@ -63,10 +63,23 @@ def test_read_scenes_for_monitoring_with_filters(
         url="s3://bucket/scenes/scene_processed.tif",
         processed=True,
     )
+    another_processed_scene = Scene(
+        datatake_id="test_datatake_processed_extra",
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        url="s3://bucket/scenes/scene_processed_extra.tif",
+        processed=True,
+    )
     db_session.add(scene_processed)
+    db_session.add(another_processed_scene)
     db_session.flush()
-    scene_image = SceneImage(scene_id=scene_processed.id, image_id=test_image_alt.id)
-    db_session.add(scene_image)
+    first_scene_image = SceneImage(
+        scene_id=scene_processed.id, image_id=test_image_alt.id
+    )
+    second_scene_image = SceneImage(
+        scene_id=another_processed_scene.id, image_id=test_image_alt.id
+    )
+    db_session.add(first_scene_image)
+    db_session.add(second_scene_image)
     db_session.commit()
 
     r = client.get(
@@ -75,8 +88,108 @@ def test_read_scenes_for_monitoring_with_filters(
     )
     assert r.status_code == 200
     data = r.json()
-    assert data["count"] == 1
-    assert data["data"][0]["processed"] == True
+    assert data["count"] == 2
+    assert all(scene["processed"] is True for scene in data["data"])
+    assert {scene["datatake_id"] for scene in data["data"]} == {
+        "test_datatake_processed",
+        "test_datatake_processed_extra",
+    }
+
+
+def _create_scene_variants_for_monitoring(
+    db_session: Session, test_monitoring_aoi: MonitoringAOI
+) -> None:
+    skipped_scene = Scene(
+        datatake_id="SKIPPED-DATAKE",
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        cloud_cover=80.0,
+        skipped=True,
+        processed=False,
+    )
+    clear_scene = Scene(
+        datatake_id="CLEAR-DATAKE",
+        monitoring_aoi_id=test_monitoring_aoi.id,
+        cloud_cover=5.0,
+        skipped=False,
+        processed=True,
+    )
+    db_session.add(skipped_scene)
+    db_session.add(clear_scene)
+    db_session.commit()
+
+
+def test_read_scenes_for_monitoring_with_skipped_filter(
+    client: TestClient,
+    db_session: Session,
+    test_monitoring: Monitoring,
+    test_monitoring_aoi: MonitoringAOI,
+    test_user: User,
+) -> None:
+    """Test monitoring scenes skipped filter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    _create_scene_variants_for_monitoring(db_session, test_monitoring_aoi)
+
+    skipped_response = client.get(
+        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/scenes?skipped=true",
+        headers=headers,
+    )
+    assert skipped_response.status_code == 200
+    skipped_data = skipped_response.json()
+    assert skipped_data["count"] == 1
+    assert skipped_data["data"][0]["datatake_id"] == "SKIPPED-DATAKE"
+
+
+def test_read_scenes_for_monitoring_with_search_filter(
+    client: TestClient,
+    db_session: Session,
+    test_monitoring: Monitoring,
+    test_monitoring_aoi: MonitoringAOI,
+    test_user: User,
+) -> None:
+    """Test monitoring scenes search filter."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    _create_scene_variants_for_monitoring(db_session, test_monitoring_aoi)
+
+    search_response = client.get(
+        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/scenes?search=clear-datake",
+        headers=headers,
+    )
+    assert search_response.status_code == 200
+    search_data = search_response.json()
+    assert search_data["count"] == 1
+    assert search_data["data"][0]["datatake_id"] == "CLEAR-DATAKE"
+
+
+def test_read_scenes_for_monitoring_with_cloud_cover_sort(
+    client: TestClient,
+    db_session: Session,
+    test_monitoring: Monitoring,
+    test_monitoring_aoi: MonitoringAOI,
+    test_user: User,
+) -> None:
+    """Test monitoring scenes cloud cover sort order."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    _create_scene_variants_for_monitoring(db_session, test_monitoring_aoi)
+
+    sort_response = client.get(
+        f"{settings.API_V1_STR}/monitorings/{test_monitoring.id}/scenes?sort_by=cloud_cover&sort_order=asc",
+        headers=headers,
+    )
+    assert sort_response.status_code == 200
+    sort_data = sort_response.json()
+    assert len(sort_data["data"]) >= 2
+    first_cover = sort_data["data"][0]["cloud_cover"]
+    second_cover = sort_data["data"][1]["cloud_cover"]
+    assert first_cover < second_cover
 
 
 def test_read_scenes_for_monitoring_not_found(
@@ -175,9 +288,10 @@ def test_read_scene(
     )
 
     mock_storage_service = Mock()
-    mock_storage_service.generate_signed_scene_url.return_value = (
+    mock_storage_service.try_generate_signed_scene_url.return_value = (
         "https://signed-url.example.com"
     )
+    mock_storage_service.try_generate_signed_scene_thumbnail_url.return_value = None
 
     app.dependency_overrides[get_storage_service] = lambda: mock_storage_service
     try:
@@ -420,9 +534,10 @@ def test_read_scenes_for_monitoring_with_relations_and_signed_url(
     )
 
     mock_storage_service = Mock()
-    mock_storage_service.generate_signed_scene_url.return_value = (
+    mock_storage_service.try_generate_signed_scene_url.return_value = (
         "https://signed-url.example.com"
     )
+    mock_storage_service.try_generate_signed_scene_thumbnail_url.return_value = None
 
     app.dependency_overrides[get_storage_service] = lambda: mock_storage_service
     try:
@@ -481,9 +596,10 @@ def test_read_scene_with_relations(
     )
 
     mock_storage_service = Mock()
-    mock_storage_service.generate_signed_scene_url.return_value = (
+    mock_storage_service.try_generate_signed_scene_url.return_value = (
         "https://signed-url.example.com"
     )
+    mock_storage_service.try_generate_signed_scene_thumbnail_url.return_value = None
 
     app.dependency_overrides[get_storage_service] = lambda: mock_storage_service
     try:

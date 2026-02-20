@@ -8,10 +8,10 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { FiChevronDown, FiChevronUp } from "react-icons/fi"
 
-import { type UserPublic, UsersService } from "@/client"
+import { type UserPublic, type UserRole, UsersService } from "@/client"
 import AddUser from "@/components/Admin/AddUser"
 import { UserActionsMenu } from "@/components/Common/UserActionsMenu"
 import PendingUsers from "@/components/Pending/PendingUsers"
@@ -25,10 +25,42 @@ import { TableContainer } from "@/components/ui/table-container"
 
 const PER_PAGE = 10
 
-function getUsersQueryOptions() {
+function getUsersQueryOptions({
+  page,
+  searchQuery,
+  roleFilter,
+  statusFilter,
+  sortBy,
+  sortOrder,
+}: {
+  page: number
+  searchQuery: string
+  roleFilter: string
+  statusFilter: string
+  sortBy: "full_name" | "email" | "role"
+  sortOrder: "asc" | "desc"
+}) {
   return {
-    queryFn: () => UsersService.readUsers({ skip: 0, limit: 1000 }),
-    queryKey: ["users", "all"],
+    queryFn: () =>
+      UsersService.readUsers({
+        skip: (page - 1) * PER_PAGE,
+        limit: PER_PAGE,
+        search: searchQuery || null,
+        role: roleFilter !== "all" ? (roleFilter as UserRole) : null,
+        isActive: statusFilter === "all" ? null : statusFilter === "active",
+        sortBy,
+        sortOrder,
+      }),
+    queryKey: [
+      "users",
+      "table",
+      page,
+      searchQuery,
+      roleFilter,
+      statusFilter,
+      sortBy,
+      sortOrder,
+    ],
   }
 }
 
@@ -48,72 +80,19 @@ function UsersTable({ page, setPage }: UsersTableProps) {
   )
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc")
 
-  const { data, isLoading } = useQuery(getUsersQueryOptions())
-
-  const allUsers = data?.data ?? []
-
-  const filteredAndSortedUsers = useMemo(() => {
-    let filtered = allUsers
-
-    // Filter by search query (name or email)
-    if (searchQuery) {
-      filtered = filtered.filter((user) => {
-        const query = searchQuery.toLowerCase()
-        const matchesName = user.full_name?.toLowerCase().includes(query)
-        const matchesEmail = user.email.toLowerCase().includes(query)
-        return matchesName || matchesEmail
-      })
-    }
-
-    // Filter by role
-    if (roleFilter !== "all") {
-      filtered = filtered.filter((user) => user.role === roleFilter)
-    }
-
-    // Filter by status
-    if (statusFilter !== "all") {
-      if (statusFilter === "active") {
-        filtered = filtered.filter((user) => user.is_active)
-      } else if (statusFilter === "inactive") {
-        filtered = filtered.filter((user) => !user.is_active)
-      }
-    }
-
-    // Sort
-    const sorted = [...filtered].sort((a, b) => {
-      if (sortBy === "full_name") {
-        const nameA = a.full_name || ""
-        const nameB = b.full_name || ""
-        return sortOrder === "asc"
-          ? nameA.localeCompare(nameB)
-          : nameB.localeCompare(nameA)
-      }
-      if (sortBy === "email") {
-        return sortOrder === "asc"
-          ? a.email.localeCompare(b.email)
-          : b.email.localeCompare(a.email)
-      }
-      if (sortBy === "role") {
-        const roleA = a.role || "FREE"
-        const roleB = b.role || "FREE"
-        return sortOrder === "asc"
-          ? roleA.localeCompare(roleB)
-          : roleB.localeCompare(roleA)
-      }
-      return 0
+  const { data, isLoading } = useQuery(
+    getUsersQueryOptions({
+      page,
+      searchQuery,
+      roleFilter,
+      statusFilter,
+      sortBy,
+      sortOrder,
     })
+  )
 
-    return sorted
-  }, [allUsers, searchQuery, roleFilter, statusFilter, sortBy, sortOrder])
-
-  // Paginate filtered results
-  const paginatedUsers = useMemo(() => {
-    const startIndex = (page - 1) * PER_PAGE
-    return filteredAndSortedUsers.slice(startIndex, startIndex + PER_PAGE)
-  }, [filteredAndSortedUsers, page])
-
-  const users = paginatedUsers
-  const count = filteredAndSortedUsers.length
+  const users = data?.data ?? []
+  const count = data?.count ?? 0
 
   const handleSort = (column: "full_name" | "email" | "role") => {
     if (sortBy === column) {
@@ -122,6 +101,7 @@ function UsersTable({ page, setPage }: UsersTableProps) {
       setSortBy(column)
       setSortOrder("asc")
     }
+    setPage(1)
   }
 
   const getSortIcon = (column: "full_name" | "email" | "role") => {
@@ -146,7 +126,10 @@ function UsersTable({ page, setPage }: UsersTableProps) {
           <Input
             placeholder="Search by name or email..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value)
+              setPage(1)
+            }}
             maxW="250px"
             size="sm"
           />

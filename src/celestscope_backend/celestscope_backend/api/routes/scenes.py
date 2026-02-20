@@ -2,14 +2,21 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy import String, cast, or_
 from sqlalchemy.orm import selectinload
 from sqlmodel import col, func, select
 
 from celestscope_backend.api.deps import CurrentUser, SessionDep, StorageServiceDep
-from celestscope_backend.models import MonitoringAOI, Scene
+from celestscope_backend.models import (
+    Image,
+    Interpretation,
+    MonitoringAOI,
+    Scene,
+    SceneImage,
+)
 from celestscope_backend.models.base import Message
 from celestscope_backend.models.image import ImagePublic
 from celestscope_backend.models.interpretation import InterpretationPublic
@@ -21,56 +28,12 @@ from celestscope_backend.models.scene import (
     ScenesPublic,
     ScenesPublicWithRelations,
 )
-from celestscope_backend.services.storage_service import (
-    StorageService,
-    StorageServiceError,
-)
 
 router = APIRouter(tags=["scenes"])
 
 
-def _get_signed_url(scene: Scene, storage_service: StorageService) -> str | None:
-    """Generate signed URL for a scene.
-
-    Args:
-        scene: Scene to generate URL for.
-        storage_service: Injected storage service.
-
-    Returns:
-        Signed URL or None if scene has no URL.
-    """
-    if not scene.url:
-        return None
-
-    try:
-        return storage_service.generate_signed_scene_url(scene)
-    except StorageServiceError:
-        return None
-
-
-def _get_signed_thumbnail_url(
-    scene: Scene, storage_service: StorageService
-) -> str | None:
-    """Generate signed URL for a scene thumbnail.
-
-    Args:
-        scene: Scene to generate thumbnail URL for.
-        storage_service: Injected storage service.
-
-    Returns:
-        Signed URL or None if scene has no thumbnail URL.
-    """
-    if not scene.thumbnail_url:
-        return None
-
-    try:
-        return storage_service.generate_signed_url(scene.thumbnail_url)
-    except StorageServiceError:
-        return None
-
-
 @router.get("/monitorings/{monitoring_id}/scenes")
-def read_scenes_for_monitoring(  # noqa: PLR0912
+def read_scenes_for_monitoring(  # noqa: PLR0912, PLR0915
     *,
     session: SessionDep,
     storage_service: StorageServiceDep,
@@ -79,6 +42,15 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
     skip: int = 0,
     limit: int = 100,
     processed: bool | None = None,
+    skipped: bool | None = None,
+    monitoring_aoi_id: uuid.UUID | None = None,
+    alert_triggered: bool | None = None,
+    satellite_platform: str | None = None,
+    search: str | None = None,
+    sort_by: Literal[
+        "acquisition_time", "cloud_cover", "data_coverage", "created"
+    ] = "created",
+    sort_order: Literal["asc", "desc"] = "desc",
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     include_relations: Annotated[
@@ -101,6 +73,13 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
         skip: Number of records to skip for pagination (default: 0).
         limit: Maximum number of records to return (default: 100).
         processed: Filter by processing status (True/False/None for all).
+        skipped: Filter by skipped status (True/False/None for all).
+        monitoring_aoi_id: Filter scenes to a specific monitoring AOI.
+        alert_triggered: Filter scenes by interpretation alert status.
+        satellite_platform: Filter scenes by image satellite platform.
+        search: Case-insensitive search term for AOI/scene/datatake identifiers.
+        sort_by: Field to sort by (`created`, `acquisition_time`, `cloud_cover`, `data_coverage`).
+        sort_order: Sort direction (`asc` or `desc`).
         start_date: Filter scenes created after this date.
         end_date: Filter scenes created before this date.
         include_relations: Include interpretations and image data for each scene (default: False).
@@ -129,19 +108,60 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
         .join(MonitoringAOI)
         .where(MonitoringAOI.monitoring_id == monitoring_id)
     )
-    if processed is not None:
-        count_statement = count_statement.where(Scene.processed == processed)
-    if start_date is not None:
-        count_statement = count_statement.where(Scene.created_at >= start_date)
-    if end_date is not None:
-        count_statement = count_statement.where(Scene.created_at <= end_date)
-    count = session.exec(count_statement).one()
-
     statement = (
         select(Scene)
         .join(MonitoringAOI)
         .where(MonitoringAOI.monitoring_id == monitoring_id)
     )
+
+    if processed is not None:
+        count_statement = count_statement.where(Scene.processed == processed)
+        statement = statement.where(Scene.processed == processed)
+    if skipped is not None:
+        count_statement = count_statement.where(Scene.skipped == skipped)
+        statement = statement.where(Scene.skipped == skipped)
+    if monitoring_aoi_id is not None:
+        count_statement = count_statement.where(
+            Scene.monitoring_aoi_id == monitoring_aoi_id
+        )
+        statement = statement.where(Scene.monitoring_aoi_id == monitoring_aoi_id)
+    if alert_triggered is not None:
+        count_statement = count_statement.outerjoin(Interpretation).where(
+            func.coalesce(Interpretation.alert_triggered, False) == alert_triggered
+        )
+        statement = statement.outerjoin(Interpretation).where(
+            func.coalesce(Interpretation.alert_triggered, False) == alert_triggered
+        )
+    if search:
+        search_term = f"%{search.strip()}%"
+        search_filter = or_(
+            cast(MonitoringAOI.id, String).ilike(search_term),
+            col(MonitoringAOI.name).ilike(search_term),
+            col(Scene.datatake_id).ilike(search_term),
+            cast(Scene.id, String).ilike(search_term),
+        )
+        count_statement = count_statement.where(search_filter)
+        statement = statement.where(search_filter)
+    if satellite_platform:
+        satellite_exists = (
+            select(1)
+            .select_from(SceneImage)
+            .join(Image)
+            .where(
+                SceneImage.scene_id == Scene.id,
+                col(Image.satellite_platform) == satellite_platform,
+            )
+            .exists()
+        )
+        count_statement = count_statement.where(satellite_exists)
+        statement = statement.where(satellite_exists)
+    if start_date is not None:
+        count_statement = count_statement.where(Scene.created_at >= start_date)
+        statement = statement.where(Scene.created_at >= start_date)
+    if end_date is not None:
+        count_statement = count_statement.where(Scene.created_at <= end_date)
+        statement = statement.where(Scene.created_at <= end_date)
+    count = session.exec(count_statement).one()
 
     if include_relations:
         statement = statement.options(
@@ -150,15 +170,45 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
             selectinload(Scene.monitoring_aoi),  # type: ignore[arg-type]
         )
 
-    if processed is not None:
-        statement = statement.where(Scene.processed == processed)
-    if start_date is not None:
-        statement = statement.where(Scene.created_at >= start_date)
-    if end_date is not None:
-        statement = statement.where(Scene.created_at <= end_date)
-    statement = (
-        statement.offset(skip).limit(limit).order_by(col(Scene.created_at).desc())
-    )
+    statement = statement.offset(skip).limit(limit)
+    if sort_by == "acquisition_time":
+        acquisition_datetime_subquery = (
+            select(func.min(Image.acquisition_datetime))
+            .select_from(SceneImage)
+            .join(Image)
+            .where(SceneImage.scene_id == Scene.id)
+            .correlate(Scene)
+            .scalar_subquery()
+        )
+        acquisition_order_column = func.coalesce(
+            acquisition_datetime_subquery, Scene.created_at
+        )
+        statement = statement.order_by(
+            acquisition_order_column.asc()
+            if sort_order == "asc"
+            else acquisition_order_column.desc()
+        )
+    elif sort_by == "cloud_cover":
+        cloud_cover_order_column = func.coalesce(Scene.cloud_cover, 0)
+        statement = statement.order_by(
+            cloud_cover_order_column.asc()
+            if sort_order == "asc"
+            else cloud_cover_order_column.desc()
+        )
+    elif sort_by == "data_coverage":
+        data_coverage_order_column = func.coalesce(Scene.data_coverage, 0)
+        statement = statement.order_by(
+            data_coverage_order_column.asc()
+            if sort_order == "asc"
+            else data_coverage_order_column.desc()
+        )
+    else:
+        created_order_column = func.coalesce(Scene.created_at, datetime.min)
+        statement = statement.order_by(
+            created_order_column.asc()
+            if sort_order == "asc"
+            else created_order_column.desc()
+        )
 
     scenes = session.exec(statement).all()
 
@@ -179,9 +229,11 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
                     scene.monitoring_aoi
                 )
             if include_signed_url:
-                scene_public.signed_url = _get_signed_url(scene, storage_service)
-                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(
-                    scene, storage_service
+                scene_public.signed_url = storage_service.try_generate_signed_scene_url(
+                    scene
+                )
+                scene_public.signed_thumbnail_url = (
+                    storage_service.try_generate_signed_scene_thumbnail_url(scene)
                 )
             scene_data_with_relations.append(scene_public)
         return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
@@ -190,9 +242,11 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
         scene_data_with_url: list[ScenePublic] = []
         for scene in scenes:
             scene_with_url = ScenePublic.model_validate(scene)
-            scene_with_url.signed_url = _get_signed_url(scene, storage_service)
-            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(
-                scene, storage_service
+            scene_with_url.signed_url = storage_service.try_generate_signed_scene_url(
+                scene
+            )
+            scene_with_url.signed_thumbnail_url = (
+                storage_service.try_generate_signed_scene_thumbnail_url(scene)
             )
             scene_data_with_url.append(scene_with_url)
         return ScenesPublic(data=scene_data_with_url, count=count)
@@ -201,7 +255,7 @@ def read_scenes_for_monitoring(  # noqa: PLR0912
 
 
 @router.get("/scenes")
-def read_all_scenes_for_user(  # noqa: PLR0912
+def read_all_scenes_for_user(  # noqa: PLR0912, PLR0915
     *,
     session: SessionDep,
     storage_service: StorageServiceDep,
@@ -210,6 +264,21 @@ def read_all_scenes_for_user(  # noqa: PLR0912
     limit: int = 100,
     processed: bool | None = None,
     skipped: bool | None = None,
+    monitoring_id: uuid.UUID | None = None,
+    monitoring_aoi_id: uuid.UUID | None = None,
+    alert_triggered: bool | None = None,
+    is_image_notification: bool | None = None,
+    satellite_platform: str | None = None,
+    search: str | None = None,
+    sort_by: Literal[
+        "acquisition_time",
+        "cloud_cover",
+        "data_coverage",
+        "monitoring_name",
+        "aoi_name",
+        "created",
+    ] = "created",
+    sort_order: Literal["asc", "desc"] = "desc",
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     include_relations: Annotated[
@@ -227,22 +296,85 @@ def read_all_scenes_for_user(  # noqa: PLR0912
         .join(Monitoring)
         .where(Monitoring.user_id == current_user.id)
     )
-    if processed is not None:
-        count_statement = count_statement.where(Scene.processed == processed)
-    if skipped is not None:
-        count_statement = count_statement.where(Scene.skipped == skipped)
-    if start_date is not None:
-        count_statement = count_statement.where(Scene.created_at >= start_date)
-    if end_date is not None:
-        count_statement = count_statement.where(Scene.created_at <= end_date)
-    count = session.exec(count_statement).one()
-
     statement = (
         select(Scene)
         .join(MonitoringAOI)
         .join(Monitoring)
         .where(Monitoring.user_id == current_user.id)
     )
+    interpretation_joined = False
+
+    if processed is not None:
+        count_statement = count_statement.where(Scene.processed == processed)
+        statement = statement.where(Scene.processed == processed)
+    if skipped is not None:
+        count_statement = count_statement.where(Scene.skipped == skipped)
+        statement = statement.where(Scene.skipped == skipped)
+    if monitoring_id is not None:
+        count_statement = count_statement.where(
+            MonitoringAOI.monitoring_id == monitoring_id
+        )
+        statement = statement.where(MonitoringAOI.monitoring_id == monitoring_id)
+    if monitoring_aoi_id is not None:
+        count_statement = count_statement.where(
+            Scene.monitoring_aoi_id == monitoring_aoi_id
+        )
+        statement = statement.where(Scene.monitoring_aoi_id == monitoring_aoi_id)
+    if alert_triggered is not None:
+        if not interpretation_joined:
+            count_statement = count_statement.outerjoin(Interpretation)
+            statement = statement.outerjoin(Interpretation)
+            interpretation_joined = True
+        count_statement = count_statement.where(
+            func.coalesce(Interpretation.alert_triggered, False) == alert_triggered
+        )
+        statement = statement.where(
+            func.coalesce(Interpretation.alert_triggered, False) == alert_triggered
+        )
+    if is_image_notification is not None:
+        if not interpretation_joined:
+            count_statement = count_statement.outerjoin(Interpretation)
+            statement = statement.outerjoin(Interpretation)
+            interpretation_joined = True
+        count_statement = count_statement.where(
+            func.coalesce(Interpretation.is_image_notification, False)
+            == is_image_notification
+        )
+        statement = statement.where(
+            func.coalesce(Interpretation.is_image_notification, False)
+            == is_image_notification
+        )
+    if search:
+        search_term = f"%{search.strip()}%"
+        search_filter = or_(
+            cast(Scene.id, String).ilike(search_term),
+            cast(MonitoringAOI.id, String).ilike(search_term),
+            col(MonitoringAOI.name).ilike(search_term),
+            col(Monitoring.name).ilike(search_term),
+            col(Scene.datatake_id).ilike(search_term),
+        )
+        count_statement = count_statement.where(search_filter)
+        statement = statement.where(search_filter)
+    if satellite_platform:
+        satellite_exists = (
+            select(1)
+            .select_from(SceneImage)
+            .join(Image)
+            .where(
+                SceneImage.scene_id == Scene.id,
+                col(Image.satellite_platform) == satellite_platform,
+            )
+            .exists()
+        )
+        count_statement = count_statement.where(satellite_exists)
+        statement = statement.where(satellite_exists)
+    if start_date is not None:
+        count_statement = count_statement.where(Scene.created_at >= start_date)
+        statement = statement.where(Scene.created_at >= start_date)
+    if end_date is not None:
+        count_statement = count_statement.where(Scene.created_at <= end_date)
+        statement = statement.where(Scene.created_at <= end_date)
+    count = session.exec(count_statement).one()
 
     if include_relations:
         statement = statement.options(
@@ -251,17 +383,59 @@ def read_all_scenes_for_user(  # noqa: PLR0912
             selectinload(Scene.monitoring_aoi),  # type: ignore[arg-type]
         )
 
-    if processed is not None:
-        statement = statement.where(Scene.processed == processed)
-    if skipped is not None:
-        statement = statement.where(Scene.skipped == skipped)
-    if start_date is not None:
-        statement = statement.where(Scene.created_at >= start_date)
-    if end_date is not None:
-        statement = statement.where(Scene.created_at <= end_date)
-    statement = (
-        statement.offset(skip).limit(limit).order_by(col(Scene.created_at).desc())
-    )
+    statement = statement.offset(skip).limit(limit)
+    if sort_by == "acquisition_time":
+        acquisition_datetime_subquery = (
+            select(func.min(Image.acquisition_datetime))
+            .select_from(SceneImage)
+            .join(Image)
+            .where(SceneImage.scene_id == Scene.id)
+            .correlate(Scene)
+            .scalar_subquery()
+        )
+        acquisition_order_column = func.coalesce(
+            acquisition_datetime_subquery, Scene.created_at
+        )
+        statement = statement.order_by(
+            acquisition_order_column.asc()
+            if sort_order == "asc"
+            else acquisition_order_column.desc()
+        )
+    elif sort_by == "cloud_cover":
+        cloud_cover_order_column = func.coalesce(Scene.cloud_cover, 0)
+        statement = statement.order_by(
+            cloud_cover_order_column.asc()
+            if sort_order == "asc"
+            else cloud_cover_order_column.desc()
+        )
+    elif sort_by == "data_coverage":
+        data_coverage_order_column = func.coalesce(Scene.data_coverage, 0)
+        statement = statement.order_by(
+            data_coverage_order_column.asc()
+            if sort_order == "asc"
+            else data_coverage_order_column.desc()
+        )
+    elif sort_by == "monitoring_name":
+        monitoring_name_order_column = func.coalesce(Monitoring.name, "")
+        statement = statement.order_by(
+            monitoring_name_order_column.asc()
+            if sort_order == "asc"
+            else monitoring_name_order_column.desc()
+        )
+    elif sort_by == "aoi_name":
+        aoi_name_order_column = func.coalesce(MonitoringAOI.name, "")
+        statement = statement.order_by(
+            aoi_name_order_column.asc()
+            if sort_order == "asc"
+            else aoi_name_order_column.desc()
+        )
+    else:
+        created_order_column = func.coalesce(Scene.created_at, datetime.min)
+        statement = statement.order_by(
+            created_order_column.asc()
+            if sort_order == "asc"
+            else created_order_column.desc()
+        )
 
     scenes = session.exec(statement).all()
 
@@ -282,9 +456,11 @@ def read_all_scenes_for_user(  # noqa: PLR0912
                     scene.monitoring_aoi
                 )
             if include_signed_url:
-                scene_public.signed_url = _get_signed_url(scene, storage_service)
-                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(
-                    scene, storage_service
+                scene_public.signed_url = storage_service.try_generate_signed_scene_url(
+                    scene
+                )
+                scene_public.signed_thumbnail_url = (
+                    storage_service.try_generate_signed_scene_thumbnail_url(scene)
                 )
             scene_data_with_relations.append(scene_public)
         return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
@@ -293,9 +469,11 @@ def read_all_scenes_for_user(  # noqa: PLR0912
         scene_data_with_url: list[ScenePublic] = []
         for scene in scenes:
             scene_with_url = ScenePublic.model_validate(scene)
-            scene_with_url.signed_url = _get_signed_url(scene, storage_service)
-            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(
-                scene, storage_service
+            scene_with_url.signed_url = storage_service.try_generate_signed_scene_url(
+                scene
+            )
+            scene_with_url.signed_thumbnail_url = (
+                storage_service.try_generate_signed_scene_thumbnail_url(scene)
             )
             scene_data_with_url.append(scene_with_url)
         return ScenesPublic(data=scene_data_with_url, count=count)
@@ -376,18 +554,20 @@ def read_scene(
                 scene.monitoring_aoi
             )
         if include_signed_url:
-            scene_public.signed_url = _get_signed_url(scene, storage_service)
-            scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(
-                scene, storage_service
+            scene_public.signed_url = storage_service.try_generate_signed_scene_url(
+                scene
+            )
+            scene_public.signed_thumbnail_url = (
+                storage_service.try_generate_signed_scene_thumbnail_url(scene)
             )
         return scene_public
 
     scene_data = ScenePublic.model_validate(scene)
 
     if include_signed_url:
-        scene_data.signed_url = _get_signed_url(scene, storage_service)
-        scene_data.signed_thumbnail_url = _get_signed_thumbnail_url(
-            scene, storage_service
+        scene_data.signed_url = storage_service.try_generate_signed_scene_url(scene)
+        scene_data.signed_thumbnail_url = (
+            storage_service.try_generate_signed_scene_thumbnail_url(scene)
         )
 
     return scene_data
@@ -517,9 +697,11 @@ def read_scenes_for_aoi(  # noqa: PLR0912
                     scene.monitoring_aoi
                 )
             if include_signed_url:
-                scene_public.signed_url = _get_signed_url(scene, storage_service)
-                scene_public.signed_thumbnail_url = _get_signed_thumbnail_url(
-                    scene, storage_service
+                scene_public.signed_url = storage_service.try_generate_signed_scene_url(
+                    scene
+                )
+                scene_public.signed_thumbnail_url = (
+                    storage_service.try_generate_signed_scene_thumbnail_url(scene)
                 )
             scene_data_with_relations.append(scene_public)
         return ScenesPublicWithRelations(data=scene_data_with_relations, count=count)
@@ -528,9 +710,11 @@ def read_scenes_for_aoi(  # noqa: PLR0912
         scene_data_with_url: list[ScenePublic] = []
         for scene in scenes:
             scene_with_url = ScenePublic.model_validate(scene)
-            scene_with_url.signed_url = _get_signed_url(scene, storage_service)
-            scene_with_url.signed_thumbnail_url = _get_signed_thumbnail_url(
-                scene, storage_service
+            scene_with_url.signed_url = storage_service.try_generate_signed_scene_url(
+                scene
+            )
+            scene_with_url.signed_thumbnail_url = (
+                storage_service.try_generate_signed_scene_thumbnail_url(scene)
             )
             scene_data_with_url.append(scene_with_url)
         return ScenesPublic(data=scene_data_with_url, count=count)

@@ -11,7 +11,7 @@ import {
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import {
   FiChevronDown,
   FiChevronUp,
@@ -45,57 +45,36 @@ const AdminScenes = () => {
   )
 
   const {
-    data: scenes,
+    data: scenesData,
     isLoading,
     refetch,
     isRefetching,
     isPlaceholderData,
   } = useQuery({
-    queryKey: ["adminScenes", { page, statusFilter }],
+    queryKey: ["adminScenes", { page, statusFilter, searchQuery, sortOrder }],
     queryFn: () =>
       AdminService.listAllScenes({
         skip: (page - 1) * PER_PAGE,
         limit: PER_PAGE,
         processed:
-          statusFilter === "all" ? undefined : statusFilter === "processed",
+          statusFilter === "processed"
+            ? true
+            : statusFilter === "unprocessed"
+              ? false
+              : undefined,
+        skipped:
+          statusFilter === "skipped"
+            ? true
+            : statusFilter === "unprocessed"
+              ? false
+              : undefined,
+        search: searchQuery || null,
+        sortOrder,
       }),
     placeholderData: (prevData) => prevData,
   })
 
-  const filteredAndSortedScenes = useMemo(() => {
-    let filtered = scenes?.data ?? []
-
-    // Filter by search query (Scene ID, AOI ID, or Datatake ID)
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase()
-      filtered = filtered.filter(
-        (scene) =>
-          scene.id.toLowerCase().includes(query) ||
-          scene.monitoring_aoi_id.toLowerCase().includes(query) ||
-          scene.datatake_id.toLowerCase().includes(query)
-      )
-    }
-
-    // Client-side filter for skipped status
-    if (statusFilter === "skipped") {
-      filtered = filtered.filter((scene) => scene.skipped)
-    } else if (statusFilter === "unprocessed") {
-      // Exclude skipped scenes from "Not Processed" filter
-      filtered = filtered.filter((scene) => !scene.skipped)
-    }
-
-    // Sort
-    const sorted = [...filtered].sort((a, b) => {
-      if (sortBy === "created") {
-        const dateA = new Date(a.created_at).getTime()
-        const dateB = new Date(b.created_at).getTime()
-        return sortOrder === "asc" ? dateA - dateB : dateB - dateA
-      }
-      return 0
-    })
-
-    return sorted
-  }, [scenes?.data, searchQuery, statusFilter, sortBy, sortOrder])
+  const scenes = scenesData?.data ?? []
 
   const handleSort = (column: "created") => {
     if (sortBy === column) {
@@ -104,6 +83,7 @@ const AdminScenes = () => {
       setSortBy(column)
       setSortOrder("desc")
     }
+    setPage(1)
   }
 
   const getSortIcon = (column: "created") => {
@@ -164,9 +144,7 @@ const AdminScenes = () => {
   }
 
   const handleBatchReprocess = () => {
-    const unprocessedScenes = filteredAndSortedScenes.filter(
-      (s) => !s.processed && !s.skipped
-    )
+    const unprocessedScenes = scenes.filter((s) => !s.processed && !s.skipped)
     if (unprocessedScenes.length === 0) {
       toaster.create({
         title: "No scenes to reprocess",
@@ -186,8 +164,8 @@ const AdminScenes = () => {
     })
   }
 
-  const count = scenes?.count ?? 0
-  const unprocessedCount = filteredAndSortedScenes.filter(
+  const count = scenesData?.count ?? 0
+  const unprocessedCount = scenes.filter(
     (s) => !s.processed && !s.skipped
   ).length
 
@@ -227,7 +205,10 @@ const AdminScenes = () => {
         <Input
           placeholder="Search by Scene, AOI, or Datatake ID..."
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => {
+            setSearchQuery(e.target.value)
+            setPage(1)
+          }}
           maxW="300px"
           size="sm"
         />
@@ -259,7 +240,7 @@ const AdminScenes = () => {
             <Skeleton key={i} height="60px" />
           ))}
         </VStack>
-      ) : filteredAndSortedScenes && filteredAndSortedScenes.length > 0 ? (
+      ) : scenes.length > 0 ? (
         <TableContainer>
           <Table.Root size="sm">
             <Table.Header>
@@ -283,7 +264,7 @@ const AdminScenes = () => {
               </Table.Row>
             </Table.Header>
             <Table.Body>
-              {filteredAndSortedScenes.map((scene: ScenePublic) => (
+              {scenes.map((scene: ScenePublic) => (
                 <Table.Row
                   key={scene.id}
                   opacity={isPlaceholderData ? 0.5 : 1}
@@ -370,8 +351,7 @@ const AdminScenes = () => {
 
       <Flex justify="space-between" align="center" flexWrap="wrap" gap={2}>
         <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
-          Showing {filteredAndSortedScenes?.length ?? 0} of {count}{" "}
-          {count === 1 ? "scene" : "scenes"}
+          Showing {scenes.length} of {count} {count === 1 ? "scene" : "scenes"}
         </Text>
         <PaginationRoot
           count={count}

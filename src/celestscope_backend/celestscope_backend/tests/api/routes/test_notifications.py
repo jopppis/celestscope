@@ -151,6 +151,116 @@ def test_read_all_notifications_filter_by_date(
     assert returned_date == old_date
 
 
+def _create_secondary_monitoring_notification(
+    db_session: Session, test_user: User
+) -> tuple[Monitoring, Notification]:
+    secondary_monitoring = Monitoring(
+        user_id=test_user.id,
+        monitoring_type=MonitoringType.IMAGE_ONLY,
+        name="Secondary Monitoring",
+        active=True,
+    )
+    db_session.add(secondary_monitoring)
+    db_session.commit()
+    db_session.refresh(secondary_monitoring)
+
+    secondary_aoi = MonitoringAOI(
+        monitoring_id=secondary_monitoring.id,
+        name="Secondary AOI",
+        geometry=TEST_GEOMETRY,
+    )
+    db_session.add(secondary_aoi)
+    db_session.commit()
+    db_session.refresh(secondary_aoi)
+
+    secondary_scene = Scene(
+        datatake_id="SECONDARY-DATAKE",
+        monitoring_aoi_id=secondary_aoi.id,
+        processed=True,
+    )
+    db_session.add(secondary_scene)
+    db_session.commit()
+    db_session.refresh(secondary_scene)
+
+    secondary_interpretation = Interpretation(
+        scene_id=secondary_scene.id,
+        interpretation_text="Secondary interpretation",
+        model_name="gpt-4o",
+        prompt_version="v1",
+        alert_triggered=True,
+        is_image_notification=True,
+    )
+    db_session.add(secondary_interpretation)
+    db_session.commit()
+    db_session.refresh(secondary_interpretation)
+
+    secondary_notification = Notification(
+        scene_id=secondary_scene.id,
+        interpretation_id=secondary_interpretation.id,
+    )
+    db_session.add(secondary_notification)
+    db_session.commit()
+    db_session.refresh(secondary_notification)
+
+    return secondary_monitoring, secondary_notification
+
+
+def test_read_all_notifications_filter_by_monitoring_id(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_notification: Notification,
+) -> None:
+    """Test notifications filtering by monitoring ID."""
+    secondary_monitoring, secondary_notification = (
+        _create_secondary_monitoring_notification(db_session, test_user)
+    )
+
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    monitoring_response = client.get(
+        f"{settings.API_V1_STR}/notifications?monitoring_id={secondary_monitoring.id}",
+        headers=headers,
+    )
+    assert monitoring_response.status_code == 200
+    monitoring_data = monitoring_response.json()
+    assert monitoring_data["count"] == 1
+    assert monitoring_data["data"][0]["id"] == str(secondary_notification.id)
+
+
+def test_read_all_notifications_filter_by_image_notification_type(
+    client: TestClient,
+    db_session: Session,
+    test_user: User,
+    test_notification: Notification,
+) -> None:
+    """Test notifications filtering by image notification type."""
+    _, secondary_notification = _create_secondary_monitoring_notification(
+        db_session, test_user
+    )
+
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    type_response = client.get(
+        f"{settings.API_V1_STR}/notifications?is_image_notification=true&include_relations=true",
+        headers=headers,
+    )
+    assert type_response.status_code == 200
+    type_data = type_response.json()
+    assert any(
+        item["id"] == str(secondary_notification.id) for item in type_data["data"]
+    )
+    assert all(
+        item["interpretation"]["is_image_notification"] is True
+        for item in type_data["data"]
+        if item["interpretation"] is not None
+    )
+
+
 def test_read_notification(
     client: TestClient,
     db_session: Session,

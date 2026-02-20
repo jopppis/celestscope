@@ -31,7 +31,7 @@ from celestscope_backend.utils.email import DeliveryStatus
 def scheduled_job_service() -> ScheduledNotificationJobService:
     """Create a scheduled notification job service with mocked dependencies."""
     storage_service = Mock()
-    storage_service.generate_signed_scene_url = Mock(
+    storage_service.try_generate_signed_scene_url = Mock(
         return_value="https://example.com/signed-url"
     )
     notification_service = NotificationService(storage_service=storage_service)

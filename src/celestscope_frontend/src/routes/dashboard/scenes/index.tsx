@@ -20,7 +20,7 @@ import { FiChevronDown, FiChevronUp, FiImage, FiSearch } from "react-icons/fi"
 import { z } from "zod"
 
 import type { ScenePublicWithRelations_Output } from "@/client"
-import { MonitoringsService, ScenesService } from "@/client"
+import { ScenesService, UsersService } from "@/client"
 import { SceneActionsMenu } from "@/components/Scenes/SceneActionsMenu"
 import {
   DialogBody,
@@ -96,6 +96,7 @@ function Scenes() {
       navigate({
         search: (prev) => ({
           ...prev,
+          page: 1,
           search: debouncedSearchQuery || undefined,
         }),
       })
@@ -115,26 +116,57 @@ function Scenes() {
   const setPage = (page: number) => updateFilters({ page })
 
   const { data: scenesData, isLoading } = useQuery({
-    queryKey: ["scenes", "all", "with-relations", "with-signed-url"],
+    queryKey: [
+      "scenes",
+      "table",
+      page,
+      searchQuery,
+      statusFilter,
+      monitoringFilter,
+      satelliteFilter,
+      sortBy,
+      sortOrder,
+    ],
     queryFn: () =>
       ScenesService.readAllScenesForUser({
-        limit: 1000,
+        skip: (page - 1) * PER_PAGE,
+        limit: PER_PAGE,
+        search: searchQuery || null,
+        monitoringId: monitoringFilter !== "all" ? monitoringFilter : null,
+        satellitePlatform: satelliteFilter !== "all" ? satelliteFilter : null,
+        processed:
+          statusFilter === "processed" || statusFilter === "alert"
+            ? true
+            : statusFilter === "unprocessed"
+              ? false
+              : null,
+        skipped:
+          statusFilter === "skipped"
+            ? true
+            : statusFilter === "unprocessed"
+              ? false
+              : null,
+        alertTriggered: statusFilter === "alert" ? true : null,
+        sortBy,
+        sortOrder,
         includeRelations: true,
         includeSignedUrl: true,
       }),
   })
 
   const { data: monitoringsData } = useQuery({
-    queryKey: ["monitorings", "all"],
-    queryFn: () =>
-      MonitoringsService.readMonitorings({
-        skip: 0,
-        limit: 1000,
-      }),
+    queryKey: ["monitorings", "summary"],
+    queryFn: () => UsersService.getUserMonitoringsSummary(),
   })
 
-  const allScenes = (scenesData?.data ??
-    []) as ScenePublicWithRelations_Output[]
+  const { data: satellitePlatforms } = useQuery({
+    queryKey: ["users", "satellite-platforms"],
+    queryFn: () => UsersService.getSatellitePlatforms(),
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const scenes = (scenesData?.data ?? []) as ScenePublicWithRelations_Output[]
+  const count = scenesData?.count ?? 0
   const monitorings = monitoringsData?.data ?? []
 
   const monitoringNameMap = useMemo(() => {
@@ -145,129 +177,14 @@ function Scenes() {
     return map
   }, [monitorings])
 
-  const uniqueSatellites = useMemo(() => {
-    const satellites = new Set(
-      allScenes
-        .map((scene) => scene.satellite_platform)
-        .filter((platform): platform is string => !!platform)
-    )
-    return Array.from(satellites).sort()
-  }, [allScenes])
-
   const uniqueMonitorings = useMemo(() => {
-    const monitoringIds = new Set(
-      allScenes
-        .map((scene) => scene.monitoring_aoi?.monitoring_id)
-        .filter((id): id is string => !!id)
-    )
-    return Array.from(monitoringIds)
-      .map((id) => ({
-        id,
-        name: monitoringNameMap.get(id) || "Unknown",
+    return monitorings
+      .map((monitoring) => ({
+        id: monitoring.id,
+        name: monitoring.name,
       }))
       .sort((a, b) => a.name.localeCompare(b.name))
-  }, [allScenes, monitoringNameMap])
-
-  const filteredAndSortedScenes = useMemo(() => {
-    let filtered = allScenes
-
-    if (searchQuery) {
-      filtered = filtered.filter((scene) => {
-        const query = searchQuery.toLowerCase()
-        const aoiName = scene.monitoring_aoi?.name?.toLowerCase() || ""
-        const monitoringId = scene.monitoring_aoi?.monitoring_id
-        const monitoringName =
-          monitoringId && monitoringNameMap.get(monitoringId)
-            ? monitoringNameMap.get(monitoringId)!.toLowerCase()
-            : ""
-        return aoiName.includes(query) || monitoringName.includes(query)
-      })
-    }
-
-    if (monitoringFilter !== "all") {
-      filtered = filtered.filter(
-        (scene) => scene.monitoring_aoi?.monitoring_id === monitoringFilter
-      )
-    }
-
-    if (statusFilter !== "all") {
-      if (statusFilter === "processed") {
-        filtered = filtered.filter((scene) => scene.processed)
-      } else if (statusFilter === "unprocessed") {
-        filtered = filtered.filter(
-          (scene) => !scene.processed && !scene.skipped
-        )
-      } else if (statusFilter === "skipped") {
-        filtered = filtered.filter((scene) => scene.skipped)
-      } else if (statusFilter === "alert") {
-        filtered = filtered.filter(
-          (scene) =>
-            scene.processed && scene.interpretation?.alert_triggered === true
-        )
-      }
-    }
-
-    if (satelliteFilter !== "all") {
-      filtered = filtered.filter(
-        (scene) => scene.satellite_platform === satelliteFilter
-      )
-    }
-
-    const sorted = [...filtered].sort((a, b) => {
-      if (sortBy === "acquisition_time") {
-        const dateA = new Date(a.acquisition_datetime || a.created_at).getTime()
-        const dateB = new Date(b.acquisition_datetime || b.created_at).getTime()
-        return sortOrder === "asc" ? dateA - dateB : dateB - dateA
-      }
-      if (sortBy === "cloud_cover") {
-        const cloudA = a.cloud_cover ?? 0
-        const cloudB = b.cloud_cover ?? 0
-        return sortOrder === "asc" ? cloudA - cloudB : cloudB - cloudA
-      }
-      if (sortBy === "data_coverage") {
-        const coverageA = a.data_coverage ?? 0
-        const coverageB = b.data_coverage ?? 0
-        return sortOrder === "asc"
-          ? coverageA - coverageB
-          : coverageB - coverageA
-      }
-      if (sortBy === "monitoring_name") {
-        const monitoringIdA = a.monitoring_aoi?.monitoring_id
-        const monitoringIdB = b.monitoring_aoi?.monitoring_id
-        const monitoringNameA =
-          monitoringIdA && monitoringNameMap.get(monitoringIdA)
-            ? monitoringNameMap.get(monitoringIdA)!
-            : ""
-        const monitoringNameB =
-          monitoringIdB && monitoringNameMap.get(monitoringIdB)
-            ? monitoringNameMap.get(monitoringIdB)!
-            : ""
-        return sortOrder === "asc"
-          ? monitoringNameA.localeCompare(monitoringNameB)
-          : monitoringNameB.localeCompare(monitoringNameA)
-      }
-      return 0
-    })
-
-    return sorted
-  }, [
-    allScenes,
-    searchQuery,
-    statusFilter,
-    monitoringFilter,
-    satelliteFilter,
-    sortBy,
-    sortOrder,
-    monitoringNameMap,
-  ])
-
-  const paginatedScenes = useMemo(() => {
-    const startIndex = (page - 1) * PER_PAGE
-    return filteredAndSortedScenes.slice(startIndex, startIndex + PER_PAGE)
-  }, [filteredAndSortedScenes, page])
-
-  const scenes = paginatedScenes
-  const count = filteredAndSortedScenes.length
+  }, [monitorings])
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString(undefined, {
@@ -343,9 +260,12 @@ function Scenes() {
       | "monitoring_name"
   ) => {
     if (sortBy === column) {
-      updateFilters({ sortOrder: sortOrder === "asc" ? "desc" : "asc" })
+      updateFilters({
+        page: 1,
+        sortOrder: sortOrder === "asc" ? "desc" : "asc",
+      })
     } else {
-      updateFilters({ sortBy: column, sortOrder: "desc" })
+      updateFilters({ page: 1, sortBy: column, sortOrder: "desc" })
     }
   }
 
@@ -405,6 +325,7 @@ function Scenes() {
             value={statusFilter}
             onChange={(e) =>
               updateFilters({
+                page: 1,
                 status: e.target.value as typeof statusFilter,
               })
             }
@@ -427,6 +348,7 @@ function Scenes() {
             value={monitoringFilter}
             onChange={(e) =>
               updateFilters({
+                page: 1,
                 monitoring:
                   e.target.value !== "all" ? e.target.value : undefined,
               })
@@ -451,6 +373,7 @@ function Scenes() {
             value={satelliteFilter}
             onChange={(e) =>
               updateFilters({
+                page: 1,
                 satellite:
                   e.target.value !== "all" ? e.target.value : undefined,
               })
@@ -464,7 +387,7 @@ function Scenes() {
             }}
           >
             <option value="all">All Satellites</option>
-            {uniqueSatellites.map((satellite) => (
+            {(satellitePlatforms ?? []).map((satellite) => (
               <option key={satellite} value={satellite}>
                 {satellite}
               </option>
@@ -472,22 +395,7 @@ function Scenes() {
           </select>
         </HStack>
 
-        {allScenes.length === 0 ? (
-          <EmptyState.Root>
-            <EmptyState.Content>
-              <EmptyState.Indicator>
-                <FiSearch />
-              </EmptyState.Indicator>
-              <VStack textAlign="center">
-                <EmptyState.Title>No scenes found</EmptyState.Title>
-                <EmptyState.Description>
-                  You don't have any scenes yet. Scenes are created when
-                  satellite imagery is captured for your monitoring areas.
-                </EmptyState.Description>
-              </VStack>
-            </EmptyState.Content>
-          </EmptyState.Root>
-        ) : scenes.length === 0 ? (
+        {count === 0 ? (
           <EmptyState.Root>
             <EmptyState.Content>
               <EmptyState.Indicator>
@@ -498,7 +406,7 @@ function Scenes() {
                   No scenes match the current filters
                 </EmptyState.Title>
                 <EmptyState.Description>
-                  Try adjusting your filters to see more results
+                  Try adjusting your filters to see more results.
                 </EmptyState.Description>
               </VStack>
             </EmptyState.Content>

@@ -30,10 +30,7 @@ from celestscope_backend.models.notification import (
     NotificationCreate,
 )
 from celestscope_backend.models.user import EmailNotificationFrequency
-from celestscope_backend.services.storage_service import (
-    StorageService,
-    StorageServiceError,
-)
+from celestscope_backend.services.storage_service import StorageService
 from celestscope_backend.utils import token as token_utils
 from celestscope_backend.utils.email import (
     DeliveryStatus,
@@ -423,17 +420,9 @@ class NotificationService:
                     f"{body}\n\n{notification.interpretation.interpretation_text[:100]}"
                 )
 
-        try:
-            signed_scene_image_url = self.storage_service.generate_signed_scene_url(
-                scene
-            )
-        except StorageServiceError:
-            logger.warning(
-                "failed to generate signed url, continuing without image",
-                scene_id=str(scene.id),
-                user_id=str(monitoring.user_id),
-            )
-            signed_scene_image_url = None
+        signed_scene_image_url = self.storage_service.try_generate_signed_scene_url(
+            scene
+        )
 
         return {
             "title": title,
@@ -522,17 +511,9 @@ class NotificationService:
         monitoring = scene.monitoring_aoi.monitoring
         user = monitoring.user
 
-        try:
-            signed_scene_image_url = self.storage_service.generate_signed_scene_url(
-                scene
-            )
-        except StorageServiceError:
-            logger.warning(
-                "failed to generate signed url, continuing without image",
-                scene_id=str(scene.id),
-                user_id=str(monitoring.user_id),
-            )
-            signed_scene_image_url = None
+        signed_scene_image_url = self.storage_service.try_generate_signed_scene_url(
+            scene
+        )
 
         dashboard_link = f"{settings.FRONTEND_HOST}/dashboard/scenes/{scene.id}"
         unsubscribe_token = token_utils.generate_unsubscribe_token(user.id)
@@ -723,16 +704,9 @@ class NotificationService:
         digest_data.scenes.append(scene)
         digest_data.included_notifications.append(notification)
 
-        try:
-            digest_data.signed_scene_urls[scene.id] = (
-                self.storage_service.generate_signed_scene_url(scene)
-            )
-        except StorageServiceError:
-            logger.warning(
-                "failed to generate signed url, continuing without image",
-                scene_id=str(scene.id),
-                user_id=str(scene.monitoring_aoi.monitoring.user_id),
-            )
+        digest_data.signed_scene_urls[scene.id] = (
+            self.storage_service.try_generate_signed_scene_url(scene)
+        )
 
     def _prepare_image_notification_for_digest(
         self, notification: Notification, digest_data: DigestData
@@ -758,16 +732,9 @@ class NotificationService:
         digest_data.scenes.append(scene)
         digest_data.included_notifications.append(notification)
 
-        try:
-            digest_data.signed_scene_urls[scene.id] = (
-                self.storage_service.generate_signed_scene_url(scene)
-            )
-        except StorageServiceError:
-            logger.warning(
-                "failed to generate signed url, continuing without image",
-                scene_id=str(scene.id),
-                user_id=str(scene.monitoring_aoi.monitoring.user_id),
-            )
+        digest_data.signed_scene_urls[scene.id] = (
+            self.storage_service.try_generate_signed_scene_url(scene)
+        )
 
     def _update_notification_statuses(
         self,

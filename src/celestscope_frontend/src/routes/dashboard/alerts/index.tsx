@@ -20,12 +20,8 @@ import { useEffect, useMemo, useState } from "react"
 import { FiChevronDown, FiChevronUp, FiImage, FiSearch } from "react-icons/fi"
 import { z } from "zod"
 
-import type { ScenePublicWithRelations_Output } from "@/client"
-import {
-  MonitoringsService,
-  NotificationsService,
-  ScenesService,
-} from "@/client"
+import type { NotificationPublicWithRelations_Output } from "@/client"
+import { NotificationsService, UsersService } from "@/client"
 import {
   DialogBody,
   DialogCloseTrigger,
@@ -88,23 +84,21 @@ function Alerts() {
   const sortOrder = search.sortOrder ?? "desc"
   const page = search.page
 
-  // Local state for immediate input updates
   const [localSearchQuery, setLocalSearchQuery] = useState(searchQuery)
   const debouncedSearchQuery = useDebounce(localSearchQuery, 300)
 
-  // Sync debounced value to URL params
   useEffect(() => {
     if (debouncedSearchQuery !== searchQuery) {
       navigate({
         search: (prev) => ({
           ...prev,
+          page: 1,
           search: debouncedSearchQuery || undefined,
         }),
       })
     }
   }, [debouncedSearchQuery, searchQuery, navigate])
 
-  // Sync URL changes back to local state (e.g., browser back button)
   useEffect(() => {
     setLocalSearchQuery(searchQuery)
   }, [searchQuery])
@@ -117,41 +111,64 @@ function Alerts() {
 
   const setPage = (page: number) => updateFilters({ page })
 
-  const { data: scenesData, isLoading } = useQuery({
-    queryKey: ["scenes", "all", "with-relations", "with-signed-url", "alerts"],
+  const { data: notificationsData, isLoading } = useQuery({
+    queryKey: [
+      "notifications",
+      "alerts",
+      page,
+      searchQuery,
+      monitoringFilter,
+      satelliteFilter,
+      readStatusFilter,
+      notificationTypeFilter,
+      sortBy,
+      sortOrder,
+    ],
     queryFn: () =>
-      ScenesService.readAllScenesForUser({
-        limit: 1000,
+      NotificationsService.readAllNotificationsForUser({
+        skip: (page - 1) * PER_PAGE,
+        limit: PER_PAGE,
         includeRelations: true,
         includeSignedUrl: true,
+        search: searchQuery || null,
+        monitoringId: monitoringFilter !== "all" ? monitoringFilter : null,
+        satellitePlatform: satelliteFilter !== "all" ? satelliteFilter : null,
+        read: readStatusFilter === "all" ? null : readStatusFilter === "read",
+        isImageNotification:
+          notificationTypeFilter === "all"
+            ? null
+            : notificationTypeFilter === "image",
+        sortBy,
+        sortOrder,
+      }),
+  })
+
+  const { data: unreadCountData } = useQuery({
+    queryKey: ["notifications", "alerts", "unread-count"],
+    queryFn: () =>
+      NotificationsService.readAllNotificationsForUser({
+        limit: 1,
+        read: false,
       }),
   })
 
   const { data: monitoringsData } = useQuery({
-    queryKey: ["monitorings", "all"],
-    queryFn: () =>
-      MonitoringsService.readMonitorings({
-        skip: 0,
-        limit: 1000,
-      }),
+    queryKey: ["monitorings", "summary"],
+    queryFn: () => UsersService.getUserMonitoringsSummary(),
   })
 
-  const { data: notificationsData } = useQuery({
-    queryKey: ["notifications", "all", "with-relations"],
-    queryFn: () =>
-      NotificationsService.readAllNotificationsForUser({
-        skip: 0,
-        limit: 10000,
-        includeRelations: true,
-      }),
+  const { data: satellitePlatforms } = useQuery({
+    queryKey: ["users", "satellite-platforms"],
+    queryFn: () => UsersService.getSatellitePlatforms(),
+    staleTime: 5 * 60 * 1000,
   })
 
-  const allScenes = (scenesData?.data ??
-    []) as ScenePublicWithRelations_Output[]
+  const alerts =
+    (notificationsData?.data as NotificationPublicWithRelations_Output[]) ?? []
+  const count = notificationsData?.count ?? 0
   const monitorings = monitoringsData?.data ?? []
-  const notifications = notificationsData?.data ?? []
+  const unreadCount = unreadCountData?.count ?? 0
 
-  // Create a map of monitoring_id -> monitoring name
   const monitoringNameMap = useMemo(() => {
     const map = new Map<string, string>()
     monitorings.forEach((monitoring) => {
@@ -160,177 +177,14 @@ function Alerts() {
     return map
   }, [monitorings])
 
-  // Create a map of interpretation_id -> notification read status
-  const notificationReadMap = useMemo(() => {
-    const map = new Map<string, boolean>()
-    notifications.forEach((notification) => {
-      if (notification.interpretation_id) {
-        map.set(notification.interpretation_id, notification.read_at !== null)
-      }
-    })
-    return map
-  }, [notifications])
-
-  // Create a map of interpretation_id -> notification_id
-  const interpretationToNotificationMap = useMemo(() => {
-    const map = new Map<string, string>()
-    notifications.forEach((notification) => {
-      if (notification.interpretation_id) {
-        map.set(notification.interpretation_id, notification.id)
-      }
-    })
-    return map
-  }, [notifications])
-
-  // Filter for scenes with alert-triggered interpretations (includes both AI and image notifications)
-  const alertScenes = useMemo(() => {
-    return allScenes.filter(
-      (scene) => scene.interpretation?.alert_triggered === true
-    )
-  }, [allScenes])
-
-  // Get unique satellites for filter dropdown
-  const uniqueSatellites = useMemo(() => {
-    const satellites = new Set(
-      alertScenes
-        .map((scene) => scene.satellite_platform)
-        .filter((platform): platform is string => !!platform)
-    )
-    return Array.from(satellites).sort()
-  }, [alertScenes])
-
-  // Get unique monitorings for filter dropdown
   const uniqueMonitorings = useMemo(() => {
-    const monitoringIds = new Set(
-      alertScenes
-        .map((scene) => scene.monitoring_aoi?.monitoring_id)
-        .filter((id): id is string => !!id)
-    )
-    return Array.from(monitoringIds)
-      .map((id) => ({
-        id,
-        name: monitoringNameMap.get(id) || "Unknown",
+    return monitorings
+      .map((monitoring) => ({
+        id: monitoring.id,
+        name: monitoring.name,
       }))
       .sort((a, b) => a.name.localeCompare(b.name))
-  }, [alertScenes, monitoringNameMap])
-
-  const filteredAndSortedScenes = useMemo(() => {
-    let filtered = alertScenes
-
-    // Filter by search query (AOI name or monitoring name)
-    if (searchQuery) {
-      filtered = filtered.filter((scene) => {
-        const query = searchQuery.toLowerCase()
-        const aoiName = scene.monitoring_aoi?.name?.toLowerCase() || ""
-        const monitoringId = scene.monitoring_aoi?.monitoring_id
-        const monitoringName =
-          monitoringId && monitoringNameMap.get(monitoringId)
-            ? monitoringNameMap.get(monitoringId)!.toLowerCase()
-            : "Unknown"
-        return aoiName.includes(query) || monitoringName.includes(query)
-      })
-    }
-
-    // Filter by monitoring
-    if (monitoringFilter !== "all") {
-      filtered = filtered.filter(
-        (scene) => scene.monitoring_aoi?.monitoring_id === monitoringFilter
-      )
-    }
-
-    // Filter by satellite
-    if (satelliteFilter !== "all") {
-      filtered = filtered.filter(
-        (scene) => scene.satellite_platform === satelliteFilter
-      )
-    }
-
-    // Filter by read status
-    if (readStatusFilter !== "all") {
-      filtered = filtered.filter((scene) => {
-        const interpretationId = scene.interpretation?.id
-        const isRead = interpretationId
-          ? (notificationReadMap.get(interpretationId) ?? false)
-          : false
-        return readStatusFilter === "read" ? isRead : !isRead
-      })
-    }
-
-    // Filter by notification type (AI alert vs image notification)
-    if (notificationTypeFilter !== "all") {
-      filtered = filtered.filter((scene) => {
-        const isImageNotification =
-          scene.interpretation?.is_image_notification === true
-        return notificationTypeFilter === "alert"
-          ? !isImageNotification
-          : isImageNotification
-      })
-    }
-
-    // Sort
-    const sorted = [...filtered].sort((a, b) => {
-      if (sortBy === "acquisition_time") {
-        const dateA = new Date(a.acquisition_datetime || a.created_at).getTime()
-        const dateB = new Date(b.acquisition_datetime || b.created_at).getTime()
-        return sortOrder === "asc" ? dateA - dateB : dateB - dateA
-      }
-      if (sortBy === "cloud_cover") {
-        const cloudA = a.cloud_cover ?? 0
-        const cloudB = b.cloud_cover ?? 0
-        return sortOrder === "asc" ? cloudA - cloudB : cloudB - cloudA
-      }
-      if (sortBy === "created") {
-        const dateA = new Date(a.created_at).getTime()
-        const dateB = new Date(b.created_at).getTime()
-        return sortOrder === "asc" ? dateA - dateB : dateB - dateA
-      }
-      if (sortBy === "aoi_name") {
-        const aoiA = a.monitoring_aoi?.name || ""
-        const aoiB = b.monitoring_aoi?.name || ""
-        return sortOrder === "asc"
-          ? aoiA.localeCompare(aoiB)
-          : aoiB.localeCompare(aoiA)
-      }
-      if (sortBy === "monitoring_name") {
-        const monitoringIdA = a.monitoring_aoi?.monitoring_id
-        const monitoringIdB = b.monitoring_aoi?.monitoring_id
-        const monitoringNameA =
-          monitoringIdA && monitoringNameMap.get(monitoringIdA)
-            ? monitoringNameMap.get(monitoringIdA)!
-            : ""
-        const monitoringNameB =
-          monitoringIdB && monitoringNameMap.get(monitoringIdB)
-            ? monitoringNameMap.get(monitoringIdB)!
-            : ""
-        return sortOrder === "asc"
-          ? monitoringNameA.localeCompare(monitoringNameB)
-          : monitoringNameB.localeCompare(monitoringNameA)
-      }
-      return 0
-    })
-
-    return sorted
-  }, [
-    alertScenes,
-    searchQuery,
-    monitoringFilter,
-    satelliteFilter,
-    readStatusFilter,
-    notificationTypeFilter,
-    sortBy,
-    sortOrder,
-    monitoringNameMap,
-    notificationReadMap,
-  ])
-
-  // Paginate filtered results
-  const paginatedScenes = useMemo(() => {
-    const startIndex = (page - 1) * PER_PAGE
-    return filteredAndSortedScenes.slice(startIndex, startIndex + PER_PAGE)
-  }, [filteredAndSortedScenes, page])
-
-  const scenes = paginatedScenes
-  const count = filteredAndSortedScenes.length
+  }, [monitorings])
 
   const [selectedImage, setSelectedImage] = useState<{
     url: string
@@ -348,7 +202,8 @@ function Alerts() {
     })
   }
 
-  const handleRowClick = (sceneId: string) => {
+  const handleRowClick = (sceneId?: string) => {
+    if (!sceneId) return
     pushToNavStack()
     navigate({
       to: "/dashboard/scenes/$id",
@@ -375,9 +230,12 @@ function Alerts() {
       | "monitoring_name"
   ) => {
     if (sortBy === column) {
-      updateFilters({ sortOrder: sortOrder === "asc" ? "desc" : "asc" })
+      updateFilters({
+        page: 1,
+        sortOrder: sortOrder === "asc" ? "desc" : "asc",
+      })
     } else {
-      updateFilters({ sortBy: column, sortOrder: "desc" })
+      updateFilters({ page: 1, sortBy: column, sortOrder: "desc" })
     }
   }
 
@@ -393,53 +251,35 @@ function Alerts() {
     return sortOrder === "asc" ? <FiChevronUp /> : <FiChevronDown />
   }
 
-  // Mutation for marking individual notification as read
   const markAsReadMutation = useMutation({
     mutationFn: (notificationId: string) =>
       NotificationsService.markNotificationAsRead({ notificationId }),
     onSuccess: () => {
       showSuccessToast("Alert marked as read")
-      queryClient.invalidateQueries({
-        queryKey: ["notifications"],
-      })
-      queryClient.invalidateQueries({
-        queryKey: ["scenes"],
-      })
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
     },
     onError: () => {
       showErrorToast("Failed to mark alert as read")
     },
   })
 
-  // Mutation for marking individual notification as unread
   const markAsUnreadMutation = useMutation({
     mutationFn: (notificationId: string) =>
       NotificationsService.markNotificationAsUnread({ notificationId }),
     onSuccess: () => {
       showSuccessToast("Alert marked as unread")
-      queryClient.invalidateQueries({
-        queryKey: ["notifications"],
-      })
-      queryClient.invalidateQueries({
-        queryKey: ["scenes"],
-      })
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
     },
     onError: () => {
       showErrorToast("Failed to mark alert as unread")
     },
   })
 
-  // Mutation for marking all notifications as read
   const markAllAsReadMutation = useMutation({
     mutationFn: () => NotificationsService.markAllNotificationsAsRead(),
     onSuccess: () => {
       showSuccessToast("All alerts marked as read")
-      queryClient.invalidateQueries({
-        queryKey: ["notifications"],
-      })
-      queryClient.invalidateQueries({
-        queryKey: ["scenes"],
-      })
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
     },
     onError: () => {
       showErrorToast("Failed to mark all alerts as read")
@@ -459,17 +299,6 @@ function Alerts() {
   const handleMarkAllAsRead = () => {
     markAllAsReadMutation.mutate()
   }
-
-  // Count unread alerts
-  const unreadCount = useMemo(() => {
-    return alertScenes.filter((scene) => {
-      const interpretationId = scene.interpretation?.id
-      const isRead = interpretationId
-        ? (notificationReadMap.get(interpretationId) ?? false)
-        : false
-      return !isRead
-    }).length
-  }, [alertScenes, notificationReadMap])
 
   if (isLoading) {
     return (
@@ -529,6 +358,7 @@ function Alerts() {
             value={monitoringFilter}
             onChange={(e) =>
               updateFilters({
+                page: 1,
                 monitoring:
                   e.target.value !== "all" ? e.target.value : undefined,
               })
@@ -553,6 +383,7 @@ function Alerts() {
             value={satelliteFilter}
             onChange={(e) =>
               updateFilters({
+                page: 1,
                 satellite:
                   e.target.value !== "all" ? e.target.value : undefined,
               })
@@ -566,7 +397,7 @@ function Alerts() {
             }}
           >
             <option value="all">All Satellites</option>
-            {uniqueSatellites.map((satellite) => (
+            {(satellitePlatforms ?? []).map((satellite) => (
               <option key={satellite} value={satellite}>
                 {satellite}
               </option>
@@ -577,6 +408,7 @@ function Alerts() {
             value={readStatusFilter}
             onChange={(e) =>
               updateFilters({
+                page: 1,
                 readStatus:
                   e.target.value !== "all"
                     ? (e.target.value as "unread" | "read")
@@ -600,6 +432,7 @@ function Alerts() {
             value={notificationTypeFilter}
             onChange={(e) =>
               updateFilters({
+                page: 1,
                 notificationType:
                   e.target.value !== "all"
                     ? (e.target.value as "alert" | "image")
@@ -620,23 +453,7 @@ function Alerts() {
           </select>
         </HStack>
 
-        {alertScenes.length === 0 ? (
-          <EmptyState.Root>
-            <EmptyState.Content>
-              <EmptyState.Indicator>
-                <FiSearch />
-              </EmptyState.Indicator>
-              <VStack textAlign="center">
-                <EmptyState.Title>No notifications found</EmptyState.Title>
-                <EmptyState.Description>
-                  You don't have any notifications yet. Notifications are
-                  created when new satellite images arrive or when AI
-                  interpretations detect events in your monitoring areas.
-                </EmptyState.Description>
-              </VStack>
-            </EmptyState.Content>
-          </EmptyState.Root>
-        ) : scenes.length === 0 ? (
+        {count === 0 ? (
           <EmptyState.Root>
             <EmptyState.Content>
               <EmptyState.Indicator>
@@ -647,7 +464,7 @@ function Alerts() {
                   No alerts match the current filters
                 </EmptyState.Title>
                 <EmptyState.Description>
-                  Try adjusting your filters to see more results
+                  Try adjusting your filters to see more results.
                 </EmptyState.Description>
               </VStack>
             </EmptyState.Content>
@@ -714,55 +531,47 @@ function Alerts() {
                 </Table.Row>
               </Table.Header>
               <Table.Body>
-                {scenes.map((scene) => {
-                  const interpretation = scene.interpretation
-                  const interpretationId = interpretation?.id
+                {alerts.map((notification) => {
+                  const scene = notification.scene
+                  const monitoringId = scene?.monitoring_aoi?.monitoring_id
                   const isImageNotification =
-                    interpretation?.is_image_notification === true
-
-                  // Get notification ID from interpretation
-                  const notificationId = interpretationId
-                    ? interpretationToNotificationMap.get(interpretationId)
-                    : undefined
-
-                  // Get read status
-                  const isRead = interpretationId
-                    ? (notificationReadMap.get(interpretationId) ?? false)
-                    : false
-
-                  // Get notification time from interpretation
-                  const notificationTime = interpretation?.created_at
+                    notification.interpretation?.is_image_notification === true
+                  const isRead = notification.read_at !== null
+                  const fullResolutionUrl = scene?.signed_url || null
+                  const previewUrl =
+                    scene?.signed_thumbnail_url || fullResolutionUrl
+                  const sceneDate =
+                    scene?.acquisition_datetime || scene?.created_at || null
 
                   return (
                     <Table.Row
-                      key={scene.id}
-                      cursor="pointer"
+                      key={notification.id}
+                      cursor={scene?.id ? "pointer" : "default"}
                       _hover={{ bg: "gray.50", _dark: { bg: "gray.800" } }}
-                      onClick={() => handleRowClick(scene.id)}
+                      onClick={() => handleRowClick(scene?.id)}
                     >
                       <Table.Cell>
                         <Box
                           width="100px"
                           height="100px"
-                          cursor={scene.signed_url ? "pointer" : "default"}
+                          cursor={fullResolutionUrl ? "pointer" : "default"}
                           onClick={(e) => {
                             e.stopPropagation()
-                            scene.signed_url &&
+                            if (fullResolutionUrl && scene?.id && sceneDate) {
                               setSelectedImage({
-                                url: scene.signed_url,
+                                url: fullResolutionUrl,
                                 sceneId: scene.id,
-                                date:
-                                  scene.acquisition_datetime ||
-                                  scene.created_at,
+                                date: sceneDate,
                               })
+                            }
                           }}
-                          _hover={scene.signed_url ? { opacity: 0.8 } : {}}
+                          _hover={fullResolutionUrl ? { opacity: 0.8 } : {}}
                           transition="opacity 0.2s"
                         >
-                          {scene.signed_url ? (
+                          {previewUrl ? (
                             <Image
-                              src={scene.signed_url}
-                              alt={`Scene ${scene.acquisition_datetime || scene.created_at}`}
+                              src={previewUrl}
+                              alt={`Scene ${sceneDate ?? notification.created_at}`}
                               width="100%"
                               height="100%"
                               objectFit="cover"
@@ -786,22 +595,18 @@ function Alerts() {
                         </Box>
                       </Table.Cell>
                       <Table.Cell>
-                        {scene.monitoring_aoi?.monitoring_id ? (
+                        {monitoringId ? (
                           <Text
                             fontSize="sm"
                             fontWeight="medium"
                             color="accent.text"
                             _hover={{ textDecoration: "underline" }}
                             onClick={(e) =>
-                              handleMonitoringClick(
-                                e,
-                                scene.monitoring_aoi!.monitoring_id
-                              )
+                              handleMonitoringClick(e, monitoringId)
                             }
                           >
-                            {monitoringNameMap.get(
-                              scene.monitoring_aoi.monitoring_id
-                            ) || "View Monitoring"}
+                            {monitoringNameMap.get(monitoringId) ||
+                              "View Monitoring"}
                           </Text>
                         ) : (
                           <Text fontSize="sm" color="gray.500">
@@ -811,24 +616,22 @@ function Alerts() {
                       </Table.Cell>
                       <Table.Cell>
                         <Text fontSize="sm">
-                          {scene.monitoring_aoi?.name || "N/A"}
+                          {scene?.monitoring_aoi?.name || "N/A"}
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
                         <Text fontSize="sm">
-                          {scene.acquisition_datetime
-                            ? formatDate(scene.acquisition_datetime)
-                            : "N/A"}
+                          {sceneDate ? formatDate(sceneDate) : "N/A"}
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
                         <Text fontSize="sm">
-                          {scene.satellite_platform || "N/A"}
+                          {scene?.satellite_platform || "N/A"}
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
-                        {scene.cloud_cover !== null &&
-                        scene.cloud_cover !== undefined ? (
+                        {scene?.cloud_cover !== null &&
+                        scene?.cloud_cover !== undefined ? (
                           <Text fontSize="sm">
                             {Math.round(scene.cloud_cover)}%
                           </Text>
@@ -840,9 +643,7 @@ function Alerts() {
                       </Table.Cell>
                       <Table.Cell>
                         <Text fontSize="sm">
-                          {notificationTime
-                            ? formatDate(notificationTime)
-                            : "N/A"}
+                          {formatDate(notification.created_at)}
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
@@ -855,36 +656,35 @@ function Alerts() {
                           >
                             {isImageNotification ? "New Image" : "Alert"}
                           </Badge>
-                          {notificationId && (
-                            <Badge
-                              bg={isRead ? "success.bg" : "status.muted"}
-                              color="white"
-                              fontSize="xs"
-                              px={2}
-                              fontWeight="600"
-                            >
-                              {isRead ? "Read" : "Unread"}
-                            </Badge>
-                          )}
+                          <Badge
+                            bg={isRead ? "success.bg" : "status.muted"}
+                            color="white"
+                            fontSize="xs"
+                            px={2}
+                            fontWeight="600"
+                          >
+                            {isRead ? "Read" : "Unread"}
+                          </Badge>
                         </HStack>
                       </Table.Cell>
                       <Table.Cell>
-                        {notificationId && !isRead && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={(e) => handleMarkAsRead(e, notificationId)}
-                            disabled={markAsReadMutation.isPending}
-                          >
-                            Mark as read
-                          </Button>
-                        )}
-                        {notificationId && isRead && (
+                        {!isRead ? (
                           <Button
                             size="sm"
                             variant="ghost"
                             onClick={(e) =>
-                              handleMarkAsUnread(e, notificationId)
+                              handleMarkAsRead(e, notification.id)
+                            }
+                            disabled={markAsReadMutation.isPending}
+                          >
+                            Mark as read
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={(e) =>
+                              handleMarkAsUnread(e, notification.id)
                             }
                             disabled={markAsUnreadMutation.isPending}
                           >
@@ -909,7 +709,7 @@ function Alerts() {
             mt={4}
           >
             <Text fontSize="sm" color="gray.500">
-              Showing {scenes.length} of {count}{" "}
+              Showing {alerts.length} of {count}{" "}
               {count === 1 ? "alert" : "alerts"}
             </Text>
             {count > PER_PAGE && (

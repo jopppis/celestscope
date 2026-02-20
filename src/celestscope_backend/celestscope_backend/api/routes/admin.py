@@ -2,10 +2,12 @@
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import func, select
+from sqlalchemy import String, cast, or_
+from sqlmodel import col, func, select
 
 from celestscope_backend.api.deps import (
     SessionDep,
@@ -51,6 +53,9 @@ def list_all_monitorings(
     limit: int = 100,
     user_id: uuid.UUID | None = None,
     active: bool | None = None,
+    search: str | None = None,
+    sort_by: Literal["created", "name", "user_id"] = "created",
+    sort_order: Literal["asc", "desc"] = "desc",
 ) -> MonitoringsPublic:
     """List all monitorings across all users (admin only)."""
     count_statement = select(func.count()).select_from(Monitoring)
@@ -64,10 +69,38 @@ def list_all_monitorings(
         count_statement = count_statement.where(Monitoring.active == active)
         statement = statement.where(Monitoring.active == active)
 
+    if search:
+        search_term = f"%{search.strip()}%"
+        search_filter = or_(
+            col(Monitoring.name).ilike(search_term),
+            cast(Monitoring.user_id, String).ilike(search_term),
+        )
+        count_statement = count_statement.where(search_filter)
+        statement = statement.where(search_filter)
+
     count = session.exec(count_statement).one()
-    statement = (
-        statement.offset(skip).limit(limit).order_by(Monitoring.created_at.desc())  # type: ignore[attr-defined]
-    )
+
+    statement = statement.offset(skip).limit(limit)
+    if sort_by == "name":
+        statement = statement.order_by(
+            col(Monitoring.name).asc()
+            if sort_order == "asc"
+            else col(Monitoring.name).desc()
+        )
+    elif sort_by == "user_id":
+        user_id_order_column = cast(Monitoring.user_id, String)
+        statement = statement.order_by(
+            user_id_order_column.asc()
+            if sort_order == "asc"
+            else user_id_order_column.desc()
+        )
+    else:
+        created_order_column = func.coalesce(Monitoring.created_at, datetime.min)
+        statement = statement.order_by(
+            created_order_column.asc()
+            if sort_order == "asc"
+            else created_order_column.desc()
+        )
     monitorings = session.exec(statement).all()
 
     return MonitoringsPublic(data=monitorings, count=count)
@@ -80,6 +113,9 @@ def list_all_scenes(
     skip: int = 0,
     limit: int = 100,
     processed: bool | None = None,
+    skipped: bool | None = None,
+    search: str | None = None,
+    sort_order: Literal["asc", "desc"] = "desc",
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> ScenesPublic:
@@ -91,6 +127,20 @@ def list_all_scenes(
         count_statement = count_statement.where(Scene.processed == processed)
         statement = statement.where(Scene.processed == processed)
 
+    if skipped is not None:
+        count_statement = count_statement.where(Scene.skipped == skipped)
+        statement = statement.where(Scene.skipped == skipped)
+
+    if search:
+        search_term = f"%{search.strip()}%"
+        search_filter = or_(
+            cast(Scene.id, String).ilike(search_term),
+            cast(Scene.monitoring_aoi_id, String).ilike(search_term),
+            col(Scene.datatake_id).ilike(search_term),
+        )
+        count_statement = count_statement.where(search_filter)
+        statement = statement.where(search_filter)
+
     if start_date is not None:
         count_statement = count_statement.where(Scene.created_at >= start_date)
         statement = statement.where(Scene.created_at >= start_date)
@@ -100,9 +150,12 @@ def list_all_scenes(
         statement = statement.where(Scene.created_at <= end_date)
 
     count = session.exec(count_statement).one()
-    statement = (
-        statement.offset(skip).limit(limit).order_by(Scene.created_at.desc())  # type: ignore[attr-defined]
+    order_by = (
+        col(Scene.created_at).asc()
+        if sort_order == "asc"
+        else col(Scene.created_at).desc()
     )
+    statement = statement.offset(skip).limit(limit).order_by(order_by)
     scenes = session.exec(statement).all()
 
     return ScenesPublic(data=scenes, count=count)

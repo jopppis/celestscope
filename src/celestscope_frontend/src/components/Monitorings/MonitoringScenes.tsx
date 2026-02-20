@@ -19,7 +19,7 @@ import type {
   MonitoringPublic,
   ScenePublicWithRelations_Output,
 } from "@/client"
-import { ScenesService } from "@/client"
+import { AoisService, ScenesService, UsersService } from "@/client"
 import { SceneActionsMenu } from "@/components/Scenes/SceneActionsMenu"
 import {
   DialogBody,
@@ -71,6 +71,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
   // Sync debounced value to URL params
   useEffect(() => {
     if (debouncedSearchQuery !== searchQuery) {
+      setPage(1)
       navigate({
         search: (prev) => ({
           ...prev,
@@ -111,130 +112,66 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
       "with-relations",
       "with-signed-url",
       monitoring.id,
+      page,
+      searchQuery,
+      statusFilter,
+      aoiFilter,
+      satelliteFilter,
+      sortBy,
+      sortOrder,
     ],
     queryFn: () =>
       ScenesService.readScenesForMonitoring({
         monitoringId: monitoring.id,
-        limit: 1000,
+        skip: (page - 1) * PER_PAGE,
+        limit: PER_PAGE,
+        search: searchQuery || null,
+        monitoringAoiId: aoiFilter !== "all" ? aoiFilter : null,
+        satellitePlatform: satelliteFilter !== "all" ? satelliteFilter : null,
+        processed:
+          statusFilter === "processed" || statusFilter === "alert"
+            ? true
+            : statusFilter === "unprocessed"
+              ? false
+              : null,
+        skipped:
+          statusFilter === "skipped"
+            ? true
+            : statusFilter === "unprocessed"
+              ? false
+              : null,
+        alertTriggered: statusFilter === "alert" ? true : null,
+        sortBy,
+        sortOrder,
         includeRelations: true,
         includeSignedUrl: true,
       }),
   })
 
-  const allScenes = (scenesData?.data ??
-    []) as ScenePublicWithRelations_Output[]
+  const { data: aoisData } = useQuery({
+    queryKey: ["aois", "monitoring", monitoring.id],
+    queryFn: () =>
+      AoisService.readAoisForMonitoring({
+        monitoringId: monitoring.id,
+        limit: 200,
+      }),
+  })
+
+  const { data: satellitePlatforms } = useQuery({
+    queryKey: ["users", "satellite-platforms"],
+    queryFn: () => UsersService.getSatellitePlatforms(),
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const scenes = (scenesData?.data ?? []) as ScenePublicWithRelations_Output[]
+  const count = scenesData?.count ?? 0
 
   // Get unique AOIs for filter dropdown
   const uniqueAois = useMemo(() => {
-    const aoiMap = new Map<string, string>()
-    allScenes.forEach((scene) => {
-      if (scene.monitoring_aoi?.id && scene.monitoring_aoi?.name) {
-        aoiMap.set(scene.monitoring_aoi.id, scene.monitoring_aoi.name)
-      }
-    })
-    return Array.from(aoiMap.entries())
-      .map(([id, name]) => ({ id, name }))
+    return (aoisData?.data ?? [])
+      .map((aoi) => ({ id: aoi.id, name: aoi.name }))
       .sort((a, b) => a.name.localeCompare(b.name))
-  }, [allScenes])
-
-  // Get unique satellites for filter dropdown
-  const uniqueSatellites = useMemo(() => {
-    const satellites = new Set(
-      allScenes
-        .map((scene) => scene.satellite_platform)
-        .filter((platform): platform is string => !!platform)
-    )
-    return Array.from(satellites).sort()
-  }, [allScenes])
-
-  const filteredAndSortedScenes = useMemo(() => {
-    let filtered = allScenes
-
-    // Filter by search query (AOI ID or name)
-    if (searchQuery) {
-      filtered = filtered.filter((scene) => {
-        const query = searchQuery.toLowerCase()
-        const idMatch = scene.monitoring_aoi?.id?.toLowerCase().includes(query)
-        const nameMatch = scene.monitoring_aoi?.name
-          ?.toLowerCase()
-          .includes(query)
-        return idMatch || nameMatch
-      })
-    }
-
-    // Filter by AOI
-    if (aoiFilter !== "all") {
-      filtered = filtered.filter(
-        (scene) => scene.monitoring_aoi?.id === aoiFilter
-      )
-    }
-
-    // Filter by status
-    if (statusFilter !== "all") {
-      if (statusFilter === "processed") {
-        filtered = filtered.filter((scene) => scene.processed)
-      } else if (statusFilter === "unprocessed") {
-        filtered = filtered.filter(
-          (scene) => !scene.processed && !scene.skipped
-        )
-      } else if (statusFilter === "skipped") {
-        filtered = filtered.filter((scene) => scene.skipped)
-      } else if (statusFilter === "alert") {
-        filtered = filtered.filter(
-          (scene) =>
-            scene.processed && scene.interpretation?.alert_triggered === true
-        )
-      }
-    }
-
-    // Filter by satellite
-    if (satelliteFilter !== "all") {
-      filtered = filtered.filter(
-        (scene) => scene.satellite_platform === satelliteFilter
-      )
-    }
-
-    // Sort
-    const sorted = [...filtered].sort((a, b) => {
-      if (sortBy === "acquisition_time") {
-        const dateA = new Date(a.acquisition_datetime || a.created_at).getTime()
-        const dateB = new Date(b.acquisition_datetime || b.created_at).getTime()
-        return sortOrder === "asc" ? dateA - dateB : dateB - dateA
-      }
-      if (sortBy === "cloud_cover") {
-        const cloudA = a.cloud_cover ?? 0
-        const cloudB = b.cloud_cover ?? 0
-        return sortOrder === "asc" ? cloudA - cloudB : cloudB - cloudA
-      }
-      if (sortBy === "data_coverage") {
-        const coverageA = a.data_coverage ?? 0
-        const coverageB = b.data_coverage ?? 0
-        return sortOrder === "asc"
-          ? coverageA - coverageB
-          : coverageB - coverageA
-      }
-      return 0
-    })
-
-    return sorted
-  }, [
-    allScenes,
-    searchQuery,
-    aoiFilter,
-    statusFilter,
-    satelliteFilter,
-    sortBy,
-    sortOrder,
-  ])
-
-  // Paginate filtered results
-  const paginatedScenes = useMemo(() => {
-    const startIndex = (page - 1) * PER_PAGE
-    return filteredAndSortedScenes.slice(startIndex, startIndex + PER_PAGE)
-  }, [filteredAndSortedScenes, page])
-
-  const scenes = paginatedScenes
-  const count = filteredAndSortedScenes.length
+  }, [aoisData?.data])
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString(undefined, {
@@ -296,8 +233,10 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
     column: "acquisition_time" | "cloud_cover" | "data_coverage"
   ) => {
     if (sortBy === column) {
+      setPage(1)
       updateFilters({ scenesSortOrder: sortOrder === "asc" ? "desc" : "asc" })
     } else {
+      setPage(1)
       updateFilters({
         scenesSortBy: column,
         scenesSortOrder: "desc",
@@ -335,11 +274,12 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
         <select
           aria-label="Filter by status"
           value={statusFilter}
-          onChange={(e) =>
+          onChange={(e) => {
+            setPage(1)
             updateFilters({
               scenesStatus: e.target.value,
             })
-          }
+          }}
           style={{
             maxWidth: "150px",
             padding: "0.5rem",
@@ -357,11 +297,12 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
         <select
           aria-label="Filter by AOI"
           value={aoiFilter}
-          onChange={(e) =>
+          onChange={(e) => {
+            setPage(1)
             updateFilters({
               scenesAoi: e.target.value !== "all" ? e.target.value : undefined,
             })
-          }
+          }}
           style={{
             maxWidth: "200px",
             padding: "0.5rem",
@@ -380,12 +321,13 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
         <select
           aria-label="Filter by satellite"
           value={satelliteFilter}
-          onChange={(e) =>
+          onChange={(e) => {
+            setPage(1)
             updateFilters({
               scenesSatellite:
                 e.target.value !== "all" ? e.target.value : undefined,
             })
-          }
+          }}
           style={{
             maxWidth: "180px",
             padding: "0.5rem",
@@ -395,7 +337,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
           }}
         >
           <option value="all">All Satellites</option>
-          {uniqueSatellites.map((satellite) => (
+          {(satellitePlatforms ?? []).map((satellite) => (
             <option key={satellite} value={satellite}>
               {satellite}
             </option>
@@ -403,17 +345,7 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
         </select>
       </HStack>
 
-      {allScenes.length === 0 ? (
-        <Box
-          p={8}
-          textAlign="center"
-          color="gray.600"
-          _dark={{ color: "gray.400" }}
-        >
-          <FiImage size={48} style={{ margin: "0 auto" }} />
-          <Text mt={2}>No scenes found for this monitoring</Text>
-        </Box>
-      ) : scenes.length === 0 ? (
+      {count === 0 ? (
         <Box
           p={8}
           textAlign="center"
