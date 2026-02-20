@@ -117,6 +117,7 @@ def read_all_notifications_for_user(  # noqa: PLR0912, PLR0915
     limit: int = 100,
     read: bool | None = None,
     monitoring_id: uuid.UUID | None = None,
+    scene_id: uuid.UUID | None = None,
     satellite_platform: str | None = None,
     is_image_notification: bool | None = None,
     search: str | None = None,
@@ -150,6 +151,7 @@ def read_all_notifications_for_user(  # noqa: PLR0912, PLR0915
         limit: Maximum number of records to return (default: 100).
         read: Filter by read status (True/False/None for all).
         monitoring_id: Filter notifications to a specific monitoring.
+        scene_id: Filter notifications to a specific scene.
         satellite_platform: Filter notifications by scene satellite platform.
         is_image_notification: Filter by image notification type.
         search: Case-insensitive search term for scene/AOI/monitoring identifiers.
@@ -186,6 +188,9 @@ def read_all_notifications_for_user(  # noqa: PLR0912, PLR0915
             MonitoringAOI.monitoring_id == monitoring_id
         )
         statement = statement.where(MonitoringAOI.monitoring_id == monitoring_id)
+    if scene_id is not None:
+        count_statement = count_statement.where(Notification.scene_id == scene_id)
+        statement = statement.where(Notification.scene_id == scene_id)
 
     if is_image_notification is not None:
         if not interpretation_joined:

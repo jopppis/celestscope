@@ -28,24 +28,24 @@ import {
 } from "react-icons/fi"
 
 import type {
-  InterpretationPublic,
   MonitoringSummary,
   NotificationPublicWithRelations_Output,
   ScenePublic,
   UserStats,
 } from "@/client"
-import {
-  InterpretationsService,
-  NotificationsService,
-  ScenesService,
-  UsersService,
-} from "@/client"
+import { NotificationsService, ScenesService, UsersService } from "@/client"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pushToNavStack } from "@/utils"
 
 export const Route = createFileRoute("/dashboard/")({
   component: Dashboard,
 })
+
+type DashboardUnreadNotification = NotificationPublicWithRelations_Output & {
+  interpretation: NonNullable<
+    NotificationPublicWithRelations_Output["interpretation"]
+  >
+}
 
 function Dashboard() {
   const navigate = useNavigate()
@@ -64,16 +64,6 @@ function Dashboard() {
     refetchInterval: 10 * 60 * 1000,
   })
 
-  const { data: recentAlerts, isLoading: alertsLoading } = useQuery({
-    queryKey: ["recentAlerts"],
-    queryFn: () =>
-      InterpretationsService.readAllInterpretationsForUser({
-        limit: 20,
-        alertTriggered: true,
-      }),
-    refetchInterval: 10 * 60 * 1000,
-  })
-
   const { data: recentScenes, isLoading: scenesLoading } = useQuery({
     queryKey: ["recentScenes"],
     queryFn: () =>
@@ -85,33 +75,42 @@ function Dashboard() {
     refetchInterval: 10 * 60 * 1000,
   })
 
-  const { data: notificationsData, isLoading: notificationsLoading } = useQuery(
-    {
-      queryKey: ["notifications", "all", "with-relations"],
-      queryFn: () =>
-        NotificationsService.readAllNotificationsForUser({
-          skip: 0,
-          limit: 10000,
-          includeRelations: true,
-        }),
-    }
-  )
+  const {
+    data: unreadNotificationsData,
+    isLoading: unreadNotificationsLoading,
+  } = useQuery({
+    queryKey: ["notifications", "dashboard", "unread", "with-relations"],
+    queryFn: () =>
+      NotificationsService.readAllNotificationsForUser({
+        skip: 0,
+        limit: 20,
+        read: false,
+        includeRelations: true,
+      }),
+    refetchInterval: 10 * 60 * 1000,
+  })
 
   const markAllAsReadMutation = useMutation({
     mutationFn: () => NotificationsService.markAllNotificationsAsRead(),
     onSuccess: () => {
       showSuccessToast("All notifications marked as read")
       queryClient.invalidateQueries({ queryKey: ["notifications"] })
-      queryClient.invalidateQueries({ queryKey: ["recentAlerts"] })
     },
     onError: () => {
       showErrorToast("Failed to mark all notifications as read")
     },
   })
 
-  const unreadNotificationsCount = (notificationsData?.data ?? []).filter(
-    (n) => n.read_at === null
-  ).length
+  const unreadNotificationsCount = unreadNotificationsData?.count ?? 0
+  const unreadNotifications =
+    (
+      unreadNotificationsData?.data as
+        | NotificationPublicWithRelations_Output[]
+        | undefined
+    )?.filter(
+      (notification): notification is DashboardUnreadNotification =>
+        notification.interpretation != null
+    ) ?? []
 
   return (
     <Box minH="100vh" position="relative" pb={8} layerStyle="bg.radial-accent">
@@ -240,23 +239,12 @@ function Dashboard() {
                   color="alert"
                   aria-label="Alerts indicator"
                 />
-                {statsLoading || alertsLoading || notificationsLoading ? (
+                {statsLoading || unreadNotificationsLoading ? (
                   <Skeleton height="20px" width="40px" />
                 ) : (
                   <>
                     <Text fontSize="xl" fontWeight="700">
-                      {
-                        (recentAlerts?.data ?? []).filter(
-                          (alert: InterpretationPublic) => {
-                            const notification = notificationsData?.data?.find(
-                              (n) => n.interpretation_id === alert.id
-                            )
-                            return (
-                              !notification || notification.read_at === null
-                            )
-                          }
-                        ).length
-                      }
+                      {unreadNotificationsCount}
                       <Text
                         as="span"
                         fontSize="sm"
@@ -344,37 +332,22 @@ function Dashboard() {
             </Flex>
 
             <VStack gap={3} align="stretch">
-              {alertsLoading || notificationsLoading
+              {unreadNotificationsLoading
                 ? [1, 2, 3].map((i) => <Skeleton key={i} height="90px" />)
                 : (() => {
-                    const unreadAlerts = (recentAlerts?.data ?? []).filter(
-                      (alert: InterpretationPublic) => {
-                        const notification = notificationsData?.data?.find(
-                          (n) => n.interpretation_id === alert.id
-                        )
-                        return !notification || notification.read_at === null
-                      }
-                    )
-
-                    return unreadAlerts.length > 0 ? (
-                      unreadAlerts
+                    return unreadNotifications.length > 0 ? (
+                      unreadNotifications
                         .slice(0, 5)
-                        .map((alert: InterpretationPublic) => {
-                          const notification = notificationsData?.data?.find(
-                            (n) => n.interpretation_id === alert.id
-                          )
-                          return (
-                            <AlertPanel
-                              key={alert.id}
-                              alert={alert}
-                              notification={notification}
-                              monitorings={monitorings?.data}
-                              queryClient={queryClient}
-                              showSuccessToast={showSuccessToast}
-                              showErrorToast={showErrorToast}
-                            />
-                          )
-                        })
+                        .map((notification) => (
+                          <AlertPanel
+                            key={notification.id}
+                            notification={notification}
+                            monitorings={monitorings?.data}
+                            queryClient={queryClient}
+                            showSuccessToast={showSuccessToast}
+                            showErrorToast={showErrorToast}
+                          />
+                        ))
                     ) : (
                       <EmptyPanel
                         icon={FiAlertTriangle}
@@ -504,25 +477,24 @@ function Dashboard() {
 }
 
 function AlertPanel({
-  alert,
   notification,
   monitorings,
   queryClient,
   showSuccessToast,
   showErrorToast,
 }: {
-  alert: InterpretationPublic
-  notification?: NotificationPublicWithRelations_Output
+  notification: DashboardUnreadNotification
   monitorings?: MonitoringSummary[]
   queryClient: ReturnType<typeof useQueryClient>
   showSuccessToast: (message: string) => void
   showErrorToast: (message: string) => void
 }) {
   const navigate = useNavigate()
+  const alert = notification.interpretation
   const isImageNotification = alert.is_image_notification === true
-  const isRead = notification?.read_at !== null
+  const isRead = notification.read_at !== null
 
-  const monitoringAoi = notification?.scene?.monitoring_aoi
+  const monitoringAoi = notification.scene?.monitoring_aoi
   const monitoring = monitorings?.find(
     (m) => m.id === monitoringAoi?.monitoring_id
   )
@@ -536,7 +508,6 @@ function AlertPanel({
     onSuccess: () => {
       showSuccessToast("Alert marked as read")
       queryClient.invalidateQueries({ queryKey: ["notifications"] })
-      queryClient.invalidateQueries({ queryKey: ["recentAlerts"] })
     },
     onError: () => {
       showErrorToast("Failed to mark alert as read")
@@ -549,7 +520,6 @@ function AlertPanel({
     onSuccess: () => {
       showSuccessToast("Alert marked as unread")
       queryClient.invalidateQueries({ queryKey: ["notifications"] })
-      queryClient.invalidateQueries({ queryKey: ["recentAlerts"] })
     },
     onError: () => {
       showErrorToast("Failed to mark alert as unread")
@@ -569,17 +539,13 @@ function AlertPanel({
   const handleMarkAsRead = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (notification?.id) {
-      markAsReadMutation.mutate(notification.id)
-    }
+    markAsReadMutation.mutate(notification.id)
   }
 
   const handleMarkAsUnread = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (notification?.id) {
-      markAsUnreadMutation.mutate(notification.id)
-    }
+    markAsUnreadMutation.mutate(notification.id)
   }
 
   const handleClick = () => {
@@ -633,7 +599,7 @@ function AlertPanel({
           )}
         </HStack>
         <HStack gap={2}>
-          {notification && !isRead && (
+          {!isRead && (
             <Button
               size="xs"
               variant="ghost"
@@ -644,7 +610,7 @@ function AlertPanel({
               Mark as read
             </Button>
           )}
-          {notification && isRead && (
+          {isRead && (
             <Button
               size="xs"
               variant="ghost"

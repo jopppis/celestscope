@@ -4,9 +4,8 @@ import { createLazyFileRoute, getRouteApi } from "@tanstack/react-router"
 import type { Feature, Polygon } from "geojson"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
+  type MonitoringPublicWithRelations,
   MonitoringsService,
-  type ScenePublicWithRelations_Output,
-  ScenesService,
 } from "@/client"
 import InfoPanel from "@/components/Map/InfoPanel"
 import type { AOI, SelectedFeatures } from "@/components/Map/MapLayers"
@@ -15,6 +14,7 @@ import CreateMonitoringWizard from "@/components/Monitorings/CreateMonitoringWiz
 import MapFAB from "@/components/Monitorings/MapFAB"
 import { useMap } from "@/hooks/useMap"
 import { pushToNavStack } from "@/utils"
+import { fetchAllPaginated } from "@/utils/fetchAllPaginated"
 import { calculateBoundsFromWKT } from "@/utils/mapUtils"
 
 export const Route = createLazyFileRoute("/dashboard/map")({
@@ -22,6 +22,7 @@ export const Route = createLazyFileRoute("/dashboard/map")({
 })
 
 const routeApi = getRouteApi("/dashboard/map")
+const MAP_FETCH_PAGE_SIZE = 100
 
 function MapPage() {
   const { createMonitoring, zoom, lat, lng, layer } = routeApi.useSearch()
@@ -87,19 +88,23 @@ function MapPage() {
     []
   )
 
-  const { data: monitoringsData } = useQuery({
+  const { data: monitoringsData } = useQuery<{
+    data: MonitoringPublicWithRelations[]
+    count: number
+  }>({
     queryKey: ["monitorings", "with-aois"],
     queryFn: () =>
-      MonitoringsService.readMonitorings({ limit: 1000, includeAois: true }),
-  })
-
-  const { data: scenesData } = useQuery({
-    queryKey: ["scenes", "with-relations"],
-    queryFn: () =>
-      ScenesService.readAllScenesForUser({
-        limit: 1000,
-        includeRelations: true,
-      }),
+      fetchAllPaginated<MonitoringPublicWithRelations>(async (skip, limit) => {
+        const response = await MonitoringsService.readMonitorings({
+          skip,
+          limit,
+          includeAois: true,
+        })
+        return response as {
+          data: MonitoringPublicWithRelations[]
+          count: number
+        }
+      }, MAP_FETCH_PAGE_SIZE),
   })
 
   const aois: AOI[] = useMemo(() => {
@@ -124,13 +129,6 @@ function MapPage() {
     }
     return allAOIs
   }, [monitoringsData])
-
-  const scenes: ScenePublicWithRelations_Output[] = useMemo(() => {
-    if (!scenesData?.data) return []
-    return (scenesData.data as ScenePublicWithRelations_Output[]).filter(
-      (scene) => scene.geometry
-    )
-  }, [scenesData])
 
   const handleFeaturesSelected = useCallback((features: SelectedFeatures) => {
     setSelectedFeatures(features)
@@ -224,7 +222,6 @@ function MapPage() {
           onMapMove={handleMapMove}
           onLayerChange={handleLayerChange}
           aois={aois}
-          scenes={scenes}
           drawingEnabled={drawingEnabled}
           drawnGeometry={drawnGeometry}
           onGeometryChange={handleGeometryChange}

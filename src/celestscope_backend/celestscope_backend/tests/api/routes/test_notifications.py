@@ -230,6 +230,28 @@ def test_read_all_notifications_filter_by_monitoring_id(
     assert monitoring_data["data"][0]["id"] == str(secondary_notification.id)
 
 
+def test_read_all_notifications_filter_by_scene_id(
+    client: TestClient,
+    db_session: Session,
+    test_notification: Notification,
+    test_notification_alt: Notification,
+    test_user: User,
+) -> None:
+    """Test notifications filtering by scene ID."""
+    headers = authentication_token_from_email(
+        client=client, email=test_user.email, db_session=db_session
+    )
+
+    response = client.get(
+        f"{settings.API_V1_STR}/notifications?scene_id={test_notification.scene_id}",
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["count"] == 1
+    assert data["data"][0]["id"] == str(test_notification.id)
+
+
 def test_read_all_notifications_filter_by_image_notification_type(
     client: TestClient,
     db_session: Session,

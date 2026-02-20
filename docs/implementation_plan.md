@@ -6,7 +6,6 @@
 - [x] Identify bottlenecks
 - [x] Document performance benchmarks
 
-
 ## Security Testing
 - [x] Perform penetration testing
 - [x] Run OWASP ZAP scans
@@ -14,15 +13,6 @@
 - [x] Test authorization bypass scenarios
 - [x] Test injection vulnerabilities
 - [x] Document security findings and fixes
-
-## Filter lists in backend
-- [ ] Use acquisition time in recent scenes view
-- [ ] Implement monitoring filtering in backend
-- [ ] Implement scene filtering in backend
-- [ ] Implement notification filtering in backend
-- [ ] Implement user filtering in backend
-- [ ] Convert frontend filtering to backend filtering
-
 
 ## End-to-End Testing
 

@@ -1454,6 +1454,7 @@ export class NotificationsService {
      * limit: Maximum number of records to return (default: 100).
      * read: Filter by read status (True/False/None for all).
      * monitoring_id: Filter notifications to a specific monitoring.
+     * scene_id: Filter notifications to a specific scene.
      * satellite_platform: Filter notifications by scene satellite platform.
      * is_image_notification: Filter by image notification type.
      * search: Case-insensitive search term for scene/AOI/monitoring identifiers.
@@ -1471,6 +1472,7 @@ export class NotificationsService {
      * @param data.limit
      * @param data.read
      * @param data.monitoringId
+     * @param data.sceneId
      * @param data.satellitePlatform
      * @param data.isImageNotification
      * @param data.search
@@ -1492,6 +1494,7 @@ export class NotificationsService {
                 limit: data.limit,
                 read: data.read,
                 monitoring_id: data.monitoringId,
+                scene_id: data.sceneId,
                 satellite_platform: data.satellitePlatform,
                 is_image_notification: data.isImageNotification,
                 search: data.search,
@@ -2258,7 +2261,7 @@ export class UsersService {
     
     /**
      * Get Satellite Platforms
-     * Get globally available satellite platforms.
+     * Get satellite platforms available in current user's scenes.
      * @returns string Successful Response
      * @throws ApiError
      */

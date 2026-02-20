@@ -38,10 +38,12 @@ import {
 import { TableContainer } from "@/components/ui/table-container"
 import { useDebounce } from "@/hooks/useDebounce"
 import { pushToNavStack } from "@/utils"
+import { fetchAllPaginated } from "@/utils/fetchAllPaginated"
 
 const route = getRouteApi("/dashboard/monitorings/$id")
 
 const PER_PAGE = 20
+const AOI_FETCH_PAGE_SIZE = 50
 
 interface MonitoringScenesProps {
   monitoring: MonitoringPublic
@@ -151,10 +153,15 @@ const MonitoringScenes = ({ monitoring }: MonitoringScenesProps) => {
   const { data: aoisData } = useQuery({
     queryKey: ["aois", "monitoring", monitoring.id],
     queryFn: () =>
-      AoisService.readAoisForMonitoring({
-        monitoringId: monitoring.id,
-        limit: 200,
-      }),
+      fetchAllPaginated(
+        (skip, limit) =>
+          AoisService.readAoisForMonitoring({
+            monitoringId: monitoring.id,
+            skip,
+            limit,
+          }),
+        AOI_FETCH_PAGE_SIZE
+      ),
   })
 
   const { data: satellitePlatforms } = useQuery({

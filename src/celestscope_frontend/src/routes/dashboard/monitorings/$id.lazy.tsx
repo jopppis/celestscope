@@ -49,6 +49,7 @@ import MonitoringScenes from "@/components/Monitorings/MonitoringScenes"
 import { toaster } from "@/components/ui/toaster"
 import useAuth from "@/hooks/useAuth"
 import { popFromNavStack, pushToNavStack } from "@/utils"
+import { fetchAllPaginated } from "@/utils/fetchAllPaginated"
 import { calculateBoundsFromGeometries } from "@/utils/mapUtils"
 import { getMonitoringTypeName } from "@/utils/monitoring"
 
@@ -57,6 +58,7 @@ export const Route = createLazyFileRoute("/dashboard/monitorings/$id")({
 })
 
 const routeApi = getRouteApi("/dashboard/monitorings/$id")
+const EXPORT_FETCH_PAGE_SIZE = 100
 
 function TriggerProcessingButton({ monitoringId }: { monitoringId: string }) {
   const triggerMutation = useMutation({
@@ -178,21 +180,36 @@ function MonitoringDetail() {
     try {
       const [scenesData, interpretationsData, notificationsData] =
         await Promise.all([
-          ScenesService.readScenesForMonitoring({
-            monitoringId: id,
-            limit: 1000,
-            includeRelations: true,
-            includeSignedUrl: false,
-          }),
-          InterpretationsService.readInterpretationsForMonitoring({
-            monitoringId: id,
-            limit: 1000,
-          }),
-          NotificationsService.readNotificationsForMonitoring({
-            monitoringId: id,
-            limit: 1000,
-            includeRelations: true,
-          }),
+          fetchAllPaginated(
+            (skip, limit) =>
+              ScenesService.readScenesForMonitoring({
+                monitoringId: id,
+                skip,
+                limit,
+                includeRelations: true,
+                includeSignedUrl: false,
+              }),
+            EXPORT_FETCH_PAGE_SIZE
+          ),
+          fetchAllPaginated(
+            (skip, limit) =>
+              InterpretationsService.readInterpretationsForMonitoring({
+                monitoringId: id,
+                skip,
+                limit,
+              }),
+            EXPORT_FETCH_PAGE_SIZE
+          ),
+          fetchAllPaginated(
+            (skip, limit) =>
+              NotificationsService.readNotificationsForMonitoring({
+                monitoringId: id,
+                skip,
+                limit,
+                includeRelations: true,
+              }),
+            EXPORT_FETCH_PAGE_SIZE
+          ),
         ])
 
       const exportData = {

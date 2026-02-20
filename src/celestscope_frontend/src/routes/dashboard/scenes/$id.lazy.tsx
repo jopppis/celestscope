@@ -73,12 +73,13 @@ function SceneDetail() {
   })
 
   const { data: notificationsData } = useQuery({
-    queryKey: ["notifications", "all", "with-relations"],
+    queryKey: ["notifications", "scene", id, "with-relations"],
     queryFn: () =>
       NotificationsService.readAllNotificationsForUser({
         skip: 0,
-        limit: 10000,
+        limit: 10,
         includeRelations: true,
+        sceneId: id,
       }),
     enabled:
       !!interpretationId &&
@@ -86,7 +87,7 @@ function SceneDetail() {
   })
 
   const notification = notificationsData?.data?.find(
-    (n) => n.interpretation_id === interpretationId
+    (n) => n.scene_id === id && n.interpretation_id === interpretationId
   )
   const isRead = notification?.read_at !== null
 

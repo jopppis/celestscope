@@ -19,11 +19,24 @@ import {
   UsersService,
 } from "@/client"
 import { toaster } from "@/components/ui/toaster"
+import { fetchAllPaginated } from "@/utils/fetchAllPaginated"
+
+const EXPORT_MONITORINGS_PAGE_SIZE = 50
 
 const DataExport = () => {
   const { data: monitorings, isLoading: monitoringsLoading } = useQuery({
     queryKey: ["monitorings"],
-    queryFn: () => MonitoringsService.readMonitorings({ limit: 10000 }),
+    queryFn: () =>
+      fetchAllPaginated(
+        (skip, limit) =>
+          MonitoringsService.readMonitorings({
+            skip,
+            limit,
+            sortBy: "name",
+            sortOrder: "asc",
+          }),
+        EXPORT_MONITORINGS_PAGE_SIZE
+      ),
   })
 
   const exportUserMutation = useMutation({

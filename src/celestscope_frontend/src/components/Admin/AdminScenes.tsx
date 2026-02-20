@@ -30,7 +30,7 @@ import { TableContainer } from "@/components/ui/table-container"
 import { toaster } from "@/components/ui/toaster"
 import { pushToNavStack } from "@/utils"
 
-const PER_PAGE = 50
+const PER_PAGE = 20
 
 const AdminScenes = () => {
   const navigate = useNavigate()

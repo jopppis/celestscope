@@ -1158,6 +1158,7 @@ export type NotificationsReadAllNotificationsForUserData = {
     monitoringId?: (string | null);
     read?: (boolean | null);
     satellitePlatform?: (string | null);
+    sceneId?: (string | null);
     search?: (string | null);
     skip?: number;
     sortBy?: 'created' | 'acquisition_time' | 'cloud_cover' | 'aoi_name' | 'monitoring_name';

@@ -105,27 +105,35 @@ const MonitoringOverview = ({
     queryFn: () =>
       ScenesService.readScenesForMonitoring({
         monitoringId: monitoring.id,
-        limit: 100,
+        limit: 1,
+        skipped: false,
       }),
   })
 
   const { data: interpretations, isLoading: isLoadingInterpretations } =
     useQuery({
-      queryKey: ["interpretations", "monitoring", monitoring.id],
+      queryKey: [
+        "interpretations",
+        "monitoring",
+        "recent-alerts",
+        monitoring.id,
+      ],
       queryFn: () =>
         InterpretationsService.readInterpretationsForMonitoring({
           monitoringId: monitoring.id,
           limit: 10,
+          alertTriggered: true,
         }),
     })
 
   const { data: notificationsData } = useQuery({
-    queryKey: ["notifications", "monitoring", "with-relations", monitoring.id],
+    queryKey: ["notifications", "monitoring", "unread", monitoring.id],
     queryFn: () =>
       NotificationsService.readNotificationsForMonitoring({
         monitoringId: monitoring.id,
         skip: 0,
-        limit: 10000,
+        limit: 10,
+        read: false,
         includeRelations: true,
       }),
   })
@@ -164,9 +172,8 @@ const MonitoringOverview = ({
     },
   })
 
-  const sceneCount = scenes?.data.filter((scene) => !scene.skipped).length ?? 0
-  const alertCount =
-    interpretations?.data.filter((i) => i.alert_triggered).length ?? 0
+  const sceneCount = scenes?.count ?? 0
+  const alertCount = interpretations?.count ?? 0
 
   // Filter to only show unread alerts
   const recentAlerts = interpretations?.data
@@ -175,7 +182,7 @@ const MonitoringOverview = ({
       const notification = notificationsData?.data?.find(
         (n) => n.interpretation_id === i.id
       )
-      return !notification || notification.read_at === null
+      return !!notification && notification.read_at === null
     })
     .slice(0, 10)
 

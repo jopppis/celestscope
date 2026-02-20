@@ -3,6 +3,7 @@ import {
   Box,
   Button,
   Card,
+  Flex,
   HStack,
   SegmentGroup,
   Skeleton,
@@ -14,8 +15,18 @@ import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { FiBox } from "react-icons/fi"
 
-import type { MonitoringPublic } from "@/client"
+import type {
+  InterpretationPublic,
+  MonitoringPublic,
+  NotificationPublicWithRelations_Output,
+} from "@/client"
 import { InterpretationsService, NotificationsService } from "@/client"
+import {
+  PaginationItems,
+  PaginationNextTrigger,
+  PaginationPrevTrigger,
+  PaginationRoot,
+} from "@/components/ui/pagination"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pushToNavStack } from "@/utils"
 
@@ -24,6 +35,13 @@ interface MonitoringInterpretationsProps {
 }
 
 type AlertFilter = "all" | "alerts" | "unread" | "read" | "no-alert"
+const PER_PAGE = 20
+const NOTIFICATION_FETCH_BATCH_SIZE = 100
+
+type InterpretationRow = {
+  interpretation: InterpretationPublic
+  notification?: NotificationPublicWithRelations_Output
+}
 
 const MonitoringInterpretations = ({
   monitoring,
@@ -32,54 +50,148 @@ const MonitoringInterpretations = ({
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [filter, setFilter] = useState<AlertFilter>("all")
+  const [page, setPage] = useState(1)
 
-  const { data: interpretationsData, isLoading } = useQuery({
-    queryKey: ["interpretations", "monitoring", monitoring.id],
-    queryFn: () =>
-      InterpretationsService.readInterpretationsForMonitoring({
-        monitoringId: monitoring.id,
-        limit: 100,
-      }),
-  })
+  const usesNotificationsAsPrimarySource =
+    filter === "alerts" || filter === "unread" || filter === "read"
 
-  const { data: notificationsData } = useQuery({
-    queryKey: ["notifications", "monitoring", "with-relations", monitoring.id],
-    queryFn: () =>
-      NotificationsService.readNotificationsForMonitoring({
-        monitoringId: monitoring.id,
-        skip: 0,
-        limit: 10000,
-        includeRelations: true,
-      }),
-  })
+  const alertTriggeredFilter =
+    filter === "alerts" ? true : filter === "no-alert" ? false : null
 
-  const allInterpretations = interpretationsData?.data ?? []
-  const notifications = notificationsData?.data ?? []
+  const { data: interpretationsData, isLoading: isLoadingInterpretations } =
+    useQuery({
+      queryKey: [
+        "interpretations",
+        "monitoring",
+        monitoring.id,
+        filter,
+        page,
+        PER_PAGE,
+      ],
+      queryFn: () =>
+        InterpretationsService.readInterpretationsForMonitoring({
+          monitoringId: monitoring.id,
+          skip: (page - 1) * PER_PAGE,
+          limit: PER_PAGE,
+          alertTriggered: alertTriggeredFilter,
+        }),
+      enabled: !usesNotificationsAsPrimarySource,
+    })
 
-  const getNotificationForInterpretation = (interpretationId: string) => {
-    return notifications.find((n) => n.interpretation_id === interpretationId)
-  }
+  const alertInterpretationIds =
+    interpretationsData?.data
+      .filter((interpretation) => interpretation.alert_triggered)
+      .map((interpretation) => interpretation.id) ?? []
 
-  // Filter interpretations based on alert status
-  const interpretations = allInterpretations.filter((interpretation) => {
-    // For "all" filter, show everything
-    if (filter === "all") return true
+  const { data: notificationsData, isLoading: isLoadingNotifications } =
+    useQuery({
+      queryKey: [
+        "notifications",
+        "monitoring",
+        "interpretations",
+        monitoring.id,
+        filter,
+        page,
+        PER_PAGE,
+      ],
+      queryFn: () =>
+        NotificationsService.readAllNotificationsForUser({
+          monitoringId: monitoring.id,
+          skip: (page - 1) * PER_PAGE,
+          limit: PER_PAGE,
+          read: filter === "read" ? true : filter === "unread" ? false : null,
+          isImageNotification: false,
+          includeRelations: true,
+        }),
+      enabled: usesNotificationsAsPrimarySource,
+    })
 
-    // For "no-alert" filter, show only non-alerts
-    if (filter === "no-alert") return !interpretation.alert_triggered
+  const { data: pageNotificationsData, isLoading: isLoadingPageNotifications } =
+    useQuery({
+      queryKey: [
+        "notifications",
+        "monitoring",
+        "interpretation-page-map",
+        monitoring.id,
+        page,
+        PER_PAGE,
+        alertInterpretationIds,
+      ],
+      queryFn: async () => {
+        const remainingInterpretationIds = new Set(alertInterpretationIds)
+        const matchedNotifications: NotificationPublicWithRelations_Output[] =
+          []
+        let skip = 0
 
-    // For "alerts" filter, show all alerts regardless of read status
-    if (filter === "alerts") return interpretation.alert_triggered
+        while (remainingInterpretationIds.size > 0) {
+          const pageResponse =
+            await NotificationsService.readAllNotificationsForUser({
+              monitoringId: monitoring.id,
+              skip,
+              limit: NOTIFICATION_FETCH_BATCH_SIZE,
+              isImageNotification: false,
+              includeRelations: true,
+            })
 
-    // For read/unread filters, only show alerts with specific read status
-    if (!interpretation.alert_triggered) return false
-    const notification = getNotificationForInterpretation(interpretation.id)
+          const pageNotifications =
+            (pageResponse.data as NotificationPublicWithRelations_Output[]) ??
+            []
 
-    if (filter === "unread")
-      return !notification || notification.read_at === null
-    if (filter === "read") return notification && notification.read_at !== null
-    return false
-  })
+          for (const notification of pageNotifications) {
+            if (
+              notification.interpretation_id &&
+              remainingInterpretationIds.has(notification.interpretation_id)
+            ) {
+              matchedNotifications.push(notification)
+              remainingInterpretationIds.delete(notification.interpretation_id)
+            }
+          }
+
+          if (pageNotifications.length < NOTIFICATION_FETCH_BATCH_SIZE) {
+            break
+          }
+
+          skip += NOTIFICATION_FETCH_BATCH_SIZE
+        }
+
+        return matchedNotifications
+      },
+      enabled:
+        !usesNotificationsAsPrimarySource && alertInterpretationIds.length > 0,
+    })
+
+  const interpretationPageRows: InterpretationRow[] =
+    interpretationsData?.data.map((interpretation) => ({
+      interpretation,
+      notification: (pageNotificationsData ?? []).find(
+        (n) => n.interpretation_id === interpretation.id
+      ) as NotificationPublicWithRelations_Output | undefined,
+    })) ?? []
+
+  const notificationPageRows: InterpretationRow[] =
+    (
+      notificationsData?.data as
+        | NotificationPublicWithRelations_Output[]
+        | undefined
+    )
+      ?.filter((notification) => {
+        const interpretation = notification.interpretation
+        return !!interpretation && interpretation.alert_triggered
+      })
+      .map((notification) => ({
+        interpretation: notification.interpretation as InterpretationPublic,
+        notification,
+      })) ?? []
+
+  const rows = usesNotificationsAsPrimarySource
+    ? notificationPageRows
+    : interpretationPageRows
+  const count = usesNotificationsAsPrimarySource
+    ? (notificationsData?.count ?? 0)
+    : (interpretationsData?.count ?? 0)
+  const isLoading = usesNotificationsAsPrimarySource
+    ? isLoadingNotifications
+    : isLoadingInterpretations || isLoadingPageNotifications
 
   const markAsReadMutation = useMutation({
     mutationFn: (notificationId: string) =>
@@ -151,7 +263,10 @@ const MonitoringInterpretations = ({
       <HStack justify="flex-end" align="center" flexWrap="wrap">
         <SegmentGroup.Root
           value={filter}
-          onValueChange={(e) => setFilter(e.value as AlertFilter)}
+          onValueChange={(e) => {
+            setPage(1)
+            setFilter(e.value as AlertFilter)
+          }}
           size="sm"
         >
           <SegmentGroup.Indicator />
@@ -178,7 +293,7 @@ const MonitoringInterpretations = ({
         </SegmentGroup.Root>
       </HStack>
 
-      {interpretations.length === 0 ? (
+      {rows.length === 0 ? (
         <Box
           p={8}
           textAlign="center"
@@ -190,8 +305,7 @@ const MonitoringInterpretations = ({
         </Box>
       ) : null}
 
-      {interpretations.map((interpretation) => {
-        const notification = getNotificationForInterpretation(interpretation.id)
+      {rows.map(({ interpretation, notification }) => {
         const isRead = notification?.read_at !== null
 
         const handleMarkAsRead = (e: React.MouseEvent) => {
@@ -320,6 +434,35 @@ const MonitoringInterpretations = ({
           </Card.Root>
         )
       })}
+
+      {count > 0 && (
+        <Flex
+          justify="space-between"
+          align="center"
+          flexWrap="wrap"
+          gap={2}
+          mt={2}
+        >
+          <Text fontSize="sm" color="gray.600" _dark={{ color: "gray.400" }}>
+            Showing {rows.length} of {count}{" "}
+            {count === 1 ? "interpretation" : "interpretations"}
+          </Text>
+          {count > PER_PAGE && (
+            <PaginationRoot
+              count={count}
+              pageSize={PER_PAGE}
+              page={page}
+              onPageChange={({ page }) => setPage(page)}
+            >
+              <Flex>
+                <PaginationPrevTrigger />
+                <PaginationItems />
+                <PaginationNextTrigger />
+              </Flex>
+            </PaginationRoot>
+          )}
+        </Flex>
+      )}
     </VStack>
   )
 }

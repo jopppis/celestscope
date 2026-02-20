@@ -45,7 +45,7 @@ import {
 import { TableContainer } from "@/components/ui/table-container"
 import { toaster } from "@/components/ui/toaster"
 
-const PER_PAGE = 50
+const PER_PAGE = 20
 
 const AdminMonitorings = () => {
   const queryClient = useQueryClient()
