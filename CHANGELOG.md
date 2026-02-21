@@ -10,18 +10,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Changed
-- Move filtering and sorting of tables to backend
-- Use sensible limits for requests
 
 ### Deprecated
 
 ### Removed
+
+### Fixed
+
+### Security
+
+## [0.12.8] - 2026-02-21
+### Changed
+
+- Move filtering and sorting of tables to backend
+- Use sensible limits for requests
+
+### Removed
+
 - index.html offline mode
 
 ### Fixed
-- Try to avoid white screen after deployment
 
-### Security
+- Try to avoid white screen after deployment
 
 ## [0.12.7] - 2026-02-18
 ### Fixed
@@ -470,7 +480,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.12.7...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.12.8...HEAD
+[0.12.8]: https://github.com/jopppis/celestscope/compare/v0.12.7...v0.12.8
 [0.12.7]: https://github.com/jopppis/celestscope/compare/v0.12.6...v0.12.7
 [0.12.6]: https://github.com/jopppis/celestscope/compare/v0.12.5...v0.12.6
 [0.12.5]: https://github.com/jopppis/celestscope/compare/v0.12.4...v0.12.5
