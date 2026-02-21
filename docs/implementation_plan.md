@@ -14,6 +14,12 @@
 - [x] Test injection vulnerabilities
 - [x] Document security findings and fixes
 
+## Improvements
+- [ ] Fix pwa whitescreen
+- [ ] Add proper s2 cloudless mosaic
+- [ ] Add S2 scl layer
+- [ ] Add S2 layer with configurable time range
+
 ## End-to-End Testing
 
 - [x] Login flow (existing)
