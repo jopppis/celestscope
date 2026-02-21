@@ -1,6 +1,9 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
 	"extends": ["config:recommended"],
+	"pre-commit": {
+		"enabled": true
+	},
 	"customManagers": [
 		{
 			"customType": "regex",
@@ -40,6 +43,11 @@
 			"matchManagers": ["github-actions"],
 			"matchDepNames": ["actions/setup-python"],
 			"groupName": "Python version updates"
+		},
+		{
+			"description": "Group pre-commit hook updates",
+			"matchManagers": ["pre-commit"],
+			"groupName": "pre-commit hook updates"
 		},
 		{
 			"description": "Group all patch updates by default",
