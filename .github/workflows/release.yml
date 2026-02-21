@@ -7,6 +7,16 @@ on:
         description: "Release version (e.g., 0.1.0, 1.0.0)"
         required: true
         type: string
+  workflow_call:
+    inputs:
+      version:
+        description: "Release version (e.g., 0.1.0, 1.0.0)"
+        required: true
+        type: string
+      ref:
+        description: "Git ref to check out before tagging"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -19,6 +29,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          ref: ${{ inputs.ref || github.ref_name }}
 
       - name: Validate version format
         run: |
@@ -31,7 +42,7 @@ jobs:
         run: |
           if ! grep -q "## \[${{ inputs.version }}\]" CHANGELOG.md; then
             echo "Error: Version ${{ inputs.version }} not found in CHANGELOG.md"
-            echo "Run 'make release VERSION=${{ inputs.version }}' locally first"
+            echo "Run release preparation first (make release locally or Prepare Release workflow)."
             exit 1
           fi
 

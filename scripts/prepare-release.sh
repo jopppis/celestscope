@@ -191,7 +191,14 @@ fi
 echo -e "${GREEN}✓${NC} Tag v$VERSION does not exist"
 
 # Check if local branch is up-to-date with remote
-BRANCH=$(git rev-parse --abbrev-ref HEAD)
+BRANCH=$(git branch --show-current)
+if [ -z "$BRANCH" ]; then
+    BRANCH="${GITHUB_REF_NAME:-}"
+fi
+if [ -z "$BRANCH" ]; then
+    echo -e "${RED}Error: Could not determine branch name. Set GITHUB_REF_NAME in CI or check out a branch locally.${NC}"
+    exit 1
+fi
 echo "Fetching from origin..."
 git fetch origin "$BRANCH" --quiet
 LOCAL=$(git rev-parse HEAD)

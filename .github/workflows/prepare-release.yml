@@ -1,0 +1,63 @@
+name: Prepare Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g., 0.1.0, 1.0.0, patch, minor, major)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+      ref: ${{ steps.ref.outputs.value }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Prepare release changes
+        run: ./scripts/prepare-release.sh "${{ inputs.version }}" --ci
+
+      - name: Get release version
+        id: version
+        run: |
+          VERSION=$(grep '^version = ' pyproject.toml | sed 's/version = "\(.*\)"/\1/')
+          echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Get branch ref
+        id: ref
+        run: |
+          REF_NAME="${GITHUB_REF_NAME:-main}"
+          echo "value=${REF_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push release changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: release v${{ steps.version.outputs.value }}"
+          git push origin "HEAD:${{ steps.ref.outputs.value }}"
+
+  release:
+    needs: prepare
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ needs.prepare.outputs.version }}
+      ref: ${{ needs.prepare.outputs.ref }}
+    secrets: inherit

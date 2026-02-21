@@ -350,6 +350,10 @@ Releases follow [Semantic Versioning](https://semver.org/) and are documented in
    - Create git tag and GitHub release
    - Deploy to production automatically
 
+3. **Release from GitHub Actions (optional)**:
+
+   Use the `Prepare Release` workflow (`.github/workflows/prepare-release.yml`) when you want the full release flow in CI. It runs the same preparation script, commits and pushes the version/changelog updates, and then invokes the `Release` workflow.
+
 ### Preview Release
 
 To see what would be released without making changes:
