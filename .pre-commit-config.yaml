@@ -26,6 +26,7 @@ repos:
     rev: "v1.18.2"
     hooks:
       - id: mypy
+        language: python
         exclude: (tests/|alembic/|__pycache__/)
         additional_dependencies:
           - "fastapi[standard]==0.119.0"
