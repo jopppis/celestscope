@@ -60,7 +60,6 @@ The monolithic backend is meant to be fast and easy to run and deploy. The whole
 - Implementation plan: [docs/implementation_plan.md](docs/implementation_plan.md)
 - Deployment: [docs/deployment.md](docs/deployment.md)
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
-- Claude code: [CLAUDE.md](CLAUDE.md)
 
 ## Development URLs
 
