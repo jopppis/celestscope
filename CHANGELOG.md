@@ -17,9 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Normalize Sentinel-2 mosaic tile paths in HTTP metrics labels to prevent high cardinality (`/sentinel2-mosaic/{z}/{x}/{y}.png`)
-
 ### Security
+
+## [0.13.1] - 2026-02-25
+### Fixed
+
+- Normalize Sentinel-2 mosaic tile paths in HTTP metrics labels to prevent high cardinality (`/sentinel2-mosaic/{z}/{x}/{y}.png`)
 
 ## [0.13.0] - 2026-02-21
 ### Added
@@ -487,7 +490,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/jopppis/celestscope/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/jopppis/celestscope/compare/v0.12.8...v0.13.0
 [0.12.8]: https://github.com/jopppis/celestscope/compare/v0.12.7...v0.12.8
 [0.12.7]: https://github.com/jopppis/celestscope/compare/v0.12.6...v0.12.7
