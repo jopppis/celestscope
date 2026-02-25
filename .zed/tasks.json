@@ -1,0 +1,14 @@
+[
+	{
+		"label": "ruff lint",
+		"command": ".venv/bin/ruff check --output-format concise --fix || true"
+	},
+	{
+		"label": "ruff format",
+		"command": ".venv/bin/ruff format || true"
+	},
+	{
+		"label": "mypy",
+		"command": ".venv/bin/mypy . || true"
+	}
+]
