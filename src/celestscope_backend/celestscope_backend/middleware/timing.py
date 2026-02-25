@@ -41,9 +41,13 @@ def _normalize_path(path: str) -> str:
     uuid_pattern = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
     path = re.sub(uuid_pattern, "{id}", path, flags=re.IGNORECASE)
 
-    # Replace tile coordinates: /tiles/{z}/{x}/{y}.png
-    tile_pattern = r"/tiles/\d+/\d+/\d+\.png"
-    return re.sub(tile_pattern, "/tiles/{z}/{x}/{y}.png", path)
+    # Replace tile coordinates in scene and sentinel2 mosaic endpoints.
+    tile_pattern = r"/(tiles|sentinel2-mosaic)/\d+/\d+/\d+\.png"
+    return re.sub(
+        tile_pattern,
+        lambda match: f"/{match.group(1)}/{{z}}/{{x}}/{{y}}.png",
+        path,
+    )
 
 
 class TimingMiddleware(BaseHTTPMiddleware):

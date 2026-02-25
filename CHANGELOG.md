@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Normalize Sentinel-2 mosaic tile paths in HTTP metrics labels to prevent high cardinality (`/sentinel2-mosaic/{z}/{x}/{y}.png`)
+
 ### Security
 
 ## [0.13.0] - 2026-02-21
