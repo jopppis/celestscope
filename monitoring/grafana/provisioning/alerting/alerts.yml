@@ -69,7 +69,7 @@ groups:
         for: 5m
         annotations:
           summary: Disk space usage is above 85%
-          description: 'Disk usage on {{ $labels.instance }} is {{ $values.B.Value | printf "%.1f" }}%'
+          description: 'Disk usage ratio on {{ $labels.instance }} is {{ $values.B.Value | printf "%.2f" }} (1.00 = 100%)'
         labels:
           severity: warning
 
@@ -83,7 +83,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: s3_bucket_size_bytes{bucket_name=~"celestscope.*"}
+              expr: s3_bucket_size_bytes{job="scheduler", env="production", bucket_name=~"celestscope.*"}
               intervalMs: 1000
               maxDataPoints: 43200
               refId: A
@@ -349,7 +349,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: sum(increase(notifications_sent_total{channel="email"}[1h]))
+              expr: sum(increase(notifications_sent_total{job="scheduler", env="production", channel="email"}[1h]))
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -397,7 +397,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: sum(increase(llm_tokens_total[1d]))
+              expr: sum(increase(llm_tokens_total{job="backend", env="production"}[1d]))
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -445,7 +445,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: sum(rate(llm_requests_total{status="failure"}[5m])) / sum(rate(llm_requests_total[5m]))
+              expr: sum(rate(llm_requests_total{job="backend", env="production", status="failure"}[5m])) / sum(rate(llm_requests_total{job="backend", env="production"}[5m]))
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -493,7 +493,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: llm_budget_used_cents / llm_budget_limit_cents
+              expr: llm_budget_used_cents{job="scheduler", env="production"} / llm_budget_limit_cents{job="scheduler", env="production"}
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -527,7 +527,7 @@ groups:
         for: 5m
         annotations:
           summary: LLM Budget at 80%+ Usage
-          description: 'LLM budget usage is at {{ $values.B.Value | printf "%.0f" }}% of the monthly limit'
+          description: 'LLM budget usage ratio is {{ $values.B.Value | printf "%.2f" }} (0.80 = 80% threshold)'
         labels:
           severity: warning
 
@@ -541,7 +541,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: sum(increase(llm_budget_exceeded_requests_total[1h]))
+              expr: sum(increase(llm_budget_exceeded_requests_total{job="backend", env="production"}[1h]))
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -589,7 +589,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: increase(scheduler_job_executions_total{status="failure"}[5m])
+              expr: increase(scheduler_job_executions_total{job="scheduler", env="production", status="failure"}[5m])
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -637,7 +637,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: rate(scenes_processed_total{status="failed"}[5m])
+              expr: rate(scenes_processed_total{job="scheduler", env="production", status="failed"}[5m])
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -676,7 +676,7 @@ groups:
           severity: error
 
       - uid: db-pool-saturation
-        title: DB Pool Saturation
+        title: Backend DB Pool Saturation (Per Worker)
         condition: C
         data:
           - refId: A
@@ -685,7 +685,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: db_pool_connections_in_use
+              expr: max without (pid) (db_pool_connections_in_use{job="backend", env="production"})
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -718,8 +718,56 @@ groups:
         execErrState: Error
         for: 1m
         annotations:
-          summary: DB Pool Near Saturation (>24 connections)
-          description: "Max DB connections in use: {{ $values.B.Value }}"
+          summary: Backend DB pool near saturation on a single worker (>24 connections)
+          description: "Busiest backend worker process has {{ $values.B.Value }} DB connections checked out (warning threshold 24 of per-worker max 30)."
+        labels:
+          severity: warning
+
+      - uid: backend-db-pool-total-usage
+        title: Backend DB Pool High Total Usage (All Workers)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: sum without (pid) (db_pool_connections_in_use{job="backend", env="production"})
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: max
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 96
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: B
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        annotations:
+          summary: Backend DB pool total usage high across workers (>96 connections)
+          description: "Total backend DB connections checked out across worker processes is {{ $values.B.Value }} (warning threshold 96; assumes 4 workers x per-worker max 30 = 120)."
         labels:
           severity: warning
 
@@ -733,7 +781,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))
+              expr: sum(rate(http_requests_total{job="backend", env="production", status=~"5..", path!~"/api/v1/utils/health-check/|/api/v1/health($|/.*)"}[5m])) / sum(rate(http_requests_total{job="backend", env="production", path!~"/api/v1/utils/health-check/|/api/v1/health($|/.*)"}[5m]))
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -781,7 +829,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+              expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job="backend", env="production", path!~"/api/v1/utils/health-check/|/api/v1/health($|/.*)"}[5m])) by (le))
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -829,7 +877,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: histogram_quantile(0.95, sum(rate(scheduler_job_duration_seconds_bucket[5m])) by (le))
+              expr: histogram_quantile(0.95, sum(rate(scheduler_job_duration_seconds_bucket{job="scheduler", env="production"}[5m])) by (le))
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -877,7 +925,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: sum(rate(notifications_failed_total{channel="push"}[5m]))
+              expr: sum(rate(notifications_failed_total{job="scheduler", env="production", channel="push"}[5m]))
               refId: A
           - refId: B
             datasourceUid: __expr__
