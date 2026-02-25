@@ -9,6 +9,8 @@ groups:
       - uid: disk-space-alert
         title: Disk Space Critical
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 205
         data:
           - refId: A
             relativeTimeRange:
@@ -76,6 +78,8 @@ groups:
       - uid: s3-bucket-size-alert
         title: S3 Bucket Size Warning
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 108
         data:
           - refId: A
             relativeTimeRange:
@@ -145,6 +149,8 @@ groups:
       - uid: cpu-usage-alert
         title: High CPU Usage
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 8
         data:
           - refId: A
             relativeTimeRange:
@@ -193,6 +199,8 @@ groups:
       - uid: memory-usage-alert
         title: High Memory Usage
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 9
         data:
           - refId: A
             relativeTimeRange:
@@ -342,6 +350,8 @@ groups:
       - uid: high-email-volume
         title: High Email Volume
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 5
         data:
           - refId: A
             relativeTimeRange:
@@ -390,6 +400,8 @@ groups:
       - uid: high-llm-cost
         title: High LLM Cost (Tokens)
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 202
         data:
           - refId: A
             relativeTimeRange:
@@ -438,6 +450,8 @@ groups:
       - uid: llm-error-rate
         title: High LLM Error Rate
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 201
         data:
           - refId: A
             relativeTimeRange:
@@ -486,6 +500,8 @@ groups:
       - uid: llm-budget-warning
         title: LLM Budget Approaching Limit
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 208
         data:
           - refId: A
             relativeTimeRange:
@@ -534,6 +550,8 @@ groups:
       - uid: llm-budget-exceeded
         title: LLM Budget Limit Reached
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 208
         data:
           - refId: A
             relativeTimeRange:
@@ -582,6 +600,8 @@ groups:
       - uid: scheduler-job-failures
         title: Scheduler Job Failures
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 3
         data:
           - refId: A
             relativeTimeRange:
@@ -678,6 +698,8 @@ groups:
       - uid: db-pool-saturation
         title: Backend DB Pool Saturation (Per Worker)
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 7
         data:
           - refId: A
             relativeTimeRange:
@@ -726,6 +748,8 @@ groups:
       - uid: backend-db-pool-total-usage
         title: Backend DB Pool High Total Usage (All Workers)
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 7
         data:
           - refId: A
             relativeTimeRange:
@@ -774,6 +798,8 @@ groups:
       - uid: api-error-rate
         title: High API Error Rate
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 1
         data:
           - refId: A
             relativeTimeRange:
@@ -822,6 +848,8 @@ groups:
       - uid: api-high-latency
         title: High API Latency
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 2
         data:
           - refId: A
             relativeTimeRange:
@@ -870,6 +898,8 @@ groups:
       - uid: slow-scheduler-jobs
         title: Slow Scheduler Jobs
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 105
         data:
           - refId: A
             relativeTimeRange:
@@ -918,6 +948,8 @@ groups:
       - uid: push-failures
         title: Push Notification Failures
         condition: C
+        dashboardUid: celestscope-main
+        panelId: 19
         data:
           - refId: A
             relativeTimeRange:
