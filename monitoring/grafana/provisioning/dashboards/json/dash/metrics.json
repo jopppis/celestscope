@@ -1569,7 +1569,7 @@
 						"type": "prometheus",
 						"uid": "prometheus"
 					},
-					"expr": "db_pool_connections_in_use{job=\"backend\", env=~\"$env\"}",
+					"expr": "sum(db_pool_connections_in_use{job=\"backend\", env=~\"$env\"})",
 					"legendFormat": "Backend",
 					"refId": "A"
 				},
@@ -1578,7 +1578,7 @@
 						"type": "prometheus",
 						"uid": "prometheus"
 					},
-					"expr": "db_pool_connections_in_use{job=\"scheduler\", env=~\"$env\"}",
+					"expr": "sum(db_pool_connections_in_use{job=\"scheduler\", env=~\"$env\"})",
 					"legendFormat": "Scheduler",
 					"refId": "B"
 				}
