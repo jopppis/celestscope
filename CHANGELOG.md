@@ -16,9 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 ### Fixed
-- Verify email token verification loop causing massive amount of errors
 
 ### Security
+
+## [0.13.2] - 2026-03-06
+### Fixed
+
+- Verify email token verification loop causing massive amount of errors
 
 ## [0.13.1] - 2026-02-25
 ### Fixed
@@ -491,7 +495,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.13.2...HEAD
+[0.13.2]: https://github.com/jopppis/celestscope/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/jopppis/celestscope/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/jopppis/celestscope/compare/v0.12.8...v0.13.0
 [0.12.8]: https://github.com/jopppis/celestscope/compare/v0.12.7...v0.12.8
