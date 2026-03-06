@@ -8,7 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Settings tabs to url
 
 ### Changed
 
@@ -17,9 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 ### Fixed
-- Avoid dual deployments causing resources running out
 
 ### Security
+
+## [0.14.0] - 2026-03-06
+### Added
+
+- Settings tabs to url
+
+### Fixed
+
+- Avoid dual deployments causing resources running out
 
 ## [0.13.2] - 2026-03-06
 ### Fixed
@@ -497,7 +504,8 @@ Not released.
 - Docker Compose deployment
 - GitHub Actions CI/CD pipeline
 
-[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.13.2...HEAD
+[Unreleased]: https://github.com/jopppis/celestscope/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/jopppis/celestscope/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/jopppis/celestscope/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/jopppis/celestscope/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/jopppis/celestscope/compare/v0.12.8...v0.13.0
