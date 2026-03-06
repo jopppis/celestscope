@@ -6,7 +6,7 @@ import {
   Tabs,
   Text,
 } from "@chakra-ui/react"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, getRouteApi } from "@tanstack/react-router"
 import {
   type ElementType,
   useCallback,
@@ -15,6 +15,7 @@ import {
   useState,
 } from "react"
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi"
+import { z } from "zod"
 import About from "@/components/UserSettings/About"
 import Appearance from "@/components/UserSettings/Appearance"
 import ChangePassword from "@/components/UserSettings/ChangePassword"
@@ -24,9 +25,16 @@ import DeleteAccount from "@/components/UserSettings/DeleteAccount"
 import Notifications from "@/components/UserSettings/Notifications"
 import UserInformation from "@/components/UserSettings/UserInformation"
 import useAuth from "@/hooks/useAuth"
+import {
+  DEFAULT_SETTINGS_TAB,
+  isSettingsTab,
+  resolveSettingsTab,
+  type SettingsTab,
+  settingsTabValues,
+} from "@/utils/settingsTabs"
 
 interface TabConfig {
-  value: string
+  value: SettingsTab
   title: string
   component: ElementType
   adminOnly?: boolean
@@ -72,11 +80,20 @@ const tabsConfig: TabConfig[] = [
   },
 ]
 
-export const Route = createFileRoute("/dashboard/settings")({
-  component: UserSettings,
+const settingsSearchSchema = z.object({
+  tab: z.enum(settingsTabValues).optional().default(DEFAULT_SETTINGS_TAB),
 })
 
+export const Route = createFileRoute("/dashboard/settings")({
+  component: UserSettings,
+  validateSearch: (search) => settingsSearchSchema.parse(search),
+})
+
+const routeApi = getRouteApi("/dashboard/settings")
+
 function UserSettings() {
+  const { tab } = routeApi.useSearch()
+  const navigate = routeApi.useNavigate()
   const { user: currentUser } = useAuth()
   const isAdmin = currentUser?.role === "ADMIN"
 
@@ -85,6 +102,28 @@ function UserSettings() {
     if (!isAdmin && tab.adminOnly) return false
     return true
   })
+
+  const accessibleTabValues = finalTabs.map(
+    (availableTab) => availableTab.value
+  )
+  const activeTab = resolveSettingsTab(tab, accessibleTabValues)
+
+  const handleTabChange = (details: { value: string | null }) => {
+    const selectedTab = details.value
+
+    if (!selectedTab || !isSettingsTab(selectedTab)) {
+      return
+    }
+
+    if (!accessibleTabValues.includes(selectedTab)) {
+      return
+    }
+
+    navigate({
+      search: (prev) => ({ ...prev, tab: selectedTab }),
+      replace: true,
+    })
+  }
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
@@ -116,6 +155,17 @@ function UserSettings() {
     }
   }, [checkScroll])
 
+  useEffect(() => {
+    if (!currentUser || tab === activeTab) {
+      return
+    }
+
+    navigate({
+      search: (prev) => ({ ...prev, tab: activeTab }),
+      replace: true,
+    })
+  }, [activeTab, currentUser, navigate, tab])
+
   const scroll = (direction: "left" | "right") => {
     if (scrollRef.current) {
       const scrollAmount = 200
@@ -141,7 +191,11 @@ function UserSettings() {
         Settings
       </Heading>
 
-      <Tabs.Root defaultValue="my-profile" variant="subtle">
+      <Tabs.Root
+        value={activeTab}
+        onValueChange={handleTabChange}
+        variant="subtle"
+      >
         <Flex align="center" position="relative" mb={2}>
           <IconButton
             aria-label="Scroll Left"

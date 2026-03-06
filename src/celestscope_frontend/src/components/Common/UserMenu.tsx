@@ -4,6 +4,7 @@ import { FaUserAstronaut } from "react-icons/fa"
 import { FiLogOut, FiSettings } from "react-icons/fi"
 
 import useAuth from "@/hooks/useAuth"
+import { DEFAULT_SETTINGS_TAB } from "@/utils/settingsTabs"
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "../ui/menu"
 
 const UserMenu = () => {
@@ -42,7 +43,7 @@ const UserMenu = () => {
       </MenuTrigger>
 
       <MenuContent>
-        <Link to="/dashboard/settings">
+        <Link to="/dashboard/settings" search={{ tab: DEFAULT_SETTINGS_TAB }}>
           <MenuItem
             closeOnSelect
             value="user-settings"

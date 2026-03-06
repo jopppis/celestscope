@@ -16,6 +16,25 @@ test("My profile tab is active by default", async ({ page }) => {
   )
 })
 
+test("Selecting a settings tab updates the tab query parameter", async ({
+  page,
+}) => {
+  await page.goto("/dashboard/settings")
+  await page.getByRole("tab", { name: "Password" }).click()
+  await expect(page).toHaveURL(/\/dashboard\/settings\?tab=password$/)
+})
+
+test("Tab query parameter keeps the same tab selected after refresh", async ({
+  page,
+}) => {
+  await page.goto("/dashboard/settings?tab=appearance")
+  await page.reload()
+  await expect(page.getByRole("tab", { name: "Appearance" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  )
+})
+
 test("All tabs are visible", async ({ page }) => {
   await page.goto("/settings")
   for (const tab of tabs) {

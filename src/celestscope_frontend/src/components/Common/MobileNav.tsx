@@ -19,6 +19,7 @@ import {
   MenuTrigger,
 } from "@/components/ui/menu"
 import useAuth from "@/hooks/useAuth"
+import { DEFAULT_SETTINGS_TAB } from "@/utils/settingsTabs"
 import Logo from "/assets/images/logo-64.webp"
 import SidebarItems from "./SidebarItems"
 
@@ -87,7 +88,7 @@ const MobileProfileMenu = () => {
       </MenuTrigger>
 
       <MenuContent>
-        <Link to="/dashboard/settings">
+        <Link to="/dashboard/settings" search={{ tab: DEFAULT_SETTINGS_TAB }}>
           <MenuItem
             closeOnSelect
             value="user-settings-mobile"
