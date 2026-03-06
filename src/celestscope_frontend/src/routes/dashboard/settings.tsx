@@ -80,8 +80,8 @@ const tabsConfig: TabConfig[] = [
   },
 ]
 
-const settingsSearchSchema = z.object({
-  tab: z.enum(settingsTabValues).optional().default(DEFAULT_SETTINGS_TAB),
+export const settingsSearchSchema = z.object({
+  tab: z.enum(settingsTabValues).catch(DEFAULT_SETTINGS_TAB),
 })
 
 export const Route = createFileRoute("/dashboard/settings")({

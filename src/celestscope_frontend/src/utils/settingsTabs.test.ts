@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { settingsSearchSchema } from "../routes/dashboard/settings"
 import {
   DEFAULT_SETTINGS_TAB,
   isSettingsTab,
@@ -28,5 +29,11 @@ describe("settingsTabs", () => {
 
   it("rejects invalid settings tab values", () => {
     expect(isSettingsTab("not-a-tab")).toBe(false)
+  })
+
+  it("falls back to default tab when tab query value is invalid", () => {
+    expect(settingsSearchSchema.parse({ tab: "profile" })).toEqual({
+      tab: DEFAULT_SETTINGS_TAB,
+    })
   })
 })
