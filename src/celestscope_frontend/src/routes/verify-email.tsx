@@ -15,13 +15,14 @@ import {
   redirect,
   useNavigate,
 } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { FiCheckCircle, FiXCircle } from "react-icons/fi"
 
 import { type ApiError, LoginService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { isLoggedIn } from "@/hooks/useAuth"
 import { handleError } from "@/utils"
+import { shouldAttemptEmailVerification } from "@/utils/emailVerification"
 import Logo from "/assets/images/logo-64.webp"
 
 export const Route = createFileRoute("/verify-email")({
@@ -47,6 +48,7 @@ function VerifyEmail() {
     "loading"
   )
   const [message, setMessage] = useState("")
+  const attemptedTokenRef = useRef<string | null>(null)
 
   const verifyMutation = useMutation({
     mutationFn: (token: string) => LoginService.verifyEmail({ token }),
@@ -63,15 +65,29 @@ function VerifyEmail() {
       handleError(err)
     },
   })
+  const { mutate: verifyEmail } = verifyMutation
 
   useEffect(() => {
-    if (token) {
-      verifyMutation.mutate(token)
-    } else {
+    if (!token) {
       setStatus("error")
       setMessage("Invalid verification link. No token provided.")
+      return
     }
-  }, [token, verifyMutation.mutate, verifyMutation])
+
+    if (
+      !shouldAttemptEmailVerification({
+        token,
+        previousToken: attemptedTokenRef.current,
+      })
+    ) {
+      return
+    }
+
+    attemptedTokenRef.current = token
+    setStatus("loading")
+    setMessage("")
+    verifyEmail(token)
+  }, [token, verifyEmail])
 
   const handleContinue = () => {
     navigate({ to: "/login" })
