@@ -53,7 +53,7 @@ jobs:
           echo >> coverage-badge.svg
         working-directory: src/celestscope_backend
       - name: Upload coverage badge artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-badge
           path: src/celestscope_backend/coverage-badge.svg
@@ -68,7 +68,7 @@ jobs:
           git diff --staged --quiet || git commit -m "Update coverage badge [skip ci]"
           git push
       - name: Store coverage files
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-html
           path: src/celestscope_backend/htmlcov
