@@ -3,12 +3,7 @@
   "extends": [
     "config:recommended"
   ],
-  "ignorePresets": [
-    "group:monorepos"
-  ],
   "minimumReleaseAge": "7 days",
-  "separateMajorMinor": true,
-  "separateMultipleMajor": true,
   "pre-commit": {
     "enabled": true
   },
