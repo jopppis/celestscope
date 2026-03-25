@@ -1,6 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": [
+    "config:recommended"
+  ],
   "minimumReleaseAge": "7 days",
   "pre-commit": {
     "enabled": true
@@ -9,8 +11,12 @@
     {
       "customType": "regex",
       "description": "Detect Python version in .python-version file",
-      "managerFilePatterns": ["/^\\.python-version$/"],
-      "matchStrings": ["^(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)$"],
+      "managerFilePatterns": [
+        "/^\\.python-version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)$"
+      ],
       "datasourceTemplate": "docker",
       "depNameTemplate": "python",
       "versioningTemplate": "semver"
@@ -18,7 +24,9 @@
     {
       "customType": "regex",
       "description": "Detect Python version in GitHub Actions workflows",
-      "managerFilePatterns": ["^\\.github/workflows/[^/]+\\.ya?ml$"],
+      "managerFilePatterns": [
+        "^\\.github/workflows/[^/]+\\.ya?ml$"
+      ],
       "matchStrings": [
         "python-version:\\s*['\"]?(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)['\"]?"
       ],
@@ -30,61 +38,99 @@
   "packageRules": [
     {
       "description": "Group all uv version updates (GitHub Action + Docker image)",
-      "matchDepNames": ["astral-sh/uv", "ghcr.io/astral-sh/uv"],
+      "matchDepNames": [
+        "astral-sh/uv",
+        "ghcr.io/astral-sh/uv"
+      ],
       "groupName": "uv updates"
     },
     {
       "description": "Group all Python version updates and pin to 3.13.x",
-      "matchDepNames": ["python", "/^python:.*/"],
+      "matchDepNames": [
+        "python",
+        "/^python:.*/"
+      ],
       "groupName": "Python version updates",
       "allowedVersions": "<3.14.0"
     },
     {
       "description": "Group Python version in GitHub Actions setup-python",
-      "matchManagers": ["github-actions"],
-      "matchDepNames": ["actions/setup-python"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepNames": [
+        "actions/setup-python"
+      ],
       "groupName": "Python version updates"
     },
     {
       "description": "Group pre-commit hook updates",
-      "matchManagers": ["pre-commit"],
+      "matchManagers": [
+        "pre-commit"
+      ],
       "groupName": "pre-commit hook updates"
     },
     {
       "description": "Group all patch updates by default",
-      "matchUpdateTypes": ["patch"],
-      "excludeDepNames": ["python"],
-      "groupName": "other patch updates"
+      "matchUpdateTypes": [
+        "patch"
+      ],
+      "groupName": "other patch updates",
+      "matchDepNames": [
+        "!python"
+      ]
     },
     {
       "description": "Group all minor updates by default",
-      "matchUpdateTypes": ["minor"],
-      "excludeDepNames": ["python"],
-      "groupName": "other minor updates"
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "groupName": "other minor updates",
+      "matchDepNames": [
+        "!python"
+      ]
     },
     {
       "description": "Group frontend patch updates",
-      "matchManagers": ["npm"],
-      "matchUpdateTypes": ["patch"],
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "patch"
+      ],
       "groupName": "frontend patch updates"
     },
     {
       "description": "Group frontend minor updates",
-      "matchManagers": ["npm"],
-      "matchUpdateTypes": ["minor"],
-      "excludeDepNames": ["@hey-api/openapi-ts"],
-      "groupName": "frontend minor updates"
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "groupName": "frontend minor updates",
+      "matchDepNames": [
+        "!@hey-api/openapi-ts"
+      ]
     },
     {
       "description": "Group backend patch updates",
-      "matchManagers": ["uv"],
-      "matchUpdateTypes": ["patch"],
+      "matchManagers": [
+        "uv"
+      ],
+      "matchUpdateTypes": [
+        "patch"
+      ],
       "groupName": "backend patch updates"
     },
     {
       "description": "Group backend minor updates",
-      "matchManagers": ["uv"],
-      "matchUpdateTypes": ["minor"],
+      "matchManagers": [
+        "uv"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
       "groupName": "backend minor updates"
     }
   ]
