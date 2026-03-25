@@ -28,8 +28,9 @@
   ],
   "packageRules": [
     {
-      "description": "Bump lower bounds in pyproject dependencies so >= constraints still get update PRs",
+      "description": "Bump lower bounds in pyproject dependencies so >= constraints still get update PRs, except requires-python",
       "matchManagers": ["pep621"],
+      "excludeDepNames": ["python"],
       "rangeStrategy": "bump"
     },
     {
