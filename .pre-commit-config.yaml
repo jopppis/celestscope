@@ -30,12 +30,12 @@ repos:
         exclude: (tests/|alembic/|__pycache__/)
         additional_dependencies:
           - "fastapi[standard]==0.119.0"
-          - "sqlmodel==0.0.27"
-          - "pydantic==2.12.0"
+          - "sqlmodel==0.0.37"
+          - "pydantic==2.12.5"
           - "pydantic-settings==2.11.0"
           - "pyjwt==2.10.1"
           - "emails==0.6"
-          - "tenacity==9.1.2"
+          - "tenacity==9.1.4"
           - "pwdlib[argon2]==0.3.0"
           - "types-shapely~=2.1.0"
           - "boto3-stubs[s3]~=1.40.74"
@@ -44,11 +44,11 @@ repos:
           - "anthropic==0.74.1"
           - "types-pillow==10.2.0.20240822"
           - "slowapi==0.1.9"
-          - "rio-tiler[xarray]==8.0.4"
+          - "rio-tiler[xarray]==8.0.8"
           - "prometheus-client==0.24.1"
 
   - repo: https://github.com/biomejs/pre-commit
-    rev: "v2.4.4"
+    rev: "v2.4.8"
     hooks:
       - id: biome-check
         additional_dependencies: ["@biomejs/biome@2.3.10"]
