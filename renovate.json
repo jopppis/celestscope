@@ -3,9 +3,6 @@
   "extends": [
     "config:recommended"
   ],
-  "lockFileMaintenance": {
-    "enabled": true,
-  },
   "minimumReleaseAge": "7 days",
   "pre-commit": {
     "enabled": true
