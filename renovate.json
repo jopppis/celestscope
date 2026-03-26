@@ -37,6 +37,19 @@
   ],
   "packageRules": [
     {
+      "description": "Bump lower bounds in root pyproject dependencies so >= constraints still get update PRs, except requires-python",
+      "matchManagers": [
+        "pep621"
+      ],
+      "matchFileNames": [
+        "pyproject.toml"
+      ],
+      "matchDepNames": [
+        "!python"
+      ],
+      "rangeStrategy": "bump"
+    },
+    {
       "description": "Group all Python version updates across all version definition locations",
       "matchDepNames": [
         "python",
@@ -103,10 +116,12 @@
     {
       "description": "Group backend patch updates",
       "matchManagers": [
+        "pep621",
         "uv",
         "pre-commit"
       ],
       "matchFileNames": [
+        "pyproject.toml",
         "uv.lock",
         ".pre-commit-config.yaml"
       ],
@@ -124,10 +139,12 @@
     {
       "description": "Group backend minor updates",
       "matchManagers": [
+        "pep621",
         "uv",
         "pre-commit"
       ],
       "matchFileNames": [
+        "pyproject.toml",
         "uv.lock",
         ".pre-commit-config.yaml"
       ],
