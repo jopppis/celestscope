@@ -37,6 +37,19 @@
   ],
   "packageRules": [
     {
+      "description": "Pin pyproject.toml versions",
+      "matchManagers": [
+        "pep621"
+      ],
+      "matchFileNames": [
+        "pyproject.toml"
+      ],
+      "matchDepNames": [
+        "!python"
+      ],
+      "rangeStrategy": "pin"
+    },
+    {
       "description": "Group all Python version updates across all version definition locations",
       "matchDepNames": [
         "python",
