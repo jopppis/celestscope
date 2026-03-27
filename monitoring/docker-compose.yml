@@ -16,7 +16,7 @@ services:
       - traefik-public
 
   grafana:
-    image: grafana/grafana-oss:12.4.1
+    image: grafana/grafana-oss:12.4.2
     restart: always
     volumes:
       - grafana-data-new:/var/lib/grafana
@@ -53,7 +53,7 @@ services:
       - monitoring
 
   promtail:
-    image: grafana/promtail:3.6.7
+    image: grafana/promtail:3.6.8
     restart: always
     volumes:
       - ./promtail-config.yml:/etc/promtail/config.yml:ro
