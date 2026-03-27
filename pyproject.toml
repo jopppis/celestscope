@@ -39,7 +39,7 @@ dependencies = [
     "scipy==1.17.1",
     "pillow==12.1.1",
     "slowapi==0.1.9",
-    "rio-tiler[xarray]==8.0.8",
+    "rio-tiler[xarray]==9.0.3",
     "odc-stac==0.5.2",
     "rioxarray==0.22.0",
     "pywebpush==2.3.0",
