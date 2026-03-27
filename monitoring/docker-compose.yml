@@ -1,6 +1,6 @@
 services:
   prometheus:
-    image: prom/prometheus:v3.9.1
+    image: prom/prometheus:v3.10.0
     restart: always
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -16,7 +16,7 @@ services:
       - traefik-public
 
   grafana:
-    image: grafana/grafana-oss:12.3.3
+    image: grafana/grafana-oss:12.4.1
     restart: always
     volumes:
       - grafana-data-new:/var/lib/grafana
