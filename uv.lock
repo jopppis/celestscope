@@ -482,7 +482,7 @@ requires-dist = [
     { name = "python-multipart", specifier = "==0.0.22" },
     { name = "pywebpush", specifier = "==2.3.0" },
     { name = "rasterio", extras = ["s3"], specifier = "==1.5.0" },
-    { name = "rio-tiler", extras = ["xarray"], specifier = "==8.0.8" },
+    { name = "rio-tiler", extras = ["xarray"], specifier = "==9.0.3" },
     { name = "rioxarray", specifier = "==0.22.0" },
     { name = "scipy", specifier = "==1.17.1" },
     { name = "shapely", specifier = "==2.1.2" },
@@ -504,7 +504,7 @@ dev = [
     { name = "pandas", specifier = "==2.3.3" },
     { name = "pre-commit", specifier = "==4.5.1" },
     { name = "pytest", specifier = "==8.4.2" },
-    { name = "pytest-cov", specifier = "==6.3.0" },
+    { name = "pytest-cov", specifier = "==7.0.0" },
     { name = "ruff", specifier = "==0.15.7" },
     { name = "scipy-stubs", specifier = "==1.17.1.2" },
     { name = "testcontainers", extras = ["postgres"], specifier = "==4.14.2" },
@@ -3382,16 +3382,16 @@ wheels = [
 
 [[package]]
 name = "pytest-cov"
-version = "6.3.0"
+version = "7.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "coverage" },
     { name = "pluggy" },
     { name = "pytest" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/30/4c/f883ab8f0daad69f47efdf95f55a66b51a8b939c430dadce0611508d9e99/pytest_cov-6.3.0.tar.gz", hash = "sha256:35c580e7800f87ce892e687461166e1ac2bcb8fb9e13aea79032518d6e503ff2", size = 70398, upload-time = "2025-09-06T15:40:14.361Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5e/f7/c933acc76f5208b3b00089573cf6a2bc26dc80a8aece8f52bb7d6b1855ca/pytest_cov-7.0.0.tar.gz", hash = "sha256:33c97eda2e049a0c5298e91f519302a1334c26ac65c1a483d6206fd458361af1", size = 54328, upload-time = "2025-09-09T10:57:02.113Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/80/b4/bb7263e12aade3842b938bc5c6958cae79c5ee18992f9b9349019579da0f/pytest_cov-6.3.0-py3-none-any.whl", hash = "sha256:440db28156d2468cafc0415b4f8e50856a0d11faefa38f30906048fe490f1749", size = 25115, upload-time = "2025-09-06T15:40:12.44Z" },
+    { url = "https://files.pythonhosted.org/packages/ee/49/1377b49de7d0c1ce41292161ea0f721913fa8722c19fb9c1e3aa0367eecb/pytest_cov-7.0.0-py3-none-any.whl", hash = "sha256:3b8e9558b16cc1479da72058bdecf8073661c7f57f7d3c5f22a1c23507f2d861", size = 22424, upload-time = "2025-09-09T10:57:00.695Z" },
 ]
 
 [[package]]
@@ -3725,7 +3725,7 @@ wheels = [
 
 [[package]]
 name = "rio-tiler"
-version = "8.0.8"
+version = "9.0.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
@@ -3738,11 +3738,10 @@ dependencies = [
     { name = "pydantic" },
     { name = "pystac" },
     { name = "rasterio" },
-    { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/70/12/ee98348fdc6e59c3a313d5fa8f9388a77b6684533948804ca2a65123b9cb/rio_tiler-8.0.8.tar.gz", hash = "sha256:e54e00f5b400de7a785c0a0910a7c573ef6434811dde7f1c3ad091c6376abeaa", size = 181048, upload-time = "2026-03-24T17:35:47.319Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5c/54/ef5f4a6e845098a17cd7697b0039acf8f4b13911557150642d8c142a41c5/rio_tiler-9.0.3.tar.gz", hash = "sha256:c410023e77eff3b51b1b6417144b325925a4e84b89dd415491e276d080876223", size = 190705, upload-time = "2026-03-19T11:43:05.72Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9f/03/c5ab7a370c570fedf27981853c8920bbdc884434c2bd183f4fbac2970808/rio_tiler-8.0.8-py3-none-any.whl", hash = "sha256:6edeb918788413e582135e684d72d96068e64b57bd9f50b2ff7581e609969d32", size = 277024, upload-time = "2026-03-24T17:35:45.393Z" },
+    { url = "https://files.pythonhosted.org/packages/eb/c8/49e5cf92701fbc8950cf2a2c904ad15c707b7b6a1fb19fce15c3b1d599f8/rio_tiler-9.0.3-py3-none-any.whl", hash = "sha256:8de3ef968f19105e98d35d368abd13d8042f3b0e5e47a5f1669ff0a0fc396881", size = 287242, upload-time = "2026-03-19T11:43:06.999Z" },
 ]
 
 [package.optional-dependencies]
