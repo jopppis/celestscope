@@ -1,6 +1,6 @@
 """Monitoring type models and validation."""
 
-from enum import Enum
+from enum import StrEnum
 
 from sqlmodel import SQLModel
 
@@ -12,7 +12,7 @@ class MonitoringValidationError(ValueError):
     """Raised when monitoring validation fails."""
 
 
-class MonitoringType(str, Enum):
+class MonitoringType(StrEnum):
     """Types of monitoring available."""
 
     NATURAL_LANGUAGE = "natural_language"

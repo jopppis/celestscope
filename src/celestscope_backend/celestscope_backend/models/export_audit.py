@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from celestscope_backend.models.user import User
 
 
-class ExportType(str, enum.Enum):
+class ExportType(enum.StrEnum):
     """Types of data exports."""
 
     USER_FULL = "USER_FULL"

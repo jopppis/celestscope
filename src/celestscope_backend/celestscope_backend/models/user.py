@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from celestscope_backend.models.push_subscription import PushSubscription
 
 
-class UserRole(str, enum.Enum):
+class UserRole(enum.StrEnum):
     """User role enumeration for access control."""
 
     FREE = "FREE"
@@ -27,7 +27,7 @@ class UserRole(str, enum.Enum):
     ADMIN = "ADMIN"
 
 
-class EmailNotificationFrequency(str, enum.Enum):
+class EmailNotificationFrequency(enum.StrEnum):
     """Email notification frequency enumeration for user preferences."""
 
     IMMEDIATE = "IMMEDIATE"
