@@ -14,7 +14,7 @@ repos:
       - id: debug-statements
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.14.0
+    rev: v0.15.7
     hooks:
       # Run the linter.
       - id: ruff-check
@@ -23,25 +23,25 @@ repos:
       - id: ruff-format
 
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: "v1.18.2"
+    rev: "v1.19.1"
     hooks:
       - id: mypy
         language: python
         exclude: (tests/|alembic/|__pycache__/)
         additional_dependencies:
-          - "fastapi[standard]==0.119.0"
+          - "fastapi[standard]==0.135.1"
           - "sqlmodel==0.0.37"
           - "pydantic==2.12.5"
-          - "pydantic-settings==2.11.0"
-          - "pyjwt==2.10.1"
+          - "pydantic-settings==2.13.1"
+          - "pyjwt==2.12.1"
           - "emails==0.6"
           - "tenacity==9.1.4"
           - "pwdlib[argon2]==0.3.0"
           - "types-shapely~=2.1.0"
-          - "boto3-stubs[s3]==1.40.74"
+          - "boto3-stubs[s3]==1.42.72"
           - "pystac-client==0.9.0"
-          - "scipy-stubs==1.16.3.0"
-          - "anthropic==0.74.1"
+          - "scipy-stubs==1.17.1.2"
+          - "anthropic==0.86.0"
           - "types-pillow==10.2.0.20240822"
           - "slowapi==0.1.9"
           - "rio-tiler[xarray]==8.0.8"
