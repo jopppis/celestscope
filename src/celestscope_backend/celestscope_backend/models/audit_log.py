@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from celestscope_backend.models.user import User
 
 
-class AuditEventType(str, enum.Enum):
+class AuditEventType(enum.StrEnum):
     """Types of auditable security events."""
 
     LOGIN_SUCCESS = "LOGIN_SUCCESS"
@@ -25,7 +25,7 @@ class AuditEventType(str, enum.Enum):
     TOKEN_REUSE_DETECTED = "TOKEN_REUSE_DETECTED"  # noqa: S105
 
 
-class AuditOutcome(str, enum.Enum):
+class AuditOutcome(enum.StrEnum):
     """Outcome of an auditable event."""
 
     SUCCESS = "SUCCESS"

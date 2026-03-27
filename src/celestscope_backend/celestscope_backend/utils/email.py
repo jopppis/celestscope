@@ -1,7 +1,7 @@
 """Email utilities module."""
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -21,7 +21,7 @@ logger = get_logger(__name__)
 SMTP_SUCCESS_CODE = 250
 
 
-class DeliveryStatus(str, Enum):
+class DeliveryStatus(StrEnum):
     """Notification delivery status."""
 
     PENDING = "pending"
