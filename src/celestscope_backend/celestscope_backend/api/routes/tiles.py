@@ -9,9 +9,9 @@ import jwt
 import planetary_computer
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from rasterio.crs import CRS
-from rio_tiler.io import Reader  # type: ignore[attr-defined]
+from rio_tiler.io import Reader
 from rio_tiler.models import ImageData
-from rio_tiler.mosaic import mosaic_reader  # type: ignore[attr-defined]
+from rio_tiler.mosaic import mosaic_reader
 from shapely import unary_union
 
 from celestscope_backend.api.deps import CurrentUser, SessionDep
