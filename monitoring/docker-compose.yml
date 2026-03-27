@@ -43,7 +43,7 @@ services:
       - traefik.http.routers.grafana-https.middlewares=vpn-allowlist,security-headers
 
   loki:
-    image: grafana/loki:3.6.7
+    image: grafana/loki:3.7.0
     restart: always
     volumes:
       - ./loki-config.yml:/etc/loki/config.yaml:ro
