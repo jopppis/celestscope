@@ -37,6 +37,16 @@
   ],
   "packageRules": [
     {
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
+      "schedule": [
+        "after 1am on monday"
+      ]
+    },
+    {
       "description": "Pin pyproject.toml versions",
       "matchManagers": [
         "pep621"
