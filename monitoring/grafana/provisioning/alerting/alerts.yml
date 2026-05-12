@@ -4,7 +4,7 @@ groups:
   - orgId: 1
     name: Infrastructure
     folder: Alerts
-    interval: 1m
+    interval: 15m
     rules:
       - uid: disk-space-alert
         title: Disk Space Critical
@@ -68,7 +68,7 @@ groups:
               type: threshold
         noDataState: NoData
         execErrState: Error
-        for: 5m
+        for: 3h
         annotations:
           summary: Disk space usage is above 85%
           description: 'Disk usage ratio on {{ $labels.instance }} is {{ $values.B.Value | printf "%.2f" }} (1.00 = 100%)'
@@ -139,7 +139,7 @@ groups:
               type: threshold
         noDataState: OK
         execErrState: Error
-        for: 5m
+        for: 1h
         annotations:
           summary: S3 Bucket Size is over 1GB
           description: "S3 Bucket {{ $labels.bucket_name }} is {{ $values.B.Value | humanize1024 }}B"
@@ -189,7 +189,7 @@ groups:
               type: threshold
         noDataState: OK
         execErrState: Error
-        for: 5m
+        for: 30m
         annotations:
           summary: High CPU Usage (> 80%)
           description: 'CPU usage is {{ $values.B.Value | printf "%.1f" }}%'
@@ -223,7 +223,7 @@ groups:
               conditions:
                 - evaluator:
                     params:
-                      - 80
+                      - 90
                     type: gt
                   operator:
                     type: and
@@ -239,9 +239,9 @@ groups:
               type: threshold
         noDataState: OK
         execErrState: Error
-        for: 5m
+        for: 3h
         annotations:
-          summary: High Memory Usage (> 80%)
+          summary: High Memory Usage (> 90%)
           description: 'Memory usage is {{ $values.B.Value | printf "%.1f" }}%'
         labels:
           severity: warning
@@ -287,7 +287,7 @@ groups:
               type: threshold
         noDataState: Alerting
         execErrState: Error
-        for: 0s
+        for: 3h
         annotations:
           summary: No successful backup in the last 25 hours
           description: "No 'Backup process completed' log found from the backup container in the last 25 hours."
@@ -335,7 +335,7 @@ groups:
               type: threshold
         noDataState: OK
         execErrState: Error
-        for: 0s
+        for: 3h
         annotations:
           summary: Backup Failed
           description: "Backup failure detected in logs."
@@ -345,7 +345,7 @@ groups:
   - orgId: 1
     name: Application
     folder: Alerts
-    interval: 1m
+    interval: 5m
     rules:
       - uid: high-email-volume
         title: High Email Volume
