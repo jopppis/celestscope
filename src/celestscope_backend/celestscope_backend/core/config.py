@@ -122,6 +122,7 @@ class Settings(BaseSettings):
     EMAILS_FROM_EMAIL: EmailStr | None = None
     EMAILS_FROM_NAME: str | None = "CelestScope"
     EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 48
+    EMAIL_GLOBAL_RATE_LIMIT_PER_HOUR: int = 30
     EMAIL_RATE_LIMIT_MINUTES: int = 15
     NOTIFICATION_DEBOUNCE_MINUTES: int = 5
 

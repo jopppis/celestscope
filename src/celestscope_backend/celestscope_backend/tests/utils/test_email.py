@@ -25,6 +25,12 @@ from celestscope_backend.tests.testing_utils.utils import (
 from celestscope_backend.utils import email
 
 
+@pytest.fixture(autouse=True)
+def reset_email_rate_limit() -> None:
+    """Reset worker-local email rate limit state between tests."""
+    email._reset_email_rate_limit()
+
+
 def test_render_email_template() -> None:
     """Test rendering an email template with context."""
     context = {
@@ -199,6 +205,39 @@ def test_send_email_with_tls() -> None:
         assert smtp_options["user"] == "user@test.com"
         assert smtp_options["password"] == "password"
         assert "ssl" not in smtp_options
+
+
+def test_send_email_returns_failed_when_global_rate_limit_is_exceeded() -> None:
+    """Test that send_email blocks sends after the worker-local hourly cap."""
+    mock_message = MagicMock()
+    mock_send_response = MagicMock(status_code=email.SMTP_SUCCESS_CODE)
+    mock_message.send.return_value = mock_send_response
+
+    with (
+        patch("celestscope_backend.core.config.settings.SMTP_HOST", "smtp.test.com"),
+        patch(
+            "celestscope_backend.core.config.settings.EMAILS_FROM_EMAIL",
+            "from@test.com",
+        ),
+        patch(
+            "celestscope_backend.core.config.settings.EMAIL_GLOBAL_RATE_LIMIT_PER_HOUR",
+            1,
+        ),
+        patch("emails.Message", return_value=mock_message),
+    ):
+        email.send_email(
+            email_to=random_email(),
+            subject="First",
+            html_content="<p>First</p>",
+        )
+        delivery_status = email.send_email(
+            email_to=random_email(),
+            subject="Second",
+            html_content="<p>Second</p>",
+        )
+
+    assert delivery_status == email.DeliveryStatus.FAILED
+    mock_message.send.assert_called_once()
 
 
 def test_send_email_with_auth() -> None:

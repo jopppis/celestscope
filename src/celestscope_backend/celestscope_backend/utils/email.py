@@ -1,8 +1,11 @@
 """Email utilities module."""
 
+from collections import deque
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
+from threading import Lock
 from typing import Any
 from uuid import UUID
 
@@ -19,6 +22,9 @@ logger = get_logger(__name__)
 
 # Requested mail action okay, completed
 SMTP_SUCCESS_CODE = 250
+EMAIL_RATE_LIMIT_WINDOW = timedelta(hours=1)
+_email_send_timestamps: deque[datetime] = deque()
+_email_send_timestamps_lock = Lock()
 
 
 class DeliveryStatus(StrEnum):
@@ -46,6 +52,28 @@ def render_email_template(*, template_name: str, context: dict[str, Any]) -> str
     return Template(template_str).render(context)
 
 
+def _reserve_email_send(now: datetime | None = None) -> bool:
+    """Reserve capacity for one outbound email within the worker-local cap."""
+    now = now or datetime.now(UTC)
+    window_start = now - EMAIL_RATE_LIMIT_WINDOW
+
+    with _email_send_timestamps_lock:
+        while _email_send_timestamps and _email_send_timestamps[0] <= window_start:
+            _email_send_timestamps.popleft()
+
+        if len(_email_send_timestamps) >= settings.EMAIL_GLOBAL_RATE_LIMIT_PER_HOUR:
+            return False
+
+        _email_send_timestamps.append(now)
+        return True
+
+
+def _reset_email_rate_limit() -> None:
+    """Reset worker-local email rate limit state."""
+    with _email_send_timestamps_lock:
+        _email_send_timestamps.clear()
+
+
 def send_email(
     *,
     email_to: str,
@@ -64,6 +92,13 @@ def send_email(
     if not settings.emails_enabled:
         logger.warning("email sending is not enabled")
         return DeliveryStatus.PENDING
+
+    if not _reserve_email_send():
+        logger.warning(
+            "global email rate limit exceeded",
+            limit_per_hour=settings.EMAIL_GLOBAL_RATE_LIMIT_PER_HOUR,
+        )
+        return DeliveryStatus.FAILED
 
     # Build headers dict for List-Unsubscribe (RFC 2369 and RFC 8058)
     # Email clients like Gmail and Outlook automatically detect these headers
