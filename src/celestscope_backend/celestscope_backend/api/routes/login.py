@@ -32,6 +32,23 @@ logger = get_logger(__name__)
 
 router = APIRouter(tags=["login"])
 
+EMAIL_RATE_LIMIT_DETAIL = (
+    "Email sending is temporarily unavailable. Please try again later."
+)
+
+
+def _send_email_or_rate_limit(
+    *, email_to: str, subject: str, html_content: str
+) -> None:
+    try:
+        utils.email.send_email(
+            email_to=email_to,
+            subject=subject,
+            html_content=html_content,
+        )
+    except utils.email.EmailRateLimitExceededError as exc:
+        raise HTTPException(status_code=429, detail=EMAIL_RATE_LIMIT_DETAIL) from exc
+
 
 @router.post("/login/access-token")
 @limiter.limit(settings.LOGIN_RATE_LIMIT)
@@ -287,7 +304,7 @@ async def recover_password(
         email_data = utils.email.generate_reset_password_email(
             email_to=user.email, email=email, token=password_reset_token
         )
-        utils.email.send_email(
+        _send_email_or_rate_limit(
             email_to=user.email,
             subject=email_data.subject,
             html_content=email_data.html_content,
@@ -473,7 +490,7 @@ async def resend_verification_email(
         email_data = utils.email.generate_email_verification_email(
             email_to=email, token=token
         )
-        utils.email.send_email(
+        _send_email_or_rate_limit(
             email_to=email,
             subject=email_data.subject,
             html_content=email_data.html_content,

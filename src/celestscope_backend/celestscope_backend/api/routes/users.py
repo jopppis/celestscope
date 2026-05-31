@@ -58,11 +58,28 @@ logger = get_logger(__name__)
 
 router = APIRouter(prefix="/users", tags=["users"])
 
+EMAIL_RATE_LIMIT_DETAIL = (
+    "Email sending is temporarily unavailable. Please try again later."
+)
+
 
 class RegistrationStatus(Message):
     """Registration status response."""
 
     registration_enabled: bool
+
+
+def _send_email_or_rate_limit(
+    *, email_to: str, subject: str, html_content: str
+) -> None:
+    try:
+        utils.email.send_email(
+            email_to=email_to,
+            subject=subject,
+            html_content=html_content,
+        )
+    except utils.email.EmailRateLimitExceededError as exc:
+        raise HTTPException(status_code=429, detail=EMAIL_RATE_LIMIT_DETAIL) from exc
 
 
 @router.get("/registration-status")
@@ -154,7 +171,7 @@ def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
         email_data = utils.email.generate_new_account_email(
             email_to=user_in.email, username=user_in.email, password=user_in.password
         )
-        utils.email.send_email(
+        _send_email_or_rate_limit(
             email_to=user_in.email,
             subject=email_data.subject,
             html_content=email_data.html_content,
@@ -459,7 +476,7 @@ async def register_user(
                 email_to=existing_user.email,
                 token=token,
             )
-            utils.email.send_email(
+            _send_email_or_rate_limit(
                 email_to=existing_user.email,
                 subject=email_data.subject,
                 html_content=email_data.html_content,
@@ -480,7 +497,7 @@ async def register_user(
             email_data = utils.email.generate_email_verification_email(
                 email_to=user.email, token=token
             )
-            utils.email.send_email(
+            _send_email_or_rate_limit(
                 email_to=user.email,
                 subject=email_data.subject,
                 html_content=email_data.html_content,

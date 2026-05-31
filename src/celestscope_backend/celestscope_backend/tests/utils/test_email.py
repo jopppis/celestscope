@@ -207,7 +207,7 @@ def test_send_email_with_tls() -> None:
         assert "ssl" not in smtp_options
 
 
-def test_send_email_returns_failed_when_global_rate_limit_is_exceeded() -> None:
+def test_send_email_raises_when_global_rate_limit_is_exceeded() -> None:
     """Test that send_email blocks sends after the worker-local hourly cap."""
     mock_message = MagicMock()
     mock_send_response = MagicMock(status_code=email.SMTP_SUCCESS_CODE)
@@ -230,13 +230,13 @@ def test_send_email_returns_failed_when_global_rate_limit_is_exceeded() -> None:
             subject="First",
             html_content="<p>First</p>",
         )
-        delivery_status = email.send_email(
-            email_to=random_email(),
-            subject="Second",
-            html_content="<p>Second</p>",
-        )
+        with pytest.raises(email.EmailRateLimitExceededError):
+            email.send_email(
+                email_to=random_email(),
+                subject="Second",
+                html_content="<p>Second</p>",
+            )
 
-    assert delivery_status == email.DeliveryStatus.FAILED
     mock_message.send.assert_called_once()
 
 

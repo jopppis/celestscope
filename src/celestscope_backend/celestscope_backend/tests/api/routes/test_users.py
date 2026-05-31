@@ -576,6 +576,35 @@ def test_register_user(client: TestClient, db_session: Session) -> None:
     assert verify_password(password, user_db.hashed_password)
 
 
+def test_register_user_returns_error_when_email_cap_exceeded(
+    client: TestClient,
+) -> None:
+    """Email cap failures are surfaced to users."""
+    data = {
+        "email": random_email(),
+        "password": random_lower_string(),
+        "full_name": random_lower_string(),
+    }
+
+    with (
+        patch("celestscope_backend.core.config.settings.SMTP_HOST", "smtp.example.com"),
+        patch(
+            "celestscope_backend.core.config.settings.EMAILS_FROM_EMAIL",
+            "from@example.com",
+        ),
+        patch(
+            "celestscope_backend.core.config.settings.EMAIL_GLOBAL_RATE_LIMIT_PER_HOUR",
+            0,
+        ),
+    ):
+        r = client.post(f"{settings.API_V1_STR}/users/signup", json=data)
+
+    assert r.status_code == 429
+    assert r.json()["detail"] == (
+        "Email sending is temporarily unavailable. Please try again later."
+    )
+
+
 def test_register_user_already_exists_returns_same_message(client: TestClient) -> None:
     """Existing users get same response to prevent email enumeration."""
     password = random_lower_string()

@@ -35,6 +35,10 @@ class DeliveryStatus(StrEnum):
     FAILED = "failed"
 
 
+class EmailRateLimitExceededError(RuntimeError):
+    """Raised when the worker-local outbound email cap is exhausted."""
+
+
 @dataclass
 class EmailData:
     """Email data for sending emails."""
@@ -98,7 +102,7 @@ def send_email(
             "global email rate limit exceeded",
             limit_per_hour=settings.EMAIL_GLOBAL_RATE_LIMIT_PER_HOUR,
         )
-        return DeliveryStatus.FAILED
+        raise EmailRateLimitExceededError("Global email rate limit exceeded")
 
     # Build headers dict for List-Unsubscribe (RFC 2369 and RFC 8058)
     # Email clients like Gmail and Outlook automatically detect these headers
