@@ -96,7 +96,7 @@ class Settings(BaseSettings):
 
     # LLM Integration
     ANTHROPIC_API_KEY: str | None = None
-    ANTHROPIC_MODEL: str = "claude-sonnet-4-5"
+    ANTHROPIC_MODEL: str = "claude-sonnet-4-6"
     ANTHROPIC_MAX_TOKENS: int = 1024
     MAX_LLM_IMAGE_SIZE: int = 1024
 

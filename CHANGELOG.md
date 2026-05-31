@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rate-limit to emails
 
 ### Changed
+- Use Sonnet 4.6
 
 ### Deprecated
 
